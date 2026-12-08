@@ -1,0 +1,116 @@
+[
+ {
+  "id": "s1-fix-0232",
+  "title": "Correct #989 S1: re-pin input-pins.json for preparation.json, then current-pins and verification.json",
+  "role": "benchmark",
+  "model": "default",
+  "effort": "high",
+  "limits": {
+   "timeout_minutes": 60,
+   "max_turns": 50
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     989,
+     988
+    ]
+   }
+  ],
+  "body": "## Goal\nCorrect review #989 finding S1 only. `benchmark/writing/input-pins.json` (line 44, key `benchmark/preparation.json` under `protected_inputs_sha256`) still pins `c705729e...`; the file on disk is `02c4740e...` after #988 re-pinned it. Changed files: `benchmark/writing/input-pins.json` (that one value), `benchmark/writing/current-pins.json` (the input-pins.json entry, sha256 and size), and `benchmark/writing/verification.json` only if a fresh verifier run changes its stdout (refresh from an actual run as #988 did). Do not edit method.json, README.md, baseline-addendum.json, preparation.json, verify_method.py, build_addendum.py or `benchmark/protocol.md`; do not fix #989 S2-S4. Expected gain: every live pin map matches disk, so the changed-scope review can return CLEAR and the next task pins this tree in the owner acceptance section. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with Read/Grep/python3. Do not use `git status` to check changes (the worker directory is not a git repository); hash the files. Run Python as `python3 -I -B`.\n\n## Acceptance\n- [ ] `input-pins.json` pins the current sha256 of `benchmark/preparation.json`; no other value in it changes.\n- [ ] `current-pins.json` pins the new input-pins.json sha256 and size; no other entry changes unless its file changed.\n- [ ] `verify_method.py` exits 0; `verification.json` `stdout_sha256` equals the sha256 of a fresh run's stdout (refreshed from an actual run if it changed).\n- [ ] The report lists old -> new sha256 of every changed file and the Verification output.\n\n## Verification\n`python3 -I -B -c \"import json,hashlib,subprocess,sys,pathlib; h=lambda p: hashlib.sha256(open(p,'rb').read()).hexdigest(); r=subprocess.run([sys.executable,'-I','-B','benchmark/writing/verify_method.py'],capture_output=True); a=subprocess.run([sys.executable,'-I','-B','benchmark/writing/build_addendum.py','--check'],capture_output=True); v=json.load(open('benchmark/writing/verification.json')); L=lambda f:json.load(open(f)); bad=[k for k,e in L('benchmark/writing/current-pins.json')['current'].items() if h(k)!=e['sha256']]+[e['path'] for x in L('benchmark/preparation.json')['milestones'].values() for e in x if h(e['path'])!=e['sha256']]+[k for k,x in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if h(k)!=x]; assert r.returncode==0 and a.returncode==0, (r.returncode,a.returncode); assert hashlib.sha256(r.stdout).hexdigest()==v['stdout_sha256'] and v['checker_sha256']==h('benchmark/writing/verify_method.py'), 'verification.json stale'; assert not bad, bad; assert not list(pathlib.Path('benchmark').rglob('__pycache__')); print('all live pins, verifier record and addendum: OK')\"`\n\n## Context\n- #989 report: finding S1 and its three fix steps (exports: `.session/reports/989.json`; check `.session/exports/manifest.json`).\n- #988 report: how verification.json was refreshed from actual runs (plain, isolated replay, `--candidate` rejection).\n- `benchmark/writing/input-pins.json:44`; `benchmark/writing/verify_method.py:338-341,380` (input-pins is a live index).\n\n## Budget\n- `.session/reports/989.json`, `.session/reports/988.json` (body only).\n- `benchmark/writing/input-pins.json`, `benchmark/writing/current-pins.json`, head of `benchmark/writing/verification.json`. No whole read of method.json (71 KB). Short command output; report early if past 35 turns.\n",
+  "issue": 994
+ },
+ {
+  "id": "s1-review-0232",
+  "title": "Review the #989 S1 correction and pin the tree for owner acceptance",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "timeout_minutes": 60,
+   "max_turns": 45
+  },
+  "blocked_by": [
+   "s1-fix-0232"
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     989,
+     984
+    ]
+   }
+  ],
+  "body": "## Goal\nIndependently review the changed scope of correction task `s1-fix-0232` (#989 finding S1: stale `benchmark/preparation.json` pin in `benchmark/writing/input-pins.json`). Report, do not fix. Pin the merged commit and the sha256 of every file you check (the graph cannot know them). Expected gain: a CLEAR/NOT-CLEAR verdict and a pinned tree that the next task (`acceptance-0232`) copies into `benchmark/protocol.md`. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with Read/Grep/python3. Do not use `git status` to check changes (the worker directory is not a git repository); hash the files. Run Python as `python3 -I -B`.\n\n## Acceptance\n- [ ] S1 judged CORRECTED or NOT with file:line evidence; every entry of all three live maps (current-pins.json `current`, preparation.json milestones, input-pins.json `protected_inputs_sha256`) recomputed against disk with the mismatch count.\n- [ ] Unintended edits checked: compare the changed files with the #989 hashes (current-pins afc51bef..., verification.json 2e0be56a..., input-pins f7329bab...) using `git show` of the pre-change commit if needed.\n- [ ] verification.json checked against a fresh verifier run; `build_addendum.py --check` exit code recorded.\n- [ ] `.session/artifacts/s1-review-0232.md` starts with a line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`, then the pinned commit and a table of full sha256 for: benchmark/writing/method.json, README.md, baseline-addendum.json, build_addendum.py, controls.json, verify_method.py, verification.json, input-pins.json, current-pins.json, benchmark/preparation.json, benchmark/sources.json, benchmark/lineage.json. Same verdict in `.session/report.md`. No repository writes.\n\n## Verification\n`python3 -I -B -c \"import json,hashlib,subprocess,sys,pathlib; h=lambda p: hashlib.sha256(open(p,'rb').read()).hexdigest(); r=subprocess.run([sys.executable,'-I','-B','benchmark/writing/verify_method.py'],capture_output=True); a=subprocess.run([sys.executable,'-I','-B','benchmark/writing/build_addendum.py','--check'],capture_output=True); v=json.load(open('benchmark/writing/verification.json')); L=lambda f:json.load(open(f)); bad=[k for k,e in L('benchmark/writing/current-pins.json')['current'].items() if h(k)!=e['sha256']]+[e['path'] for x in L('benchmark/preparation.json')['milestones'].values() for e in x if h(e['path'])!=e['sha256']]+[k for k,x in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if h(k)!=x]; assert r.returncode==0 and a.returncode==0, (r.returncode,a.returncode); assert hashlib.sha256(r.stdout).hexdigest()==v['stdout_sha256'] and v['checker_sha256']==h('benchmark/writing/verify_method.py'), 'verification.json stale'; assert not bad, bad; assert not list(pathlib.Path('benchmark').rglob('__pycache__')); print('all live pins, verifier record and addendum: OK')\"`\n\n## Context\n- #989 report and artifact: S1 and the pre-change hashes; #984 report: the READY-FOR-OWNER-ACCEPTANCE re-review this tree descends from (check `.session/exports/manifest.json`).\n- Producer report of `s1-fix-0232` if staged; otherwise derive the change from the files and `git log`.\n\n## Budget\n- `.session/reports/989.json`, `.session/reports/984.json` (body only).\n- `benchmark/writing/input-pins.json`, `current-pins.json`, head of `verification.json`; no whole read of method.json (71 KB). Short command output; report early if past 35 turns.\n",
+  "issue": 995
+ },
+ {
+  "id": "acceptance-0232",
+  "title": "Owner acceptance section for the writing method in benchmark/protocol.md",
+  "role": "benchmark",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "timeout_minutes": 75,
+   "max_turns": 60
+  },
+  "blocked_by": [
+   "s1-review-0232"
+  ],
+  "inputs": [
+   {
+    "from": "s1-review-0232",
+    "name": "s1-review-0232.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     938,
+     984,
+     990
+    ]
+   }
+  ],
+  "body": "## Goal\nFirst open the staged review artifact (Glob `.session/inputs/*s1-review-0232.md`). If it is missing or its first line is not `VERDICT: CLEAR`, change nothing and report `blocked` naming the missing verdict. Otherwise add one section `## Writing extension: owner acceptance` to `benchmark/protocol.md` (owner path: the merge opens a merge-acceptance request; the owner's decision on it is the acceptance). The section: (1) scope: the writing extension only; the reading method is NOT covered (#990 returned NOT-READY: 7 UNMET-FIXABLE, 9 BLOCKED rows); (2) the pinned tree: one line per file in the exact form `` `path` sha256 `<64 hex>` `` for each file of the review table except input-pins.json, current-pins.json and verification.json, which this change must re-pin (say so in the section, with the reviewed commit); (3) links to #938 (row review), #984 (READY-FOR-OWNER-ACCEPTANCE), #989 and the s1-review issue; (4) each BLOCKED row of #984 as a visible gap with what would supply it: native R1c, R3b, R7c (capability #169), owner material R1d, R3c (declined #618), R4b, owner decision R6c, R11, R12; (5) what acceptance does not mean: no thresholds, `benchmark_ready` stays false, product quality unmeasured, no LabVIEW 2024 fallback choice, `pending-preparer-freeze` values still to be frozen before any paired run. Keep it short and plain. Then re-pin the `benchmark/protocol.md` value in `benchmark/writing/input-pins.json`, the input-pins.json entry in `current-pins.json`, and refresh `verification.json` from an actual verifier run if its stdout changes. Copy the final `benchmark/protocol.md` to `.session/artifacts/acceptance-protocol-0232.md` for the fact-check. Change no other file and no other line of protocol.md. Expected gain: the owner gets one merge-acceptance request with a pinned, reviewed writing method. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with Read/Grep/python3. Do not use `git status` to check changes (the worker directory is not a git repository); hash the files. Run Python as `python3 -I -B`.\n\n## Acceptance\n- [ ] Gate on the review verdict applied first (blocked if not CLEAR).\n- [ ] The section has items (1)-(5); every listed hash equals the review artifact's value and the file on disk.\n- [ ] input-pins.json, current-pins.json (and verification.json if needed) re-pinned; all live maps match disk.\n- [ ] `.session/artifacts/acceptance-protocol-0232.md` is a byte copy of the new protocol.md; the report gives its sha256.\n\n## Verification\n`python3 -I -B -c \"import re,json,hashlib,subprocess,sys,pathlib; h=lambda p: hashlib.sha256(open(p,'rb').read()).hexdigest(); t=open('benchmark/protocol.md',encoding='utf-8').read(); i=t.index('## Writing extension: owner acceptance'); j=t.find('\\n## ',i+5); sec=t[i:j if 0<j else len(t)]; B=chr(96); P=re.findall(B+'([A-Za-z0-9_./-]+)'+B+' sha256 '+B+'([0-9a-f]{64})'+B,sec); assert len(P)>=5, P; bad=[p for p,x in P if h(p)!=x]; assert not bad, bad; assert all(k in sec for k in ('#938','#984','benchmark_ready')), 'links'; r=subprocess.run([sys.executable,'-I','-B','benchmark/writing/verify_method.py'],capture_output=True); v=json.load(open('benchmark/writing/verification.json')); L=lambda f:json.load(open(f)); m=[k for k,e in L('benchmark/writing/current-pins.json')['current'].items() if h(k)!=e['sha256']]+[e['path'] for x in L('benchmark/preparation.json')['milestones'].values() for e in x if h(e['path'])!=e['sha256']]+[k for k,x in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if h(k)!=x]; assert r.returncode==0 and hashlib.sha256(r.stdout).hexdigest()==v['stdout_sha256'], 'verifier'; assert not m, m; assert not list(pathlib.Path('benchmark').rglob('__pycache__')); print('acceptance section hashes and live pins: OK', len(P))\"`\n\n## Context\n- Review artifact `s1-review-0232.md` (staged input): the verdict and hash table.\n- Reports #984 (BLOCKED rows and what supplies them), #938 (row table), #990 (reading NOT-READY); check `.session/exports/manifest.json`.\n- `benchmark/protocol.md:1-10` (title and status lines) for where the section goes; append it at the very end of the file so no existing line moves (verify_method.py cites protocol.md:79-84).\n\n## Budget\n- The staged review artifact; `.session/reports/984.json`, `938.json`, `990.json` (body only, no artifacts).\n- `benchmark/protocol.md` (read whole once), `benchmark/writing/input-pins.json`, `current-pins.json`, head of `verification.json`. Short command output; report early if past 45 turns.\n",
+  "issue": 996
+ },
+ {
+  "id": "acceptance-check-0232",
+  "title": "Fact-check the protocol.md owner acceptance section",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "medium",
+  "limits": {
+   "timeout_minutes": 45,
+   "max_turns": 35
+  },
+  "blocked_by": [
+   "acceptance-0232",
+   "s1-review-0232"
+  ],
+  "inputs": [
+   {
+    "from": "acceptance-0232",
+    "name": "acceptance-protocol-0232.md"
+   },
+   {
+    "from": "s1-review-0232",
+    "name": "s1-review-0232.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     984
+    ]
+   }
+  ],
+  "body": "## Goal\nIndependently fact-check the new `## Writing extension: owner acceptance` section in the staged copy `.session/inputs/*acceptance-protocol-0232.md` (the change waits for the owner, so it is not on main). Report, do not fix. If the copy is not staged, report `blocked` naming it. Expected gain: the owner reads an acceptance request whose every claim was checked by a second session. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with Read/Grep/python3. Do not use `git status` to check changes (the worker directory is not a git repository); hash the files. Run Python as `python3 -I -B`.\n\n## Acceptance\n- [ ] Every `path` sha256 line of the section equals the staged s1-review-0232 table and the file on the current tree (main); mismatches listed.\n- [ ] Each BLOCKED row named in #984 appears with a correct supplier; no row is missing or invented; scope excludes reading.\n- [ ] Nothing in the section claims thresholds, readiness (`benchmark_ready` true), product quality or LabVIEW behaviour.\n- [ ] Outside the new section the staged copy equals main's `benchmark/protocol.md` (diff result recorded).\n- [ ] Verdict ACCURATE or NOT-ACCURATE with findings in `.session/report.md`; details in `.session/artifacts/acceptance-check-0232.md`. No repository writes.\n\n## Verification\n`python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"`\n\n## Context\n- Staged inputs: `acceptance-protocol-0232.md`, `s1-review-0232.md`; #984 report (BLOCKED rows); check `.session/exports/manifest.json`.\n\n## Budget\n- The two staged inputs, `.session/reports/984.json` (body only), `benchmark/protocol.md` on main for the diff. Short command output; report early if past 25 turns.\n",
+  "issue": 997
+ }
+]
