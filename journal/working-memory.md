@@ -1,6 +1,8 @@
 # Execution working memory
 
 ## Considered
+- Iteration 0228 / #975: record 0226 closed: #967 partial (session_budget, 40/40 turns, 4.1M cache_read, commit 92d35d66, tag iter/0226/967); #968, #969 blocked (producer partial). Record 0227 failed (stalled): shaper #971 crashed, "All policy candidates are unavailable", 0 tasks; owner notice #972 open. Engine 0.9.0. Policymaker #974: one verifier finding/check family per task, >=50 turns. no_progress 2.
+- #967 diff read (git show 92d35d66): verify_method.py consumer complete=True, lineage-map-variant-members, lineage-map-source-anchor (re-derived from lineage.json id lines), 5 new mutations; method.json artifact-0087 candidate-0043 + 3 variant members; README "Sixty-nine"; re-pins current-pins, input-pins, baseline-addendum, preparation.json. Whether verifier exits 0 is unknown.
 - Iteration 0226 / #966: startup documents read once. Iteration 0225 closed, verdict accepted, improved; no_progress=0; rollback streak 1; outboxes 787, 837, 851; no open requests; goal gate unaccepted; Policymaker #961 done.
 - Record 0225: #963 verifier-sections-finish (benchmark, 17 turns) done, merged 78ecbc3d, verification pass, accepted. #964 uff-review (reviewer, 29 turns) done; report snapshot `.github/loop/data/session-reports/964/0c9220b7...json`; artifact uff-review-0225.md (release iter-0225/964-uff-review-0225.md).
 - #964 verdicts: R13a CLEAR; #954 f2 CLEAR; #954 f4 CLEAR (candidate-0033) with residual; new verifier checks CLEAR. Reviewed tree: verify_method.py 67b934d6..., method.json 195697bf..., current-pins.json 63cfe6da..., input-pins.json 3979779e..., README.md 95ac1605..., preparation.json c5cf2ff5..., baseline-addendum.json b46e7fb6...; rejected_count 64 (README.md:44).
@@ -10,8 +12,8 @@
 
 ## State
 - OPEN method corrections from #938: UF-0, UF-A..UF-F CLOSED (#942, #948, #954, #964 CLEAR). #954 f1 closed by #963 + #964.
-  - #964 f1-f3: correction ordered 0226 (lineage-complete-0226).
-  - UF-G (R13b): verification.json records old checker da9f45e2 / stdout ae27dd58; ordered 0226 (ufg-0226) after the correction. Possible circularity if the verifier pins verification.json; the task asks the worker to re-run and report.
+  - #964 f1-f3: written by #967 (partial); finishing on task/967 + review ordered 0228.
+  - UF-G (R13b): verification.json records old checker da9f45e2 / stdout ae27dd58. Deferred until lineage-review-0228 CLEAR (verification.json records the verifier hash, so it must follow the final verifier). Order alone (Policymaker #974), >=50 turns, then its changed-scope review. Possible circularity if the verifier pins verification.json; ask the worker to report it.
   - Every correction re-pins `benchmark/writing/current-pins.json`; chain tasks touching it (blocked_by), never parallel.
 - Carried low: #954 f3, f5, f6, f7; #948 f2 (header_declaration control), f3, f4 (ledger outcome validation, per-dimension contradiction; quote protocol.md before adding a rule); #964 f4 and discovery (preparation.json registrations).
 - After ufg-review-0226 CLEAR: whole-method re-review of #938 rows (changed rows only plus summary), then draft owner request for BLOCKED rows (native keys R1c/R3b/R7c; owner material R1d/R3c/R4b; owner decision R6c/R11/R12). #430 declined a vague request: frame concretely. Not a readiness claim.
@@ -28,13 +30,14 @@
 - Owner #618 declined human C1; #532 approved; #430 declined; #533 source-blocked.
 
 ## This iteration
-- lineage-complete-0226 (benchmark/default/high, 60 min/40 turns): fix #964 f1-f3 in verify_method.py + method.json (candidate-0043), mutations, README count (>64), re-pin. Check: verify_method.py exit 0.
-- ufg-0226 (benchmark/default/high, 50/35, blocked_by lineage-complete): R13b, verification.json records current verifier sha256 and real stdout hash; re-pin maps listing it.
-- ufg-review-0226 (reviewer/default/high, 50/40, blocked_by ufg): changed-scope review; artifact ufg-review-0226.md; verdict per f1, f2, f3, R13b.
-- Expected gain: all UF rows and #954/#964 residuals closed. CLEAR -> order whole-method re-review of #938 changed rows. NOT-CLEAR -> correct named findings plus changed-scope review in one graph.
-- If a task goes partial: inspect its branch with git show, finish on start_branch with <=20 turns; do not resume a third time.
+- finish-967-0228 (benchmark/default/high, 60 min/50 turns, start_branch task/967): run verifier, build_addendum --check, full live pin maps; targeted Edits only, no rewrite. Check: verify_method.py exit 0; report final hashes.
+- lineage-review-0228 (reviewer/default/high, 50/40, blocked_by finish): changed-scope review of #964 f1-f3; artifact lineage-review-0228.md; one verdict each, mutations per new check.
+- Expected gain: #964 f1-f3 closed. CLEAR -> order UF-G alone + its review. NOT-CLEAR -> correct the named finding(s), one per task, plus changed-scope review.
+- If finish goes partial: this is the second attempt on #967's work; do not resume a third time — split by finding (f1 / f2 / f3) from main.
 
 ## Tried, do not repeat
+- #967 partial (40 turns, 3 findings in one task); finishing on task/967 in 0228, do not rewrite.
+- 0227 shaper #971 crashed on provider unavailability (not a graph error); nothing to redo.
 - #958 partial (45 turns), finished by #963 on task/958 in 17 turns; do not redo.
 - UF-F (#957) and #954 f1 (#963) reviewed CLEAR by #964; do not re-review.
 - UF-C/D/E fixes (#951-#953) and review (#954 CLEAR) done; do not re-review.
