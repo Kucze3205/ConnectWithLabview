@@ -1,0 +1,72 @@
+[
+ {
+  "id": "owner-text-0231",
+  "title": "Correct #984 owner-facing text findings f3, f4, f5 wording and f7, then re-pin",
+  "role": "benchmark",
+  "model": "default",
+  "effort": "high",
+  "body": "## Goal\nCorrect the loop-fixable owner-facing text findings of whole-method re-review #984 before the method is put to the owner for acceptance, so the accepted pins are not stale later. Findings (from the #984 report, staged under `.session/reports/`):\n- f4: `benchmark/writing/method.json` around :816, :832, :863 calls the WM1/WM2 and consumer save versions \"unknown\", contradicting the header declarations at :296-302 and :376-382 and `benchmark/sources.json` (about :1012-1032). Make the text agree with the declared versions (keep it a declaration, not a verified native save version).\n- f5 (wording only): `benchmark/writing/README.md:28` calls the addendum's prompt wrapper / allowed inputs as owner-pending, while `baseline-addendum.json` marks `common_prompt_hash`, `allowed_inputs_hash`, `ordinary_editing_capabilities` as `pending-preparer-freeze` (loop work, required before any paired run). Fix the README wording; do NOT author or freeze those values in this task.\n- f7: stale status text describing a pending review of integration-0112 at `method.json:3-4`, `:1039` and `README.md:50`. State the current status: whole-method re-review #984 READY-FOR-OWNER-ACCEPTANCE (not accepted, `benchmark_ready` false).\n- f3: `README.md:46` should say the `preparation_check` block of verification.json is historical.\nChanged files expected: method.json, README.md, then the derived files: `baseline-addendum.json` (rebuild with `build_addendum.py` only if its `--check` fails after the method.json edit), `benchmark/preparation.json` sha256 entries, `benchmark/writing/current-pins.json` (sha256 and size), and `benchmark/writing/verification.json` refreshed from an actual run of `python3 -I -B benchmark/writing/verify_method.py` (same record format as #980 did; keep `preparation_check` labelled historical). Do not edit `verify_method.py`, `build_addendum.py`, `controls.json`, `benchmark/protocol.md`, `docs/perpetua/` or any frozen dated checker.\nExpected gain: the next shaper can pin this tree in the owner acceptance change. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with Read/Grep/python3. Do not use `git status` to check changes (the worker directory is not a git repository); hash the files.\n\n## Acceptance\n- [ ] f4, f5 (wording), f7 and f3 corrected; the report quotes each changed line (file:line, old -> new).\n- [ ] Every entry of `current-pins.json` `current` and every path/sha256 entry of `benchmark/preparation.json` matches disk.\n- [ ] `build_addendum.py --check` and `verify_method.py` exit 0; `verification.json` `stdout_sha256` equals the sha256 of a fresh verifier stdout and `checker_sha256` equals verify_method.py.\n- [ ] The report lists the new sha256 of every changed file and the verifier `rejected_count`.\n- [ ] No `__pycache__` under `benchmark/`.\n\n## Verification\n`python3 -I -B -c \"import json,hashlib,subprocess,sys,pathlib; h=lambda p: hashlib.sha256(open(p,'rb').read()).hexdigest(); r=subprocess.run([sys.executable,'-I','-B','benchmark/writing/verify_method.py'],capture_output=True); a=subprocess.run([sys.executable,'-I','-B','benchmark/writing/build_addendum.py','--check'],capture_output=True); v=json.load(open('benchmark/writing/verification.json')); c=json.load(open('benchmark/writing/current-pins.json'))['current']; L=[]; json.load(open('benchmark/preparation.json'),object_hook=lambda d: L.append(d) or d); bad=[k for k,e in c.items() if h(k)!=e['sha256']]+[d['path'] for d in L if 'path' in d and 'sha256' in d and h(d['path'])!=d['sha256']]; assert r.returncode==0 and a.returncode==0, (r.returncode,a.returncode); assert hashlib.sha256(r.stdout).hexdigest()==v['stdout_sha256'] and v['checker_sha256']==h('benchmark/writing/verify_method.py'), 'verification.json stale'; assert not bad, bad; assert not list(pathlib.Path('benchmark').rglob('__pycache__')); print('pins, verifier record and addendum: OK')\"`\n\n## Context\n- #984 report: findings f3, f4, f5, f7 and the cleanup note (if method.json changes, rebuild the addendum and current-pins).\n- #980 report: how verification.json was last refreshed from an actual run.\n- `benchmark/writing/README.md:28,46,50`; `benchmark/writing/method.json:3-4,296-302,376-382,816,832,863,1039`.\n\n## Budget\n- `.session/reports` copies of #984 and #980 (check `.session/exports/manifest.json`).\n- The lines named above in method.json and README.md, read by range (method.json is 71 KB: no whole read); `benchmark/sources.json` around :1012-1032 only.\n- `benchmark/writing/current-pins.json`, `benchmark/writing/verification.json` head (first 12 lines), `build_addendum.py` docstring.\n- Keep command output short; report early if the turn count passes 45.\n",
+  "blocked_by": [],
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 60
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     984,
+     980
+    ]
+   }
+  ],
+  "issue": 988
+ },
+ {
+  "id": "owner-text-review-0231",
+  "title": "Review the changed scope of owner-text-0231 (#984 f3, f4, f5, f7)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nIndependently review the changed scope of correction task `owner-text-0231` (findings f3, f4, f5 wording, f7 of re-review #984). Report, do not fix. Pin the merged commit and the sha256 of every file you read yourself (the graph cannot know them). Expected gain: a CLEAR/NOT-CLEAR verdict on the corrected tree that the next shaper pins in the owner acceptance change of `benchmark/protocol.md`. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with Read/Grep/python3. Do not use `git status` to check changes (the worker directory is not a git repository); hash the files.\n\n## Acceptance\n- [ ] Each of f3, f4, f5 (README wording only), f7 judged CORRECTED or NOT, with file:line evidence; f4 checked against the header declarations in method.json and `benchmark/sources.json` themselves.\n- [ ] Every changed file is checked for unintended edits outside the named findings (compare with the #984 hashes: method.json b5f99349..., README.md fe0e9ca4..., baseline-addendum.json 59ad27a5..., using `git show` of the pre-change commit if needed).\n- [ ] All live pin maps listing a changed file are recomputed against disk (current-pins.json, preparation.json); verification.json is checked against a fresh verifier run.\n- [ ] Overall verdict CLEAR or NOT-CLEAR in `.session/report.md`, with the pinned commit and file hashes; detailed evidence in `.session/artifacts/owner-text-review-0231.md`. No repository writes.\n\n## Verification\n`python3 -I -B -c \"import json,hashlib,subprocess,sys,pathlib; h=lambda p: hashlib.sha256(open(p,'rb').read()).hexdigest(); r=subprocess.run([sys.executable,'-I','-B','benchmark/writing/verify_method.py'],capture_output=True); a=subprocess.run([sys.executable,'-I','-B','benchmark/writing/build_addendum.py','--check'],capture_output=True); v=json.load(open('benchmark/writing/verification.json')); c=json.load(open('benchmark/writing/current-pins.json'))['current']; L=[]; json.load(open('benchmark/preparation.json'),object_hook=lambda d: L.append(d) or d); bad=[k for k,e in c.items() if h(k)!=e['sha256']]+[d['path'] for d in L if 'path' in d and 'sha256' in d and h(d['path'])!=d['sha256']]; assert r.returncode==0 and a.returncode==0, (r.returncode,a.returncode); assert hashlib.sha256(r.stdout).hexdigest()==v['stdout_sha256'] and v['checker_sha256']==h('benchmark/writing/verify_method.py'), 'verification.json stale'; assert not bad, bad; assert not list(pathlib.Path('benchmark').rglob('__pycache__')); print('pins, verifier record and addendum: OK')\"`\n\n## Context\n- #984 report: the findings and the pre-change hashes.\n- Producer report of `owner-text-0231` (staged artifact or report if available; otherwise derive the change from the files and git).\n\n## Budget\n- `.session/reports` copy of #984 (check `.session/exports/manifest.json`).\n- The changed line ranges of method.json (no whole read: 71 KB), README.md, `benchmark/sources.json` around :1012-1032, current-pins.json, preparation.json, verification.json head.\n- Short command output; report early if the turn count passes 40.\n",
+  "blocked_by": [
+   "owner-text-0231"
+  ],
+  "limits": {
+   "timeout_minutes": 75,
+   "max_turns": 50
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     984
+    ]
+   }
+  ],
+  "issue": 989
+ },
+ {
+  "id": "reading-method-review-0231",
+  "title": "Row review of the reading method in benchmark/protocol.md against evaluation.md",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nRow review of the **reading** method in `benchmark/protocol.md`, which says it is an \"Unpinned, unreviewed design for issue #141\" and has had no whole-method review since iterations 0012-0015 (gap maps #282/#330/#400). The goal allows reader implementation to start before writing, so the loop needs to know what stands between the reading method and owner acceptance. Report, do not fix. Judge each requirement of `docs/perpetua/evaluation.md` that applies to reading (one row each: evaluation.md line, MET / UNMET-FIXABLE / BLOCKED, file:line evidence, and for BLOCKED what concrete owner material, owner decision or native capability would supply it), in the style of the writing review #938. Expected gain: a row table from which the next shaper orders one-finding correction tasks for the reading method, or drafts its acceptance. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with Read/Grep/python3. Do not use `git status` to check changes (the worker directory is not a git repository); hash the files.\n\n## Acceptance\n- [ ] Row table saved in `.session/artifacts/reading-method-review-0231.md` with the sha256 of every file judged.\n- [ ] Each UNMET-FIXABLE row names the smallest correction and the file it changes.\n- [ ] The report gives an overall verdict (READY-FOR-OWNER-ACCEPTANCE or NOT-READY), the row counts per verdict, and says which reading gaps #400 named are now closed or still open.\n- [ ] No repository writes; no readiness or product-quality claim.\n\n## Verification\n`python3 -c \"import hashlib; h=lambda p: hashlib.sha256(open(p,'rb').read()).hexdigest(); assert h('benchmark/protocol.md')=='1aeb83227dc11761160ff80d24eb03a216a2531d90c1a6d10ccb25bb85c7eb2f'; assert h('docs/perpetua/evaluation.md')=='d9eb079a6be4a99aa4697433ce56ac2ef0d05dff15074b24215c8947b6e6e8d8'; print('reading inputs unchanged: OK')\"`\n\n## Context\n- `benchmark/protocol.md:3`: the reading method's own status line.\n- #938 report: the row-review format used for writing (staged).\n- #400 report: the last reading gap map (staged).\n- `benchmark/preparation.json`, `benchmark/coverage.md`, `benchmark/lineage.md`: indexes of the prepared reading evidence.\n\n## Budget\n- `docs/perpetua/evaluation.md` (Polish, 7.5 KB, read whole) and `benchmark/protocol.md` (38 KB, read whole once).\n- `.session/reports` copies of #938 and #400 (check `.session/exports/manifest.json`).\n- Then only files cited by protocol.md or preparation.json that a row needs, by line range; no whole JSON over 20 KB.\n- Do not read `benchmark/writing/` beyond what a reading row cites. Report early if the turn count passes 50.\n",
+  "blocked_by": [],
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 60
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     938,
+     400
+    ]
+   }
+  ],
+  "issue": 990
+ }
+]
