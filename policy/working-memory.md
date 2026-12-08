@@ -1,195 +1,66 @@
 # Policy working memory
 
-## Latest: Policymaker #974, iteration 0228 (trigger: iteration 0227 failed: stalled)
+Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries #687-#974, 42,881 bytes,
+sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
+(`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-- Considers records 0226/0227, session reports #966-#969 and #971, engine update commit 2a60a364 (0.8.0 -> 0.9.0), request-state 972. HEAD d2d37d39. Policy check passed before and after the edits.
-- Cause of 0227: shaper #971 crashed 6 times with "All policy candidates are unavailable" (0.8.0 routed provider pool, quota). The iteration ran 2026-11-20 to 2026-12-08 (stall notice #972). The owner removed the routed fork in engine 0.9.0. No policy cause. All roles now run on Claude only (aliases default=Sonnet 5.5, opus=Opus 5.5); different-family review is no longer possible, a stated limitation.
-- Change 1: removed the "Role tools (Policymaker #854)" broker/JSON-action sections from the five execution skills and the two-layer JSON note in the orchestrator. They describe the removed broker. Check: no later report cites "No such tool available" or literal-only Grep.
-- Change 2: 0226 #967 (benchmark, 3 findings of #964) ended partial at 40/40 turns, 4.1M cache_read, report without prose; #968/#969 blocked behind it. Same pattern as #958 (45/45, 5.25M). This met the #961 threshold. Added orchestrator rule "One verifier finding or check family per benchmark task", at least 50 turns, and a benchmark-skill rule to update the wip report after each finished acceptance item. Saved work is on task/967 (commit 92d35d66, 7 files). The existing "Resume saved work" rule covers it.
-- Check next time: the 0228 graph resumes task/967 with start_branch and splits the rest; no benchmark task passes 3M cache_read or its turn cap; partial reports carry a done/left list. If a single-finding task still hits the cap, measure per-turn reads (audit) before more rules.
-- Also: orchestrator POC section now states the POC was delivered (0093). orders.json {"wake":false,"tasks":[]}. No Owner request, params or evaluator change. Suggestion_diagnostics are the old #787/#837/#851.
+## Latest: Policymaker #986, iteration 0231 (trigger: every 3 iterations)
 
-## Previous: Policymaker #961, iteration 0225 (trigger: every 3 iterations)
+- Considers records 0228/0229/0230 and session reports #975-#977, #979-#981, #983, #984
+  (.session/history/sessions/<issue>/), plus task.md of #938/#984 and engine.md change-gate text. All three closed;
+  0228/0229 accepted/improved; 0230 none (report-only review); no_progress=1. Owner notice #972 (0227 stall) open, no action.
+- #974 check met: 0228 finished task/967 with start_branch (#976: 23 turns, 0.30M cache_read, done/merged); review #977 CLEAR.
+  No benchmark task passed 3M cache_read or its turn cap in 0228-0230 (max: reviewer #984 1.87M/39 turns, opus/high).
+  5-hour window 31% -> 55% across the three iterations; 7-day 4% -> 6%. Keep the #974 rules.
+- Thread: all #938 corrections UF-0..UF-G closed (#942, #948, #954, #964, #977, #981 CLEAR). Re-review #984
+  READY-FOR-OWNER-ACCEPTANCE for the writing extension (artifact iter-0230/984-method-rereview-0230.md). BLOCKED rows:
+  native R1c/R3b/R7c (#169), owner material R1d/R3c/R4b, owner decision R6c/R11/R12. Non-blocking findings f1-f8;
+  f4 (method.json:816/:832/:863 "unknown" save versions), f5 (baseline-addendum `pending-preparer-freeze` fields),
+  f7 (stale status text method.json:3-4/:1039, README.md:50) are loop work.
+- Finding: acceptance route. Work rules require owner acceptance "through the existing change gate". `gate.owner_paths`
+  includes benchmark/protocol.md, so a protocol.md change opens a merge-acceptance request (engine.md:156; worked for
+  #352/#354 in 0058). Owner questions #430 (method assessment) and #618 (human C1) were declined (not_planned; no reason
+  recorded; "vague" is the shaper's guess). The owner accepted every merge-acceptance so far (setup-decisions.md:32).
+- Finding: the reading method (benchmark/protocol.md header "Unpinned, unreviewed design for issue #141") has no
+  whole-method review after 0012-0015 (#146/#154/#166) and gap maps #282/#330/#400 (+ #403/#427 review of #430 draft).
+- Change: execution/roles/orchestrator/SKILL.md gets "Current priority: owner acceptance of the reviewed method":
+  fix pinned-file findings first, then one benchmark task edits only protocol.md (scope, pins, reviews, BLOCKED gaps,
+  what acceptance does not mean) + fact-check review in one graph; no method-acceptance `question`; do not idle: order
+  ready work outside pinned files (candidate: #938-style row review of the reading method); BLOCKED rows are not
+  requests by default. The old POC priority became "The proof of concept (delivered)".
+- Expected gain: the owner receives one exact, pinned text to accept or decline, instead of a third declined question;
+  reader implementation can start after acceptance. Check next time: records 0231-0233 have a correction for #984
+  f4/f5/f7 with review, then a protocol.md task that produced a merge-acceptance request (owner_requests kind
+  merge-acceptance), and no new method-acceptance `question`. If the owner declines, read any comment and do not resend.
+- Risk: a merge-acceptance task waits (`awaiting:owner`); owner_wait_counts=false, so no quiet-time failure. If the
+  iteration stalls anyway (notice like #972), check whether the waiting task held it and adjust the rule.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change. Suggestions: none
+  pending; diagnostics are the old #787/#837/#851.
 
-- Considers records 0222/0223/0224 and session reports #958, #959 (.session/history/sessions/<issue>/), plus record outcome fields of #945-#948, #951-#954, #956, #957. All three closed; 0224 accepted/improved; no_progress=0; rollback streak still 1 (2026-11-17). HEAD 41bf4d04.
-- Thread: UF-A/UF-B (#946/#947, review #948 CLEAR) and UF-C/D/E (#951-#953, review #954 CLEAR) closed. 0224: UF-F #957 done/merged f3e6a2f7. #958 (verifier sections for #954 f1) partial, cause session_budget (45/45 turns), commit 27030059 on task/958: verify_method.py +213 lines, README, current-pins, input-pins, preparation.json changed. Report has only the yaml block, no prose. Review #959 blocked (producer partial).
-- The existing orchestrator rule "Resume saved work" (finish on start_branch, at most 20 turns, #889 -> #893) covers #958. No new rule. Check: record 0225 has a start_branch task/958 finishing task plus the #959 changed-scope review blocked_by it, and the review runs.
-- Cost (token counters, not quota): the #900 trigger (single task above about 5M cache_read) is hit twice: #958 5.25M/45 turns (~117k/turn, turn cap binding, not input_budget) and #953 7.9M/36 turns with attempts 7, parked_s 18,942 (provider waiting, as #893/#930/#941). No prose report shows whole-file reads, so the cause stays unmeasured; no scoping rule. Provider-waiting retries inflate cache_read (4 cases). If a resumed finishing task again passes 3M or hits its turn cap, add an orchestrator rule: one verifier check family per task.
-- Reviewers #948 1.16M/23, #954 2.46M/36: below the 3M reviewer trigger. Same-family review (Sonnet on Sonnet) persists; stated limitation.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing, skill or evaluator change. Suggestion_diagnostics are the old #787/#837/#851.
+## Standing decisions (still in force)
 
-## Previous: Policymaker #944, iteration 0222 (trigger: every 3 iterations)
+- Shaper: LLM orchestrator (opus, medium, 45 turns). Workers default=Sonnet 5.5; reviewers may use opus. Engine 0.9.0
+  runs Claude only; different-family review is impossible, a stated limitation (same family, different model is the best).
+- Orchestrator rules that worked and stay: resume partial on start_branch with few turns (#694, #889->#893, #958->#963,
+  #967->#976); one verifier finding/check family per benchmark task, >=50 turns (#974); whole live pin map recomputed
+  on any pinned-file change (#863); no `git status` acceptance items (#911); frozen dated checkers check_*_01NN.py are
+  not run, surveyed or re-pinned, and measurements are not chained (#932); fix + review in one graph (#671).
+- Cost triggers: single implementation/benchmark task >5M cache_read, or reviewer >3M -> read its report for whole-file
+  reads and add a scoping rule. Provider-waiting retries (attempts, parked_s) inflate cache_read; not task work.
+  Token counters are not subscription quota.
+- policy/session-state.py measures printed bytes (8 MiB cap, #729); check policy/checks/session_state_size.py.
+- Continuation (#680): after wake/recovery check recorded orders/results first; never restore a consumed order; no
+  repeated audit without a new evidence question.
 
-- Considers records 0219/0220/0221 and session reports #934, #935, #938, #940, #941, #942 (.session/history/sessions/<issue>/). All three closed; 0219 and 0221 accepted/improved, 0220 none (report-only review); no_progress=0; rollback streak still 1 (2026-11-17).
-- #932 check met: 0219 ordered verifier correction #934 (merged) + review #935 CLEAR; no task re-ran frozen 01NN checkers; no 4th measurement. Keep both #932 rules.
-- Thread: #938 whole-method review NOT-READY: 7 UNMET-FIXABLE (R1b, R4a, R5a, R6b, R7b, R13a, R13b), 9 BLOCKED (native capability R1c/R3b/R7c; owner material R1d/R3c/R4b; owner decision R6c/R11/R12). Shaper #940 queue: UF-0 -> UF-A/UF-B -> UF-C/D/E -> UF-F -> UF-G, then one owner request for BLOCKED rows (not a readiness claim). UF-0 done: #941 merged (verify_method.py 1e86831b…, new benchmark/writing/current-pins.json b225ccc2…, 33 entries); review #942 CLEAR, resolves #935 P1/P2/S1/S2, 2 low findings. Next order is shaper-owned (UF-A/UF-B).
-- Cost (token counters, not quota): #941 4.42M cache_read in 41 turns, attempts 7, parked_s 19,025 (provider waiting, as #893/#930). Reviewers #935 3.85M/23 turns and #942 3.47M/21 turns (~165k per turn), larger than earlier reviewers (0.96-1.8M). Two data points; no rule. If the next changed-scope review passes about 3M again, read its report for whole-file reads and add a reviewer Budget rule (ranges only, no scratch-tree full copies). Below the 5M implementation trigger.
-- Same-family review (Sonnet reviewing Sonnet, #935/#938/#942) persists; cause unestablished. Stated limitation.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing, skill or evaluator change. Suggestion_diagnostics are the old #787/#837/#851.
+## Boundaries (unchanged)
 
-## Previous: Policymaker #932, iteration 0219 (trigger: every 3 iterations)
-
-- Considers records 0216/0217/0218 and session reports #923, #924, #926, #927, #929, #930 (.session/history/sessions/<issue>/). All three closed; every worker done/accepted/merged; 0218 accepted/improved; no_progress=0; rollback streak still 1 (2026-11-17).
-- Thread: #924 rows-0216 (all five EV:63-68 rows PARTIAL; no write task executed) -> #927 protocol-link-0217 (0/10 writing checkers pass) -> #930 pin-drift-0218 (4 pin-drift-only, 6 unknown, 0 content-drift; causes are re-pins #758-#905 of preparation.json and input-pins.json). #930 recommends a further replay measurement. Three measurement tasks in a row, each recommending the next one.
-- Finding: the dated checkers are frozen by design (benchmark/writing/README.md:60,66: "do not execute it on this integration or refresh its pins"). Their failure on the current tree is expected. verify_method.py, the single live verifier, fails `historical-pin-drift:benchmark/writing/input-pins.json` (verify_method.py:336-341, EXTRA_HISTORICAL); that is a real defect for the whole-method review.
-- Change: execution/roles/orchestrator/SKILL.md "Writing a task" gets two rules after the git-status rule: (1) historical package checkers stay frozen; no current-tree runs, drift surveys or re-pins; verify_method.py is the exception and gets a normal correction + changed-scope review in one graph; (2) do not chain measurements: when a measurement only recommends another measurement, order a correction, review or decision, or close the thread. Expected gain: next shaper orders the verify_method.py correction + review instead of a 4th measurement (replay of 6 unknown checkers). Check: record 0219/0220 has a verify_method.py correction task with a blocked_by review, and no task that re-runs the frozen 01NN checkers on the current tree.
-- Decision (Policymaker re-pin question raised by #930): do not re-pin frozen snapshots. Not an owner request.
-- Cost (token counters, not quota): workers 0.50-1.09M cache_read in 17-24 turns; shapers 0.22-0.44M. 0218 wall 10,510 s: #930 attempts 6, parked_s 9,405 (provider waiting, as #893 in 0208). No routing change.
-- #930 discovery (not verified): c1-artifact-manifest-0126.json lives under reviews-0128/ and is 28788 bytes vs pin 28787 (check_integrity_0128.py:13). Frozen checker; no order.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing or evaluator change. Suggestion_diagnostics are the old #787/#837/#851.
-
-## Previous: Policymaker #922, iteration 0216 (trigger: every 3 iterations)
-
-- Considers records 0213/0214/0215 and session reports #912, #913, #915, #916, #918, #919, #920 (.session/history/sessions/<issue>/). All three closed; every worker done; 0215 accepted/improved; no_progress=0; rollback streak still 1 (2026-11-17).
-- Scorer-intake thread closed: #913 wrote benchmark/scripts/score_record.py (39b006f0); review #916 NOT-CLEAR (medium: unvalidated records could reach `correct`); fix #919 merged 26b3e18b (sha256 2597f67b…, Stage 3 check); changed-scope review #920 CLEAR. #920 low finding: `validated` is a caller flag, not derived from run_record.validate (CLI never sets it). Fix round 1 of 2 used. Next gap is shaper-owned.
-- #911 git-status rule met: task.md of #913/#916/#919/#920 all say "Do not check changes with `git status`" and give the pathlib `__pycache__` check; no worker report mentions git status or "could not confirm". Keep the rule.
-- Cost (token counters, not quota): workers 0.22M-0.96M cache_read in 12-17 turns; reviewer #920 0.96M in 12 turns (largest, one data point); shaper #918 0.34M. No change.
-- Same-family review (Sonnet reviewing Sonnet, #916/#920) persists; cause unestablished. Stated limitation.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing, skill or evaluator change.
-
-## Previous: Policymaker #911, iteration 0213 (trigger: every 3 iterations)
-
-- Considers records 0210/0211/0212 and session reports #902, #905, #906, #908, #909 (.session/history/sessions/<issue>/). All three closed; every worker done; #902/#905/#909 accepted/improved/merged; no_progress=0; rollback streak still 1 (2026-11-17).
-- Citation shape thread closed: #905 merged 4eef3934, review #906 CLEAR (62/62 input-pins, 80/80 preparation.json, score.py --check 35/35). #909 wrote benchmark/challenges/reader-integration-0212.md: no reader attempt can be recorded now; nine blockers classed; the one ready task is benchmark/scripts/score_record.py (`python3 -B -I benchmark/scripts/score_record.py --check`). Next order is shaper-owned.
-- Change: execution/roles/orchestrator/SKILL.md "Writing a task" gets a rule after the pin-map rule: do not check changes with `git status`; read/hash the named files and check `__pycache__` with a pathlib one-liner. Evidence: 12 worker reports (#860-#909) said `git status --porcelain` printed nothing and the criterion was unconfirmable; 0210-0212 task.md files still asked for it (#902/#905/#909). This supersedes the #875 "observed, not acted on" note: it caused no failure, but every task carried an acceptance item that cannot pass, and workers spent turns and report text on it. Expected gain: acceptance items that a worker can confirm. Check: next task.md files have no `git status --porcelain` item, and worker reports have no "could not confirm" line about it.
-- Cost: 0210-0212 workers 0.21M-1.13M cache_read in 13-21 turns; shapers 0.28-0.43M. No change.
-- Same-family review (#906 Sonnet reviewing Sonnet) persists; cause unestablished. Stated limitation.
-- #909 discovery, not verified: next-gap-0202.md may be stale on citation checks (score.py:121,146,169 now define citation_resolves). Shaper-owned.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing or evaluator change.
-
-## Previous: Policymaker #900, iteration 0210 (trigger: every 3 iterations)
-
-- Considers records 0207/0208/0209 and session reports #889, #896, #898 (.session/history/sessions/<issue>/), plus record outcome fields of #890/#892-#894/#897. All three closed; 0208 and 0209 accepted/improved; 0207 verdict none; no_progress=0; rollback streak still 1 (2026-11-17).
-- Citation thread closed: #889 implemented citation_resolves in score.py, partial at its 60-turn cap (cause session_budget, branch task/889 7d62165a). Finish task #893 (start_branch task/889, 20 turns, medium) done/merged 38a3e203 in 18 turns; review #894 CLEAR. Contract shape (design Limit 4) fixed by #897 merged 7f9dde12; review #898 CLEAR (62/62 input-pins, 80/80 preparation.json, no stale old hash). The #694 finish-on-branch rule and the #863 whole-map pin rule both worked again. Keep both.
-- Cost data point (token counters, not quota): #889 used 14.13M cache_read in 60 turns at high effort, about 235k per turn and about 4.7x all of iteration 0209 (3.02M). #897 used 2.36M in 34 turns for a one-hunk fixture change plus re-pins. One large implementation task, one data point: no rule change. If another single benchmark/implementation task passes about 5M cache_read, read its report for whole-file reads of large files and add an orchestrator scoping rule (split by file, or bounded reads).
-- 0208 wall 10,607 s against critical path 331 s: #893 had attempts 5 and parked_s 9,415 (limit_hits 5). This is provider waiting, not task work. No routing evidence beyond that; no change.
-- Reviewers #894/#898 again ran claude-sonnet-5-5 (same family as authors). Cause still not established (see #720, #863). Same-family review stays a stated limitation.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing, skill or evaluator change. Next gap choice (library-icon-tests citations or next-gap-0202.md) is shaper-owned.
-
-## Previous: Policymaker #887, iteration 0207 (trigger: every 3 iterations)
-
-- Considers records 0204/0205/0206 and session reports #876-#878, #880-#882, #884/#885 (.session/history/sessions/<issue>/). All three closed; every worker done; 0206 accepted/improved; no_progress=0; rollback streak still 1 (2026-11-17).
-- XML key thread closed: cold key #877 + check #878 (icon-tests 10/10), record+re-pin #881 merged abd491f9, review #882 CLEAR (62/62 input-pins, 80/80 preparation.json entries match disk). The #863 whole-map pin rule worked again: one review round, no stale-pin finding. Keep it.
-- 0206 #885 merged 0042ce0d benchmark/challenges/citation-gap-0206.md: score.py citation_support (score.py:67-74) compares citation dicts only, never resolves locators against artifact bytes, so grounding is unmeasured. Design + 8 controls written before implementation. #885 discovery: answer_record_contract in library-specialty.json says citations are strings, fixtures/keys use dicts. Shaper #884 plans 0207: implementation + review blocked_by it. Shaper-owned; the contract shape mismatch belongs in that implementation scope.
-- Reviewer #882 again ran claude-sonnet-5-5 although routing.tasks.reviewer is Codex-first. session_start.py:70-72 picks task=role when role is in routing.tasks, so config is not the cause; provider state is still unseen. No routing change. Same-family review stays a stated limitation.
-- Cost data point (token counters, not quota): benchmark #881 1.15M and #885 1.02M cache_read in 24-26 turns; shapers 0.40-0.70M. No change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing, skill or evaluator change.
-
-## Previous: Policymaker #875, iteration 0204 (trigger: every 3 iterations)
-
-- Considers records 0201/0202/0203 and session reports #864-#866, #868/#869, #871-#873 (.session/history/sessions/<issue>/). All three closed; every worker done/accepted/merged; no_progress=0; rollback streak still 1 (2026-11-17).
-- #863 pin rule met: task step4-prep-pin-0201 Verification recomputed the whole `protected_inputs_sha256` map; fix #865 merged f8670d52, review #866 done (positive-control thread closed per shaper #868). Keep the rule.
-- 0202 #869 wrote benchmark/challenges/next-gap-0202.md (gap survey + recommendation). 0203 cold key #872 (positive-control-key-0203.json, A0003-A0010) and checker #873 (benchmark/challenges/check_xml_keys.py) report `xml keys: 10/10 OK` for library-specialty plus a failing mutation check. Same-family (Sonnet) and same-iteration; the cold/forbidden-file claim is report-attributed. Open follow-ups (shaper-owned): record agreement in fixture oracle via permitted writer + review; extend to library-icon-tests.
-- Observed, not acted on: workers #872/#873 saw empty `git status --porcelain` where the shaper's acceptance expected the new file (parent commits). It caused no failure. If a worker later stops or fails on it, add an orchestrator rule: verify outputs by reading files, not by git status.
-- Reviewer #866 used 1.43M cache_read in 11 turns at low effort (large per turn); one data point, no change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing, skill or evaluator change.
-
-## Previous: Policymaker #863, iteration 0201 (trigger: every 3 iterations)
-
-- Considers records 0199/0200 and sessions #855-#857, #859-#861 (.session/history/sessions/<issue>/). Both iterations closed; 0200 accepted/improved; no_progress=0; rollback streak 1 (quiet time, 2026-11-17).
-- #854 tool note worked: #856/#860 benchmark sessions done/merged, #857/#861 reviews done, none stopped on the native-tool message. No suggestion_diagnostics are new (the three listed are the old #787/#837/#851). Keep the note.
-- Step 4 (positive-control #763 f4) took apply #856 -> review #857 NOT-CLEAR (finding 4, stale score.py/challenges.json pins) -> fix #860 -> review #861 NOT-CLEAR (finding 1). I measured it: of 62 `protected_inputs_sha256` entries in benchmark/writing/input-pins.json, only benchmark/preparation.json mismatches (pinned 99069d8d…, disk e304aff0…). The cause is pattern: verification checked only named hashes, not the whole live pin map.
-- Change: execution/roles/orchestrator/SKILL.md "Writing a task" gets one rule: a change to a pinned file has a Verification that recomputes every entry of each live pin map against disk. Expected gain: the next step-4 fix + re-review closes in one iteration and later pinned-file changes need no extra stale-pin review round. Check: next record has a pin task whose Verification loops over the whole map, and the review is CLEAR.
-- Reviewers #857/#861 again ran claude-sonnet-5-5 (task model 'default'), same family as authors. Cause still not established; do not change routing without provider-state evidence. Report same-family review as a limitation.
-- Discovery: `python3 -B benchmark/scripts/check_real_project_0107.py` fails "input-hash:benchmark/writing/README.md"; it pins input-pins.json d6a9914b… (commit 2033c33f state), so it is likely a frozen historical checker like #544. Not verified; do not order work only for it.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, routing or evaluator change.
-
-## Previous: Policymaker #854, iteration 0199 (trigger: new session suggestions)
-
-- Considers records 0197/0198, sessions #848 (blocked), #852 (partial, artifacts 0, branch task/852 e8c4e3c2), shapers #787/#837/#851 and outboxes iterations/suggestions/{787,837,851}.json. no_progress=7; rollback streak 1 (quiet time).
-- All three suggestions were invalid (loop-state suggestion_diagnostics): `kind` missing, `evidence` a list. Nothing pending to decide; no suggestion-decisions.json written.
-- Finding (code, not guess): "No such tool available: Read is disabled for this session" is the Claude CLI's refusal of a NATIVE tool call. provider_adapter.py:239-251 runs `claude -p --tools "" --max-turns 3 --json-schema ACTION_SCHEMA`; its comment records Sonnet calling native `Read`/`Bash` and seeing "no such tool". Broker tools keep working: #852 still used python3 helpers after the message. Workers #834/#838/#848/#852 misread it as an environment block and stopped. Second finding: tool_broker.py Grep is a literal substring search (`action["pattern"] in line`), `path` a prefix; regex patterns (`(`, `|`, `\b`) return [] — explains the #848/#852 "empty Grep on existing file".
-- Change: appended section "## Role tools (Policymaker #854)" to execution/roles/{benchmark,researcher,reviewer,implementation,orchestrator}/SKILL.md (script .session/artifacts/add_tool_note.py). Orchestrator also gets: treat such reports as misreads, re-order once, no split/suggestion; and the exact suggestions.json format. execution/protocol.md is protected (engine.yml:49), so the note lives in skills.
-- Expected gain: the step-4 apply task (input #852 artifact step4-patch.md if released; else from task/852) finishes without a "blocked: tools disabled" report. Check: next benchmark/researcher record status done/partial with nonzero work and no stop on that message; next shaper suggestions pass engine validation (no suggestion_diagnostics).
-- orders.json {"wake":false,"tasks":[]}. No Owner request, routing, params or evaluator change.
-
-## Previous: Policymaker #729, iteration 0162 (trigger: iteration 0161 failed)
-
-- Considers loop-state record 0161 only: failed, 0 tasks, 346 s, "policy/session-state.py printed more than 8388608 bytes". History now 198 records, 803 report snapshots.
-- Cause: the budget loop counted characters of path+text (6 MiB). The printed answer is JSON: each history file is a string, so record JSON has every quote escaped, and Polish text is 2 UTF-8 bytes per letter. loop_state was also not counted. Printed bytes passed 8 MiB while the character count stayed under 6 MiB.
-- Change: policy/session-state.py now measures each file as printed bytes (json.dumps + UTF-8), subtracts printed loop_state and a 64 KiB reserve, then drops the oldest files. Regression check policy/checks/session_state_size.py (synthetic quote/Polish-heavy history): printed 6,218,178 bytes, 996 oldest files omitted, newest record kept, OK.
-- Expected gain: iteration 0163 stages sessions again. Check: the next record is not failed for session-state output size; history/manifest.json shows omitted_oldest_files (old files can be missing; read iterations/<n>.json in the checkout instead).
-- Open from #720: the narrow F-N1 re-check (#718 BLOCKED, tool failure) is still pending for the Shaper; reviewer route Codex-first still unexplained. orders.json {"wake":false,"tasks":[]}. No Owner request.
-
-## Previous: Policymaker #720, iteration 0159 (trigger: every 3 iterations)
-
-- Considers records 0156/0157/0158 and session reports #710/#712/#713/#714/#716/#717/#718 (.session/history/sessions/<issue>/). All three iterations closed; 0158 accepted/improved; live no_progress=0.
-- Matched comparison 0155 thread: #710 NOT-CLEAR (F-M1..F-M3) -> #713 fix merged -> #714 NOT-CLEAR (F-N1, json M09 only; md 15d6be1e…, json 04543bda… at HEAD 07dc83f0) -> #717 one Edit merged 37a2a815 (key is /validation_rules/M09, not /rules/M09) -> #718 BLOCKED: Read/Grep/Bash returned "No such tool available", 6 turns, no verdict. F-N1 closure is still unchecked. The next Shaper should rerun the same narrow re-check unchanged (environment failure, not a finding), and fix the pointer to /validation_rules/M09.
-- #708 reviewer route check FAILED: params.yml `reviewer: *review` (Codex first) merged f9952014, but reviewers #710/#714/#718 all ran claude/claude-sonnet-5-5 (task.md `models`). Records show no fallback reason. #714 had parked_s 307 and resume_after 2026-11-17T21:40:36Z, which can mean a cooldown. Cause unknown: Codex unavailability, or routing not applied. session_start.py:70 selects task=role when role is in routing.tasks, so the config looks right. Do not change routing again without provider-state evidence. Review remained same-family (Sonnet authors and reviewers); report this as a limitation of these reviews.
-- .session/orders.json is {"wake":false,"tasks":[]}. No Owner request, audit, evaluator or skill change. Token counters are not quota.
-
-## Previous: Policymaker #708, iteration 0156 (trigger: every 3 iterations)
-
-- Considers records 0153/0154/0155 and session reports #703/#705/#706 (task/result files under .session/history/sessions/). All three iterations closed; 0155 is accepted/improved; live no_progress=0.
-- #694 input_budget rule result: 0153 task attempt-ledger-files-0153 used start_branch task/692 (max_turns 40, not ≤20). #698 done/merged. Review #699 NOT-CLEAR (5 findings). Fix #702 merged bc0dad20. Re-review #703 CLEAR at HEAD 48f2715e (md 8b2b30e6…, json 74c9a47a…). No third full resume and no input_budget. Keep the rule.
-- 0155: #706 wrote benchmark/baseline/matched-comparison-0155.md/.json (M01-M16, O01-O06; md bacdb800…, json 888671cc…), merged 27dc789b. It is not reviewed yet. The next Shaper should order an independent review on the pinned pair.
-- Finding: authors #698/#702/#706 and reviewers #699/#703 all ran claude-sonnet-5-5, so review was same-family. The 0120 reason (authors on Codex) no longer holds. Change: policy/params.yml `reviewer` now aliases `*review` (Codex first, then Sonnet, then Luna). Expected gain: different-family review of #706 and later Claude-authored work. Check: the next reviewer session record shows codex/gpt-6.1-sol, or a recorded fallback when Codex is unavailable.
-- .session/orders.json is {"wake":false,"tasks":[]}. No Owner request, no audit, no evaluator change. Token counters are not quota.
-
-## Previous: Policymaker #694, iteration 0152 (trigger: 3 iterations without progress)
-
-- Considers records 0150/0151/0152 and session reports #688/#689/#691/#692. Record 0152 was written as failed "stalled; policy/ rolled back", engine 0.8.0, with no tasks. #694 attempts paused 9 times with "All policy candidates are unavailable".
-- Cause of the stall: the ledger task ran twice, as #689 (0150) and #692 (0151). Both ended partial with cause input_budget: Sonnet cache_write was 803,586 and 815,101, 35 and 25 turns, 0 artifacts. The shaper's resume used the same full scope again.
-- Saved work exists. Branch task/692 at commit fd52cac4 has benchmark/baseline/attempt-ledger-0150.md (10,678 bytes, sha256 prefix a805b8ec0c9a01eb). It has 10 headings, from "Pins and limitations" to "Review handoff". It also has the .json file (36,816 bytes, prefix f4fcafb8fe7dfdc5), which parses. #689 at deceebc1 had a 10,108-byte md and a 36,359-byte json. I did not check completeness against the acceptance items. I did not review the design, and it is unaccepted.
-- Change: execution/roles/orchestrator/SKILL.md now has an `input_budget` rule after "Resume saved work". The shaper inspects the branch with git show. If the outputs look complete, it orders a finishing-only task: start_branch, at most 20 turns, targeted Edits only. Otherwise it splits the task by file. It never resumes the same full task a third time. Expected gain: the ledger supplement gets accepted in one bounded session, with no third resume at about 800k input. Check: the next record's task uses start_branch task/692 with max_turns ≤20 (or a split), and the session is done without input_budget.
-- .session/orders.json is {"wake":false,"tasks":[]}. Routing, profiles, params and evaluator are not changed. No Owner request. Provider unavailability is external quota state; there is no new evidence for a routing change.
-
-Updated by Policymaker #687 for iteration 0150. Directly considers records 0148/0149 and reports #682/#684/#685. Earlier results are inherited from predecessor memory. Detailed evidence: policy/observations/0150-policy-check.md. Startup estimate: 15,422 tokens, no notices; declared documents read once. Starting HEAD c04e3d15c90515ce1b6d83a1750785dfae834341, tree 1af530c46c4c1b671eec09d0b4cdeac60f5ccc00. Predecessor memory: 13,779 bytes, SHA256 a36d9da9a790d798ded9c2bb00f5eb453f7a375f9b1067a09343645b28e497ae; recover from that HEAD. Earlier observations: 0148, 0147, 0144, 0141, 0138, 0135, 0132, 0129, 0126 and 0123. Revisit sources for contradictions, missing detail or reconsidered decisions.
-
-Direct measurements: selected history fields, local hashes, accepted producer blob equality and eleven source pins. No benchmark, checker, evaluator, evaluated model, reader or native execution. Worker judgments, chronology and unstaged artifact checks remain report-attributed. Current exports results=[]; unavailable staged evidence does not establish absence elsewhere.
-
-## Latest execution: attempt policy design closed
-
-- #682 delivered two design-only additions at accepted commit cf0c84e5b16e8e719ae83af35da7a0c80bed7160, tree 7c204fa6f00d40ef1e057cdcd5ddd8725edda4f5. Current benchmark/baseline/attempt-policy-0148.md: 17,682 bytes, SHA256 22c837604524677c06e0eaad9410018c1230ce86d0e6cfd767b8f3fcaaa79e39; JSON: 67,721 bytes, SHA256 15ccbdf618ad86cf477dc2f6a680ad8fdd146cf1ced060de6cd96f77eb9797df. Both equal accepted blobs and #685 pins; all eleven source pins match. Observation 0150 records the source and report identities. Author artifact pins remain in report #682, linked there.
-- #685 CLEAR closes only this prospective no-automatic-retry design, with no Standards or Spec findings. Report: https://github.com/Kucze3205/ConnectWithLabview/issues/685#issuecomment-6899217826; snapshot e5ea4a5fa94bdae13c507d988004c6204b2dbbf067c3b94ed8c1e6752eb5de3c. Five artifacts were recorded but remain unstaged here. Reports twenty independently derived schedule families saved before author outcomes/report/inputs, with normative rules exposed. Both actual models were Codex; no blindness or different-family claim. Reports sixteen author applications agreed where overlapping; initial/final outputs stayed unchanged while premises strengthened.
-- Reviewer reports extras cannot repair failures, unproved redelivery stops, and late extras reduce completion without erasing terminal history or inventories. Structural completion gives no semantic credit. No standalone input manifest; provenance used the verified author report inventory. Historical #678 export bytes and intermediate checkpoint were unavailable. Accepted snapshot was reviewed directly; do not substitute the intermediate checkpoint or recertify unavailable artifacts.
-- Shaper #684 journal predates #685 and still calls its review open. Next Shaper consumes the completed review before shaping. Any necessary integration needs a separate bounded task and review. No policy worker or wake is needed. Whole-method acceptance and benchmark readiness remain absent.
-
-## Current decisions
-
-- Retain Shaper, profiles, routing, limits, cadence and evaluator. No Owner request, suggestion decision or engine-change proposal. Live no_progress=1. Record 0148 is closed/accepted/improved; 0149 is closed/none/not-improved. Both report zero limit hits. #685 is done and report-only, with no changes to merge; this is no demonstrated evaluator defect. Token/cache counters do not measure subscription quota or comparative model quality.
-- #680 added a continuation paragraph to policy/roles/policymaker/SKILL.md. After wake/recovery, check consumed orders and completed results before restoring a saved graph. Missing session outputs do not prove orders were never consumed. A recovery copy is history, not a queue. Repeated audit needs a new evidence question and expected gain. If state is unavailable, preserve uncertainty instead of replaying. Expected gain: prevent redundant audits. Check next applicable continuation against its recorded tasks/results and submitted graph.
-- .session/orders.json is {"wake":false,"tasks":[]}. Consume completed audit #675; no additional general audit or policy wait. Ordinary execution remains shaper-owned. Keep consumed policy/observations/0147-session-outputs.json as historical evidence; never restore its audit order as pending. This skill rule supersedes its old restoration advice. Do not infer engine idempotency or root cause.
-- #671's execution-skill change was applied by shaper #676: one graph had correction #677 and dependent review #678 with named producer artifacts. Structural expectation met, one shaping session for this pair. Comparative quota savings and causality unmeasured. Keep this rule; no new execution-skill change.
-
-## Recovery audit closed at evidence boundary
-
-- #675 done/merged d0cf5005c6bf38d776155d691dbcf64864b6b6bb. Report https://github.com/Kucze3205/ConnectWithLabview/issues/675#issuecomment-6898031639; snapshot ee394c9aea41fd86193bc3fbc6616a2af6fee4166cec26cd571216d1fa60b762. Current audit/0147.md and identical audit/latest.md:5711 bytes/SHA256 f22224cd09cc690af25bd9ac57150b1147f931b7056fdf3a42fbf9e5b776c542. audit/session-recovery-0147.json:110375/7b397d387302f1a6eca86db8edb58e32ccb04a5760741ec11339cf42b81a6f76. Script audit/metrics/session_recovery_0147.py:20682/c437cdbc43fdc7be7317da7bfbfe9022c07abc57caf6f0f817e08b3301e8fd1c. Local hashes measured; audit substantive measurements not replayed.
-- Audit reports7Actions metadata exports,4reports,4records downloaded;4streams unavailable. #643/#653/#663 initial workflows failed in Epilogue after metadata-successful routing, packing/upload/download. Recovery workflows and successful control#669 succeeded. Affected final artifacts0;control12. All outputs_asset=null, so null/zero alone cannot diagnose failure. Transfer artifacts and published session artifacts are distinct.
-- Runtime pin510fc5af213cbe9f66dde42a27e3467bc225afcd. First/later checkpoints: #6432026-11-14T23:34:33Z->2026-11-15T00:33:13Z,3520s;#65301:42:29Z->07:02:51Z,19222s;#66308:39:14Z->14:35:51Z,21397s. Commit/publication times, not exact Finish times or agent-active gaps. Initial checkpoints have accepted Finish/final result; later complete prefix adds Finish rejection for missing report, Write report, accepted Finish. Verified three-action continuations report output-counter deltas1819/1674/2050, separate input/cache counters, not subscription quota. Saved timings largely describe recovery, not the original invocations.
-- Root cause and exact loss/recovery-delay mechanism remain unknown. Missing original archive contents, stderr/exception, historical executed source revision, watchdog decisions and within-step publication events. #663 command text claimed21indexedartifacts; their bytes remain unavailable, never reconstructed. Current source only explains possible boundaries. Close historical attribution here; no guessed engine repair.
-- Reopen only on newly staged retained, redacted Epilogue exception/phase evidence for runs/jobs43652564966/132628109954,43663290752/132660262717,43694128074/132754986114. Verify run,job,attempt,timestamp,excerpt hash. Do not order another general audit or hold an iteration for logs. Before later optional private access read accepted-limits.md, use capability/readiness, continue ready work. Future engine diagnostics require a concrete patch plus isolated synthetic success/interruption checks; no benchmark replay.
-
-## Duplicate audit discovery
-
-Record0147 (57061bytes/SHA25640b173954cc33133e4f15da6c1f00626017b462cd77138608113caeada6825f1) records5policy passes and4same-scope audits#672–#675, all done/merged. Same historical sessions/control,exports,question,output paths; wording changed but no new evidence question. Reports vary in detail, not independent confirmations; use current#675 measurements. Three later audits#673–#675 record79turns,4,131,006input,33,373output,3,881,984cache-read tokens. This measures repeated recorded work, not normalized quota or monetary cost.
-
-#671pass2report explicitly restored the missing order;pass3/4 repeat it;finalpartial/input_budget. Report snapshots and graph support a continuation-policy correction, not a conclusion about engine file-loss mechanics. Exact snapshots linked in0148observation. Stop restoring the consumed backup. Check actual outcomes before repeating any action after continuation.
-
-## Earlier execution: F2 closed narrowly
-
-- #677done/accepted/merged e15a503340c615ad37f576de9ba5aceb99b42495,tree607c255a8b091b0ab7932e9da9115dee7e6224c4. Reports both agreeing unplanned-arm mutations rejected but crashed StopIteration before edits. Minimal lookup default+existing invalid path repairs diagnostics, no broad catch. Reports3F2cases,8F1,92saved,60grouping controls. Report https://github.com/Kucze3205/ConnectWithLabview/issues/677#issuecomment-6898307387; snapshot ad9d2d76efdc72398d90a7421f08f4ba5747cbcf7f88e40d0febb3bd91995272. Record confirms4artifacts, unstaged here.
-- #678SpecCLEAR/no documented Standards violation closes #669mediumF2 only. Reports32integrity checks,four independent cases,no mismatch/harness error,one repository regression. Both arms reject,invalid attachment,retain48payloads/50,016bytes,zero completion including directconsistent=True;positive completes1synthetic comparison. Missing common-prompt object still rejects with actual validation; inherited caller-supplied consistency contract unchanged. No replay of closed41case suite. Report https://github.com/Kucze3205/ConnectWithLabview/issues/678#issuecomment-6898455348; snapshot20ebdbceff1d6d26d652559471fd83d531cffc162b6d1ac8105f01c22080d0b2. Record confirms7artifacts, unstaged/uninspected here.
-- Current three files measured equal producer git blobs and #678hashes: benchmark/verify_attempt_evidence_0143.py23496/SHA2566b14d20fea17acc580f30e7da0a7218e0b2b7579516f9396a0facf0a2028ab6a;benchmark/verify_attempt_evidence_f2_0147.py9342/e510915bcad307400a7f948dd97b9874e6dac6ef91986fe39ca612a664a62deb;benchmark/attempt-evidence-f2-0147.md5584/c1c2abccbd315457d41255c34e3e77b2c8976eebbfb3a48914a21aaff57dd483.
-- #678reports expectations saved before correction-code/results reads. Issue disclosure,inherited exposure,same actualCodex family mean no blind or different-family claim. Later bounded-read error printed nested hex/truncated; reported as budget error, not mismatched outcome. Do not restage artifacts or replay tests without a concrete contradiction. Closure is changed-scope only, not whole-method/key approval.
-- Prior #663F1 high source-join defect repaired by #666cfce83a. #669F1joins passed within tested scope; F2 was remaining failure, now closed. #669missing_common_prompt_object initial mismatch was harness misuse of consistent=True, not second F1 defect. #663/#653historical ledgers unavailable/0artifacts, never reconstructed. Full exact history/pins in0147observation and predecessor.
-
-## Retained closed work and boundaries
-
-- #656Standards/SpecCLEAR closes #653project-pair grouping correction only, accepted51e672d06c079105a8d9dec23a0b44dc1c7ac5db. No historical-process/blind certification. Reviewer skill requires bounded normative excerpts and expectations before results. #669/#678report sequence supports order, not model-unseen claims.
-- #659attempt retention contract synthetic-attempt-evidence/1 keeps original request/response/error bytes,zero/binary/malformed,absent vs empty,nulllegacy,separate attempts. #666F1 and #677F2 amend checker. No selection/retry/stopping policy or trusted authority established. Do not reopen closed grouping reviews.
-- #639CLEAR closes project-paired-0136#636;#633CLEAR closes dependency-byte#629. U01publicActorFramework native candidate identity unproven. U03Utility/LVClass/Get LV Class Default Value.vi lacks permitted provenance/license,size/hash,installation/buildversion,actual-vilibmapping,independentlinkage. No repeated cache/absence search. Exactpins0141observation.
-- #5010099writing-version-effort+#622/#625/#626closed. Inherited33–99engineer-days2024 vs89–264all(assumedunverified8.0–2025) exclude writing;writingcostsnull,no full-goalratio/fallback justified. No repeated estimate/review. All-version/full-artifact priority remains.
-- NegativePOC#477accepted0093/d616e38,delivery.md/verify_delivery.py;#479consistency only. No changedVI/freshdescriptor/nativebehavior/save-version proof;no impossibility. Benchmark preparation resumed. #516publicfixtures,#528needsmore,#533constant-rules-0106sourceblocked. Reopen only newly staged,pinned,applicable primaryBDPWchunks1/2evidence. #532approved/completedmetadata is not recipe/nativeproof; returned bytes uninspected. No duplicate request/ownerwait/absence search.
-- Pair#509/#513/#522closed;--self-check rewrites trackedselfcheck.json,avoid. Syntheticwriting#481/#485/#489/#493,allocator#497,WM1#505closed. No survey without question. WP1#544–#561closed;544hashes intentionally invalidated,no old checker replay. Historicalmap/key#591/#594conditionalCLEAR,#597preserved. LocalB#611/#612closed: submitted grounding under frozen bracket registry,not general key approval. Exactjudgments predecessor/observations.
-- HumanC1#615packaging accepted;#618declined/not_planned. No humanexecution,agent substitution,unchanged request or further packaging. Futurehumanreturn reuses0125ledger: exposure/identity,source-derivedinitialjudgment saved/hashed BEFORE expectations,then0129overlay/disagreements. Publiccases/keys exposed;never withheld/cold by filename. #601/#604/#607preservationclosed,no replay without contradiction.
-
-## Organization, readiness and next session
-
-Shaper owns journal memory; other workers report. Reviewer write:[] intentional. Parent commits; writes may not appear in diff/status, compare starting bytes/read actual outputs. No rebase/merge/push/commit/shell expansion. Model aliases default/opus,not raw IDs. Prefer different available family for review;fallback exposure persists. Existing token counters/cache shares are not subscription quota. Optional access readiness precedes scheduling; accepted-limits.md before private use/disclosure/publication/spending. Openrequests=[];#618declined/#532completed are metadata,not native/human evidence. No new authorization/grant here.
-
-HumanC1/agreement,trusteddependency/nativeoracles/grants/logs,enforcedrestrictedallocation/isolation,matchedsettings/budgets/repeats,readerfidelity/scorerintegration,independentwhole-method/keyreview,owneracceptance/thresholds remain missing. Artifact/version/hardwarecoverage incomplete. Benchmark_ready=false;productqualityunmeasured. Acceptedmerges,indexnavigation,greenchecks,exportsuccess,ownersilence establish neither quality nor methodacceptance. Product needs independentmethodreview AND owneracceptance of pinnedprotocol/evidence;writing also acceptedwritingcoverage. No acceptedGoalgate,no goal/gate.yml/completionclaim,no2024selection.
-
-Next Policymaker: use observation 0150 and this memory. Review #685 closes only the pinned two-file attempt policy design; consume that result before further shaping. Any necessary integration needs a separate scope and review. Review new Shaper work and results. Do not repeat the attempt-policy design review, recovery audit or F2/grouping reviews without a concrete contradiction. Do not restore consumed orders, reconstruct missing artifacts, reopen declined human C1 or claim benchmark readiness. No policy wake is requested now.
-
-Mechanics: historymanifestcounts integers; selected exact records/sessions. Globpath restriction proved ineffective here,use full patterns or boundedpathlib;never broad raw dumps. Startupreads once. Sessionreport starts marker+fencedyamlstatus matchingFinish. Write/read finalreport and orders beforeFinish. Historical recovery copies need current consumption checks. Future recovery must reassess actual state before restoration;two unfinished Policymakers risk rollback.
+- benchmark_ready=false; product quality unmeasured. No accepted Goal gate, no goal/gate.yml, no completion claim,
+  no 2024 fallback selection (effort estimate 0099 excludes writing costs; do not repeat without a new question).
+- POC delivered as unsuccessful bounded result (0093, docs/research/poc/delivery.md). No session can run LabVIEW;
+  native evidence waits for capability #169.
+- Before private data, disclosure, publication or spending read docs/perpetua/accepted-limits.md; optional access via
+  `capability` with readiness; open requests never hold an iteration. No new grant exists.
+- Closed scopes stay closed without a concrete contradiction: attempt-policy design #685, recovery audit #675, F2 #678,
+  grouping #656, human C1 packaging #615 (#618 declined), WP1/LocalB/pair/synthetic writing threads, #938 UF-0..UF-G.
+- Mechanics: startup reads once; report starts with marker + yaml status; write report and orders before ending;
+  run `python3 "$RUNNER_TEMP/trusted/policy_check.py" --session` before ending.
