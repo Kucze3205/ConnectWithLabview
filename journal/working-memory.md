@@ -1,17 +1,19 @@
 # Execution working memory
 
 ## Considered
-- Iteration 0229 / #979: record 0228 closed, accepted, improved; no_progress 0. #976 finish-967 done (23 turns, one fix: current-pins.json preparation.json hash -> c705729e; verifier exit 0, rejected_count 69, 0 pin mismatches; merged 575d2ed0). #977 lineage-review-0228 (28 turns) CLEAR on #964 f1, f2, f3; artifact iter-0228/977-lineage-review-0228.md; discovery: method.json anchors :943/:966 are lineage.json line numbers (must move with any lineage.json regeneration). Owner notice #972 (0227 stall) open; nothing to do for it.
-- Tree after 0228 (#976/#977): verify_method.py 33f0150b, method.json b5f99349, README.md fe0e9ca4, current-pins.json bcf9ccab, input-pins.json f7329bab, preparation.json c705729e, baseline-addendum.json 59ad27a5, verification.json 9fe138ff, lineage.json 52f3d2ea.
-- UF-G facts read this session: verification.json checker_sha256 da9f45e2, stdout_sha256 ae27dd58 = sha256 of exact stdout incl. trailing newline; result == json.loads(stdout). Verifier does not read verification.json (README.md:68; verify_method.py:334-336), no live pin map lists it -> no circularity. Only frozen c1-challenges-0125-pins.json:484 pins it. preparation_check block names policy/evaluator/evaluate.py (execution layer cannot run it).
+- Iteration 0230 / #983: record 0229 closed, accepted, improved; no_progress 0. #980 ufg-0229 done (19 turns): verification.json 9fe138ff -> 0e7d91fa from an actual verifier run (rejected_count 69, exit 0, Python 3.14.4); preparation_check kept, labelled historical; merged ff8cb5c7. #981 ufg-review-0229 (21 turns) CLEAR at 2c96fb40; 186 pin entries, 0 mismatches; artifact iter-0229/981-ufg-review-0229.md. Non-blocking #981 findings: n1 verification.json:221-234 preparation_check no tree identity; n2 :203-212 isolated_repeat no hashes; n3 README.md:46 wording ignores the historical block.
+- #938 report and artifact iter-0220/938-method-review-0220.md (25 rows; UNMET-FIXABLE R1b R4a R5a R6b R7b R13a R13b; BLOCKED native R1c R3b R7c, owner material R1d R3c R4b, owner decision R6c R11 R12).
+- Tree after 0229: verify_method.py 33f0150b, method.json b5f99349, README.md fe0e9ca4, current-pins.json bcf9ccab, input-pins.json f7329bab, preparation.json c705729e, verification.json 0e7d91fa. Lineage file is benchmark/lineage.json (not under writing/); coverage is method.json:787 block.
+- Owner notice #972 (0227 stall) open; nothing to do for it.
 
 ## State
 - OPEN method corrections from #938: UF-0, UF-A..UF-F CLOSED (#942, #948, #954, #964 CLEAR). #954 f1 closed by #963 + #964.
   - #964 f1-f3 CLOSED (#967+#976, #977 CLEAR).
-  - UF-G (R13b): ordered 0229 (ufg-0229 + ufg-review-0229). Any later verifier change makes verification.json stale again: re-run UF-G refresh after each verifier revision.
+  - UF-G (R13b) CLOSED (#980, #981 CLEAR). Any later verifier change makes verification.json stale again: re-run UF-G refresh after each verifier revision. #981 n1-n3 carried low unless the re-review calls them blocking.
+  - All #938 UF-0..UF-G corrections CLOSED. Whole-method re-review ordered 0230.
   - Every correction re-pins `benchmark/writing/current-pins.json`; chain tasks touching it (blocked_by), never parallel.
 - Carried low: #954 f3, f5, f6, f7; #948 f2 (header_declaration control), f3, f4 (ledger outcome validation, per-dimension contradiction; quote protocol.md before adding a rule); #964 f4 and discovery (preparation.json registrations).
-- After ufg-review-0229 CLEAR: whole-method re-review of #938 rows (changed rows only plus summary), then draft owner request for BLOCKED rows (native keys R1c/R3b/R7c; owner material R1d/R3c/R4b; owner decision R6c/R11/R12). #430 declined a vague request: frame concretely. Not a readiness claim.
+- After method-rereview-0230: if NOT-READY, order only its named UNMET-FIXABLE corrections (one finding per task, fix+review in one graph); if READY-FOR-OWNER-ACCEPTANCE, draft owner request for BLOCKED rows (native keys R1c/R3b/R7c; owner material R1d/R3c/R4b; owner decision R6c/R11/R12). #430 declined a vague request: frame concretely. Not a readiness claim.
 - Carried low: #942 f2 (verify_method.py:430, :476); #920 f1; #916 f2-f4; #809 f2, f4; #763 f6; #898; #873; plan-0189; pin-drift-0218 untraced.
 - CLOSED (policy #932) frozen dated checkers check_*_01NN.py and reviews-0128/check_integrity_0128.py: pin drift expected. Do not run, survey or re-pin.
 - OPEN write-task coverage: protocol.md has no write rows (owner_paths -> owner-gated); WC1/WB1 have no original.
@@ -26,10 +28,9 @@
 
 
 ## This iteration
-- ufg-0229 (benchmark/default/high, 60 min/50 turns): refresh benchmark/writing/verification.json from an actual current verifier run; only that file changes; preparation_check kept and labelled historical (needs policy/). Check: command asserts checker_sha256, exact stdout, stdout_sha256, result vs a fresh run, exit 0, no bytecode.
-- ufg-review-0229 (reviewer/default/high, 50/40, blocked_by ufg-0229): changed-scope review; artifact ufg-review-0229.md; pins tree itself; all live pin maps recomputed.
-- Expected gain: UF-G closed -> all UF-0..UF-G closed. CLEAR -> next: whole-method re-review of #938 rows (changed rows plus summary, opus/high), then concrete owner request draft for BLOCKED rows. NOT-CLEAR -> correct the named finding only, plus changed-scope review.
-- If ufg-0229 is partial: finish on task/<N> with <=20 turns, no rewrite.
+- method-rereview-0230 (reviewer/opus/high, 90 min/60 turns; input 938-method-review-0220.md; exports reports 938, 977, 981): re-judge the seven UNMET-FIXABLE #938 rows, one-line recheck of MET rows, carry BLOCKED rows with concrete owner steps; classify #981 n1-n3; artifact method-rereview-0230.md; no repo writes. Check: verify_method.py exit 0; report verdict + row summary.
+- Expected gain: row table -> next shaper orders named corrections or drafts one concrete owner request (BLOCKED rows + method acceptance). Not a readiness claim.
+- If partial: read its saved artifact on the release; finish with a short task, do not restart the review.
 
 ## Tried, do not repeat
 - #964 f1-f3 correction (#967, #976) reviewed CLEAR by #977; do not re-review.
@@ -38,7 +39,8 @@
 - UF-F (#957) and #954 f1 (#963) reviewed CLEAR by #964; do not re-review.
 - UF-C/D/E fixes (#951-#953) and review (#954 CLEAR) done; do not re-review.
 - UF-A/UF-B (#946, #947, #948 CLEAR); UF-0 (#941, #942 CLEAR) done.
-- Whole-method review #938 done (NOT-READY); re-review only after UF-G review.
+- Whole-method review #938 done (NOT-READY); re-review ordered 0230 (method-rereview-0230); do not re-order unless it fails.
+- UF-G refresh (#980) reviewed CLEAR by #981; do not re-review.
 - verify_method.py repin (#934) and review (#935 CLEAR) done.
 - pin-drift-0218 classification done; protocol-link-0217 map done; rows-0216 done; next-gap-0202 done.
 - Scorer-intake thread closed (#920 CLEAR). reader-integration survey done (0212). Citation, XML key, positive-control threads closed.
