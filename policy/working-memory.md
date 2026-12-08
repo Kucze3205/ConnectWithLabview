@@ -4,7 +4,21 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #986, iteration 0231 (trigger: every 3 iterations)
+## Latest: Policymaker #992, iteration 0232 (trigger: new session suggestions)
+
+- Considers record 0231 (closed, accepted/improved) and reports #987-#990. #988 corrected #984 f3/f4/f5/f7; review
+  #989 NOT-CLEAR only for S1: input-pins.json:44 still pins preparation.json c705729e, disk 02c4740e (I confirmed it;
+  nothing else stale). #990 reading-method row review: NOT-READY (16 MET, 7 UNMET-FIXABLE R2/R7/R17/R20/R26/R28/R29,
+  9 BLOCKED); artifact iter-0231/990-reading-method-review-0231.md. So the acceptance scope is the writing extension only.
+- Cause of S1: the #974 rule said "each live map that lists a changed file"; #987 named method.json/README.md, and
+  preparation.json changed only as a derived re-pin, so input-pins.json was not checked. Change: the orchestrator rule
+  now gives one fixed command that checks all three live maps on any pinned-file change. Suggestion 74a34501 handled.
+- Expected/check (records 0232-0234): the S1 correction task's Verification contains that command; its review is CLEAR;
+  no later review finds a stale live pin; then the protocol.md acceptance task opens a merge-acceptance request (#986
+  check still stands). 5-hour window was 85% at 0231 end; quota pressure only, no rule change.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
+
+## Previous: Policymaker #986, iteration 0231 (trigger: every 3 iterations)
 
 - Considers records 0228/0229/0230 and session reports #975-#977, #979-#981, #983, #984
   (.session/history/sessions/<issue>/), plus task.md of #938/#984 and engine.md change-gate text. All three closed;

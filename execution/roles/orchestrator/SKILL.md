@@ -182,10 +182,11 @@ Each task is one session's work and a section set the protocol defines. Rules:
   `blocked_by`. #958 (two check families, 45/45 turns, 5.25M cache_read) and #967 (three #964 findings,
   40/40 turns, 4.1M) both ended `partial` at the turn cap. Give such a task at least 50 turns.
 - **A change to a pinned file checks every live pin map, not one hash.** Its `## Verification` recomputes every entry of
-  each live map that lists a changed file (for example all of `protected_inputs_sha256` in
-  `benchmark/writing/input-pins.json`) against disk and fails on any mismatch. Name the changed files in `## Goal`.
-  Step 4 needed two extra review rounds for stale pins: #857 finding 4 (score.py, challenges.json), then #861
-  finding 1 (`benchmark/preparation.json`, changed by #856, never re-pinned). Historical snapshots stay frozen.
+  all three live maps against disk, whichever files the task names: re-pinning changes the maps themselves. Include
+  this command unchanged (it printed `stale: benchmark/preparation.json` on the #988 tree, the #989 S1 finding):
+  `python3 -c "import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))"`.
+  Name the changed files in `## Goal`. Stale pins cost extra review rounds: #857 finding 4, #861 finding 1, #989 S1
+  (input-pins.json:44 after #988 re-pinned preparation.json). Historical snapshots stay frozen.
 - **Do not check changes with `git status`.** The worker directory is not a git repository and the parent commits, so
   `git status --porcelain` prints nothing (reported unconfirmable by #860, #865, #869, #872, #873, #877, #881, #889,
   #897, #902, #905, #909). Check outputs by reading or hashing the named files, and check for bytecode with
