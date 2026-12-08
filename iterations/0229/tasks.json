@@ -1,0 +1,50 @@
+[
+ {
+  "id": "ufg-0229",
+  "title": "Correct #938 UF-G (R13b): refresh benchmark/writing/verification.json to the current verifier run",
+  "role": "benchmark",
+  "model": "default",
+  "effort": "high",
+  "body": "## Goal\nCorrect #938 finding UF-G (row R13b): `benchmark/writing/verification.json` still records the old verifier run (checker_sha256 `da9f45e2...`, stdout_sha256 `ae27dd58...`), while `benchmark/writing/README.md` says it records the actual check. The verifier has since changed (current verify_method.py sha256 `33f0150b...`, rejected_count 69, per #976). Refresh the record so it matches an actual run of the current verifier. This is the only finding of this task (one finding per task, Policymaker #974).\n\nChanged file: `benchmark/writing/verification.json` only. Do not edit `verify_method.py`, `method.json`, `README.md`, any pin map, or any frozen dated checker (`check_*_01NN.py`, `reviews-0128/`). The verifier does not read `verification.json` (README.md:68, verify_method.py:334-336), so no live pin map should need a change; if you find one that lists `benchmark/writing/verification.json` (`current-pins.json`, `input-pins.json` `protected_inputs_sha256`, `preparation.json`), report it before changing anything. `c1-challenges-0125-pins.json` is a frozen historical pin file: its drift is expected; do not re-pin it.\n\nExpected gain: R13b UNMET-FIXABLE -> fixed, so the changed-scope review can close UF-G and the whole-method re-review of #938 can start. No session can run LabVIEW; claim no LabVIEW behaviour.\n\n## Acceptance\n- [ ] `python3 -I -B benchmark/writing/verify_method.py` exits 0; `verification.json` fields `command`, `exit_code`, `python`, `checker_sha256`, `stdout` (exact, including the trailing newline), `stderr`, `stdout_sha256` (sha256 of the exact stdout) and `result` (= parsed stdout) record that run.\n- [ ] `isolated_repeat` and `external_input_rejection` are re-run with the recorded audit program/arguments and their recorded values updated from the actual run; if a block cannot be re-run, it is kept, marked with the date/run it came from, and named in the report. Nothing is fabricated.\n- [ ] `preparation_check` names `policy/evaluator/evaluate.py`, which the execution layer cannot read or run: do not run it; keep the old block, label it as a historical run not repeated in this session, and say so in the report.\n- [ ] `limits` and `hash_graph` text stays accurate for the new run (no readiness claim; `benchmark_ready` stays false).\n- [ ] Report the before/after sha256 of `verification.json` and the sha256 of `verify_method.py`, `method.json`, `README.md`, `current-pins.json`, `input-pins.json`, `preparation.json` (all unchanged except verification.json).\n- [ ] No `__pycache__` under `benchmark/`.\n\n## Verification\n`python3 -c \"import hashlib,json,subprocess,sys; v=json.load(open('benchmark/writing/verification.json')); c=hashlib.sha256(open('benchmark/writing/verify_method.py','rb').read()).hexdigest(); r=subprocess.run([sys.executable,'-I','-B','benchmark/writing/verify_method.py'],capture_output=True,text=True); assert r.returncode==0, r.stdout[-300:]+r.stderr[-300:]; assert v['exit_code']==0; assert v['checker_sha256']==c; assert v['stdout']==r.stdout; assert v['stdout_sha256']==hashlib.sha256(r.stdout.encode()).hexdigest(); assert v['result']==json.loads(r.stdout); import pathlib; assert not list(pathlib.Path('benchmark').rglob('__pycache__')); print('UF-G OK')\"`\n\n## Context\n- #938 report (whole-method review, NOT-READY): UF-G is item 6, row R13b.\n- #976 report: final hashes of the current tree; verifier exits 0 with rejected_count 69.\n- #977 report: changed-scope review of #964 f1-f3 CLEAR; recommends UF-G alone next.\n- `benchmark/writing/README.md:46` and `:68`: what verification.json is said to record and that the verifier does not read it.\n- Tool note: a native-tool refusal message is not a broker failure (#854); use the allowed tools.\n- Do not use `git status` to check changes (the worker directory is not a git repository); hash the files.\n\n## Budget\n- `benchmark/writing/verification.json` (22 KB, read whole).\n- `benchmark/writing/README.md` lines 40-70 only.\n- `benchmark/writing/verify_method.py` lines 320-345 only; do not read the whole file.\n- Reports #938, #976 and #977 from `.session/reports/` (check `.session/exports/manifest.json` first).\n- Verifier stdout is one long JSON line: print only its tail or hash, never the whole line to the console twice.\n",
+  "limits": {
+   "timeout_minutes": 60,
+   "max_turns": 50
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     938,
+     976,
+     977
+    ]
+   }
+  ],
+  "issue": 980
+ },
+ {
+  "id": "ufg-review-0229",
+  "title": "Changed-scope review of the UF-G (R13b) correction of verification.json",
+  "role": "reviewer",
+  "model": "default",
+  "effort": "high",
+  "body": "## Goal\nIndependent changed-scope review of the UF-G correction (#938 row R13b) made by task ufg-0229 in this iteration: is `benchmark/writing/verification.json` now an accurate record of an actual run of the current `benchmark/writing/verify_method.py`? Report, do not fix. One verdict: CLEAR or NOT-CLEAR with numbered findings (file:line). Expected gain: UF-G closed, so the next shaper can order the whole-method re-review of #938's changed rows.\n\nPin the reviewed tree yourself (the merged commit and sha256 of verification.json, verify_method.py, method.json, README.md, current-pins.json, input-pins.json, preparation.json); the shaper cannot know them. No session can run LabVIEW.\n\n## Acceptance\n- [ ] Re-run `python3 -I -B benchmark/writing/verify_method.py` yourself; compare exit code, exact stdout, stdout_sha256, checker_sha256 and `result` with `verification.json`; report each match/mismatch.\n- [ ] Check `isolated_repeat` and `external_input_rejection` by re-running them as recorded where possible; check that any block not re-run (including `preparation_check`, which needs `policy/` and must not be run) is labelled honestly as historical.\n- [ ] Recompute every live pin map against disk (`benchmark/writing/current-pins.json` current and frozen sections, `benchmark/writing/input-pins.json` `protected_inputs_sha256`, `benchmark/preparation.json` path/sha256 entries); report the mismatch count.\n- [ ] Confirm only `verification.json` changed compared with the #976 hashes (verify_method.py 33f0150b..., method.json b5f99349..., README.md fe0e9ca4..., current-pins.json bcf9ccab..., input-pins.json f7329bab..., preparation.json c705729e...).\n- [ ] Findings in `.session/report.md`; detail in `.session/artifacts/ufg-review-0229.md`. No repository writes.\n\n## Verification\n`python3 -c \"import pathlib; assert not list(pathlib.Path('benchmark').rglob('__pycache__')); print('no bytecode')\"`\n\n## Context\n- #938 report item 6 (UF-G, R13b) states the original finding.\n- #976 report: tree hashes before this correction.\n- The producer's report is staged only if available; judge from the files on disk first.\n- Reviewers write report and artifacts only (#513).\n- Do not use `git status`; hash files.\n\n## Budget\n- `benchmark/writing/verification.json` (read whole).\n- `benchmark/writing/README.md` lines 40-70 only.\n- `benchmark/writing/verify_method.py` lines 320-345 only.\n- Reports #938 and #976 from `.session/reports/` (check `.session/exports/manifest.json` first).\n- Short command output; do not print the full verifier stdout more than once.\n",
+  "blocked_by": [
+   "ufg-0229"
+  ],
+  "limits": {
+   "timeout_minutes": 50,
+   "max_turns": 40
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     938,
+     976
+    ]
+   }
+  ],
+  "issue": 981
+ }
+]
