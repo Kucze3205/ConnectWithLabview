@@ -31,7 +31,7 @@ TASK_FIELDS = {"id", "title", "role", "body", "model", "effort", "blocked_by", "
 
 def validate_tasks(doc, ordered=False, taken=()):
     """Errors of a task graph (empty: valid), the engine's own; `iteration.validate_tasks` adds those of `policy/graph-rules.py`. `ordered`: the Policymaker's orders, the only tasks of the roles in
-    `policymaker_only_roles` and only of them, unless no shaper is set: then it orders any role. `taken`: ids the iteration already uses."""
+    `policymaker_only_roles` and only of them. `taken`: ids the iteration already uses."""
     profiles, parameters = c.profiles(), c.params()
     policymaker_roles = parameters["policymaker_only_roles"]
     tasks = doc.get("tasks") if isinstance(doc, dict) else None
@@ -63,7 +63,7 @@ def validate_tasks(doc, ordered=False, taken=()):
         role = task.get("role")
         if not isinstance(role, str) or role not in profiles or role == "policymaker":
             errors.append("task %s: role %r has no profile" % (task_id, role))
-        elif ordered and parameters["shaper"] and role not in policymaker_roles:
+        elif ordered and role not in policymaker_roles:
             errors.append("task %s: the Policymaker orders only %s" % (task_id, ", ".join(policymaker_roles)))
         elif not ordered and role in policymaker_roles:
             errors.append("task %s: role `%s` is ordered only by the Policymaker" % (task_id, role))
@@ -78,6 +78,9 @@ def validate_tasks(doc, ordered=False, taken=()):
         if limits is not None and (not isinstance(limits, dict) or set(limits) - {"timeout_minutes", "max_turns"} or any(
                 type(v) is not int or v < 1 for v in limits.values())):
             errors.append("task %s: `limits` takes only `timeout_minutes` and `max_turns`, as positive integers" % task_id)
+        start = task.get("start_branch")
+        if start is not None and (not isinstance(start, str) or not start.strip() or c.start_ref(start) is None):
+            errors.append("task %s: `start_branch` %r is on origin neither as a branch nor as an `iter/NNNN/N` tag" % (task_id, start))
         dependencies = task.get("blocked_by", [])
         if dependencies is None:
             dependencies = []

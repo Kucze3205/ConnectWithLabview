@@ -100,7 +100,8 @@ class PolicyScriptTest(Flow):
         good = open(self.SCRIPT, encoding="utf-8").read()
         fakes.sh(self.w.loop, 'git', 'tag', '-f', 'setup-baseline')
         self.set_script(body)
-        start.start_iteration()
+        with self.past_the_check():
+            start.start_iteration()
         self.assertEqual(it.read_json(it.record_path(0))["status"], "failed")
         c.sync_main()
         self.assertEqual(open(self.SCRIPT, encoding="utf-8").read(), good)             # rolled back
@@ -124,10 +125,29 @@ class PolicyScriptTest(Flow):
     def test_a_failing_script_is_refused(self):
         self.assert_refused("import sys\nprint('{\"reason\": \"a\"}')\nsys.exit(1)\n")
 
-    def test_a_script_that_cannot_run_in_the_tokenless_job_fails_the_iteration(self):
-        self.hub.tokenless_fault = "no-artifact"
+    def assert_not_run_and_kept(self, fault):
+        """GitHub never ran the script: the iteration fails on GitHub's failure, and the policy stays as it is."""
+        self.set_script("import json\nprint(json.dumps({'reason': 'my own rule'}))\n")
+        mine = open(self.SCRIPT, encoding="utf-8").read()
+        fakes.sh(self.w.loop, 'git', 'tag', '-f', 'setup-baseline', 'HEAD~1')      # a rollback would take the script away
+        self.hub.tokenless_fault = fault
         n = start.start_iteration()
-        self.assertEqual(it.read_json(it.record_path(n))["status"], "failed")
+        record = it.read_json(it.record_path(n))
+        self.assertEqual(record["status"], "failed")
+        self.assertIn("policy/policymaker-trigger.py did not run", record["failure"])
+        c.sync_main()
+        self.assertEqual(open(self.SCRIPT, encoding="utf-8").read(), mine)
+        self.assertFalse(any(x["title"] == "policy/ rolled back" for x in self.hub.issues.values()))
+
+    def test_a_script_the_tokenless_job_never_ran_fails_the_iteration_and_keeps_the_policy(self):
+        self.assert_not_run_and_kept("no-artifact")
+
+    def test_a_tokenless_job_without_stdout_never_ran_the_script_and_keeps_the_policy(self):
+        self.assert_not_run_and_kept("no-stdout")
+
+    def test_a_script_out_of_time_is_the_policys_fault_and_rolls_back(self):
+        self.hub.tokenless_fault = "timeout"
+        self.assert_refused("print('{\"reason\": \"a\"}')\n")
 
     def test_one_open_policymaker_whatever_the_script_returns(self):
         self.set_script("raise SystemExit(1)\n")
@@ -166,6 +186,14 @@ class FirstPolicymakerTest(Flow):
         self.assertIsNotNone(self.session_issue("orchestrator"))
         self.assertEqual(self.hub.issues[pol]["state"], "closed")
 
+    def test_orders_already_in_the_graph_are_not_placed_twice(self):
+        start.start_iteration()
+        pol = self.session_issue("policymaker")
+        self.w.session(pol, session_files={"orders.json": self.ORDER})
+        count = len(self.hub.issues)
+        self.assertFalse(it.place_orders(0, self.open_iteration()["number"], it.read_orders(pol)))
+        self.assertEqual(len(self.hub.issues), count)
+
     def test_the_first_trigger_returns_until_a_policymaker_session_ends_done(self):
         start.start_iteration()
         pol = self.session_issue("policymaker")
@@ -202,29 +230,15 @@ class FirstPolicymakerTest(Flow):
         cur = self.open_iteration()
         self.assertEqual(it.read_state(cur["number"])["policy_params"]["criterion"], "faster")
 
-    def test_the_orders_alone_make_an_iteration_when_no_shaper_is_set(self):
-        self.w.push_main({"policy/params.yml": fakes.POLICY_PARAMS.replace("shaper: orchestrator", "shaper: null")}, "no shaper")
-        c.sync_main()
+    def test_a_policy_without_a_shaper_is_refused_and_the_iteration_runs_on_the_last_organization(self):
         start.start_iteration()
         pol = self.session_issue("policymaker")
-        self.w.session(pol, session_files={"orders.json": tasks_json(task("w", title="Build"))})   # a worker: any role is orderable
-        w = self.task_issue("order-%s-w" % pol)
-        cur = self.open_iteration()
-        self.assertEqual(c.report_fields(cur["number"])["phase"], "run")
-        self.assertIsNone(self.session_issue("orchestrator"))
-        self.w.session(w, files={"src/w.txt": "w"})
-        rec = self.record(0)
-        self.assertEqual((rec["status"], rec["decided_by"]), ("closed", None))
-        self.assertEqual([t["id"] for t in rec["tasks"]], ["order-%s-w" % pol])
-
-    def test_no_shaper_and_no_orders_fail_the_iteration_with_the_reason(self):
-        self.w.push_main({"policy/params.yml": fakes.POLICY_PARAMS.replace("shaper: orchestrator", "shaper: null")}, "no shaper")
-        c.sync_main()
-        start.start_iteration()
-        self.w.session(self.session_issue("policymaker"))
-        rec = self.record(0)
-        self.assertEqual(rec["status"], "failed")
-        self.assertIn("no shaper", rec["failure"])
+        self.w.session(pol, files={"policy/params.yml": fakes.POLICY_PARAMS.replace("shaper: orchestrator", "shaper: null")})
+        self.assertIn("shaper: orchestrator", self.w.origin_file("policy/params.yml"))
+        self.assertEqual(self.hub.report(pol)["status"], "blocked")
+        self.assertIn("no shaper is set", self.hub.prose(pol))              # the Policymaker sees why
+        self.assertEqual(c.report_fields(self.open_iteration()["number"])["phase"], "shape")
+        self.assertIsNotNone(self.session_issue("orchestrator"))
 
     def test_a_crashed_policymaker_fails_open_with_the_last_organization(self):
         start.start_iteration()
@@ -246,21 +260,6 @@ class FirstPolicymakerTest(Flow):
         self.assertNotIn("broken", self.w.origin_file("policy/params.yml"))
         self.assertIn("closed without a record", self.hub.by_label("owner-request:notice")[0]["body"])
         self.assertEqual(it.iteration_number(self.open_iteration()), 1)
-
-    def test_invalid_orders_without_a_shaper_roll_back_policy_and_tell_the_next_policymaker(self):
-        fakes.sh(self.w.loop, 'git', 'tag', '-f', 'setup-baseline')
-        self.w.push_main({"policy/params.yml": fakes.POLICY_PARAMS.replace("shaper: orchestrator", "shaper: null")}, "no shaper")
-        c.sync_main()
-        start.start_iteration()
-        self.w.session(self.session_issue("policymaker"), session_files={"orders.json": tasks_json(task("w", role="nobody"))})
-        self.assertEqual(self.record(0)["status"], "failed")
-        self.assertIn("shaper: orchestrator", self.w.origin_file("policy/params.yml"))          # back to the setup baseline
-        (note,) = self.hub.by_label("owner-request:notice")
-        self.assertIn("no shaper is set", note["body"])
-        state = it.read_state(self.session_issue("policymaker"))           # the failure calls it into the next iteration
-        self.assertTrue(state["trigger"].startswith("iteration 0000 failed: no shaper is set"))
-        self.assertIn(note["number"], [x["number"] for x in state["owner_requests"]["open"]])
-
 
 class PolicymakerTest(Flow):
     FIRST = True
@@ -509,20 +508,15 @@ class PolicyPhaseTest(Flow):
         self.assertEqual(len(self.hub.role_issues("policymaker", "all")), 1)     # all its runs are one issue
         self.assertEqual(len(self.record_after_finish()["tasks"]), 2)
 
-    def test_no_pass_sequence_an_audit_ordered_before_workers_runs_first_through_dependencies(self):
-        self.w.push_main({"policy/params.yml": fakes.POLICY_PARAMS.replace("shaper: orchestrator", "shaper: null")}, "no shaper")
-        c.sync_main()
+    def test_no_pass_sequence_an_audit_ordered_before_an_evaluator_runs_first_through_dependencies(self):
         start.start_iteration()
         pol = self.session_issue("policymaker")
-        self.w.session(pol, session_files={"orders.json": tasks_json(task("a", role="audit"), task("w", blocked_by=["a"]))})
-        a, w = self.task_issue("order-%s-a" % pol), self.task_issue("order-%s-w" % pol)
+        self.w.session(pol, session_files={"orders.json": tasks_json(task("a", role="audit"), task("e", role="evaluator", blocked_by=["a"]))})
+        a, e = self.task_issue("order-%s-a" % pol), self.task_issue("order-%s-e" % pol)
         started = {int(i["issue"]) for _, i in self.hub.dispatched}
-        self.assertEqual((a in started, w in started), (True, False))            # the worker is blocked by the audit
-        self.assertEqual(self.phase(), "run")
+        self.assertEqual((a in started, e in started), (True, False))            # the evaluator is blocked by the audit
         self.w.session(a)
-        self.assertIn(w, {int(i["issue"]) for _, i in self.hub.dispatched})
-        self.w.session(w, files={"src/w.txt": "w"})
-        self.assertEqual(sorted(t["id"] for t in self.record(0)["tasks"]), ["order-%s-a" % pol, "order-%s-w" % pol])
+        self.assertIn(e, {int(i["issue"]) for _, i in self.hub.dispatched})
 
     def test_without_wake_the_orders_run_beside_the_shaper_and_the_policymaker_does_not_return(self):
         start.start_iteration()
@@ -554,6 +548,32 @@ class PolicymakerFailureTest(Flow):
             self.assertEqual([s["status"] for s in it.policymaker_sessions()], ["crashed", "crashed"])
             self.assertEqual(len(calls), 1)
             self.assertIn("two Policymaker sessions", calls[0])
+        finally:
+            it.revert_policy = saved
+
+    def test_a_policymaker_that_never_started_is_closed_with_its_failed_iteration(self):
+        fakes.sh(self.w.loop, "git", "tag", "-f", "setup-baseline")
+        start.start_iteration()
+        dead = self.session_issue("policymaker")
+        original, fakes.policy_job = fakes.policy_job, lambda *args: fakes.Staged("false", "policy/session-state.py printed too much", "", "/nonexistent")
+        try:
+            with self.assertRaises(SystemExit):            # the policy scripts' job refused their output: the session did not start
+                self.w.session(dead)
+        finally:
+            fakes.policy_job = original
+        self.assertEqual(self.record(0)["status"], "failed")
+        f = c.report_fields(dead)
+        self.assertEqual((self.hub.issues[dead]["state"], f["status"], f["cause"]), ("closed", "crashed", "iteration-failed"))
+        nxt = self.open_iteration()                                              # the next iteration opens with a Policymaker
+        self.assertEqual(it.iteration_number(nxt), 1)
+        self.assertEqual(c.report_fields(nxt["number"])["phase"], "policy")      # not "a Policymaker session is still open"
+        self.assertEqual(it.policymaker_sessions(), [])                          # it never ran: no failed session
+        calls = []
+        saved = it.revert_policy
+        it.revert_policy = lambda why: calls.append(why) or True
+        try:
+            self.w.session(self.session_issue("policymaker"), report=False, exit_code="1")
+            self.assertEqual(calls, [])                                          # one failed session, not two
         finally:
             it.revert_policy = saved
 

@@ -1,13 +1,13 @@
 shaper: null
 criterion: shortest wall-clock time to the goal
-policymaker_session:
-  model: claude-opus-5-5
+policymaker_session:            # the Policymaker's own session, within `ceilings` below and the job's limit
+  model: opus                   # a model alias from `models`
   effort: high
   max_turns: 150
   timeout_minutes: 90
-models:
-  default: claude-sonnet-5-5
-  opus: claude-opus-5-5
+models:                         # model alias: provider + model; a role names one in its profile (`model`), a task by label
+  default: {provider: claude, model: claude-sonnet-5-5}
+  opus: {provider: claude, model: claude-opus-5-5}
 efforts:
 - low
 - medium
@@ -19,11 +19,9 @@ ceilings:
 policymaker_triggers:
   every_iterations: 5
   no_progress: 3
-limits:                      # kernel hard caps: fix_rounds, successor_generations, merge_conflict_retries 5; backoff 6 steps of 72 h
+limits:                      # kernel hard caps: fix_rounds, successor_generations 5
   fix_rounds: 2              # correction rounds after a failed verification or check
   successor_generations: 3
-  merge_conflict_retries: 3
-  backoff_hours: [1, 5, 24]  # waits after a rate limit without a reset time
 cadence:                     # only stricter than the owner's in engine.yml has an effect
   min_interval_minutes: null
   daily_iterations: null
@@ -31,3 +29,6 @@ policymaker_only_roles: [evaluator, audit]   # tasks of these roles come only fr
 audit_exports_window: 3      # the audit receives the streams of this many iterations before the current one
 stream_retention_iterations: 8   # keep raw session streams for this many iterations (null: GitHub's 90 days)
 startup_token_warning: 100000    # initial documents of any model session; diagnostics never block execution
+owner_gate:                      # only with gate.kind: owner in engine.yml
+  reserved_paths: []             # paths the owner decides (`dir/` or glob); work touching none enters after `check` alone
+                                 # (no check at all when `check` is empty); empty: every change waits for the owner

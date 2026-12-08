@@ -23,8 +23,10 @@ Setup clarifies the owner-accepted goal, derives an initial approach, then prepa
 the environment it requires. Its active map's `docs/perpetua/setup-notes.md` holds
 the outcome checklist, role-writing and arming procedure. Arming preserves decisions
 in `docs/perpetua/setup-decisions.md`, records `setup-baseline` and enables the
-owner's `AUTOPILOT` switch. The first Policymaker session chooses the execution
-organization; setup leaves `shaper: null`.
+owner's `AUTOPILOT` switch. Setup selects the initial shaper (the generic orchestrator it
+writes), and `setup_roles.py validate` does not arm a loop without one; the first Policymaker
+session may change the execution organization. A loop that still has `shaper: null` from an
+earlier engine selects a shaper during `/kucze:perpetua-setup update` (see [organizing an iteration](#organizing-an-iteration)).
 
 GitHub Actions, a Claude subscription and GitHub issue owner requests are the
 shipped defaults. The owner may replace them during setup by implementing and
@@ -40,9 +42,10 @@ review/reconfiguration by repeating setup is not implemented.
 ## Parameters of policy
 
 `policy/params.yml` holds the values the Policymaker tunes, each below a kernel hard cap (a higher value is clamped):
-`limits.fix_rounds` (cap 5), `limits.successor_generations` (5), `limits.merge_conflict_retries` (5) and
-`limits.backoff_hours` (up to 6 steps of 72 h). It also holds the defaults of `policymaker_only_roles`,
-`audit_exports_window` (cap 20), `stream_retention_iterations` and `startup_token_warning`.
+`limits.fix_rounds` (cap 5) and `limits.successor_generations` (5). It also holds the defaults of `policymaker_only_roles`,
+`audit_exports_window` (cap 20), `stream_retention_iterations` and `startup_token_warning`, and the owner's
+`owner_gate.reserved_paths` ([change gate](#the-change-gate)). A field the engine does not read fails the
+[policy check](managed-resources.md#layer-rules-and-activation-validation), so a merge refuses it.
 
 `cadence` in `policy/params.yml` can only be stricter than the owner's in `engine.yml`: for each bound the engine takes the
 stricter value (the longer interval, the smaller daily count), so a looser policy value has no effect.
@@ -67,12 +70,16 @@ Iterations run sequentially. Each is an issue labelled `loop:map` and
    The iteration's report says why it runs (`policy_trigger`) or why it is not needed (`policy_not_needed`, shown in Loop
    status as *Policymaker: not needed — <reason>*); no Policymaker issue is opened when it is not needed.
    The start runs in jobs of the run that found it due (`iteration_start.py`, `iteration-start.yml`): the token job before
-   (*Take in results*, or the watchdog's *Check the loop*) bundles the trigger and the goal gate on its facts, pinned by a
+   (*Take in results*, or the watchdog's *Check the loop*) bundles the policy check's scripts, the trigger and the goal gate on its facts, pinned by a
    digest; *Decide whether the Policymaker runs* (`permissions: {}`) runs them and returns what they printed only in its
    job outputs; *Start the iteration* (GitHub token) uses those outputs for the same facts and opens the Policymaker or
    begins the execution phase. Anything else (main moved, a decision job that failed) runs in a Tokenless run. A start
    whose run was lost is picked up by the watchdog: no open iteration, or one still `starting` without a decision after
    45 minutes, is started or decided again; a goal check that was due stays on the closed iteration (`goal_check: due`).
+   GitHub's issue list lags: it shows a just-closed iteration as open and leaves out a just-opened one for a while. The
+   engine reads the state of each listed iteration directly, so a close starts the next one at once; and a start reads
+   the issues just below the one it opened, one by one, so of two starts at the same moment only the lower number stays
+   (one iteration, one shaper).
 2. **Policy phase.** When due, the Policymaker session opens the iteration and writes proposed
    definitions and orders. `apply_policy` admits the completed candidate when the session ends
    (or, if it says `"merge": "later"` and waits for its orders, at the end of the phase); completion alone does not activate it.
@@ -82,13 +89,16 @@ Iterations run sequentially. Each is an issue labelled `loop:map` and
    `notice` owner request at `policy_passes_notice` passes. A session without `wake` ends the phase.
    A failure leaves the accepted organization in force; two consecutive failed sessions (many passes count
    once) roll back managed definitions. See [activation and recovery](managed-resources.md#layered-activation-and-recovery).
+   When the iteration fails before any run of its Policymaker ended (its inputs were refused, say), the issue closes
+   `crashed` (`cause: iteration-failed`) with the iteration's sessions: it does not block the next Policymaker and,
+   having never run, does not count as a failed session.
    With no trigger due there is no policy phase.
-3. **Shape.** The execution phase. The optional execution shaper reads the staged state and writes
+3. **Shape.** The execution phase. The execution shaper reads the staged state and writes
    `.session/tasks.json`. The engine
    validates and creates graph issues, blocking edges and consent requests. A graph the engine accepts also goes to
    `policy/graph-rules.py`, if present, which may add refusals (see [layer rules](managed-resources.md#layer-rules-and-activation-validation)).
-   Accepted Policymaker orders become tasks alongside it. A shaper without a valid graph, a shaper role without a profile,
-   and, with `shaper: null`, no valid orders each fail the iteration and roll both managed roots back.
+   Accepted Policymaker orders become tasks alongside it. A shaper without a valid graph, and a shaper that cannot run
+   (only in a loop still unset from an earlier engine), each fail the iteration and roll both managed roots back.
    See [organizing an iteration](#organizing-an-iteration).
    A graph holds at most 50 tasks (shaper output and orders together); a larger one is refused with that reason and
    creates no issues.
@@ -112,8 +122,13 @@ The Policymaker chooses how the execution phase is organized; the engine imposes
   without a model or credential, reads `.session/loop-state.json` and `.session/capabilities.json`, writes
   `.session/tasks.json` and exits 0. A policy alone then runs the iterations: no model plans them and the Policymaker
   is called only when a trigger is due or an iteration failed.
-- **No shaper** (`shaper: null`): the Policymaker's orders are the only tasks. An iteration without a policy phase has
-  none and fails, so this needs a Policymaker at every iteration (`policymaker_triggers.every_iterations: 1`).
+
+A shaper is always set; only its form is free. Outside setup the engine refuses at merge a change to `execution/` or
+`policy/` that leaves `shaper` unset or names a role without an execution profile, a complete skill (model shaper) or a
+`command` (script shaper); the Policymaker reads the reason in its session's report. This rule is the engine's
+(`managed_resources.shaper_error`), so `policy/layer-rules.py` cannot lift it. A loop updated from an engine that
+allowed `shaper: null` gets a shaper during `/kucze:perpetua-setup update`; if it still has none, its next iteration fails with that
+reason and the failure calls the Policymaker, whose next change must select one.
 
 Whatever the shaper produces is checked by the same task-graph rules, cap and change gate. A policy that does not work
 fails its iteration through the paths above; the rollback returns the last good organization and the next iteration
@@ -134,6 +149,13 @@ report carrying the error, up to two times (`fixes`). A gate verdict is not retr
 
 - `owner`: the engine opens a `merge-acceptance` request and the task waits (`awaiting:owner`). Completed merges, not
   planned discards (the branch is kept and tagged `iter/NNNN/<issue>`). This is the default until the setup decides.
+  `owner_gate.reserved_paths` in `policy/params.yml` (a policy field: the owner or the Policymaker sets it; default
+  empty) narrows the wait to the paths listed there (`dir/` prefix or glob, as in the other path lists). With a
+  non-empty list, a change of work that touches none of them enters after `check` alone, as `accepted` with
+  `improved: true` and the detail "routine change outside the owner's reserved paths, not evaluated", which the iteration record repeats as the session's `annotation` (null for every other merge); with an empty
+  `check` it enters with no verification at all. A change touching at least one reserved path (a move or a deletion
+  touches its old path) waits for the owner as a whole, in one request. Paths in `direct_paths` are not compared. An
+  empty, null or missing list keeps every change waiting. The list has no effect with `script`.
 - `script`: `gate.command` runs on a machine without the token (*Check the results*, or the **tokenless job** when main
   moved: `permissions: {}`, no GitHub secret, one command on a staged bundle;
   [ADR-0006](../../../docs/adr/0006-machine-boundary-instead-of-session-sandbox.md))
@@ -201,15 +223,28 @@ A plain script (`watchdog.yml`, every 30 minutes and on demand), never an agent:
 - starts the first iteration after arming, the next one when the cadence held it back or a run's start was lost (through
   the jobs of *Iteration start*, as at the end of a session);
 - guards: `AUTOPILOT`, `GOAL_REACHED`, an open `outage` issue (the only quiet state without runs);
-- probes the Claude credential: dead or revoked is an outage and a red run (the e-mail to the author of the workflow file is
-  the free push channel);
+- probes the default session provider's credential (Claude's in the box): dead or revoked is an outage and a red run (the e-mail to the author of the workflow file is
+  the free push channel); every session also checks its own provider's credential before its agent starts, with the same outage;
 - `idle_resumes` (`engine.yml`, default 3) is the progress breaker: that many consecutive resumes of one parked session
-  that used the agent (`agent_s` or tokens) and made no progress (no turns, no new commit) open an outage and the session is not
+  that used the agent (`agent_s` or tokens) and made no progress (no turns, the same tree on `task/N`) open an outage and the session is not
   resumed again. Waiting for a limit reset without using the agent does not count; parking does not use up resumes, only the
   breaker and the 30-day age limit end a wait. A parked session commits nothing: reports freeze only in a final state.
 - three consecutive `crashed` sessions without a commit is an outage; three fruitless kicks of one issue too; three failed
   iterations in a row too;
 - resumes parked sessions that are due; relaunches ready sessions nobody started (kicking before calling);
+- is not the loop's clock after a passing GitHub failure. A call to GitHub that gets a 5xx or no answer is asked again twice
+  (after 2 and 8 s); any other answer (404, 409, 422) is final. When *Prepare the session* fails anyway, the job *Try the
+  session again later* parks the session (`paused`, `cause: stage-failed`, `blocked:rate-limit`) and dispatches its resume
+  5 minutes on, then 30; the third failure in a row opens an outage. A session that reaches *Take in results* clears the count.
+  A dispatch, a result download, a label edit and a close are asked again on any failure (after 2 and 10 s). A dispatch
+  GitHub keeps refusing is no launch (the watchdog's kicks count it); a close it keeps refusing turns the run red before the
+  labels go, so the open issue is the watchdog's;
+- never blames the policy or the agent for a job GitHub did not run. A policy script whose tokenless job left no output, or
+  no `stdout.txt` (the job creates it before the script starts), did not run: the iteration fails without a rollback where
+  it was deciding (the start, the policy pass), and anywhere else the run turns red and the work is tried again. A script
+  that left `stdout.txt` and no exit code ran out of time: a policy fault, rolled back as before. A `## Verification` or
+  `check` command the job never ran costs no fix round (the run turns red, the session stays open); one that fails still
+  costs one. Sessions a failed iteration ended (`cause: iteration-failed`) do not count toward the crash outage below;
 - `ceilings.iteration_minutes` (the Policymaker's own): fails an iteration that runs past it;
 - `params.quiet_minutes` (the setup's): an iteration that does not close in time fails, both managed roots are rolled back to the
   state in which the last iteration closed (at the start: the `setup-baseline` tag), and a `notice` is opened for the owner.
@@ -220,7 +255,7 @@ A plain script (`watchdog.yml`, every 30 minutes and on demand), never an agent:
 One issue labelled `loop:status`, pinned, that the engine overwrites (`loop_status.py`) at three moments: the end of
 every session's epilogue, every owner answer and every watchdog check. It shows the open iteration, or the last recorded
 one: a header (iteration, state, goal reached or not, start, duration, engine version), **Working on** (the goal on one
-line, then the tasks by status), **Active roles** (one row per session: model, effort, tokens, cache), the **task graph**
+line, then the tasks by status), **Active roles** (one row per session: provider, model, effort, tokens, cache), the **task graph**
 (Mermaid), this iteration's **policy changes** and a link to each session's run Summary.
 
 It only shows. It is rendered from the facts the iteration record is built from (`iteration.build_record`), nothing is

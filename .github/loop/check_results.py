@@ -32,7 +32,15 @@ PASSED = '{"verdict": "accepted"}\n'        # what a recorded bundle "printed": 
 RESULTS = {}                # digest -> {"exit", "stdout", "tail"}: what "Check the results" said, accepted as data
 MINUTES = 340               # the time limit of a job that runs bundles: their limits added up, and at most this (a job gets 360)
 JOB_ENV = ("GITHUB_OUTPUT", "GITHUB_ENV", "GITHUB_PATH", "GITHUB_STATE", "GITHUB_STEP_SUMMARY")
+NO_RESULT = -1              # `run_command`'s exit code when the job never ran the command
 _plan = []                  # while planning: [the plan] (bundles recorded for the job)
+_local = []                 # while `local_runs`: [True] (bundles run here)
+
+
+class TokenlessUnavailable(SystemExit):
+    """GitHub ran nothing: the tokenless job never started or left no output. No fault of the policy or of the agent, so it
+    costs neither a rollback nor a fix round; uncaught it turns the run red and the work is tried again (the watchdog, the
+    resume of a session)."""
 
 
 def digest(directory):
@@ -64,6 +72,17 @@ def write_out(entry):
     return out
 
 
+@contextlib.contextmanager
+def local_runs():
+    """Run the bundles on this machine instead of in a Tokenless run, while the context lasts: for the Policymaker's session,
+    which holds no GitHub token and has no job to send them to (`policy_check`). Nothing is recorded or shipped."""
+    _local.append(True)
+    try:
+        yield
+    finally:
+        _local.clear()
+
+
 def run_bundle(bundle, minutes, purpose, keep=0):
     """The output directory of `bundle/run.sh` (as `common.run_tokenless` returns it). `keep`: how much of the start of stdout
     the caller reads (0: it reads the end of stdout and stderr)."""
@@ -73,6 +92,8 @@ def run_bundle(bundle, minutes, purpose, keep=0):
         shutil.copytree(bundle, os.path.join(plan["root"], name), symlinks=True)
         plan["checks"].append({"dir": name, "minutes": minutes, "purpose": purpose, "keep": keep, "digest": digest(bundle)})
         return write_out({"stdout": PASSED, "tail": "", "exit": "0"})
+    if _local:
+        return write_out(execute(bundle, minutes, keep))
     hit = RESULTS.get(digest(bundle)) if RESULTS else None
     if hit:
         c.say("%s: the result of a job of this run" % purpose)
@@ -89,6 +110,11 @@ def planning(root):
         yield _plan[0]
     finally:
         _plan[:] = []
+
+
+def planned():
+    """True while bundles are recorded instead of run: what they "printed" (PASSED) only stands in for a result."""
+    return bool(_plan)
 
 
 def ship(plan, out):
@@ -111,7 +137,8 @@ def ship(plan, out):
 
 def run_command(cmd, tree, timeout_minutes=60, purpose="command", keep=0):
     """A shell command from the repo (check, verification, goal gate) run on a copy of `tree` on a machine without the token.
-    Returns a CompletedProcess; a job that left no output counts as a failed command. `keep`: as `run_bundle`."""
+    Returns a CompletedProcess: exit code NO_RESULT when the job never ran it (no stdout), 1 when it ran out of time (no exit
+    code). `keep`: as `run_bundle`."""
     bundle = tempfile.mkdtemp(prefix="bundle-")
     try:
         shutil.copytree(tree, os.path.join(bundle, "tree"), symlinks=True, ignore=shutil.ignore_patterns(".git"))
@@ -130,9 +157,26 @@ def run_command(cmd, tree, timeout_minutes=60, purpose="command", keep=0):
     stdout, stderr, code = read("stdout.txt"), read("stderr.txt"), read("exit-code")
     if out:
         shutil.rmtree(out, ignore_errors=True)
-    if stdout is None or code is None or not code.strip().isdigit():
-        return subprocess.CompletedProcess(cmd, 1, "", "the tokenless job returned no result for the command")
+    if stdout is None:
+        return subprocess.CompletedProcess(cmd, NO_RESULT, "", "the tokenless job did not run the command")
+    if code is None or not code.strip().isdigit():
+        return subprocess.CompletedProcess(cmd, 1, stdout, (stderr or "") + "\nthe command left no exit code: it ran out of time")
     return subprocess.CompletedProcess(cmd, int(code.strip()), stdout, stderr or "")
+
+
+def script_output(name, out, keep):
+    """(exit code, the first `keep` characters of stdout) of `policy/<name>` in the output directory `out` of the job that ran
+    it (None: the job left none). The job creates `stdout.txt` before the script starts, so without it the script never ran:
+    GitHub's failure, not the policy's (TokenlessUnavailable). No exit code beside it: the script ran out of time."""
+    if out is None or not os.path.isfile(os.path.join(out, "stdout.txt")):
+        raise TokenlessUnavailable("policy/%s did not run: the tokenless job left %s" % (name, "no stdout" if out else "no output"))
+    with open(os.path.join(out, "stdout.txt"), encoding="utf-8", errors="replace") as fh:
+        text = fh.read(keep)
+    try:
+        with open(os.path.join(out, "exit-code"), encoding="utf-8") as fh:
+            return fh.read().strip(), text
+    except OSError:
+        return "no exit code (it ran out of time)", text
 
 
 def accept(text):
@@ -160,27 +204,35 @@ def ends(path, keep):
         return head, fh.read().decode("utf-8", "replace")[-TAIL:]
 
 
+def execute(directory, minutes, keep):
+    """Run the bundle in `directory` (`bash run.sh`) on this machine and return its entry: exit code (None: it ran out of
+    time), the first `keep` characters of stdout and the tail of the output."""
+    out = tempfile.mkdtemp(prefix="check-")
+    stdout, stderr = os.path.join(out, "stdout.txt"), os.path.join(out, "stderr.txt")
+    env = {k: v for k, v in c.clean_env().items() if k not in JOB_ENV}
+    try:
+        with open(stdout, "wb") as so, open(stderr, "wb") as se:
+            code = subprocess.run(["bash", os.path.join(directory, "run.sh")], stdout=so, stderr=se, env=env,
+                                  timeout=minutes * 60).returncode
+        code = str(code if code >= 0 else 128 - code)
+    except subprocess.TimeoutExpired:
+        code = None                 # as a tokenless job that ran out of time: no exit code
+    head, tail = ends(stdout, keep)[0], (ends(stdout, 0)[1] + ends(stderr, 0)[1])[-TAIL:]
+    shutil.rmtree(out, ignore_errors=True)
+    return {"exit": code, "stdout": head, "tail": tail}
+
+
 def run(root):
     """Run the bundles of `root/plan.json` in order, as the tokenless job runs one (`bash run.sh`), until one fails (exit code,
     or a policy script's `errors`); the results go only to the job output `results`."""
     with open(os.path.join(root, "plan.json"), encoding="utf-8") as fh:
         plan = json.load(fh)
-    env = {k: v for k, v in c.clean_env().items() if k not in JOB_ENV}
     results, size = {}, 2
     for item in plan:
-        out = tempfile.mkdtemp(prefix="check-")
-        stdout, stderr = os.path.join(out, "stdout.txt"), os.path.join(out, "stderr.txt")
         print("::group::%s" % item["purpose"])
-        try:
-            with open(stdout, "wb") as so, open(stderr, "wb") as se:
-                code = subprocess.run(["bash", os.path.join(root, item["dir"], "run.sh")], stdout=so, stderr=se, env=env,
-                                      timeout=item["minutes"] * 60).returncode
-            code = str(code if code >= 0 else 128 - code)
-        except subprocess.TimeoutExpired:
-            code = None                 # as a tokenless job that ran out of time: no exit code
-        head, tail = ends(stdout, item["keep"])[0], (ends(stdout, 0)[1] + ends(stderr, 0)[1])[-TAIL:]
-        print("exit %s\n%s\n::endgroup::" % (code, tail))
-        entry = {"exit": code, "stdout": head, "tail": tail}
+        entry = execute(os.path.join(root, item["dir"]), item["minutes"], item["keep"])
+        print("exit %s\n%s\n::endgroup::" % (entry["exit"], entry["tail"]))
+        code, head = entry["exit"], entry["stdout"]
         size += len(json.dumps({item["digest"]: entry})) + 1
         if size > OUTPUT_CHARS:
             break

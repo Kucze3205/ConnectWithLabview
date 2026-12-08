@@ -167,15 +167,12 @@ class RaceTest(Flow):
             c.now = saved
 
     def test_a_second_iteration_started_at_the_same_moment_gives_way(self):
+        self.hub.lagging_create = it.MAP                       # neither run sees the other's new iteration in the list yet
         start.start_iteration()
-        first = self.open_iteration()["number"]
-        real = it.open_iteration
-        it.open_iteration = lambda: None                       # the second run did not see the first yet
-        try:
-            self.assertIsNone(start.start_iteration())
-        finally:
-            it.open_iteration = real
-        self.assertEqual([x["number"] for x in self.hub.by_label("loop:map")], [first])
+        self.assertIsNone(start.start_iteration())
+        maps = [x for x in self.hub.issues.values() if it.MAP in x["_labels"]]
+        self.assertEqual([(x["state"], x["state_reason"]) for x in maps], [("open", None), ("closed", "not_planned")])
+        self.assertEqual(len(self.hub.role_issues("orchestrator", "all")), 1)          # one shaper
 
 
 class ShaperFailureTest(Flow):
@@ -202,6 +199,17 @@ class ShaperFailureTest(Flow):
                        session_files={"tasks.json": tasks_json(task("a"))})
         self.assertEqual(self.record(0)["status"], "failed")
         self.assertIsNone(self.task_issue("a"))
+
+    def test_a_shaper_whose_change_conflicts_with_main_fails_the_iteration_without_a_second_session(self):
+        self.w.push_main({"journal/0000.md": "base\n"}, "journal")
+        c.sync_main()
+        start.start_iteration()
+        s = self.session_issue("orchestrator")
+        self.w.before_finalize = lambda: self.w.push_main({"journal/0000.md": "theirs\n"}, "theirs")
+        self.w.session(s, files={"journal/0000.md": "mine\n"}, session_files={"tasks.json": tasks_json(task("a"))})
+        self.assertEqual(c.report_fields(s)["status"], "partial")
+        self.assertEqual(self.record(0)["status"], "failed")
+        self.assertEqual([i["issue"] for w, i in self.hub.dispatched if w == "session.yml"].count(s), 1)      # the start only
 
     def test_no_tasks_file_is_a_failure_too(self):
         start.start_iteration()
@@ -235,10 +243,11 @@ class ShaperFailureTest(Flow):
 class ScriptShaperTest(Flow):
     """A policy alone runs the iterations: a script role is the shaper, no Policymaker orders anything."""
     PROFILE = 'planner:\n  agent: false\n  command: "python3 execution/plan.py"\n  write: []\n'
+    PLAN = "import json\njson.dump({'tasks': [%r]}, open('.session/tasks.json', 'w'))\n" % task("planned")    # the policy check runs it
 
     def setUp(self):
         super().setUp()
-        self.w.push_main({"execution/profiles.yml": fakes.EXECUTION_PROFILES + self.PROFILE,
+        self.w.push_main({"execution/profiles.yml": fakes.EXECUTION_PROFILES + self.PROFILE, "execution/plan.py": self.PLAN,
                           "policy/params.yml": fakes.POLICY_PARAMS.replace("shaper: orchestrator", "shaper: planner")}, "script shaper")
         c.sync_main()
 
@@ -309,7 +318,8 @@ class GraphRulesTest(Flow):
     def test_an_answer_the_engine_refuses_fails_the_iteration_and_rolls_policy_back(self):
         fakes.sh(self.w.loop, "git", "tag", "-f", "setup-baseline")
         self.set_script("print('{\"errors\": \"no\"}')\n")
-        start.start_iteration()
+        with self.past_the_check():
+            start.start_iteration()
         self.w.session(self.session_issue("orchestrator"), session_files={"tasks.json": tasks_json(task("a"))})
         self.assertEqual(self.record(0)["status"], "failed")
         c.sync_main()
