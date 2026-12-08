@@ -88,12 +88,3 @@ the incident; recurrence triggers again. Policymaker sees its own warning direct
 Immutable Iteration summaries
 retain startup size/status independently of later incident resolution.
 
-## Routed sessions: what the model receives each turn (this loop)
-
-A routed session (`role_runtime.py`) sends one request per turn, built from the role prompt, the action schema, the role profile and the continuation:
-
-- **Whole history, never cut:** every earlier turn goes in full, with its action and outcome, one block per turn. The history only grows at its end, so each request extends the previous one and the prompt cache reads all of it except the newest turn.
-- **Budget in unique input tokens:** the session ends as `partial` (`reason: input_budget`) when the input it has paid for reaches `context.input_tokens` (800 000): `in` plus `cache_write` for Claude, `in` minus `cache_read` plus `cache_write` for Codex and Copilot, or the largest request divided by 4 when a provider reports no usage. Turns count only against the `max_turns` safety cap.
-- **Claude's prompt cache:** Claude gets the stable parts as a system prompt file and the continuation as separate blocks of one stream-json message: one per turn, nothing after the newest turn. Each CLI process uses the same working directory, because the CLI writes that path into its system prompt. Codex and Copilot get everything as one text.
-
-`policy/params.yml` `context.input_tokens` sets the budget; the Policymaker cannot exceed `engine.yml` `context_ceilings.input_tokens` (800 000), which stays under the model's context window. Each request's size is added to the session's `requests.<provider>/<model>` (`count`, `bytes`, `max_bytes`) next to `usage`, so an audit can compare models by bytes per turn.

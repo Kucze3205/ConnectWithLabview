@@ -25,22 +25,18 @@ import policy_script
 import session_inputs
 import session_reports
 import session_startup
+from session_record import cache_read_share, index_line, session_summary, tag, token_totals  # noqa: F401  (the record's builders live there)
 
 PolicyScriptError = policy_script.PolicyScriptError
 
 MAP = "loop:map"
 ROLLBACKS = ".github/loop/data/rollbacks.json"   # the latest rollback and how many came in a row to the same state
-OWNER_POLICY_TAG = "owner-policy"                 # the owner's newest accepted policy/ state: a rollback floor
 VERDICT_BYTES = 64 * 1024        # what the engine reads of the gate's output
 STATE_MARK = "<!-- input-state -->"
 ORDERS_MARK = "<!-- policymaker-orders -->"
 PASS_MARK = "<!-- policymaker-pass -->"
 SEEN_MARK = "<!-- policymaker-audit-seen -->"
 POLICY_ERRORS = 20       # what the engine accepts from a policy rule script: refusals per answer
-
-
-def tag(n):
-    return "%04d" % n
 
 
 def record_path(n):
@@ -85,14 +81,7 @@ def last_closed():
 
 
 def index_lines():
-    out = []
-    for r in records():
-        o = r.get("outcome", {})
-        out.append({"n": r["iteration"], "status": r["status"],
-                    "verdict": (o.get("verdict") or {}).get("value"), "improved": (o.get("verdict") or {}).get("improved", False),
-                    "tasks": len(r.get("tasks", [])), "wall_s": o.get("wall_s"), "tokens": o.get("tokens"),
-                    "orders_refused": (r.get("policy") or {}).get("orders_refused")})
-    return out
+    return [index_line(r) for r in records()]
 
 
 def no_progress(idx=None):
@@ -107,14 +96,14 @@ def no_progress(idx=None):
 
 def policymaker_sessions(limit=5, latest=None):
     """The latest Policymaker sessions that ran, newest first, and how they ended. An issue closed before its session
-    started (the E2E probe's, say) has no report and is no session. `latest`: a session that just ended, which the list of
-    closed issues may not return yet."""
+    started (the E2E probe's, say) has no report, and one its failed iteration closed before any run ended has no `branch`:
+    neither is a session. `latest`: a session that just ended, which the list of closed issues may not return yet."""
     numbers = {x["number"] for x in c.list_issues(state="closed", labels=("role:policymaker",), limit=3 * limit)}
     out = []
     for n in sorted(numbers | ({latest} if latest else set()), reverse=True):
-        status = c.report_fields(n).get("status")
-        if status:
-            out.append({"issue": n, "status": status})
+        f = c.report_fields(n)
+        if f.get("status") and (f.get("branch") or f.get("cause") != "iteration-failed"):
+            out.append({"issue": n, "status": f["status"]})
         if len(out) == limit:
             break
     return out
@@ -177,13 +166,8 @@ def find_iteration_issue(n, state="open"):
 
 
 def open_iteration():
-    """The open iteration issue, or None. GitHub's issue list lags a close by seconds: the closer of an iteration that
-    then starts the next one would still see it open and start nothing, leaving the loop idle until the watchdog's
-    cron (hours late). So each listed issue's state is read directly before it counts."""
-    for x in c.list_issues(labels=(MAP,)):
-        if c.issue(x["number"])["state"] == "open":
-            return x
-    return None
+    """Each listed one's state read directly: GitHub's list shows a just-closed iteration as open for a while."""
+    return next((x for x in (c.issue(y["number"]) for y in c.list_issues(labels=(MAP,))) if x["state"] == "open"), None)
 
 
 def applied_list(fields, key):
@@ -305,16 +289,9 @@ def begin_work(n, it):
     if policymaker_failures(int(latest) if latest.isdigit() else None) >= 2:
         revert_policy("two Policymaker sessions in a row failed")
     store_state(it, build_state(n))
-    if c.params()["shaper"]:
-        if orders:
-            place_orders(n, it, orders)
-        return begin_shape(n, it)
     if orders:
         place_orders(n, it, orders)
-    ordered = graph.read(n)
-    if not ordered:
-        return fail_iteration(n, "no shaper is set and the Policymaker ordered no valid tasks", rollback=True)
-    c.update_report(it, {"phase": "run", "shaper": None, "tasks": len(ordered), "width": graph.width(ordered)})
+    return begin_shape(n, it)
 
 
 def policy_pass(n, it):
@@ -431,10 +408,11 @@ def failed_streak():
 
 def begin_shape(n, it):
     """The shaper decides what the iteration does and writes its task graph: an LLM orchestrator or a script role (a
-    deterministic rule)."""
-    shaper = c.params()["shaper"]
-    if shaper not in c.profiles():
-        return fail_iteration(n, "shaper role `%s` has no profile" % shaper, rollback=True)
+    deterministic rule). A merge never makes the shaper unusable; a loop updated from an engine that allowed `shaper: null`
+    can still have none: its iteration fails, and the failure calls the Policymaker to select one."""
+    shaper, error = c.params()["shaper"], resources.shaper_error()
+    if error:
+        return fail_iteration(n, error, rollback=True)
     s = c.create_issue("Shape iteration %s" % tag(n),
                        "Decide what iteration %s does and write its task graph.\n\nInput: `.session/loop-state.json`. "
                        "Output: `.session/tasks.json` (format: the engine contract in system instructions).\n" % tag(n),
@@ -449,15 +427,10 @@ def audit_revision():
     return c.git(".", "log", "-1", "--format=%H", "--", "audit/", check=False).stdout.strip() or None
 
 
-class TokenlessUnavailable(SystemExit):
-    """The tokenless job left nothing, so the script never answered and the policy is not at fault. Uncaught it turns the
-    run red: a `stage` is tried again by `stage-failed`, a session left open by the watchdog."""
-
-
-def run_policy_script(name, facts, max_bytes=policy_script.OUTPUT_BYTES):
-    """The JSON object `policy/<name>` prints for `facts`, run on a machine without the token (`python3 <script> facts.json`).
-    Anything else - no output, over `max_bytes`, a failed run, not one JSON object - raises PolicyScriptError, and a job that left
-    nothing raises TokenlessUnavailable. None: no script."""
+def run_policy_script(name, facts, max_bytes=policy_script.OUTPUT_BYTES, purpose="policy script"):
+    """The JSON object `policy/<name>` prints for `facts`, run on a machine without the token (`python3 <script> facts.json`), named `purpose`.
+    Anything else - over `max_bytes`, a failed run or one out of time, not one JSON object - raises PolicyScriptError; a job
+    that never ran the script raises check_results.TokenlessUnavailable (GitHub's failure rolls nothing back). None: no script."""
     path = "%s/%s" % (resources.ROOT, name)
     if not os.path.isfile(path):
         return None
@@ -467,38 +440,20 @@ def run_policy_script(name, facts, max_bytes=policy_script.OUTPUT_BYTES):
         shutil.copytree(resources.ROOT, os.path.join(bundle, resources.ROOT), symlinks=True)     # data the script keeps in policy/
         with open(os.path.join(bundle, "run.sh"), "w", encoding="utf-8", newline="\n") as fh:
             fh.write('cd "$(dirname "$0")" && python3 script facts.json\n')
-        out = check_results.run_bundle(bundle, policy_script.MINUTES, "policy script %s" % name, keep=max_bytes + 1)
+        out = check_results.run_bundle(bundle, policy_script.MINUTES, "%s %s" % (purpose, name), keep=max_bytes + 1)
     finally:
         shutil.rmtree(bundle, ignore_errors=True)
-    if out is None:
-        raise TokenlessUnavailable("policy/%s did not run: the tokenless job left no output" % name)
-    if not os.path.isfile(os.path.join(out, "stdout.txt")):
-        # The job's redirect creates stdout.txt before the script starts: without it the script never ran (the bundle
-        # did not unpack, the step never started). GitHub's failure, not the policy's: nothing is rolled back.
-        raise TokenlessUnavailable("policy/%s did not run: the tokenless job left no stdout" % name)
-    try:
-        with open(os.path.join(out, "exit-code"), encoding="utf-8") as fh:
-            code = fh.read().strip()
-        with open(os.path.join(out, "stdout.txt"), encoding="utf-8", errors="replace") as fh:
-            text = fh.read(max_bytes + 1)
-    except (OSError, TypeError):
-        raise PolicyScriptError("policy/%s returned no output" % name)
-    return policy_script.parse(name, code, text, max_bytes)
+    return policy_script.parse(name, *check_results.script_output(name, out, max_bytes + 1), max_bytes)
 
 
-def policy_errors(name, facts):
+def policy_errors(name, facts, purpose="policy script"):
     """The refusals `policy/<name>` adds to the engine's own: it prints {"errors": [...]}. No such script: none. Policy can only
     refuse more, so these are appended to the engine's errors, never replace them. Raises PolicyScriptError for an invalid answer."""
-    out = run_policy_script(name, facts)
+    out = run_policy_script(name, facts, purpose=purpose)
     errors = (out or {}).get("errors", [])
     if not (isinstance(errors, list) and len(errors) <= POLICY_ERRORS and all(isinstance(x, str) and 0 < len(x) <= 300 for x in errors)):
         raise PolicyScriptError("policy/%s: `errors` must be a list of up to %s strings of 1 to 300 characters" % (name, POLICY_ERRORS))
     return ["policy/%s: %s" % (name, x) for x in errors]
-
-
-def layer_errors(cwd, activation):
-    """Why the managed definitions in `cwd` are refused by `policy/layer-rules.py` (empty: accepted). Raises PolicyScriptError."""
-    return policy_errors("layer-rules.py", resources.layer_facts(cwd, activation))
 
 
 def read_orders(p, raw=None):
@@ -524,8 +479,8 @@ def orders_of(sessions):
 
 
 def place_orders(n, it, orders):
-    """The orders of a Policymaker session left over from an earlier iteration become tasks of iteration n, running beside the shaper and its graph. True when placed.
-    A list can still show a session that just closed, so its orders can arrive again: those already placed stay as they are."""
+    """The orders of a Policymaker session left over from an earlier iteration become tasks of iteration n, running beside the
+    shaper and its graph. True when placed. Orders already in the graph (a list still showing the session) are dropped."""
     taken = {t["id"] for t in graph.read(n)}
     orders = [o for o in orders if o.get("id") not in taken]
     if not orders:
@@ -599,10 +554,9 @@ def advance():
         elif policy_settled(n):
             try:
                 policy_pass(n, it["number"])
-            except TokenlessUnavailable as e:
-                fail_iteration(n, str(e))
-            except PolicyScriptError as e:
-                fail_iteration(n, "invalid policy script output: %s" % e, rollback=True)
+            except (PolicyScriptError, check_results.TokenlessUnavailable) as e:
+                policy = isinstance(e, PolicyScriptError)       # a job GitHub never ran is no fault of the policy: nothing rolls back
+                fail_iteration(n, "invalid policy script output: %s" % e if policy else str(e), rollback=policy)
     elif phase == "starting":          # being decided, or lost: decided again (iteration_start.lost)
         start.begin()
     return n
@@ -610,11 +564,11 @@ def advance():
 
 def fail_iteration(n, why, rollback=False):
     """`rollback`: the iteration failed on data the policy supplied; `execution/` and `policy/` return to the last good state."""
-    it = find_iteration_issue(n)
-    if it:
+    if find_iteration_issue(n):
         if rollback:
             revert_policy(why)
-        for x in iteration_issues(n):
+        unended = [s for s in c.list_issues(labels=("role:policymaker", c.ITER + str(n))) if not c.report_fields(s["number"]).get("status")]
+        for x in iteration_issues(n) + unended:         # its Policymaker too, while no run of it ended: no one would relaunch it
             if x["state"] == "open" and c.roles_of(c.label_names(x)):
                 for r in c.session_runs():
                     if c.run_issue(r["displayTitle"]) == "session #%s" % x["number"] and r["status"] in ("queued", "in_progress", "waiting"):
@@ -625,26 +579,6 @@ def fail_iteration(n, why, rollback=False):
         for x in c.list_issues(labels=("role:policymaker", "awaiting:orders")):       # no one would relaunch it
             close_out(x["number"], x, "crashed", {"cause": "iteration-failed"}, why)
         close_iteration(n, "failed", why)
-
-
-def session_summary(x, streams=()):
-    f = c.report_fields(x["number"])
-    names = c.label_names(x)
-
-    def num(k):
-        return int(float(f[k])) if f.get(k, "").replace(".", "", 1).isdigit() else 0
-    return {"issue": x["number"], "role": (c.roles_of(names) or [""])[0], "model": f.get("model"), "effort": f.get("effort"),
-            "startup": session_startup.summary(x["number"]),
-            **session_reports.references(x["number"]),
-            "status": f.get("status"), "verification": f.get("verification"), "check": f.get("check"), "verdict": f.get("verdict"),
-            "improved": f.get("improved") == "true",
-            "merged": f.get("merged") == "true", "branch": f.get("branch"), "commit": f.get("commit"),
-            "tokens": {"in": num("tokens_in"), "out": num("tokens_out"), "cache_read": num("cache_read"), "cache_write": num("cache_write")},
-            "models": json.loads(f["models"]) if f.get("models", "").startswith("{") else {},
-            "turns": num("turns"), "peak_context": num("peak_context"), "attempts": num("attempts"), "agent_s": num("agent_s"), "gate_s": num("gate_s"), "total_s": num("total_s"),
-            "parked_s": num("parked_s"), "runner": f.get("runner"), "artifacts": num("artifacts"),
-            # Named only when the artifact exists: a failed upload (quota) leaves no field, not a dangling name.
-            **({"stream": s} if (s := "stream-%s-%s" % (tag(c.iteration_of(names) or 0), x["number"])) in streams else {})}
 
 
 def critical_path(sessions, tasks):
@@ -688,15 +622,6 @@ def build_record(n, it, status, failure=None):
     work = [s for s in sessions.values() if s is not shp]
     verdicts = [s["verdict"] for s in work if s.get("verdict")]
     value = "accepted" if "accepted" in verdicts else ("rejected" if "rejected" in verdicts else ("inconclusive" if verdicts else "none"))
-    sums = {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0}
-    by_model = {}
-    for s in sessions.values():
-        for k in sums:
-            sums[k] += s["tokens"][k]
-        for m, t in s["models"].items():
-            b = by_model.setdefault(m, {"in": 0, "out": 0, "cache_read": 0, "cache_write": 0})
-            for k in b:
-                b[k] += t.get(k, 0)
     started = c.parse_time(f["started"]) if f.get("started") else c.now()
 
     opened = [x["number"] for x in c.list_issues(state="all", labels=(requests.REQ, c.ITER + str(n)))]
@@ -713,7 +638,7 @@ def build_record(n, it, status, failure=None):
         "outcome": {"sessions": list(sessions.values()), "shaper": shp,
                     "verdict": {"value": value, "issuer": c.cfg()["gate"]["kind"], "evaluator_rev": evaluator_rev(),
                                 "improved": any(s["improved"] for s in work)},
-                    "tokens": dict(sums, by_model=by_model, cache_read_share=cache_read_share(sums)), "limit_hits": sum(s["attempts"] for s in sessions.values()), "wall_s": int((c.now() - started).total_seconds()),
+                    "tokens": token_totals(list(sessions.values())), "limit_hits": sum(s["attempts"] for s in sessions.values()), "wall_s": int((c.now() - started).total_seconds()),
                     "critical_path_s": critical_path(list(sessions.values()), tasks), "width": int(f.get("width", 0) or 0),
                     "owner_requests": {"opened": opened, "open_at_close": [x["number"] for x in requests.open_requests()]}},
     }
@@ -740,12 +665,6 @@ def close_iteration(n, status, failure=None):
     prune_streams(n)
     note_no_progress(n)
     start.after_close(n, it["number"])
-
-
-def cache_read_share(tokens):
-    """Which part of the context tokens came from the prompt cache; None when there were none."""
-    total = tokens["in"] + tokens["cache_read"] + tokens["cache_write"]
-    return round(tokens["cache_read"] / total, 3) if total else None
 
 
 def prune_streams(n):
@@ -848,24 +767,16 @@ def run_gate(cand, base, ctx):
 # ---------------------------------------------------------------- rolling back execution/ and policy/
 
 def revert_policy(why):
-    """Return `execution/` and `policy/` (and the evaluator paths) to the state in which the last iteration closed (at the start: the setup baseline), open a
-    notice for the owner. Does nothing when the tree is already there. The Policymaker's next session sees the notice."""
+    """Return `execution/` and `policy/` (and the evaluator paths) to the state in which the last iteration closed, never past the last engine update (`policy_rollback`),
+    open a notice for the owner. Does nothing when the tree is already there, or when that state fails the policy check (the iterations hold for the owner)."""
+    import policy_rollback          # it imports this module
     c.sync_main()
-    last = last_closed()
-    target = (last or {}).get("policy", {}).get("commit_end")
-    if not target:
-        r = c.git(".", "rev-list", "-n", "1", "setup-baseline", check=False)
-        target = r.stdout.strip()
-    # The owner's own policy edits outlive a rollback once the owner tags them `owner-policy`: the engine never
-    # returns to a state older than that tag (rollbacks of 9 and 11 Nov 2026 erased the owner's routing and shaper).
-    owner = c.git(".", "rev-list", "-n", "1", OWNER_POLICY_TAG, check=False).stdout.strip()
-    if owner and (not target or c.git(".", "merge-base", "--is-ancestor", target, owner, check=False).returncode == 0):
-        target = owner
+    target = policy_rollback.target((last_closed() or {}).get("policy", {}).get("commit_end"))
     if not target:
         c.open_outage("cannot roll back policy/", "Nothing to return to: no closed iteration and no `setup-baseline` tag. Reason: %s." % why,
                       "Restore `policy/` by hand to a state you trust.")
         return False
-    if resources.revision() == resources.revision(target):
+    if resources.revision() == resources.revision(target) or policy_rollback.refused(target, why):
         return False
     cur = open_iteration()
     n = iteration_number(cur) if cur else None

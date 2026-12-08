@@ -10,10 +10,9 @@ import stat
 import subprocess
 import tarfile
 
+# `provider-result.json`: what a session provider the owner added leaves for its `result` (`session_provider`)
 STATUS = ("agent-exit", "agent-start", "agent-end", "session-start", "claude-execution-output.json", "claude-stderr.txt",
-          "script-output.txt", "secret-missing", "stream.ndjson",
-          # a routed session (this loop): its summary and the runtime state the epilogue publishes
-          "provider-execution-output.json", "runtime-pool.json", "runtime-session.json")
+          "provider-result.json", "script-output.txt", "secret-missing", "stream.ndjson")
 EXTRA = ("capture.tgz",)         # the E2E capture, stored by the epilogue as it is
 MAX_FILE = 256 * 1024 * 1024
 MAX_TOTAL = 2 * 1024 * 1024 * 1024

@@ -26,6 +26,7 @@ sys.path.insert(0, LOOP_DIR)
 import artifact_pin  # noqa: E402
 import candidate_checks  # noqa: E402
 import check_results  # noqa: E402
+import claude_provider  # noqa: E402
 import common  # noqa: E402
 import iteration  # noqa: E402
 import iteration_start  # noqa: E402
@@ -37,7 +38,7 @@ import session_start  # noqa: E402
 
 PATCHED = ["variable", "issue", "list_issues", "create_issue", "edit_labels", "close_issue", "ensure_label", "comments",
            "post_comment", "patch_comment", "blockers", "blocking", "add_blocker", "workflow_run", "run_list",
-           "list_artifacts", "delete_artifact", "cancel_run", "recent_closed", "gh", "pr_for_branch", "open_pr", "run_tokenless", "probe_limit",
+           "list_artifacts", "delete_artifact", "cancel_run", "recent_closed", "gh", "pr_for_branch", "open_pr", "run_tokenless",
            "edit_issue_body", "pin_issue"]
 GH_HANDLED = {("run", "download"), ("release", "create"), ("release", "upload"), ("release", "download")}
 
@@ -110,41 +111,21 @@ def stage_session(n, work, trusted, through_epilogue=False):
         if os.path.exists(os.path.join(staged.results, "prompt.md")):
             shutil.copy(os.path.join(staged.results, "prompt.md"), os.path.join(trusted, "prompt.md"))
     if not through_epilogue:
-        why = policy_inputs.refusal(staged.ok, staged.error, staged.results, staged.digest)
-        if why:
+        why, policy = policy_inputs.refusal(staged.ok, staged.error, staged.results, staged.digest)
+        if policy:
             session_finalize.refuse_policy_results(n, why)
         session_finalize.note_startup_budget(n, staged.results)
     return staged
 
-
-
-class MemoryBackend:
-    """`runtime_store.GitHubBackend` without GitHub: the `loop-runtime` documents in a dict shared by all instances."""
-    documents = {}
-
-    def __init__(self, *args, **kwargs):
-        pass
-
-    def initialize(self):
-        pass
-
-    def read(self, key):
-        value = self.documents.get(key)
-        return (json.loads(value), value) if value is not None else ({}, None)
-
-    def write(self, key, value, expected):
-        if self.documents.get(key) != expected:
-            return False
-        self.documents[key] = json.dumps(value, sort_keys=True)
-        return True
 
 class FakeHub:
     def __init__(self):
         self.base = datetime.now(timezone.utc)
         self.tick = 0
         self.lagging_label = None
-        self.lagging_close = False          # GitHub's issue list still shows an issue as open a moment after its close
-        self.listed_open = set()
+        self.lagging_close = None           # a label: such an issue, once closed, stays in the list as open for a while
+        self.lagging_create = None          # a label: a new issue with it is not in the list yet
+        self.listed_open, self.unlisted = set(), set()
         self.issues = {}
         self.cmts = {}
         self.deps = []                      # (blocked, blocker)
@@ -155,10 +136,16 @@ class FakeHub:
         self.next_n = 1
         self.tokenless = []                 # (bundle files) of every command sent to the tokenless job
         self.tokenless_purposes = []        # how each of them was named for the owner
-        self.tokenless_fault = None         # "no-artifact" | "failed": what the next tokenless job does wrong instead
+        # what the next tokenless job does wrong instead: "no-artifact" (never ran), "no-stdout" (its command never started),
+        # "timeout" (no exit code), "failed"
+        self.tokenless_fault = None
+        self.check_fault = None             # the same for the policy check's runs (`policy_check.PURPOSE`, a script shaper's)
+        self.policy_checks = []             # the purposes of the policy check's Tokenless runs: not among the commands under test
+        self.dispatch_refused = False       # GitHub refuses every dispatch (after the engine's retries)
         self.checked = []                   # the purposes of the bundles "Check the results" ran (and left a result of), in order
         self.decided = []                   # the same for "Decide whether the Policymaker runs"
-        self.limit = (True, None)           # the engine's own probe of a usage limit: (limited, reset)
+        self.decided_checks = []            # the policy check's bundles that job ran (kept out of `decided`)
+        self.limit = (True, None)           # what "Check the usage limit" finds: (limited, reset)
 
     def ts(self):
         self.tick += 1
@@ -174,14 +161,16 @@ class FakeHub:
         return d
 
     def issue(self, n):
+        if int(n) not in self.issues:
+            raise SystemExit("gh api repos/o/r/issues/%s: Not Found (HTTP 404)" % n)
         return self._view(self.issues[int(n)])
 
     def list_issues(self, state="open", labels=(), limit=None):
         if self.lagging_label in labels:
             return []                       # GitHub's label-filtered list does not return a label added a moment ago
-        shown = lambda x: "open" if x["number"] in self.listed_open else x["state"]
-        out = [self._view(dict(x, state=shown(x))) for x in self.issues.values()
-               if (state == "all" or shown(x) == state) and set(labels) <= x["_labels"]]
+        shown = {n: "open" if n in self.listed_open else x["state"] for n, x in self.issues.items() if n not in self.unlisted}
+        out = [dict(self._view(self.issues[n]), state=s) for n, s in shown.items()
+               if (state == "all" or s == state) and set(labels) <= self.issues[n]["_labels"]]
         out = sorted(out, key=lambda x: x["number"])
         return out[::-1][:limit] if limit else out
 
@@ -190,6 +179,8 @@ class FakeHub:
         self.next_n += 1
         self.issues[n] = {"number": n, "id": 1000 + n, "title": title, "body": body, "state": "open", "state_reason": None,
                           "_labels": set(labels), "assignees": list(assignees), "created_at": self.ts(), "closed_at": None}
+        if self.lagging_create in labels:
+            self.unlisted.add(n)
         return n
 
     def edit_issue_body(self, n, body):
@@ -207,7 +198,7 @@ class FakeHub:
     def close_issue(self, n, reason="completed"):
         x = self.issues[int(n)]
         x.update(state="closed", state_reason="not_planned" if reason == "not planned" else "completed", closed_at=self.ts())
-        if self.lagging_close:
+        if self.lagging_close in x["_labels"]:
             self.listed_open.add(int(n))
 
     def ensure_label(self, *a, **k):
@@ -238,6 +229,8 @@ class FakeHub:
         self.deps.append((int(blocked), int(blocker)))
 
     def workflow_run(self, workflow, **inputs):
+        if self.dispatch_refused:
+            return False
         self.dispatched.append((workflow, dict(inputs)))
         if workflow == "session.yml":
             self.runs.append({"databaseId": 9000 + len(self.runs), "displayTitle": "session #%s" % inputs["issue"], "status": "queued",
@@ -271,21 +264,24 @@ class FakeHub:
 
     def run_tokenless(self, bundle, timeout_minutes, purpose="command", poll=15):
         """The tokenless job: runs the bundle's `run.sh` in a clean environment and returns the output directory."""
-        self.tokenless.append(sorted(os.listdir(bundle)))
-        self.tokenless_purposes.append(purpose)
-        fault, self.tokenless_fault = self.tokenless_fault, None
+        if purpose.startswith("policy check:"):     # the check at a start or a merge: its own fault, not a command under test
+            self.policy_checks.append(purpose)
+            fault, self.check_fault = self.check_fault, None
+        else:
+            self.tokenless.append(sorted(os.listdir(bundle)))
+            self.tokenless_purposes.append(purpose)
+            fault, self.tokenless_fault = self.tokenless_fault, None
         if fault == "no-artifact":
             return None
         out = tempfile.mkdtemp(prefix="tokenless-out-")
         r = subprocess.run(["bash", os.path.join(bundle, "run.sh")], env=common.clean_env(),
                            capture_output=True, text=True, timeout=timeout_minutes * 60)
         for name, text in (("stdout.txt", r.stdout), ("stderr.txt", r.stderr), ("exit-code", "%d\n" % (1 if fault == "failed" else r.returncode))):
+            if (fault, name) in (("no-stdout", "stdout.txt"), ("timeout", "exit-code")):
+                continue
             with open(os.path.join(out, name), "w", encoding="utf-8", newline="\n") as fh:
                 fh.write(text)
         return out
-
-    def probe_limit(self):
-        return self.limit
 
     def gh(self, *args, inp=None, check=True):
         """The `gh` calls the tests rely on (only recorded). Any other call, `api` ones included, fails: a helper built on
@@ -363,6 +359,7 @@ class World:
         self.check_jobs = True              # False: a run without the two check jobs (every check goes to a Tokenless run)
         self.start_jobs = "run"             # "lost": the jobs of "Iteration start" never run; None: a run without them (it starts at once)
         self.started = None                 # (outputs of the job before, of "Decide whether the Policymaker runs") of the last start
+        self.limit_job = self.hub_limit     # "Check the usage limit": the RUNNER_TEMP of the session -> its outputs (limited, reset)
         self.origin = os.path.join(self.tmp, "origin.git")
         self.loop = os.path.join(self.tmp, "loop")
         # Git 2.55 may detach maintenance while a fixture is being removed.
@@ -454,10 +451,11 @@ class World:
         sh(d, "git", "push", "-q", "origin", "main")
 
     def session(self, n, files=None, status="done", report_extra="", session_files=None, exit_code="0", result=None,
-                commit=True, report=True, base=None, delete=(), yaml="", links=None):
+                commit=True, report=True, base=None, delete=(), yaml="", links=None, stream=None):
         """Play the agent of issue `n` and run the epilogue on what it left. `files` are committed on `task/N`
         (`commit=False`: left in the tree; `links`: name -> target of symlinks left there);
-        `session_files` go to `.session/` (report extras, tasks.json, orders.json, requests.json, artifacts/...)."""
+        `session_files` go to `.session/` (report extras, tasks.json, orders.json, requests.json, artifacts/...);
+        `stream`: the events of the session's raw stream."""
         self.n_work += 1
         work = os.path.join(self.tmp, "work%s" % self.n_work)
         sh(self.tmp, "git", "clone", "-q", "--no-hardlinks", "-c", "core.autocrlf=false", self.origin, work)
@@ -485,6 +483,8 @@ class World:
         for p, t in (session_files or {}).items():
             self.write(work, ".session/" + p, t)
         self.write(rt, "agent-exit", exit_code)
+        if stream is not None:
+            self.write(rt, "stream.ndjson", "".join(json.dumps(e) + "\n" for e in stream))
         self.write(rt, "session-start", str(int(datetime.now().timestamp()) - 50))
         self.write(rt, "agent-start", str(int(datetime.now().timestamp()) - 40))
         self.write(rt, "agent-end", str(int(datetime.now().timestamp()) - 10))
@@ -492,7 +492,8 @@ class World:
             "type": "result", "is_error": False, "num_turns": 7, "usage": {"input_tokens": 1, "output_tokens": 2},
             "modelUsage": {"m1": {"inputTokens": 100, "outputTokens": 50, "cacheReadInputTokens": 10, "cacheCreationInputTokens": 5}}}))
         os.environ["RUNNER_TEMP"] = rt
-        os.environ["MODEL"], os.environ["EFFORT"] = "m1", "high"
+        os.environ["PROVIDER"], os.environ["MODEL"], os.environ["EFFORT"] = "claude", "m1", "high"
+        os.environ["CREDENTIAL"] = "200"   # what the session job's credential check said
         self.hub.finish_runs()
         common.LAUNCHED.clear()            # every epilogue is a fresh process
         if self.before_finalize:
@@ -508,6 +509,10 @@ class World:
         os.makedirs(baseline)
         shutil.move(os.path.join(rt, "trusted", "executor-baseline.json"), baseline)
         results = self.check(n, artifact, baseline, rt)
+        # "Check the usage limit" runs on a machine of its own, after an agent that ended with an error
+        ended = (common.safe_read(rt, "agent-exit") or "").strip()
+        limited, reset = self.limit_job(rt) if ended not in ("", "0") else ("", "")
+        os.environ.update(LIMITED=limited, LIMIT_RESET=reset)
         if self.after_checks:
             self.after_checks()
         fresh = os.path.join(rt, "epilogue")
@@ -520,13 +525,17 @@ class World:
             finally:
                 check_results.RESULTS.clear()           # the next epilogue is another process
 
+    def hub_limit(self, rt):
+        limited, reset = self.hub.limit
+        return "true" if limited else "false", common.iso(reset) if reset else ""
+
     def watch(self):
         """A watchdog run: "Check the loop", then the jobs of "Iteration start" when it found a start due."""
         rt = tempfile.mkdtemp(prefix="watch-", dir=self.tmp)
         saved = os.environ.get("RUNNER_TEMP")
         os.environ["RUNNER_TEMP"] = rt
         try:
-            with self.iteration_start(rt), mock.patch.object(common, "probe", return_value=200):      # a live credential
+            with self.iteration_start(rt), mock.patch.object(claude_provider, "probe", return_value=200):      # a live credential
                 return loop.watch()
         finally:
             os.environ.pop("RUNNER_TEMP")
@@ -571,7 +580,8 @@ class World:
                 got, plan = {}, []
             self.started = (planned, got)
             ran = json.loads(got.get("results") or "{}")
-            self.hub.decided.extend(x["purpose"] for x in plan if x["digest"] in ran)
+            self.hub.decided.extend(x["purpose"] for x in plan if x["digest"] in ran and not x["purpose"].startswith("policy check:"))
+            self.hub.decided_checks.extend(x["purpose"] for x in plan if x["digest"] in ran and x["purpose"].startswith("policy check:"))
             results = got.get("results", "")
         if self.start_jobs == "lost":
             return
@@ -665,10 +675,16 @@ audit:
 """
 
 
+# The ids `GET /v1/models` answered with the subscription token in the live test #440 (2026-12-05), in its order.
+CLAUDE_MODEL_IDS = ("claude-fable-5-2", "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-1",
+                   "claude-opus-5", "claude-sonnet-5", "claude-fable-5", "claude-opus-4-8", "claude-opus-4-7",
+                   "claude-sonnet-4-6", "claude-opus-4-6", "claude-opus-4-5-20251101", "claude-haiku-4-5-20251001")
+
+
 POLICY_PARAMS = """shaper: orchestrator
 models:
-  default: claude-sonnet-5-5
-  opus: claude-opus-5-5
+  default: {provider: claude, model: claude-sonnet-5-5}
+  opus: {provider: claude, model: claude-opus-5-5}
 efforts: [low, medium, high]
 """
 

@@ -18,14 +18,6 @@ can defer application to a later boundary.
 This contract belongs to the engine: only the owner changes it. Follow the engine contract supplied in system instructions.
 Your editable work instructions are staged in `.session/role/SKILL.md`.
 
-When the engine enables provider routing, choose ordered provider/model candidates
-through `policy/params.yml.routing.tasks`, including `policymaker`. The owner catalog
-is `engine.yml.provider_pool`; you cannot add model IDs or adapter options there.
-Use task classes (role names, the declared default, or a `route:<class>` label) to
-select policy routes. The legacy `models` aliases and `policymaker_session.model`
-do not override routed execution. Existing effort, turn and time ceilings still
-apply. A limited provider can fall back only to candidates declared by policy.
-
 ## Input
 
 - `.session/loop-state.json`: why you were called (`trigger`), the goal (and its accepted gate, if any), parameters and
@@ -48,8 +40,8 @@ apply. A limited provider can fall back only to candidates declared by policy.
 
 **Orders** go in `.session/orders.json`: the task-graph format of the protocol (`{"tasks": [...]}`) and an optional
 `"wake": true`. The engine starts all valid orders when your session ends; the order of work comes from `blocked_by`,
-not from a fixed sequence of passes. You order only roles in `policymaker_only_roles` (the evaluator,
-the audit) and they run beside the shaper's graph; everything else the shaper decides.
+not from a fixed sequence of passes. You order only roles in `policymaker_only_roles` (the evaluator, the audit) and
+they run beside the shaper's graph.
 With `"wake": true` the iteration waits: after every task you ordered has ended, in any status, you run again on the same
 issue and branch, with a fresh context (`policy_pass` in the state, the merged files in the repository), and may order
 more. Without it the shaper starts at once and you do not run again in this iteration.
@@ -60,8 +52,12 @@ Your changes to managed definitions take effect before the orders start, so they
 `tasks`. The changes of that run and of the runs after it then merge together at the first run that does not defer, or
 at the end of the policy phase.
 
-You may tune `policy/params.yml` `policymaker_session` within the owner's `engine.yml`
-`policymaker_session_ceilings`. Engine permissions, tools and safeguards remain owner configuration.
+You set your own session in `policy/params.yml` `policymaker_session`: `model` (a model alias from `models`), `effort`,
+`max_turns` and `timeout_minutes`, within your own `ceilings` there and the job's limit; nothing of the owner's bounds them. A model alias is a provider + model pair
+(`fable: {provider: claude, model: claude-fable-5-2}`); every role names its alias in one place (its profile's `model`,
+yours in `policymaker_session.model`), so changing a role's model is one edit. Only the owner adds a session provider.
+If `.session/model-unavailable.json` exists, the provider no longer has the model of your alias (`alias`, `provider`, `model`): you run on the provider's default model so you can correct the alias. A regular role whose model is gone ends `blocked`, cause `start:model-unavailable`, naming the same three in its report.
+Engine permissions, tools and safeguards remain owner configuration.
 
 ## Organizing the execution phase
 
@@ -69,23 +65,46 @@ The engine imposes no shape on it. `shaper` names the role that writes each iter
 its local skill, or a script role (`agent: false` and a `command` in `execution/profiles.yml`) that reads
 `.session/loop-state.json` and `.session/capabilities.json`, writes `.session/tasks.json` and exits 0. A script shaper
 lets your policy run iterations without any model planning them and without you; you are called again when a trigger
-is due or an iteration fails. Keep a shaper set: do not set `shaper: null`.
+is due or an iteration fails. A shaper is always set: the engine refuses a change that leaves `shaper` unset or names
+a role without an execution profile, a complete skill or a `command`, and your session's report says why.
 
 ## Checking your policy
 
-Before you end the session, check that the engine would run what you wrote without refusing it. Run your policy scripts
-with `python3` on a facts file in the format their docstrings describe, and check each prints the object the engine
-expects; run a script shaper's command and check its `.session/tasks.json` against the task-graph rules of the
-protocol (roles with profiles, aliases and efforts from the params, ceilings, at most 50 tasks). This checks structure,
-not what model sessions will produce. Whatever you miss fails the iteration that runs it and calls you back.
+Before you end the session, run the policy check from the root of your checkout:
+`python3 "$RUNNER_TEMP/trusted/policy_check.py" --session`. It runs every rule the merge applies, your policy scripts
+included, and prints one line per reason the engine would refuse the change; when it passes it prints that. Exit 1 means
+refused, 0 passes. Fix every reason and run it again until it passes.
+
+Before you end the session, check that the engine would run what you wrote without refusing it. The engine's policy
+check runs your policy scripts and a script shaper's command on facts it builds and names each output it would refuse.
+This checks structure, not what model sessions will produce. A script that fails only on real data fails the iteration
+that runs it and calls you back.
 
 ## Reading token use
 
-Each iteration's `outcome.tokens.cache_read_share` is the part of its context tokens read from the prompt cache. Claude
-sessions of many turns normally read most of their context (about 80-95%). A share that stays near a few percent over
-long sessions means each turn is written anew: the quota goes much faster than the context size explains. The cause is
-then in how the model is called, so propose an engine change; see "Model transports" in `docs/perpetua/session-boundary.md`.
-Short sessions read little by nature: judge the share only where sessions have many turns.
+Each iteration's record has `outcome.tokens`, the sum over its sessions: the totals `in`, `out`, `cache_read`, `cache_write`,
+`cache_read_share` (the part of the context tokens read from the prompt cache), `cache_read_per_turn` (the mean cache read of
+a turn, null without turns) and `limit_snapshot`. Each entry of `outcome.sessions` has `cache_read_per_turn` for that
+session and `limit_snapshots`, one entry per pass of the session.
+
+Cache reads also use the subscription limit, less than fresh input. Their weight is not published, so use no multiplier.
+Token counts approximate the limit's use.
+
+A high cache share does not make a task cheap. Claude sessions of many turns normally read most of their context (about
+80-95%), and a session with millions of cache reads over many turns uses the limit despite that share. Judge the cost by
+`cache_read_per_turn` and the total tokens, not by the share.
+
+A share that stays near a few percent over long sessions means each turn is written anew: the quota goes much faster than
+the context size explains. The cause is then in how the model is called, so propose an engine change; see "Model
+transports" in `docs/perpetua/session-boundary.md`. Short sessions read little by nature: judge the share only where
+sessions have many turns.
+
+`outcome.tokens.limit_snapshot` shows how much of the 5-hour (`five_hour`) and 7-day (`seven_day`) limit windows was used:
+`used_pct` and `resets_at` per window, and `ended_at`. It is the snapshot of the pass that ended last in the iteration,
+even when that pass measured nothing. A window is null when the provider did not report it. A pass without a usage event
+for the windows has `"measured": false`: no measurement, not zero. That last pass then hides any earlier reading of the
+iteration. Do not compute a session's cost from the difference of two percentages: resumes after a limit and parallel
+sessions break it.
 
 ## What you never do
 

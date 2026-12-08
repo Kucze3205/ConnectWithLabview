@@ -5,20 +5,6 @@
 
 resources: {format: layered}     # layered managed definitions: execution/ (goal roles, shaper) and policy/ (audit, evaluator, verifier, Policymaker)
 cli_version: "2.1.292"          # matches the locally installed CLI; live call currently reports a weekly limit
-provider_pool:
-  # Owner catalog. Policy can reorder/subset these IDs, never add another model.
-  # Catalog and execution evidence: docs/perpetua/cloud-authentication.md.
-  providers:
-    claude:
-      models: [claude-sonnet-5-5, claude-opus-5-5, claude-haiku-5-5]
-
-    codex:
-      models: [gpt-6.1-sol, gpt-6-astra, gpt-6-sol, gpt-6-luna, gpt-5.6-sol, gpt-5.6-terra, gpt-5.6-luna]
-    copilot:
-      models: [gpt-5.6-luna]
-  backoff:
-    initial_seconds: 300
-    max_seconds: 21600
 author:                          # git author and committer of the loop's commits; empty = the bot
   name: "Kamil Kuczerowski"      # owner decision 6 Nov 2026: the owner authors every loop commit, admitted session output too
   email: "kuczerowski2005@gmail.com"
@@ -31,7 +17,7 @@ owner: "Kucze3205"               # GitHub login owner requests are assigned to
 # Nothing enters the default branch without a verdict "not worse than what is accepted".
 check: "python3 policy/evaluator/evaluate.py --check"  # evidence integrity; missing benchmark is explicitly unmeasured
 gate:
-  kind: owner                    # bootstrap: owner judges substance; no validated benchmark or quality thresholds yet
+  kind: owner                    # owner: a change waits for the owner (narrowed by owner_gate in policy/params.yml); script: `command` decides
   command: ""                    # script: run from the ACCEPTED tree, never from the candidate; prints a JSON object last:
                                  #   {"verdict": "accepted|rejected|inconclusive", "improved": true, "detail": "..."}
                                  #   env: CANDIDATE_DIR BASELINE_DIR CANDIDATE_SHA BASELINE_SHA CHANGED_FILES_FILE TASK ITERATION
@@ -60,23 +46,17 @@ limits:
   # Accepted resource/data/spending boundaries: docs/perpetua/accepted-limits.md.
   # Optional private access requests never block an iteration; schedule only ready work.
 
-# --- the Policymaker's fixed permissions and owner ceilings -------------------------------------------------------
+# --- the Policymaker's fixed permissions ---------------------------------------------------------------------------
+# Its model, effort, turns and time are its own (`policymaker_session` in policy/params.yml), within the job's limit.
 policymaker:
   tools: [Read, Grep, Glob, Write, Edit, Skill, "Bash(git:*)", "Bash(python3:*)"]
   write: ["execution/", "policy/"]
-policymaker_session_ceilings:          # effort/time/turn caps apply to every provider; models is the legacy alias bound
-  models: [claude-opus-5-5, claude-sonnet-5-5]
-  efforts: [low, medium, high]
-  max_turns: 150
-  timeout_minutes: 90
 
 # --- parameters of the setup (null = off) ------------------------------------------------------------------------
 params:
   no_progress_iterations: 10     # notify the owner; independent work continues
   quiet_minutes: 1440            # 24 hours without closing: roll back policy/ and retry
   owner_wait_counts: false       # subtract cumulative blocking owner waits, including completed waits
-context_ceilings:                # the Policymaker's policy/params.yml `context` never exceeds these
-  input_tokens: 800000           # unique input tokens of one routed session (new input + cache writes); history is never cut, so the cache reads the rest. Keep it under the model's context window
 cadence:                         # the owner's bound; policy/params.yml may only make it stricter (the stricter value applies)
   min_interval_minutes: null     # owner decision 2 Nov 2026: iteration after iteration while the Policymaker fix is tested (was 300: one per 5-hour window)
   daily_iterations: null

@@ -154,25 +154,26 @@ class ActivationTest(LayeredSessionCase):
         policy_apply.apply_policy()
         c.sync_main()
         good = c.head()
+        params = self.w.origin_file('policy/params.yml')      # a valid policy: only `criterion` differs
         self.w.push_main({'iterations/0000.json': json.dumps({'iteration': 0, 'status': 'closed',
                           'policy': {'commit_end': good}}),
-                          'policy/params.yml': fakes.POLICY_PARAMS.replace('orchestrator', 'owner-choice')})
+                          'policy/params.yml': params + 'criterion: owner-choice\n'})
         c.sync_main()
-        fakes.sh(self.w.loop, 'git', 'tag', '-f', it.OWNER_POLICY_TAG)
-        self.w.push_main({'policy/params.yml': fakes.POLICY_PARAMS.replace('orchestrator', 'bad')})
+        fakes.sh(self.w.loop, 'git', 'tag', '-f', __import__('policy_rollback').OWNER_POLICY)
+        self.w.push_main({'policy/params.yml': params + 'criterion: bad\n'})
         c.sync_main()
         self.assertTrue(it.revert_policy('owner floor'))
-        self.assertIn('shaper: owner-choice', self.w.origin_file('policy/params.yml'))
+        self.assertIn('criterion: owner-choice', self.w.origin_file('policy/params.yml'))
         # A tag older than the last closed iteration is no floor: the last good state wins.
-        self.w.push_main({'policy/params.yml': fakes.POLICY_PARAMS.replace('orchestrator', 'closed-later')})
+        self.w.push_main({'policy/params.yml': params + 'criterion: closed-later\n'})
         c.sync_main()
         closed = c.head()
         self.w.push_main({'iterations/0001.json': json.dumps({'iteration': 1, 'status': 'closed',
                           'policy': {'commit_end': closed}}),
-                          'policy/params.yml': fakes.POLICY_PARAMS.replace('orchestrator', 'bad-again')})
+                          'policy/params.yml': params + 'criterion: bad-again\n'})
         c.sync_main()
         self.assertTrue(it.revert_policy('last good after the tag'))
-        self.assertIn('shaper: closed-later', self.w.origin_file('policy/params.yml'))
+        self.assertIn('criterion: closed-later', self.w.origin_file('policy/params.yml'))
 
 
     def test_non_boundary_merge_cannot_activate_policymaker_changes(self):
@@ -235,3 +236,16 @@ class ActivationTest(LayeredSessionCase):
         policy_apply.apply_policy()
         self.assert_a()
         self.assertEqual(self.hub.report(n)['status'], 'blocked')
+
+    def test_a_policy_without_a_shaper_is_refused_by_the_engine_whatever_its_layer_rules_say(self):
+        self.w.push_main({'policy/layer-rules.py': 'print(\'{"errors": []}\')\n'}, 'a policy that refuses nothing')
+        c.sync_main()
+        for shaper, reason in (('null', 'no shaper is set'), ('absent', 'shaper `absent` has no execution profile'),
+                               ('audit', 'shaper `audit` has no execution profile')):
+            with self.subTest(shaper=shaper):
+                n = self.issue('policymaker')
+                self.w.session(n, files={'policy/params.yml': fakes.POLICY_PARAMS.replace('orchestrator', shaper)})
+                policy_apply.apply_policy()
+                self.assertIn('shaper: worker', self.w.origin_file('policy/params.yml'))
+                self.assertEqual(self.hub.report(n)['status'], 'blocked')
+                self.assertIn(reason, self.hub.prose(n))           # the Policymaker reads why in its session's report

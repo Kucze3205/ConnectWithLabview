@@ -1,10 +1,12 @@
-# One session of the loop. Single input: the issue number. Role, model and limits come from the issue's labels
-# and policy/profiles.yml. Started only by the engine (`launch` in common.py), never by hand.
+# One session of the loop. Single input: the issue number. Role, model alias (provider + model) and limits come from
+# the issue's labels, the role's profile and policy/params.yml. Started only by the engine (`launch` in common.py), never by hand.
 #
-# Six jobs (ADR-0006): "Prepare the session" (GitHub token) puts everything the agent needs in a bundle; "Prepare the
+# Seven jobs (ADR-0006): "Prepare the session" (GitHub token) puts everything the agent needs in a bundle; "Prepare the
 # session inputs (policy scripts)" (`permissions: {}`, no secret, no checkout) runs the loop's policy scripts on it and
-# checks what they print; `session` (`permissions: {}`, only the Claude token and the secrets the owner consented to) runs
-# the agent on the result and packs what it left; "Prepare the checks" (GitHub token) imports the candidate, rebases it
+# checks what they print; `session` (`permissions: {}`, only the credential of the session's provider and the secrets the
+# owner consented to) checks that credential, runs the agent on the result and packs what it left; after an agent that
+# ended with an error, "Check the usage limit" (`permissions: {}`, only that credential, a fresh runner) asks the provider
+# whether its usage limit stopped the session; "Prepare the checks" (GitHub token) imports the candidate, rebases it
 # on main and bundles the checks of its results; "Check the results" (`permissions: {}`, no secret, no checkout) runs them
 # (`## Verification`, layer and graph rules, `check`, the change gate from the accepted tree) and says what they printed
 # only in its job outputs; "Take in results" (GitHub token, a fresh runner) takes the session's files in as data (links,
@@ -12,14 +14,12 @@
 # to a Tokenless run, as when main moved) and does everything else itself. The executor baseline reaches the token jobs
 # through its own artifact, which the session never sees. When the session's end makes an iteration start, or makes the
 # goal gate due, "Iteration start" follows (`iteration-start.yml`): "Decide whether the Policymaker runs" (no token) and
-# "Start the iteration" (GitHub token).
+# "Start the iteration" (GitHub token). When GitHub fails "Prepare the session", no job above runs: "Try the session again
+# later" (GitHub token) parks the session for its next attempt.
 # Every artifact a job relies on is pinned by a digest that came through the outputs of the job that made it: any job of a
 # run can upload artifacts (ADR-0006). A job without the engine checks it in the shell, as `pinned` below does
 # (`artifact_pin.py` explains the digest).
-# A failed "Prepare the session" has no epilogue: `stage-failed` schedules the next attempt.
 # Two kinds: `agent` (an LLM session) and `script` (a deterministic role, no model, no credential).
-# This loop adds routed execution (`engine.yml` `provider_pool`): an agent session runs `runtime_entry.py` in the same
-# tokenless `session` job with the Claude, Codex and Copilot model credentials; `credentials` refreshes Codex first.
 name: Session
 run-name: "session #${{ inputs.issue }}${{ inputs.role && format(' · {0}', inputs.role) || '' }}"
 
@@ -52,7 +52,10 @@ jobs:
       go: ${{ steps.autopilot.outputs.go }}
       kind: ${{ steps.settings.outputs.kind }}
       role: ${{ steps.settings.outputs.role }}
+      provider: ${{ steps.settings.outputs.provider }}
       model: ${{ steps.settings.outputs.model }}
+      alias: ${{ steps.settings.outputs.alias }}
+      fallback: ${{ steps.settings.outputs.fallback }}
       effort: ${{ steps.settings.outputs.effort }}
       tool: ${{ steps.settings.outputs.tool }}
       tool_version: ${{ steps.settings.outputs.tool_version }}
@@ -63,8 +66,6 @@ jobs:
       secrets: ${{ steps.settings.outputs.secrets }}
       iteration: ${{ steps.settings.outputs.iteration }}
       profile_digest: ${{ steps.settings.outputs.profile_digest }}
-      execution: ${{ steps.settings.outputs.execution }}
-      routing_task: ${{ steps.settings.outputs.routing_task }}
       staged: ${{ steps.pin.outputs.staged }}
       bundle: ${{ steps.pin.outputs.bundle }}
       baseline: ${{ steps.pin.outputs.baseline }}
@@ -74,7 +75,7 @@ jobs:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
     steps:
       - name: Get the engine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: loop
@@ -86,13 +87,6 @@ jobs:
         working-directory: loop
         run: |
           if python3 .github/loop/loop.py check-autopilot; then echo go=true >> "$GITHUB_OUTPUT"; else echo go=false >> "$GITHUB_OUTPUT"; fi
-      # a dead credential ends the job before the agent stands up
-      - name: Check LLM provider credentials
-        if: steps.autopilot.outputs.go == 'true'
-        working-directory: loop
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-        run: python3 .github/loop/loop.py check-credentials
       - name: Load session settings
         id: settings
         if: steps.autopilot.outputs.go == 'true'
@@ -102,7 +96,7 @@ jobs:
           python3 .github/loop/loop.py session-settings "${{ inputs.issue }}"
       - name: Get the task's working copy
         if: steps.autopilot.outputs.go == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ steps.settings.outputs.start }}
           path: work
@@ -115,6 +109,7 @@ jobs:
           ISSUE: ${{ inputs.issue }}
           ROLE: ${{ steps.settings.outputs.role }}
           KIND: ${{ steps.settings.outputs.kind }}
+          PROVIDER: ${{ steps.settings.outputs.provider }}
           MODEL: ${{ steps.settings.outputs.model }}
           EFFORT: ${{ steps.settings.outputs.effort }}
           TOOLS: ${{ steps.settings.outputs.tools }}
@@ -122,8 +117,6 @@ jobs:
           AGENT_TIMEOUT: ${{ steps.settings.outputs.agent_timeout }}
           ITERATION: ${{ steps.settings.outputs.iteration }}
           PROFILE_DIGEST: ${{ steps.settings.outputs.profile_digest }}
-          EXECUTION: ${{ steps.settings.outputs.execution }}
-          ROUTING_TASK: ${{ steps.settings.outputs.routing_task }}
           WORK: ${{ github.workspace }}/work
         run: python3 .github/loop/loop.py stage-inputs "$ISSUE" "$WORK" "$RUNNER_TEMP/trusted" "$RUNNER_TEMP/policy"
       # The executor baseline travels in an artifact of its own: the session never receives it. The policy bundle has its own
@@ -146,53 +139,22 @@ jobs:
           echo "baseline=$(pin baseline)" >> "$GITHUB_OUTPUT"
       - name: Upload the session inputs
         if: steps.autopilot.outputs.go == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: staged
           path: ${{ runner.temp }}/ship
       - name: Upload the policy bundle
         if: steps.autopilot.outputs.go == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: policy-bundle
           path: ${{ runner.temp }}/policy-bundle
       - name: Upload the executor baseline
         if: steps.autopilot.outputs.go == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: baseline
           path: ${{ runner.temp }}/baseline
-
-  # One provider's credential failure must not block the other providers: `session` goes on whatever this job did.
-  credentials:
-    name: Refresh the provider credentials
-    needs: prep
-    if: needs.prep.outputs.go == 'true' && needs.prep.result == 'success' && needs.prep.outputs.execution == 'routed'
-    uses: ./.github/workflows/credential-maintenance.yml
-    secrets: inherit
-
-  # A failed "Prepare the session" has no epilogue and nothing else would start the issue again before the watchdog,
-  # whose cron lags by hours.
-  stage-failed:
-    name: Schedule the next attempt
-    needs: prep
-    if: always() && needs.prep.result == 'failure' && needs.prep.outputs.go == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    env:
-      GH_TOKEN: ${{ github.token }}
-      VARS_AUTOPILOT: ${{ vars.AUTOPILOT }}
-      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-    steps:
-      - name: Get the engine
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.repository.default_branch }}
-          persist-credentials: false
-      - name: Schedule the next attempt
-        run: |
-          pip install -q pyyaml
-          python3 .github/loop/loop.py stage-failed "${{ inputs.issue }}"
 
   policy:
     name: Prepare the session inputs (policy scripts)
@@ -209,12 +171,12 @@ jobs:
       digest: ${{ steps.run.outputs.digest }}
     steps:
       - name: Download the session inputs
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: staged
           path: ${{ runner.temp }}/ship
       - name: Download the policy bundle
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: policy-bundle
           path: ${{ runner.temp }}/policy-bundle
@@ -239,16 +201,16 @@ jobs:
         run: python3 "$RUNNER_TEMP/policy/engine/loop.py" run-policy-scripts "$RUNNER_TEMP/policy" "$GITHUB_WORKSPACE/work" "$RUNNER_TEMP/policy-results"
       - name: Upload the policy script results
         if: steps.run.outputs.ok == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: policy-results
           path: ${{ runner.temp }}/policy-results
 
   session:
     name: Run the session
-    needs: [prep, policy, credentials]
+    needs: [prep, policy]
     # bad policy script results: the session does not start, and "Take in results" fails the iteration
-    if: always() && needs.prep.outputs.go == 'true' && needs.prep.result == 'success' && needs.policy.result == 'success' && needs.policy.outputs.ok == 'true'
+    if: needs.prep.outputs.go == 'true' && needs.prep.result == 'success' && needs.policy.result == 'success' && needs.policy.outputs.ok == 'true'
     runs-on: ubuntu-latest
     # the model credentials of this loop are secrets of this environment
     environment: provider-claude
@@ -256,6 +218,13 @@ jobs:
     permissions: {}
     # job_timeout = agent + gate + 30 min < 360: the 6 h limit kills a job as FAILED and the epilogue must fit
     timeout-minutes: ${{ fromJSON(needs.prep.outputs.job_timeout) }}
+    # from steps that end before the agent's starts, or only decide whether "Check the usage limit" runs
+    outputs:
+      credential: ${{ steps.credential.outputs.code }}
+      models: ${{ steps.credential.outputs.models }}
+      models_at: ${{ steps.credential.outputs.models_at }}
+      exit: ${{ steps.ended.outputs.exit }}
+      unavailable: ${{ steps.ended.outputs.unavailable }}
     env:
       ISSUE: ${{ inputs.issue }}
       KIND: ${{ needs.prep.outputs.kind }}
@@ -264,16 +233,19 @@ jobs:
       TOOLS: ${{ needs.prep.outputs.tools }}
       MAX_TURNS: ${{ needs.prep.outputs.max_turns }}
       AGENT_TIMEOUT: ${{ needs.prep.outputs.agent_timeout }}
-      EXECUTION: ${{ needs.prep.outputs.execution }}
+      ROLE: ${{ needs.prep.outputs.role }}
+      PROVIDER: ${{ needs.prep.outputs.provider }}
+      ALIAS: ${{ needs.prep.outputs.alias }}
+      FALLBACK_MODEL: ${{ needs.prep.outputs.fallback }}
       WORK: ${{ github.workspace }}/work
     steps:
       - name: Download the session inputs
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: staged
           path: ${{ runner.temp }}/ship
       - name: Download the policy script results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: policy-results
           path: ${{ runner.temp }}/policy-results
@@ -295,37 +267,60 @@ jobs:
           tar -xzf "$RUNNER_TEMP/ship/work.tar.gz" -C "$GITHUB_WORKSPACE"
           tar -xzf "$RUNNER_TEMP/policy-results/session.tar.gz" -C "$WORK/.session"
           [ ! -f "$RUNNER_TEMP/policy-results/prompt.md" ] || cp "$RUNNER_TEMP/policy-results/prompt.md" "$RUNNER_TEMP/trusted/prompt.md"
-      # the name comes from the engine's output, not from this file; a script session needs no agent tool
-      - name: Install ${{ needs.prep.outputs.tool }} ${{ needs.prep.outputs.tool_version }}
+      # The session provider (`session_provider.py`): its name comes from the engine's output, not from this file; a script
+      # session needs no agent tool. Its credential reaches only the steps of its own sessions that need it: this check,
+      # before any code of the loop or the agent has run on this machine (a dead one is an outage, "Take in results" opens
+      # it), the session and "Check the usage limit". A provider the owner added wires its secret on the same three steps:
+      #   NAME: ${{ needs.prep.outputs.provider == 'PROVIDER' && secrets.NAME || '' }}
+      - name: Check the ${{ needs.prep.outputs.tool }} credential and its models
+        id: credential
         if: needs.prep.outputs.kind == 'agent'
         env:
-          TOOL_VERSION: ${{ needs.prep.outputs.tool_version }}
-        run: npm install -g "@anthropic-ai/claude-code@$TOOL_VERSION"
-      - name: Install the other providers' tools
-        if: needs.prep.outputs.execution == 'routed'
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ needs.prep.outputs.provider == 'claude' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
         run: |
-          python3 -c 'import json,subprocess,sys; catalog=json.load(open(sys.argv[1])); [subprocess.run(["npm","install","-g",p["package"]+"@"+p["version"]],check=True) for k,p in catalog.items() if k != "claude"]' "$RUNNER_TEMP/trusted/cloud-providers.json"
+          code=$(bash "$RUNNER_TEMP/trusted/provider.sh" credential) || true
+          echo "credential check: HTTP $code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          case "$code" in 401|403) echo dead=true >> "$GITHUB_OUTPUT" ;; esac
+          # the models the provider has now, when it lists them (`provider.sh models`): the agent's start checks its model
+          # against them, and "Take in results" keeps them for the policy check and the Policymaker (`provider_models.py`).
+          # Only a live credential asks; a listing that fails or prints no name is no list.
+          if [ "$code" = 200 ]; then
+            names=$(bash "$RUNNER_TEMP/trusted/provider.sh" models 2>/dev/null | tr -s '[:space:]' '\n' | grep -v '^$') || names=""
+            if [ -n "$names" ]; then
+              printf '%s\n' "$names" > "$RUNNER_TEMP/provider-models"
+              echo "models=$(printf '%s' "$names" | tr '\n' ' ')" >> "$GITHUB_OUTPUT"
+            fi
+            echo "models_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install ${{ needs.prep.outputs.tool }} ${{ needs.prep.outputs.tool_version }}
+        if: needs.prep.outputs.kind == 'agent' && steps.credential.outputs.dead != 'true'
+        env:
+          TOOL_VERSION: ${{ needs.prep.outputs.tool_version }}
+        run: bash "$RUNNER_TEMP/trusted/provider.sh" install "$TOOL_VERSION"
       - name: Prepare the machine
+        if: steps.credential.outputs.dead != 'true'
         working-directory: work
         run: bash "$RUNNER_TEMP/trusted/prepare.sh"
-      # Routed (this loop): the provider runtime proposes one broker action per model request. Only model credentials;
-      # Copilot uses a Copilot-only token secret, never the workflow's GitHub token.
-      - name: Routed session
-        if: needs.prep.outputs.execution == 'routed'
-        env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          CODEX_WORKER_AUTH_JSON: ${{ secrets.CODEX_WORKER_AUTH_JSON }}
-          COPILOT_REQUESTS_TOKEN: ${{ secrets.COPILOT_REQUESTS_TOKEN }}
-        run: timeout --signal=TERM --kill-after=15s "${AGENT_TIMEOUT}m" python3 "$RUNNER_TEMP/trusted/runtime_entry.py"
+      - name: Get PyYAML for the policy check
+        if: needs.prep.outputs.role == 'policymaker'
+        run: pip install -q pyyaml
       - name: ${{ needs.prep.outputs.kind == 'agent' && format('Run LLM session ({0}, {1})', needs.prep.outputs.model, needs.prep.outputs.effort) || format('Run script session ({0})', needs.prep.outputs.role) }}
-        if: needs.prep.outputs.execution != 'routed'
+        if: steps.credential.outputs.dead != 'true'
         env:
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ needs.prep.outputs.kind == 'agent' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ needs.prep.outputs.provider == 'claude' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
           # The pool: every secret the loop may ever hand to a session, one line each, gated on the name in the
           # owner's consent for this task (`session-settings` outputs `|NAME|…`). The owner owns this file;
           # `session-settings` refuses a consented name that has no line here (`secret-missing`).
           #   NAME: ${{ contains(needs.prep.outputs.secrets, '|NAME|') && secrets.NAME || '' }}
         run: bash "$RUNNER_TEMP/trusted/agent.sh"
+      # the agent's exit code is the session's data: it only decides whether the engine asks the provider about its limit
+      - name: Note how the agent ended
+        id: ended
+        if: always()
+        run: |
+          echo "exit=$(cat "$RUNNER_TEMP/agent-exit" 2>/dev/null)" >> "$GITHUB_OUTPUT"
+          echo "unavailable=$([ -f "$RUNNER_TEMP/model-unavailable" ] && echo true)" >> "$GITHUB_OUTPUT"
       # Opt-in capture for the E2E test (repo variable E2E_CAPTURE=on, off by default): everything the session saw and
       # left, for later analysis. It holds the session's inputs, so a real loop leaves it off. Only `find` and `stat`
       # look at the agent's checkout: no git command, no hook of the agent's can run here. "Take in results" stores it.
@@ -336,12 +331,12 @@ jobs:
           mkdir -p capture
           find "$WORK" -path "$WORK/.git" -prune -o -path "$WORK/.session" -prune -o -printf '%y %s %TY-%Tm-%TdT%TTZ %p\n' > capture/work-tree.txt || true
           find "$WORK" -path "$WORK/.git" -prune -o -path "$WORK/.session" -prune -o -type f -newer session-start -printf '%s %p\n' > capture/work-new-files.txt || true
-          { uname -a; lsb_release -d || true; nproc; free -m; df -h "$WORK"; claude --version || true; } > capture/machine.txt 2>&1 || true
+          { uname -a; lsb_release -d || true; nproc; free -m; df -h "$WORK"; bash trusted/provider.sh version || true; } > capture/machine.txt 2>&1 || true
           env | grep -E '^(GITHUB_(RUN|JOB|WORKFLOW|EVENT|REF|SHA|ACTOR)|RUNNER_|ImageOS|ImageVersion)' | sort > capture/env.txt || true
-          present=(); for f in trusted capture stream.ndjson agent-exit agent-start agent-end claude-stderr.txt claude-execution-output.json script-output.txt secret-missing provider-execution-output.json; do [ -e "$f" ] && present+=("$f"); done
+          present=(); for f in trusted capture stream.ndjson agent-exit agent-start agent-end *-stderr.txt *-execution-output.json provider-result.json script-output.txt secret-missing; do [ -e "$f" ] && present+=("$f"); done
           tar -czf capture.tgz "${present[@]}" -C "$WORK" .session || true
       - name: Upload the raw stream
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         # The stream is a diagnostic copy. A full artifact quota must not turn a good session into `failure`;
         # the record then simply has no `stream`.
         continue-on-error: true
@@ -354,12 +349,51 @@ jobs:
         if: always()
         run: python3 "$RUNNER_TEMP/trusted/session_artifact.py" pack "$WORK" "$RUNNER_TEMP" "$RUNNER_TEMP/results"
       - name: Upload the results
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: results
           path: ${{ runner.temp }}/results
           if-no-files-found: ignore
+
+  limit:
+    name: Check the usage limit
+    needs: [prep, session]
+    if: always() && needs.session.result == 'success' && needs.prep.outputs.kind == 'agent' && needs.session.outputs.exit != '' && needs.session.outputs.exit != '0'
+    runs-on: ubuntu-latest
+    # No GitHub permission, no checkout and no machine the agent ran on: only the provider's credential and its own check of
+    # the limit, from the pinned session inputs. A session's word for a limit is data: only this check parks it and sets the
+    # clock ("Take in results" reads it from the outputs).
+    permissions: {}
+    timeout-minutes: 10
+    outputs:
+      limited: ${{ steps.check.outputs.limited }}
+      reset: ${{ steps.check.outputs.reset }}
+    steps:
+      - name: Download the session inputs
+        uses: actions/download-artifact@v7
+        with:
+          name: staged
+          path: ${{ runner.temp }}/ship
+      - name: Check the download against its digest
+        env:
+          STAGED: ${{ needs.prep.outputs.staged }}
+        run: |
+          pinned() {
+            [ "$(cd "$1" && shopt -s dotglob && LC_ALL=C sha256sum -- * | sha256sum | cut -d' ' -f1)" = "$2" ] || { echo "::error::$1 is not the artifact the earlier job pinned"; exit 1; }
+          }
+          pinned "$RUNNER_TEMP/ship" "$STAGED"
+      - name: Unpack the session inputs
+        run: tar -xzf "$RUNNER_TEMP/ship/trusted.tar.gz" -C "$RUNNER_TEMP"
+      - name: Ask ${{ needs.prep.outputs.tool }} about its usage limit
+        id: check
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ needs.prep.outputs.provider == 'claude' && secrets.CLAUDE_CODE_OAUTH_TOKEN || '' }}
+        run: |
+          read -r limited reset < <(bash "$RUNNER_TEMP/trusted/provider.sh" limit) || true
+          echo "usage limit: ${limited:-false} ${reset:-}"
+          echo "limited=${limited:-false}" >> "$GITHUB_OUTPUT"
+          echo "reset=${reset:-}" >> "$GITHUB_OUTPUT"
 
   checks_prep:
     name: Prepare the checks
@@ -374,19 +408,19 @@ jobs:
       digest: ${{ steps.plan.outputs.digest }}
     steps:
       - name: Get the engine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: loop
           fetch-depth: 0
           persist-credentials: false
       - name: Download the results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: results
           path: ${{ runner.temp }}/results
       - name: Download the executor baseline
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: baseline
           path: ${{ runner.temp }}/baseline
@@ -403,7 +437,7 @@ jobs:
           python3 .github/loop/loop.py prepare-checks "$ISSUE" "$RUNNER_TEMP/results" "$RUNNER_TEMP/baseline" "${{ needs.prep.outputs.baseline }}" "$RUNNER_TEMP/checks-bundle"
       - name: Upload the checks
         if: steps.plan.outputs.count != '0'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: checks
           path: ${{ runner.temp }}/checks-bundle
@@ -422,7 +456,7 @@ jobs:
       results: ${{ steps.run.outputs.results }}
     steps:
       - name: Download the checks
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: checks
           path: ${{ runner.temp }}/checks-bundle
@@ -442,7 +476,7 @@ jobs:
 
   epilogue:
     name: Take in results
-    needs: [prep, policy, session, checks_prep, checks]
+    needs: [prep, policy, session, limit, checks_prep, checks]
     if: always() && needs.prep.outputs.go == 'true' && needs.prep.result == 'success'
     runs-on: ubuntu-latest
     outputs:
@@ -454,7 +488,9 @@ jobs:
       ISSUE: ${{ inputs.issue }}
       ROLE: ${{ needs.prep.outputs.role }}
       KIND: ${{ needs.prep.outputs.kind }}
+      PROVIDER: ${{ needs.prep.outputs.provider }}
       MODEL: ${{ needs.prep.outputs.model }}
+      ALIAS: ${{ needs.prep.outputs.alias }}
       EFFORT: ${{ needs.prep.outputs.effort }}
       ITERATION: ${{ needs.prep.outputs.iteration }}
       PROFILE_DIGEST: ${{ needs.prep.outputs.profile_digest }}
@@ -462,7 +498,7 @@ jobs:
       VARS_AUTOPILOT: ${{ vars.AUTOPILOT }}
     steps:
       - name: Get the engine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           path: loop
@@ -471,19 +507,19 @@ jobs:
           persist-credentials: false
       # a session that died leaves no results: the last job still closes it
       - name: Download the results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         continue-on-error: true
         with:
           name: results
           path: ${{ runner.temp }}/results
       - name: Download the executor baseline
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: baseline
           path: ${{ runner.temp }}/baseline
       # bad policy script results leave none (and the session did not start): "Take in results" refuses it
       - name: Download the policy script results
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         continue-on-error: true
         with:
           name: policy-results
@@ -493,8 +529,15 @@ jobs:
         working-directory: loop
         env:
           GH_TOKEN: ${{ github.token }}
-          # the engine's own check confirms a usage limit a session reports
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # the session job's check of the provider's credential, and the engine's own check of a usage limit the session reports
+          CREDENTIAL: ${{ needs.session.outputs.credential }}
+          # "true" when the provider told, before the agent started, that it no longer has the session's model
+          MODEL_UNAVAILABLE: ${{ needs.session.outputs.unavailable }}
+          # the provider's list of the models it has now, from the same step (empty: it gave none), and when it was asked
+          MODELS: ${{ needs.session.outputs.models }}
+          MODELS_AT: ${{ needs.session.outputs.models_at }}
+          LIMITED: ${{ needs.limit.outputs.limited }}
+          LIMIT_RESET: ${{ needs.limit.outputs.reset }}
           POLICY_OK: ${{ needs.policy.outputs.ok }}
           POLICY_ERROR: ${{ needs.policy.outputs.error }}
           POLICY_DIGEST: ${{ needs.policy.outputs.digest }}
@@ -507,7 +550,7 @@ jobs:
           python3 .github/loop/loop.py take-results "$ISSUE" "$RUNNER_TEMP/results" "$RUNNER_TEMP/baseline" "${{ needs.prep.outputs.baseline }}" "$RUNNER_TEMP/policy-results"
       - name: Upload the facts for the iteration start
         if: always() && steps.take.outputs.start == 'true' && steps.take.outputs.count != '0'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: start-facts
           path: ${{ runner.temp }}/start-facts
@@ -532,3 +575,26 @@ jobs:
       count: ${{ needs.epilogue.outputs.count }}
       minutes: ${{ needs.epilogue.outputs.minutes }}
       digest: ${{ needs.epilogue.outputs.digest }}
+
+  stage_failed:
+    name: Try the session again later
+    needs: prep
+    # GitHub failed "Prepare the session" (a 5xx past the retries, a lost runner): no later job runs, so this one parks the
+    # session and dispatches its resume, 5 and then 30 minutes on; the third failure in a row opens an outage
+    if: always() && needs.prep.result == 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VARS_AUTOPILOT: ${{ vars.AUTOPILOT }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Get the engine
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Park the session and schedule its next attempt
+        run: |
+          pip install -q pyyaml
+          python3 .github/loop/loop.py stage-failed "${{ inputs.issue }}"

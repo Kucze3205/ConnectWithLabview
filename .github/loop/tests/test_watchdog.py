@@ -6,6 +6,7 @@ from datetime import timedelta
 import fakes
 from fakes import common as c, iteration as it, loop, task, tasks_json
 import owner_requests as requests
+import claude_provider
 import watchdog
 from gate_fixtures import GATE_SH, SCRIPT_GATE
 import iteration_start as start
@@ -24,12 +25,12 @@ class WatchCase(unittest.TestCase):
         self.w.push_main(files, "setup")
         c.sync_main()
         fakes.sh(self.w.loop, "git", "tag", "setup-baseline", "HEAD")      # what the arming ticket does
-        self.probe_saved = c.probe
-        c.probe = lambda: 200
+        self.probe_saved = claude_provider.probe
+        claude_provider.probe = lambda: 200
         self.now_saved = c.now
 
     def tearDown(self):
-        c.probe = self.probe_saved
+        claude_provider.probe = self.probe_saved
         c.now = self.now_saved
         self.w.close()
 
@@ -59,14 +60,14 @@ class ArmingTest(WatchCase):
         self.assertEqual(self.hub.dispatched[-1][0], "session.yml")
 
     def test_a_dead_credential_is_an_outage_and_a_red_run(self):
-        c.probe = lambda: 401
+        claude_provider.probe = lambda: 401
         self.assertEqual(loop.watch(), 1)
         (o,) = self.hub.by_label("outage")
         self.assertIn("dead Claude credential", o["title"])
         self.assertEqual(loop.watch(), 0)                  # an open outage is the only quiet state without runs
 
     def test_a_network_blip_is_not_a_dead_credential(self):
-        c.probe = lambda: 0
+        claude_provider.probe = lambda: 0
         self.assertEqual(loop.watch(), 0)
         self.assertEqual(self.hub.by_label("outage"), [])
 
@@ -120,18 +121,14 @@ class JamTest(WatchCase):
         self.assertFalse(watchdog.crash_streak())
 
     def test_sessions_a_failed_iteration_ended_do_not_count(self):
-        """Issue #159: one failed iteration ended its three sessions and that alone opened an outage."""
-        for k in range(3):
-            n = self.hub.create_issue("T%s" % k, "b", labels=["role:worker", "loop:iteration 1"])
-            c.update_report(n, {"status": "crashed", "cause": "iteration-failed"})
-            self.hub.close_issue(n, "not planned")
-        self.assertFalse(watchdog.crash_streak())
-
-    def test_sessions_a_failed_iteration_ended_do_not_hide_a_streak(self):
-        for k, cause in enumerate([None, "iteration-failed", None, None]):
-            n = self.hub.create_issue("T%s" % k, "b", labels=["role:worker", "loop:iteration 1"])
+        for cause in ("iteration-failed", None, "iteration-failed", None, "iteration-failed"):
+            n = self.hub.create_issue("T", "b", labels=["role:worker", "loop:iteration 1"])
             c.update_report(n, {"status": "crashed", "cause": cause})
             self.hub.close_issue(n, "not planned")
+        self.assertFalse(watchdog.crash_streak())
+        n = self.hub.create_issue("T", "b", labels=["role:worker", "loop:iteration 1"])
+        c.update_report(n, {"status": "crashed", "cause": "exit=1"})
+        self.hub.close_issue(n, "not planned")
         self.assertTrue(watchdog.crash_streak())
 
     def test_closing_an_outage_resets_the_count(self):
@@ -143,6 +140,47 @@ class JamTest(WatchCase):
         (o,) = self.hub.by_label("outage")
         self.hub.close_issue(o["number"])
         self.assertFalse(watchdog.crash_streak())
+
+
+class StageFailedTest(WatchCase):
+    """GitHub failed "Prepare the session": the job "Try the session again later" parks the session and resumes it."""
+
+    def setUp(self):
+        super().setUp()
+        self.n = self.hub.create_issue("T", "b", labels=["role:worker", "loop:iteration 0"])
+
+    def fail(self):
+        self.assertEqual(loop.main(["loop.py", "stage-failed", str(self.n)]), 0)
+        return self.hub.report(self.n)
+
+    def test_it_parks_five_then_thirty_minutes_then_opens_an_outage(self):
+        t0 = c.now()
+        f = self.fail()
+        self.assertEqual((f["status"], f["cause"], f["stage_failures"]), ("paused", "stage-failed", "1"))
+        self.assertAlmostEqual((c.parse_time(f["resume_after"]) - t0).total_seconds(), 300, delta=5)
+        self.assertIn("blocked:rate-limit", self.hub.issues[self.n]["_labels"])
+        self.assertEqual(self.hub.dispatched[-1], ("resume.yml", {"issue": self.n}))
+        f = self.fail()
+        self.assertAlmostEqual((c.parse_time(f["resume_after"]) - t0).total_seconds(), 1800, delta=5)
+        self.assertEqual(self.hub.by_label("outage"), [])
+        f = self.fail()
+        self.assertNotIn("stage_failures", f)
+        (o,) = self.hub.by_label("outage")
+        self.assertIn("session #%s failed to start 3 times in a row" % self.n, o["title"])
+
+    def test_the_count_is_cleared_once_a_session_reaches_its_epilogue(self):
+        self.fail()
+        self.w.session(self.n, files={"src/a.txt": "A"})
+        self.assertNotIn("stage_failures", self.hub.report(self.n))
+
+    def test_nothing_happens_to_a_closed_issue_or_during_an_outage(self):
+        self.hub.close_issue(self.n, "not planned")
+        self.fail()
+        self.assertEqual(self.hub.dispatched, [])
+        self.hub.issues[self.n]["state"] = "open"
+        self.hub.create_issue("OUTAGE: x", "b", labels=["outage"])
+        self.assertEqual(self.fail(), {})
+        self.assertEqual(self.hub.dispatched, [])
 
 
 class StallTest(WatchCase):

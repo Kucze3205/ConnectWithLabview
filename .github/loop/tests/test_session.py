@@ -18,6 +18,7 @@ class ResolveTest(SessionCase):
         session_start.resolve(n)
         o = self.outputs()
         self.assertEqual((o["kind"], o["role"], o["model"], o["effort"], o["start"]), ("agent", "worker", "claude-opus-5-5", "high", "main"))
+        self.assertEqual(o["provider"], "claude")
         self.assertEqual((o["agent_timeout"], o["max_turns"], o["job_timeout"]), ("30", "20", "180"))     # + 120 gate + 30 epilogue
         self.assertEqual(o["tools"], "Read,Grep,Glob,Write,Edit,Skill")
         self.assertEqual((o["consented"], o["iteration"]), ("false", "0001"))
@@ -38,7 +39,61 @@ class ResolveTest(SessionCase):
         n = self.hub.create_issue("P", "b", labels=["role:policymaker", "loop:iteration 1"])
         session_start.resolve(n)
         o = self.outputs()
-        self.assertEqual((o["model"], o["effort"], o["max_turns"]), ("claude-opus-5-5", "high", "150"))
+        self.assertEqual((o["provider"], o["model"], o["effort"], o["max_turns"]), ("claude", "claude-opus-5-5", "high", "150"))
+
+    def params(self, policymaker, aliases=""):
+        """The test policy params with more `aliases` (YAML lines) and the Policymaker's session tuning."""
+        text = fakes.POLICY_PARAMS.replace("models:\n", "models:\n" + aliases) + "policymaker_session: " + policymaker + "\n"
+        self.w.push_main({"policy/params.yml": text}, "policy params")
+        c.sync_main()
+
+    def test_the_policymaker_starts_on_the_alias_of_its_session_with_any_effort_turns_and_time(self):
+        self.params("{model: fable, effort: xhigh, max_turns: 120, timeout_minutes: 200}",
+                    "  fable: {provider: claude, model: claude-fable-5-2}\n")
+        n = self.issue("policymaker")
+        session_start.resolve(n)
+        o = self.outputs()
+        self.assertEqual((o["provider"], o["model"], o["effort"], o["max_turns"], o["agent_timeout"]),
+                         ("claude", "claude-fable-5-2", "xhigh", "120", "200"))
+        self.assertNotEqual(self.hub.report(n).get("status"), "blocked")
+
+    def test_changing_the_alias_alone_changes_the_model_of_the_next_session(self):
+        self.params("{model: top}", "  top: {provider: claude, model: claude-opus-5-5}\n")
+        session_start.resolve(self.issue("policymaker"))
+        self.assertEqual(self.outputs()["model"], "claude-opus-5-5")
+        self.params("{model: top}", "  top: {provider: claude, model: claude-fable-5-2}\n")
+        session_start.resolve(self.issue("policymaker"))
+        self.assertEqual(self.outputs()["model"], "claude-fable-5-2")
+
+    def test_a_parked_session_resumes_on_its_own_provider_and_model_even_when_the_alias_moved(self):
+        self.params("{model: top}", "  mine: {provider: claude, model: claude-opus-5-5}" + chr(10))
+        n = self.issue(labels=["model:mine"])
+        session_start.resolve(n)
+        self.assertEqual(self.outputs()["model"], "claude-opus-5-5")
+        c.update_report(n, {"status": "paused", "provider": "claude", "model": "claude-opus-5-5"})
+        self.params("{model: top}", "  mine: {provider: claude, model: claude-fable-5-2}" + chr(10))
+        session_start.resolve(n)
+        self.assertEqual((self.outputs()["provider"], self.outputs()["model"]), ("claude", "claude-opus-5-5"))
+        other = self.issue(labels=["model:mine"])            # the new alias is for the next sessions
+        session_start.resolve(other)
+        self.assertEqual(self.outputs()["model"], "claude-fable-5-2")
+
+    def test_an_alias_the_policy_does_not_have_blocks_the_session_with_its_name(self):
+        n = self.issue(labels=["model:nowhere"])
+        with self.assertRaises(SystemExit):
+            session_start.resolve(n)
+        self.assertEqual((self.hub.report(n)["status"], self.hub.report(n)["cause"]), ("blocked", "start:model-alias"))
+        self.assertIn("nowhere", self.hub.prose(n))
+
+    def test_the_policy_owns_its_aliases_whole(self):
+        self.w.push_main({"policy/params.yml": "shaper: orchestrator\nmodels:\n  default: {provider: claude, model: claude-haiku-5-5}\n"}, "own aliases")
+        c.sync_main()
+        session_start.resolve(self.issue())
+        self.assertEqual(self.outputs()["model"], "claude-haiku-5-5")
+        n = self.issue(labels=["model:opus"])           # the engine's own `opus` is not the loop's alias
+        with self.assertRaises(SystemExit):
+            session_start.resolve(n)
+        self.assertEqual(self.hub.report(n)["cause"], "start:model-alias")
 
     def test_a_script_role_is_a_script(self):
         n = self.issue("rule")
@@ -48,28 +103,29 @@ class ResolveTest(SessionCase):
     def test_the_start_branch_is_the_marker_or_the_existing_task_branch(self):
         self.w.branch(77, {"src/b.txt": "y"})
         n = self.issue(body="x\n<!-- start-branch: task/77 -->\n")
+        self.w.branch(77, {"src/b.txt": "y"})
         session_start.resolve(n)
         self.assertEqual(self.outputs()["start"], "task/77")
         self.w.branch(n, {"src/a.txt": "x"})
         session_start.resolve(n)
         self.assertEqual(self.outputs()["start"], "task/%s" % n)
 
-    def test_a_deleted_task_branch_starts_from_its_newest_iteration_tag(self):
-        self.w.branch(77, {"src/b.txt": "y"})
-        for tag in ("iter/0003/77", "iter/0004/77", "iter/0005/177"):
+    def test_a_deleted_task_branch_starts_from_the_newest_iteration_tag(self):
+        for tag in ("iter/0003/77", "iter/0005/77", "iter/0009/177"):      # the last one is task 177, not 77
+            self.w.branch(77, {"src/a.txt": tag})
             fakes.sh(self.w.origin, "git", "tag", tag, "task/77")
         fakes.sh(self.w.origin, "git", "branch", "-D", "task/77")
         n = self.issue(body="x\n<!-- start-branch: task/77 -->\n")
         session_start.resolve(n)
-        self.assertEqual(self.outputs()["start"], "iter/0004/77")
+        self.assertEqual(self.outputs()["start"], "iter/0005/77")
 
-    def test_a_missing_start_branch_blocks_the_session_instead_of_failing_stage(self):
+    def test_a_missing_start_branch_blocks_the_session_without_an_outage(self):
         n = self.issue(body="x\n<!-- start-branch: task/77 -->\n")
         with self.assertRaises(SystemExit):
             session_start.resolve(n)
         self.assertEqual(self.hub.report(n)["status"], "blocked")
+        self.assertEqual(self.hub.report(n)["cause"], "start:start-branch")
         self.assertIn("task/77", self.hub.prose(n))
-        self.assertEqual(self.hub.issues[n]["state"], "closed")
 
     def test_refusals_close_the_issue_as_blocked(self):
         for role, why in (("nobody", "no profile"), ("ghost", "no skill"), ("cmdless", "no command")):
@@ -114,6 +170,17 @@ class StageTest(SessionCase):
         self.assertIn(".session/", read(os.path.join(work, ".git", "info", "exclude")))
         hook = json.loads(read(os.path.join(trusted, "settings.json")))
         self.assertIn("remaining.py", hook["hooks"]["PostToolUse"][0]["hooks"][0]["command"])
+
+    def test_the_policymaker_gets_the_policy_check_and_only_the_policymaker(self):
+        n = self.issue(role="policymaker")
+        trusted = os.path.join(self.w.tmp, "trusted-policymaker")
+        fakes.stage_session(n, self.work(), trusted)
+        for f in ("policy_check.py", "common.py", "iteration.py"):
+            self.assertTrue(os.path.exists(os.path.join(trusted, f)), f)
+        n = self.issue(role="worker")
+        trusted = os.path.join(self.w.tmp, "trusted-worker")
+        fakes.stage_session(n, self.work(), trusted)
+        self.assertFalse(os.path.exists(os.path.join(trusted, "policy_check.py")))
 
     def test_machine_preparation_is_the_script_of_policy(self):
         n = self.issue()

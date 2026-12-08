@@ -14,9 +14,12 @@ import check_results
 import closing
 import common as c
 import executor_boundary
+import git_identity
 import iteration as it
 import managed_resources as resources
+import owner_gate
 import owner_requests as requests
+import policy_check
 import policymaker_session
 import session_reports
 
@@ -47,13 +50,18 @@ def admission_message(role, n):
 
 
 def fetch_candidate(work, n):
-    """The files the session left, as one commit on its staged baseline in `refs/heads/task/N` of the trusted checkout:
+    """The files the session left, as one commit on its staged baseline (on a resume, on the parent of the session's own
+    admission: `admission_parent`) in `refs/heads/task/N` of the trusted checkout:
     objects only, nothing of the agent's repository (its commits, config, hooks) is ever read or executed. Returns
     (short sha, protected paths the change touches). The branch goes to origin only when it touches none: GitHub refuses
     a token's push of workflow files, and such a change is refused at merge anyway."""
     trusted = os.path.join(os.environ.get("RUNNER_TEMP", tempfile.gettempdir()), "trusted")
     baseline = os.path.join(trusted, "executor-baseline.json")
     ref = "refs/heads/task/%s" % n
+    d = c.default_branch()
+    c.git(".", "fetch", "-q", "origin", d, check=False, remote=True)
+    # what an earlier job admitted ("Prepare the checks", the run before a resume): the same output stays that commit
+    c.git(".", "fetch", "-q", "origin", "+%s:%s" % (ref, ref), check=False, remote=True)
     try:
         if not os.path.isdir(work) or not os.path.isfile(baseline):
             print("Required session admission metadata unavailable")
@@ -65,19 +73,29 @@ def fetch_candidate(work, n):
         # settings, a tool's virtualenv links): neither inspected nor admitted. Everything else reaches the checks.
         write = policymaker_session.profile_of(role).get("write") or []
         skip = lambda rel, tracked: not tracked and not c.path_match(rel, write)
-        executor_boundary.import_candidate(work, meta, ".", ref, admission_message(role, n), skip, c.cfg().get("author"))
+        executor_boundary.import_candidate(work, meta, ".", ref, admission_message(role, n), skip,
+                                          git_identity.admission(lambda: c.cfg()["author"]), admission_parent(meta["baseline"], role, n, d))
     except (ValueError, OSError, subprocess.SubprocessError):
         print("Session output could not be admitted safely")
         return None, []
-    d = c.default_branch()
-    c.git(".", "fetch", "-q", "origin", d, check=False, remote=True)
     touched = [f for f in c.git(".", "diff", "--name-only", "origin/%s...task/%s" % (d, n), check=False).stdout.split()
                if resources.is_protected(f)]
     if not touched:
-        pushed = c.git(".", "push", "-q", "-f", "origin", "task/%s:refs/heads/task/%s" % (n, n), check=False, remote=True)
-        if pushed.returncode:
-            c.say("task/%s not published: %s" % (n, (pushed.stderr or pushed.stdout).strip()))
+        r = c.git(".", "push", "-q", "-f", "origin", "task/%s:refs/heads/task/%s" % (n, n), check=False, remote=True)
+        if r.returncode:
+            print("task/%s was not pushed: %s" % (n, (r.stderr or r.stdout).strip()))
     return c.git(".", "rev-parse", "--short", "task/%s" % n).stdout.strip(), touched
+
+
+def admission_parent(baseline, role, n, default_branch):
+    """What the session's output is one commit on: a resume (or a fix round) starts from the session's own admission on
+    `task/N` (its message names this role and issue, whatever the title is now), which its output replaces on that
+    admission's parent, so a session stays one commit however often it resumes. Any other baseline (main, another
+    session's work, an admission already on main) is the parent itself (None)."""
+    parents, _, subject = c.git(".", "log", "-1", "--format=%P%n%s", baseline, check=False).stdout.partition("\n")
+    on_main = c.git(".", "merge-base", "--is-ancestor", baseline, "origin/%s" % default_branch, check=False).returncode == 0
+    own = subject.startswith("%s #%s: " % (role, n)) and len(parents.split()) == 1
+    return parents.strip() if own and not on_main else None
 
 
 def verification_commands(body):
@@ -92,10 +110,11 @@ def verification_rules(body):
 
 
 def run_for_agent(cmd, cand, purpose):
-    """A command whose failure the agent is asked to fix. If it never ran there is nothing to fix, so no fix round goes on it."""
+    """A command whose failure the agent is asked to fix (`## Verification`, `check`). A job that never ran it is GitHub's
+    failure: it raises TokenlessUnavailable (the run goes red, the session stays open) and costs no fix round."""
     r = check_results.run_command(cmd, cand, purpose=purpose)
     if r.returncode == check_results.NO_RESULT:
-        raise it.TokenlessUnavailable("`%s` did not run: %s" % (cmd, r.stderr))
+        raise check_results.TokenlessUnavailable("%s did not run: the tokenless job left no output" % purpose)
     return r
 
 
@@ -130,7 +149,7 @@ def merge_branch(n, role, i, override=None, verified=False, checked_commit=None,
 @contextlib.contextmanager
 def attempt(n, role, i, k=1, override=None, verified=False, checked_commit=None, checked_evaluator_rev=None, boundary=False):
     """One try of a merge up to its push, on the current default branch: yields (res, cand). `cand` is the rebased tree that
-    passed every check, or None when `res` is the final result. The rebase is reproducible (committer date of the baseline):
+    passed every check, or None when `res` is the final result. The rebase is reproducible (committer date of the candidate):
     the same candidate on the same main is the same commit, so the checks "Prepare the checks" planned are this try's."""
     prof = policymaker_session.profile_of(role) or {}
     br = "task/%s" % n
@@ -155,7 +174,7 @@ def attempt(n, role, i, k=1, override=None, verified=False, checked_commit=None,
         yield dict(res, **early), None
         return
     with Tree("origin/%s" % br) as cand:
-        date = "@%s +0000" % c.git(".", "log", "-1", "--format=%ct", baseline).stdout.strip()
+        date = "@%s +0000" % c.git(".", "log", "-1", "--format=%ct", branch_sha).stdout.strip()
         final = checks(n, role, i, cand, res, override, checked_evaluator_rev, boundary, date)
         yield (final, None) if final else (res, cand)
 
@@ -164,15 +183,16 @@ def checks(n, role, i, cand, res, override, checked_evaluator_rev, boundary, dat
     """The rebase of `cand` and the checks of the merge; the final result when one refuses it, None when all pass."""
     cfg, baseline, work_paths = c.cfg(), res["baseline"], [f for f in res["changed"] if not resources.is_direct(f)]
     if c.git(cand, "rebase", "origin/%s" % c.default_branch(), check=False, env={"GIT_COMMITTER_DATE": date}).returncode:
+        files = c.git(cand, "diff", "--name-only", "--diff-filter=U").stdout.split()
         c.git(cand, "rebase", "--abort", check=False)
-        return dict(res, result="conflict")
+        return dict(res, result="conflict", detail=conflict_detail(files, res["session_base"], baseline))
     if resources.layered():
         try:
             resources.role_profiles(cand)
             if boundary or any(resources.is_managed(f) for f in res["changed"]):
-                refused = it.layer_errors(cand, boundary)
+                refused = policy_check.reasons(cand, boundary)
                 if refused:
-                    return dict(res, result="invalid-resources", detail="; ".join(refused[:6]))
+                    return dict(res, result="invalid-resources", detail="; ".join(refused))
         except (ValueError, it.PolicyScriptError) as error:
             return dict(res, result="invalid-resources", detail=str(error))
     if checked_evaluator_rev and resources.evaluator_revision("HEAD", cand) != checked_evaluator_rev:
@@ -193,15 +213,6 @@ def checks(n, role, i, cand, res, override, checked_evaluator_rev, boundary, dat
                 return dict(res, result="protected", detail="The evaluator verifier profile is owner-controlled.")
         except (ValueError, TypeError, yaml.YAMLError):
             return dict(res, result="invalid-policy", detail="Role profiles are not valid YAML.")
-    if cfg.get("provider_pool") and "policy/params.yml" in res["changed"]:
-        import provider_pool
-        import yaml
-        try:
-            policy = yaml.safe_load(c.safe_read(cand, "policy/params.yml") or "") or {}
-            routing = policy.get("routing")
-            provider_pool.select_candidate(cfg["provider_pool"], routing, {}, "policymaker", c.now())
-        except (ValueError, TypeError, AttributeError, yaml.YAMLError):
-            return dict(res, result="invalid-policy", detail="Routing is missing or exceeds the owner's model catalog.")
     if work_paths:
         if cfg["check"]:
             t = run_for_agent(cfg["check"], cand, "check for #%s" % n)
@@ -213,8 +224,9 @@ def checks(n, role, i, cand, res, override, checked_evaluator_rev, boundary, dat
         else:
             t0 = time.time()
             with Tree(baseline) as accepted:            # the accepted tree: main as committed, nothing the engine left beside it
-                res["verdict"] = it.run_gate(cand, accepted, {"candidate_sha": c.head(cand), "baseline_sha": baseline, "changed": changed,
-                                                               "task": n, "iteration": c.iteration_of(c.label_names(i)) or 0})
+                res["verdict"] = owner_gate.verdict(it.run_gate(cand, accepted, {
+                    "candidate_sha": c.head(cand), "baseline_sha": baseline, "changed": changed, "task": n,
+                    "iteration": c.iteration_of(c.label_names(i)) or 0}), cand, baseline)
             res["gate_s"] = int(time.time() - t0)
         if res["verdict"]["verdict"] == "pending-owner":
             return dict(res, result="awaiting-owner")
@@ -225,6 +237,13 @@ def checks(n, role, i, cand, res, override, checked_evaluator_rev, boundary, dat
     if resources.layered() and role == "policymaker" and not boundary:
         return dict(res, result="awaiting-iteration")
     return None
+
+
+def conflict_detail(files, session_base, baseline):
+    """The files a rebase conflicts in and the main-line commits (since the session's base) that changed them."""
+    log = c.git(".", "log", "--format=%h %s", "%s..%s" % (session_base, baseline), "--", *files).stdout.strip() if files else ""
+    return "Conflicting files: %s.\nCommits on the default branch that changed them since the session's base:\n%s" % (
+        ", ".join(files) or "unknown", log or "(none found)")
 
 
 def merge_notes(n, role):
@@ -273,7 +292,7 @@ def merge_outcome(r):
         return "blocked", dict(upd, merged="false"), detail
     if res == "invalid-policy":
         return "partial", dict(upd, merged="false"), detail
-    return "partial", dict(upd, merged="false"), "Rebase on the default branch conflicts."
+    return "partial", dict(upd, merged="false"), "Rebase on the default branch conflicts.\n" + detail
 
 
 def tag_unmerged(n, k, upd):

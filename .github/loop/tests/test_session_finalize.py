@@ -10,8 +10,11 @@ from unittest.mock import patch
 
 import fakes
 from fakes import common as c
-import agent_result
+import check_results
+import closing
+import executor_boundary
 import release_assets
+import session_finalize
 import session_start
 import watchdog
 import session_reports as reports
@@ -24,6 +27,7 @@ class EpilogueTest(SessionCase):
 
     def test_a_subscription_limit_parks_the_session_and_starts_the_clock(self):
         n = self.issue()
+        self.hub.limit = (True, c.now() + timedelta(hours=2))
         self.w.session(n, report=False, exit_code="1", result=self.limit_result())
         f = self.hub.report(n)
         self.assertEqual((f["status"], f["attempts"]), ("paused", "1"))
@@ -58,38 +62,50 @@ class EpilogueTest(SessionCase):
         watchdog.watch_parked()
         self.assertEqual(self.hub.dispatched[-1][1]["issue"], n)
 
-    def test_a_failed_stage_is_parked_and_its_clock_started(self):
+    def limit_without_time(self):
         n = self.issue()
-        watchdog.stage_failed(n)
+        self.hub.limit = (True, None)
+        self.w.session(n, report=False, exit_code="1", result={"type": "result", "is_error": True, "result": "You've hit your session limit"})
+        return n
+
+    def test_a_limit_without_a_reset_time_parks_without_a_clock(self):
+        n = self.limit_without_time()
         f = self.hub.report(n)
-        self.assertEqual((f["status"], f["cause"], f["stage_failures"]), ("paused", "stage-failed", "1"))
-        self.assertGreater(c.parse_time(f["resume_after"]), c.now())
+        self.assertEqual(f["status"], "paused")
+        self.assertNotIn("resume_after", f)
         self.assertIn("blocked:rate-limit", self.hub.issues[n]["_labels"])
-        self.assertEqual(self.hub.dispatched[-1], ("resume.yml", {"issue": n}))
+        self.assertNotIn(("resume.yml", {"issue": n}), self.hub.dispatched)
 
-    def test_a_stage_that_keeps_failing_is_an_outage_and_not_relaunched(self):
-        n = self.issue()
-        for _ in watchdog.STAGE_RETRY_MIN:
-            watchdog.stage_failed(n)
-        before = list(self.hub.dispatched)
-        watchdog.stage_failed(n)
-        self.assertEqual(len(self.hub.by_label("outage")), 1)
-        self.assertEqual(self.hub.dispatched, before)
-        self.assertNotIn("stage_failures", self.hub.report(n))          # a fresh count once the owner closes the outage
+    def test_a_park_without_a_time_resumes_once_when_the_probe_says_free(self):
+        n = self.limit_without_time()
+        self.hub.finish_runs()
+        c.LAUNCHED.clear()
+        before = len(self.hub.dispatched)
+        with patch.object(watchdog.session_provider.claude_provider, "probe_limit", return_value=(True, None)):
+            watchdog.watch_parked()
+        self.assertEqual(len(self.hub.dispatched), before)         # still limited: no resume
+        self.assertTrue(watchdog.commitments())                    # and the loop is still waiting for it
+        with patch.object(watchdog.session_provider.claude_provider, "probe_limit", return_value=(False, None)):
+            watchdog.watch_parked()
+        self.assertEqual([d for d in self.hub.dispatched[before:] if d[0] == "session.yml"], [("session.yml", {"issue": n, "role": "worker"})])
 
-    def test_a_session_that_ran_clears_the_stage_failures(self):
+    def test_a_probe_that_learns_the_reset_sets_the_clock_instead(self):
+        n = self.limit_without_time()
+        reset = c.now() + timedelta(hours=2)
+        before = len(self.hub.dispatched)
+        with patch.object(watchdog.session_provider.claude_provider, "probe_limit", return_value=(True, reset)):
+            watchdog.watch_parked()
+        self.assertEqual(self.hub.report(n)["resume_after"], c.iso(reset))
+        self.assertEqual(self.hub.dispatched[before:], [("resume.yml", {"issue": n})])
+
+    def test_a_park_with_a_time_in_the_future_is_not_probed_or_resumed(self):
         n = self.issue()
-        watchdog.stage_failed(n)
         self.w.session(n, report=False, exit_code="1", result=self.limit_result())
-        self.assertNotIn("stage_failures", self.hub.report(n))
-
-    def test_a_failed_stage_of_a_closed_issue_changes_nothing(self):
-        n = self.issue()
-        self.hub.issues[n]["state"] = "closed"
-        before = list(self.hub.dispatched)
-        watchdog.stage_failed(n)
-        self.assertEqual(self.hub.dispatched, before)
-        self.assertNotIn("blocked:rate-limit", self.hub.issues[n]["_labels"])
+        c.update_report(n, {"resume_after": c.iso(c.now() + timedelta(hours=3))})
+        before = len(self.hub.dispatched)
+        with patch.object(watchdog.session_provider.claude_provider, "probe_limit", side_effect=AssertionError("probed")):
+            watchdog.watch_parked()
+        self.assertEqual(len(self.hub.dispatched), before)
 
     def test_the_parked_time_is_accounted_for_on_the_next_run(self):
         n = self.issue()
@@ -119,7 +135,7 @@ class EpilogueTest(SessionCase):
     def test_waiting_for_a_reset_without_using_the_agent_does_not_trip_the_breaker(self):
         n = self.issue()
         session_start.resolve(n)
-        with patch.object(agent_result, "read_int", lambda path: None):
+        with patch.object(session_finalize, "read_int", lambda path: None):
             for _ in range(5):
                 f = self.park_again(n, resume_after="2020-01-01T00:00:00Z")
         self.assertEqual((f["status"], f["attempts"], f["idle_resumes"]), ("paused", "5", "0"))
@@ -160,6 +176,61 @@ class EpilogueTest(SessionCase):
         self.w.session(n, files={"src/a.txt": "A"})
         self.assertEqual(len(reports.source_records(n)), 1)
 
+    def resume(self, n, when, **kw):
+        """A run of session n that starts from its branch (a resume), admitted at `when`."""
+        with patch.object(executor_boundary, "now", return_value=when):
+            self.w.session(n, base="origin/task/%s" % n, **kw)
+        return self.hub.report(n)
+
+    def origin(self, *args):
+        return subprocess.run(["git", *args], cwd=self.w.origin, capture_output=True, text=True).stdout.strip()
+
+    def test_resumes_without_changes_leave_the_branch_and_trip_the_breaker_despite_other_dates(self):
+        n = self.issue()
+        session_start.resolve(n)
+        with patch.object(executor_boundary, "now", return_value=1764590000):
+            self.w.session(n, files={"src/a.txt": "A"}, report=False, exit_code="1", result=self.limit_result())
+        first = self.origin("rev-parse", "task/%s" % n)
+
+        for k in range(2):                  # two resumes, each admitted later: the branch stays
+            f = self.resume(n, 1764590000 + 1000 * (k + 1), report=False, exit_code="1", result=self.limit_result())
+            self.assertEqual((f["status"], self.origin("rev-parse", "task/%s" % n)), ("paused", first))
+        self.assertEqual(self.outages(), [])
+        self.assertEqual(self.resume(n, 1764599999, report=False, exit_code="1", result=self.limit_result())["status"], "crashed")
+        self.assertEqual(len(self.outages()), 1)
+
+    def test_the_breaker_judges_the_tree_when_the_branch_was_never_published(self):
+        """Output on protected paths never reaches origin: each resume starts from main again, on a fresh runner, and its
+        admission is a new commit with a new date, though the files are the same."""
+        n = self.issue()
+        session_start.resolve(n)
+        same = {".github/loop/loop.py": "x"}
+        for k in range(4):
+            fakes.sh(self.w.loop, "git", "update-ref", "-d", "refs/heads/task/%s" % n)
+            with patch.object(executor_boundary, "now", return_value=1764590000 + 1000 * k):
+                self.w.session(n, files=same, report=False, exit_code="1", result=self.limit_result())
+        self.assertEqual(self.hub.report(n)["status"], "crashed")
+        self.assertEqual(len(self.outages()), 1)
+
+    def test_a_session_is_one_commit_on_main_however_often_it_resumes(self):
+        n = self.issue()
+        session_start.resolve(n)
+        self.w.session(n, files={"src/a.txt": "A"}, report=False, exit_code="1", result=self.limit_result())
+        self.resume(n, 1764590000, files={"src/b.txt": "B"}, report=False, exit_code="1", result=self.limit_result())
+        self.assertEqual(self.origin("rev-list", "--count", "main..task/%s" % n), "1")
+        self.hub.issues[n]["title"] = "T, renamed while parked"
+        self.assertEqual(self.resume(n, 1764599999, files={"src/c.txt": "C"})["merged"], "true")
+        admitted = [s for s in self.origin("log", "--format=%s", "main").splitlines() if s.startswith("worker #%s:" % n)]
+        self.assertEqual(len(admitted), 1)
+        self.assertEqual(self.origin("log", "-1", "--format=%at", "--grep", "^worker #%s:" % n, "main"), "1764599999")
+        self.assertEqual([self.w.origin_file("src/%s.txt" % x) for x in "abc"], ["A", "B", "C"])
+
+    def test_an_output_without_changes_leaves_no_commit_on_main(self):
+        n = self.issue()
+        self.w.session(n)
+        self.assertEqual(self.hub.report(n)["merged"], "false")
+        self.assertEqual(self.origin("log", "--format=%s", "--grep", "^worker #%s:" % n, "main"), "")
+
     def test_a_death_without_a_report_is_a_crash_with_its_cause(self):
         n = self.issue()
         self.w.session(n, report=False, exit_code="124", result={"type": "result", "is_error": False})
@@ -171,7 +242,7 @@ class EpilogueTest(SessionCase):
         self.w.session(n, files={"src/a.txt": "A"})
         f = self.hub.report(n)
         self.assertEqual((f["tokens_in"], f["tokens_out"], f["cache_read"], f["cache_write"], f["turns"]), ("100", "50", "10", "5", "7"))
-        self.assertEqual((f["model"], f["effort"], f["branch"], f["iteration"]), ("m1", "high", "task/%s" % n, "1"))
+        self.assertEqual((f["provider"], f["model"], f["effort"], f["branch"], f["iteration"]), ("claude", "m1", "high", "task/%s" % n, "1"))
         self.assertTrue(25 <= int(f["agent_s"]) <= 35)
         self.assertTrue(int(f["total_s"]) >= 45)
         self.assertEqual(json.loads(f["models"])["m1"]["out"], 50)
@@ -218,18 +289,19 @@ class EpilogueTest(SessionCase):
         self.assertIn("protected paths", self.hub.prose(n))
         self.assertFalse(self.w.origin_has_ref("refs/heads/task/%s" % n))        # GitHub would refuse the push of a workflow file anyway
 
-    def test_a_conflict_runs_the_same_issue_again_up_to_three_times(self):
+    def test_a_conflict_ends_the_session_partial_without_running_it_again(self):
         self.w.push_main({"src/a.txt": "base\n"}, "base")
         n = self.issue()
-        rounds = []
-        for k in (1, 2, 3):
-            c.sync_main()                  # the staged baseline must be in the engine checkout
-            self.w.before_finalize = lambda k=k: self.w.push_main({"src/a.txt": "theirs %s\n" % k}, "theirs")
-            self.w.session(n, files={"src/a.txt": "mine %s\n" % k})
-            rounds.append((self.hub.issues[n]["state"], self.hub.report(n)["conflicts"], self.hub.report(n)["status"]))
-        self.assertEqual(rounds, [("open", "1", "partial"), ("open", "2", "partial"), ("closed", "3", "crashed")])
-        self.assertIn("conflict", self.hub.issues[n]["_labels"] | {"conflict"})
-        self.assertEqual([i["issue"] for w, i in self.hub.dispatched if w == "session.yml"].count(n), 2)
+        c.sync_main()
+        self.w.before_finalize = lambda: self.w.push_main({"src/a.txt": "theirs\n"}, "theirs change")
+        self.w.session(n, files={"src/a.txt": "mine\n"})
+        self.assertEqual((self.hub.report(n)["status"], self.hub.report(n)["merged"]), ("partial", "false"))
+        self.assertIn("src/a.txt", self.hub.prose(n))
+        self.assertIn("theirs change", self.hub.prose(n))
+        self.assertNotIn("conflicts", self.hub.report(n))
+        self.assertTrue(self.w.origin_has_ref("refs/tags/iter/0001/%s" % n))        # as any unmerged work: the branch stays reachable as a tag
+        self.assertNotIn("conflict", self.hub.issues[n]["_labels"])
+        self.assertEqual([i["issue"] for w, i in self.hub.dispatched if w == "session.yml"].count(n), 0)
 
     def test_unfinished_work_does_not_merge_but_leaves_its_journal(self):
         n = self.issue("orchestrator")
@@ -313,23 +385,33 @@ class EpilogueTest(SessionCase):
         self.w.push_main({"policy/params.yml": fakes.POLICY_PARAMS + "limits:\n  fix_rounds: 99\n  successor_generations: 99\n"
                           "  merge_conflict_retries: -4\n  backoff_hours: [1, 500]\n"}, "policy tunes the limits")
         c.sync_main()
-        self.assertEqual(c.limits(), {"fix_rounds": 5, "successor_generations": 5, "merge_conflict_retries": 0, "backoff_hours": [1, 72]})
+        self.assertEqual(c.limits(), {"fix_rounds": 5, "successor_generations": 5})
 
     def test_a_verification_job_that_returns_nothing_costs_no_fix_round(self):
-        """The command never ran, so the agent has no error to fix: the run goes red and the session stays open."""
         n = self.issue(body="## Goal\nx\n## Verification\n`true`\n")
         self.w.before_finalize = lambda: setattr(self.hub, "tokenless_fault", "no-artifact")     # after staging, which runs the state script
-        with self.assertRaisesRegex(SystemExit, "tokenless job"):
+        with self.assertRaises(check_results.TokenlessUnavailable):          # the run goes red; the session stays for the watchdog
             self.w.session(n, files={"src/a.txt": "A"})
-        report = self.hub.report(n)
-        self.assertNotIn("verification", report)
-        self.assertNotIn("fixes", report)
+        f = self.hub.report(n)
+        self.assertNotIn("fixes", f)
+        self.assertNotIn("verification", f)
         self.assertEqual(self.hub.issues[n]["state"], "open")
 
-    def test_a_verification_command_that_fails_still_costs_a_fix_round(self):
+    def test_a_close_that_fails_keeps_the_labels_a_retry_looks_for(self):
+        n = self.issue(labels=["blocked:rate-limit"])
+
+        def refused(*a, **k):
+            raise SystemExit("#%s stays open: HTTP 502" % n)
+        self.hub.close_issue = refused
+        c.close_issue = refused
+        with self.assertRaises(SystemExit):
+            closing.close_out(n, self.hub.issue(n), "crashed", {}, "x")
+        self.assertIn("blocked:rate-limit", self.hub.issues[n]["_labels"])
+
+    def test_a_verification_that_fails_still_costs_a_fix_round(self):
         n = self.issue(body="## Goal\nx\n## Verification\n`false`\n")
         self.w.session(n, files={"src/a.txt": "A"})
-        self.assertEqual(self.hub.report(n)["verification"], "fail")
+        self.assertEqual((self.hub.report(n)["verification"], self.hub.report(n)["fixes"]), ("fail", "1"))
 
     def test_a_branch_that_cannot_be_published_says_why(self):
         """Session #157 reported done and its branch was simply not there at the merge, with nothing in the log."""
@@ -341,9 +423,10 @@ class EpilogueTest(SessionCase):
                 return subprocess.CompletedProcess(args, 1, "", "remote: rejected by the server")
             return git(cwd, *args, **kwargs)
 
-        with patch.object(c, "git", refused), patch.object(c, "say") as say, self.assertRaises(SystemExit):
+        out = __import__("io").StringIO()
+        with patch.object(c, "git", refused), __import__("contextlib").redirect_stdout(out), self.assertRaises(SystemExit):
             self.w.session(n, files={"src/a.txt": "A"})
-        self.assertIn("rejected by the server", " ".join(str(x.args[0]) for x in say.call_args_list))
+        self.assertIn("rejected by the server", out.getvalue())
 
     def test_the_clock_of_a_park_is_the_probes_not_the_sessions(self):
         n = self.issue()

@@ -14,13 +14,12 @@ import subprocess
 import sys
 import tempfile
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import git_identity
+import github_retry
 import managed_resources as resources
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
@@ -31,20 +30,18 @@ ITER = "loop:iteration "                 # label `loop:iteration N`: the loop's 
 ROLE = "role:"
 AGENT_STATUSES = {"done", "partial", "blocked", "rejected"}
 # Report fields written only by the engine. An agent's value for them is dropped when its report is published.
-OWNED = ("attempts", "idle_resumes", "head", "resume_after", "kicks", "kicked", "conflicts", "fixes", "cause", "verification", "check", "verdict", "improved",
-         "merged", "detail", "model", "effort", "turns", "peak_context", "tokens_in", "tokens_out", "cache_read", "cache_write",
-         "models", "agent_s", "gate_s", "total_s", "parked_s", "paused_at", "stage_failures", "runner", "branch", "iteration", "artifacts",
-         "verifier_issue", "verified_commit", "verifier_passed", "owner_accepted", "owner_accepted_commit", "pass", "ordered")
-SECRETS = ("GH_TOKEN", "GITHUB_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY", "CODEX_AUTH_JSON", "CODEX_CI_AUTH_JSON",
-           "CODEX_WORKER_AUTH_JSON", "COPILOT_GITHUB_TOKEN", "COPILOT_SDK_AUTH_TOKEN",
-           "CREDENTIAL_STORE_TOKEN", "CREDENTIAL_STORE_APP_PRIVATE_KEY")
+OWNED = ("attempts", "idle_resumes", "head", "resume_after", "kicks", "kicked", "fixes", "cause", "verification", "check", "verdict", "improved",
+         "merged", "detail", "provider", "model", "effort", "turns", "peak_context", "tokens_in", "tokens_out", "cache_read", "cache_write",
+         "models", "agent_s", "gate_s", "total_s", "parked_s", "paused_at", "runner", "branch", "iteration", "artifacts",
+         "verifier_issue", "verified_commit", "verifier_passed", "owner_accepted", "owner_accepted_commit", "pass", "ordered",
+         "stage_failures", "limit_snapshots")
+SECRETS = ("GH_TOKEN", "GITHUB_TOKEN")          # with every session provider's (`session_provider.secrets`)
 
 DEFAULT_TOOLS = ["Read", "Grep", "Glob", "Write", "Edit", "Skill", "Bash(git:*)", "Bash(python3:*)", "Bash(echo:*)", "Bash(printf:*)", "Bash(mkdir:*)"]
 DEFAULTS = {
-    "provider_pool": None,
     "resources": {"format": "layered"},
     "cli_version": "2.1.284",
-    "author": {"name": "", "email": ""},
+    "author": None,
     "owner": "",
     "idle_resumes": 3,
     "policy_passes_notice": 10,
@@ -58,11 +55,8 @@ DEFAULTS = {
     "gate": {"kind": "owner", "command": "", "timeout_minutes": 120, "env_passthrough": [], "owner_paths": None},
     "rollback_notice_after": 1,
     "limits": {"tools": DEFAULT_TOOLS},
-    "policymaker": {"model": "claude-opus-5-5", "effort": "high", "max_turns": 150, "timeout_minutes": 90,
-               "tools": DEFAULT_TOOLS, "write": [resources.EXECUTION + "/", resources.ROOT + "/"]},
-    "policymaker_session_ceilings": None,
+    "policymaker": {"tools": DEFAULT_TOOLS, "write": [resources.EXECUTION + "/", resources.ROOT + "/"]},
     "params": {"no_progress_iterations": None, "quiet_minutes": None, "owner_wait_counts": None},
-    "context_ceilings": {"input_tokens": 800000},
     "cadence": {"min_interval_minutes": None, "daily_iterations": None},
 }
 
@@ -91,35 +85,46 @@ def cfg():
 
 
 # What `policy/params.yml` may tune, and the kernel's hard cap on each: a policy value above its cap is clamped.
-HARD_CAPS = {"fix_rounds": 5, "successor_generations": 5, "merge_conflict_retries": 5, "backoff_hours": 72, "backoff_steps": 6}
+HARD_CAPS = {"fix_rounds": 5, "successor_generations": 5}
+
+
+# `policy/params.yml` without the loop's values: every field the engine reads, the one list the policy check knows
+# (it refuses any other field). `models` maps a model alias to a provider +
+# model pair (`model_alias`); the Policymaker's session names its alias in `policymaker_session.model`.
+PARAMS = {"shaper": None, "criterion": "",
+          "models": {"default": {"provider": "claude", "model": "claude-sonnet-5-5"}, "opus": {"provider": "claude", "model": "claude-opus-5-5"}},
+          "efforts": ["low", "medium", "high"], "ceilings": {"job_minutes": 240, "iteration_minutes": None, "max_turns": 150},
+          "policymaker_session": {"model": "opus", "effort": "high", "max_turns": 150, "timeout_minutes": 90},
+          "policymaker_triggers": {"every_iterations": None, "no_progress": None},
+          "limits": {"fix_rounds": 2, "successor_generations": 3},
+          "cadence": {"min_interval_minutes": None, "daily_iterations": None},
+          "policymaker_only_roles": ["evaluator", "audit"], "audit_exports_window": 3,
+          "stream_retention_iterations": 8, "startup_token_warning": 100000, "owner_gate": {"reserved_paths": []}}
+PARAMS_DEFAULTS = PARAMS
+PARAMS_MAPS = ("models",)                         # the policy's own names (aliases): any key is known there
 
 
 def params():
-    p = {"shaper": None, "criterion": "", "models": {"default": "claude-sonnet-5-5"}, "efforts": ["low", "medium", "high"],
-         "ceilings": {"job_minutes": 240, "iteration_minutes": None, "max_turns": 150},
-         "policymaker_triggers": {"every_iterations": None, "no_progress": None},
-         "limits": {"fix_rounds": 2, "successor_generations": 3, "merge_conflict_retries": 3, "backoff_hours": [1, 5, 24]},
-         "cadence": {"min_interval_minutes": None, "daily_iterations": None},
-         "policymaker_only_roles": ["evaluator", "audit"], "audit_exports_window": 3,
-         "stream_retention_iterations": 8, "startup_token_warning": 100000,
-         "context": {"input_tokens": 800000}}
-    return merged(p, load_yaml(resources.PARAMS))
+    """`policy/params.yml` over `PARAMS`. The loop's `models` replace the engine's whole: an alias exists only where the
+    policy names it."""
+    own = load_yaml(resources.PARAMS)
+    out = merged(PARAMS, own)
+    if isinstance(own.get("models"), dict):
+        out["models"] = own["models"]
+    return out
 
 
 def limits():
     """The loop's retry limits from policy, each clamped to 0..its hard cap (a malformed value falls back to the default)."""
     got, out = params()["limits"], {}
-    for key in ("fix_rounds", "successor_generations", "merge_conflict_retries"):
+    for key in ("fix_rounds", "successor_generations"):
         v = got.get(key)
         out[key] = min(max(v, 0), HARD_CAPS[key]) if isinstance(v, int) and not isinstance(v, bool) else params_default(key)
-    steps = got.get("backoff_hours")
-    ok = isinstance(steps, list) and steps and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 for x in steps)
-    out["backoff_hours"] = [min(x, HARD_CAPS["backoff_hours"]) for x in steps[:HARD_CAPS["backoff_steps"]]] if ok else [1, 5, 24]
     return out
 
 
 def params_default(key):
-    return {"fix_rounds": 2, "successor_generations": 3, "merge_conflict_retries": 3}[key]
+    return {"fix_rounds": 2, "successor_generations": 3}[key]
 
 
 def cadence():
@@ -199,11 +204,8 @@ def path_match(path, patterns):
 
 # ---------------------------------------------------------------- GitHub (thin: tests replace these functions)
 
-WRITE_RETRY_PAUSES_S = (2, 10)
-
-
 def gh(*args, inp=None, check=True):
-    r = subprocess.run(["gh", *args], input=inp, capture_output=True, text=True)
+    r = github_retry.run(args, inp)          # a 5xx or a lost connection is asked again, any other answer is final
     if check and r.returncode:
         raise SystemExit("gh %s: %s" % (" ".join(args[:3]), r.stderr.strip()))
     return r.stdout
@@ -261,36 +263,23 @@ def create_issue(title, body, labels=(), assignees=()):
     raise SystemExit("gh issue create: %s" % r.stderr.strip())
 
 
-def gh_write(*args):
-    """A write the loop's state depends on, tried again after a passing failure. Returns the last error, or None."""
-    for pause in (*WRITE_RETRY_PAUSES_S, None):
-        r = subprocess.run(["gh", *args], capture_output=True, text=True)
-        if not r.returncode:
-            return None
-        if pause is not None:
-            time.sleep(pause)
-    return r.stderr.strip() or "exit %s" % r.returncode
-
-
 def edit_labels(n, add=(), remove=()):
-    """Removes only what the issue has: `gh issue edit` refuses the whole edit over a label missing from the repository."""
-    if remove:
-        try:
-            present = label_names(issue(n))
-        except SystemExit as e:
-            say("labels of #%s not changed: %s" % (n, e))
-            return
-        remove = [r for r in remove if r in present]
+    """Only labels the issue has are removed: `gh issue edit` refuses the whole edit over one the repository lacks. A failed
+    edit is logged, not raised."""
+    try:
+        remove = label_names(issue(n)) & set(remove) if remove else ()
+    except SystemExit as e:
+        print("#%s: labels left as they are, the issue could not be read: %s" % (n, e), file=sys.stderr)
+        return
     args = ["issue", "edit", str(n)]
     for a in add:
         ensure_label(a)
         args += ["--add-label", a]
-    for r in remove:
+    for r in sorted(remove):
         args += ["--remove-label", r]
-    if len(args) > 3:
-        error = gh_write(*args)
-        if error:
-            say("labels of #%s not changed: %s" % (n, error))
+    r = github_retry.write(args) if len(args) > 3 else None
+    if r and r.returncode:
+        print("#%s: labels not edited: %s" % (n, r.stderr.strip()), file=sys.stderr)
 
 
 def edit_issue_body(n, body):
@@ -305,11 +294,10 @@ def pin_issue(n):
 
 
 def close_issue(n, reason="completed"):
-    """An issue left open reads as work in progress and the loop waits for it, so a close that keeps failing stops the
-    run: red, and the steps after it stay undone for the watchdog's next look."""
-    error = gh_write("issue", "close", str(n), "--reason", reason)
-    if error:
-        raise SystemExit("#%s stays open: %s" % (n, error))
+    """Raises when GitHub keeps refusing: what follows a close must not run, and an issue left open is the watchdog's."""
+    r = github_retry.write(["issue", "close", str(n), "--reason", reason])
+    if r.returncode:
+        raise SystemExit("#%s stays open: %s" % (n, r.stderr.strip()))
 
 
 _ENSURED = set()
@@ -380,10 +368,10 @@ def workflow_run(workflow, **inputs):
     args = ["workflow", "run", workflow]
     for k, v in inputs.items():
         args += ["-f", "%s=%s" % (k, v)]
-    error = gh_write(*args)
-    if error:
-        print("gh workflow run %s: %s" % (workflow, error), file=sys.stderr)
-    return not error
+    r = github_retry.write(args)
+    if r.returncode:
+        print("gh workflow run %s: %s" % (workflow, r.stderr.strip()), file=sys.stderr)
+    return r.returncode == 0
 
 
 def run_tokenless(bundle, timeout_minutes, purpose="command", poll=15):
@@ -411,10 +399,10 @@ def run_tokenless(bundle, timeout_minutes, purpose="command", poll=15):
             time.sleep(poll)
             run = next((r for r in run_list("tokenless.yml") if r["displayTitle"] == title), None)
             if run and run["status"] == "completed":
-                error = gh_write("run", "download", str(run["databaseId"]), "-n", "result-%s" % key, "-D", out)
-                if error:
-                    print("gh run download %s: %s" % (run["databaseId"], error), file=sys.stderr)
-                return None if error else out
+                r = github_retry.write(["run", "download", str(run["databaseId"]), "-n", "result-%s" % key, "-D", out])
+                if r.returncode:
+                    print("tokenless run %s: no result downloaded: %s" % (key, r.stderr.strip()), file=sys.stderr)
+                return out if os.path.isdir(out) else None
         return None
     finally:
         git(shipment, "push", "-q", url, "--delete", ref, check=False, remote=True)
@@ -509,44 +497,6 @@ def set_output(**kv):
             fh.write(lines)
     else:
         print(lines, end="")
-
-
-def probe():
-    """Credential probe: 200 alive, 401 dead, 403 revoked. Costs no subscription quota."""
-    req = urllib.request.Request("https://api.anthropic.com/v1/models", headers={
-        "Authorization": "Bearer " + os.environ.get("CLAUDE_CODE_OAUTH_TOKEN", ""),
-        "anthropic-version": "2023-06-01",
-        "anthropic-beta": "oauth-2025-04-20",
-    })
-    try:
-        return urllib.request.urlopen(req, timeout=20).status
-    except urllib.error.HTTPError as e:
-        return e.code
-    except OSError:
-        return 0    # a transient network failure is not a dead credential
-
-
-def probe_limit():
-    """The engine's own check of a usage limit a session claims: one token of output on the cheapest model. Returns
-    (limited, reset): `limited` only on HTTP 429, `reset` from the provider's headers (a datetime, or None). A session's
-    status files are data; they never park the loop alone."""
-    req = urllib.request.Request("https://api.anthropic.com/v1/messages", method="POST", data=json.dumps({
-        "model": "claude-haiku-5-5", "max_tokens": 1, "messages": [{"role": "user", "content": "ok"}]}).encode(), headers={
-        "Authorization": "Bearer " + os.environ.get("CLAUDE_CODE_OAUTH_TOKEN", ""),
-        "anthropic-version": "2023-06-01", "anthropic-beta": "oauth-2025-04-20", "content-type": "application/json"})
-    try:
-        urllib.request.urlopen(req, timeout=30)
-        return False, None
-    except urllib.error.HTTPError as e:
-        if e.code != 429:
-            return False, None
-        reset = e.headers.get("anthropic-ratelimit-unified-reset") or ""
-        if reset.isdigit():
-            return True, datetime.fromtimestamp(int(reset), timezone.utc)
-        after = e.headers.get("retry-after") or ""
-        return True, now() + timedelta(seconds=int(after)) if after.isdigit() else None
-    except OSError:
-        return False, None
 
 
 def outage_open():
@@ -680,18 +630,14 @@ def marker(body, name):
 
 
 def start_ref(name):
-    """The ref a session asked to start from `name` checks out: the branch while it is on origin. A task branch
-    `task/N` is deleted when its session closes; unmerged work lives on as the tag `iter/NNNN/N` (`tag_unmerged`), so
-    the newest such tag stands in for it. None: neither exists, and a checkout of `name` would fail."""
-    if git(".", "ls-remote", "--exit-code", "--heads", "origin", name, check=False, remote=True).returncode == 0:
+    """What a session can start from for an ordered `start_branch`: the branch while it is on origin, else the newest
+    `iter/NNNN/N` tag of a deleted `task/N` (what the engine leaves of unmerged work), else None."""
+    listing = lambda *refs: git(".", "ls-remote", "origin", *refs, check=False, remote=True).stdout
+    if listing("refs/heads/" + name).strip():
         return name
     m = re.fullmatch(r"task/(\d+)", name)
-    if not m:
-        return None
-    out = git(".", "ls-remote", "--tags", "origin", "refs/tags/iter/*", check=False, remote=True).stdout
-    tags = sorted(t for t in (line.split("refs/tags/", 1)[-1] for line in out.splitlines())
-                  if re.fullmatch(r"iter/\d{4}/%s" % m.group(1), t))
-    return tags[-1] if tags else None
+    tags = re.findall(r"refs/tags/(iter/\d{4}/%s)$" % m.group(1), listing("refs/tags/iter/*/" + m.group(1)), re.M) if m else []
+    return max(tags, default=None)
 
 
 # ---------------------------------------------------------------- launching sessions
@@ -724,8 +670,7 @@ def launch(n):
         return False
     roles = roles_of(label_names(i))
     if not workflow_run("session.yml", issue=n, role=roles[0] if len(roles) == 1 else ""):
-        say("#%s not launched: the dispatch was refused" % n)
-        return False
+        return False            # no run will appear: the watchdog's kicks count it, not a commitment
     LAUNCHED.add(n)
     say("launch #%s" % n)
     return True
@@ -810,7 +755,9 @@ def commit_main(files, message, remove=(), restore=None, expected=None):
 
 
 def clean_env(extra=()):
-    env = {k: v for k, v in os.environ.items() if k not in SECRETS}
+    import session_provider          # it imports this module
+    hidden = SECRETS + session_provider.secrets()
+    env = {k: v for k, v in os.environ.items() if k not in hidden}
     for k in extra:
         if k in os.environ:
             env[k] = os.environ[k]

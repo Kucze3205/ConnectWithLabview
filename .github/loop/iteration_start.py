@@ -2,8 +2,8 @@
 
 - `prepare` (GitHub token; at the end of "Take in results" and of "Check the loop", when `START_PLAN` says the jobs that
   start an iteration follow): when an iteration is due to start, or the goal gate after one closed, it walks the code the
-  start walks under `check_results.planning`: `policy/policymaker-trigger.py` on the engine's facts and the goal gate's
-  command are recorded, not run. `check_results.ship` packs them, pinned by digest. Job outputs: `start`, and `count`,
+  start walks under `check_results.planning`: the policy check's scripts (`policy_hold.plan`), `policy/policymaker-trigger.py`
+  on the engine's facts and the goal gate's command are recorded, not run. `check_results.ship` packs them, pinned by digest. Job outputs: `start`, and `count`,
   `minutes`, `digest` of the bundle.
 - "Decide whether the Policymaker runs" (`permissions: {}`, no secret, no checkout): `check_results.run` runs them; what
   they printed goes only to its job output `results`.
@@ -23,11 +23,14 @@ import common as c
 import iteration as it
 import merge
 import owner_requests as requests
+import policy_hold
 import session_reports
 import session_startup
 
 START_MINUTES = 45      # a start that decided nothing this long after it opened its iteration was lost: deciding takes at
                         # most the trigger's Tokenless run (policy_script.MINUTES and the wait for the run, 25 minutes)
+RACE_MINUTES = 10       # how long GitHub's issue list may leave out a new iteration: a start that raced this one opened its
+                        # iteration less than this before (`raced`)
 
 
 def jobs():
@@ -92,6 +95,7 @@ def prepare():
     with check_results.planning(os.path.join(root, "bundles")) as plan:
         try:
             if n is not None:
+                policy_hold.plan()                  # the check goes first at the start too (a lost start skips it: unused then)
                 policymaker_due(n)
             if goal is not None:
                 check_goal(goal)
@@ -147,23 +151,42 @@ def start_iteration():
         c.open_outage("three iterations in a row failed", "The last three iterations ended `failed` (infrastructure or an invalid task graph).",
                       "Read the iteration records in `iterations/`, fix the cause, close this issue.")
         return None
+    if not policy_hold.start_ok():
+        return None
     n = it.next_number()
     label = c.ITER + str(n)
     for l in (label, it.MAP):
         c.ensure_label(l, "0E8A16" if l == it.MAP else "C5DEF5", "iteration of the loop")
     issue = c.create_issue("Iteration %s" % it.tag(n), "Iteration %s of the loop. State is in the comments and in `iterations/`.\n" % it.tag(n),
                            labels=(it.MAP, label))
-    if any(x["number"] < issue and c.issue(x["number"])["state"] == "open" for x in c.list_issues(labels=(it.MAP,))):      # two runs started one at once: the lower number stays (read directly: the list lags a close)
+    if (other := raced(issue)) is not None:      # two runs started one at once: the lower number stays
+        c.say("iteration #%s was opened at the same time: #%s closed" % (other, issue))
         c.close_issue(issue, "not planned")
         return None
     c.update_report(issue, {"phase": "starting", "started": c.iso(), "policy_rev_start": it.policy_rev()})
     return decide(n, issue)
 
 
+def raced(issue):
+    """The open iteration another start opened just before `issue`, or None. Issue by issue down from `issue`, each read
+    directly: GitHub's list leaves out a new issue for a while. Issues older than RACE_MINUTES the list shows, and
+    `open_iteration` saw them."""
+    for n in range(issue - 1, 0, -1):
+        try:
+            x = c.issue(n)
+        except SystemExit:          # deleted or moved away
+            continue
+        if (c.now() - c.parse_time(x["created_at"])).total_seconds() > RACE_MINUTES * 60:
+            return None
+        if x["state"] == "open" and it.MAP in c.label_names(x):
+            return n
+    return None
+
+
 def decide(n, issue):
     """Whether the Policymaker opens iteration n, and the act that follows: it opens the policy phase, or the execution phase
     begins on the last organization. The report says which and why (`policy_trigger` or `policy_not_needed`). Invalid
-    output of a policy script fails the iteration and rolls policy back."""
+    output of a policy script fails the iteration and rolls policy back; a script GitHub never ran fails it and rolls nothing back."""
     try:
         why, skip = policymaker_due(n)
         if why and c.guard_ok():
@@ -171,10 +194,10 @@ def decide(n, issue):
             return n
         c.update_report(issue, {"policy_not_needed": skip or "the loop is stopped"})
         it.begin_work(n, issue)
-    except it.TokenlessUnavailable as e:
-        it.fail_iteration(n, str(e))
     except it.PolicyScriptError as e:
         it.fail_iteration(n, "invalid policy script output: %s" % e, rollback=True)
+    except check_results.TokenlessUnavailable as e:
+        it.fail_iteration(n, str(e))
     return n
 
 
@@ -204,10 +227,17 @@ def policymaker_due(n):
         "audit_changed": bool(audit and audit != state.get("audit_rev")),
         "new_outboxes": [x for x in session_reports.outboxes() if x["issue"] not in seen],
         "startup_pending": bool(session_startup.pending())})
+    reason = trigger_reason(out)
+    return (reason, None) if reason else (None, "no trigger is due")
+
+
+def trigger_reason(out):
+    """The reason in what `policy/policymaker-trigger.py` printed (`out`, None: no script), None when no trigger is due.
+    Anything else raises PolicyScriptError; the policy check (`policy_check`) applies the same rule."""
     reason = (out or {}).get("reason")
     if reason is not None and not (isinstance(reason, str) and 0 < len(reason) <= 200):
         raise it.PolicyScriptError("policy/policymaker-trigger.py: `reason` must be null or a string of 1 to 200 characters")
-    return (reason, None) if reason else (None, "no trigger is due")
+    return reason
 
 
 def start_policymaker(n, why):
@@ -233,9 +263,10 @@ def goal_gate():
 
 
 def due_goal():
-    """(n, issue) of the latest iteration when it is closed and its goal check is due; else None."""
+    """(n, issue) of the latest iteration when it is closed and its goal check is due; else None. Its state is read
+    directly: GitHub's list shows a just-closed iteration as open for a while."""
     latest = max(c.list_issues(state="all", labels=(it.MAP,), limit=5), key=lambda x: x["number"], default=None)
-    if latest and latest["state"] == "closed" and c.report_fields(latest["number"]).get("goal_check") == "due":
+    if latest and c.issue(latest["number"])["state"] == "closed" and c.report_fields(latest["number"]).get("goal_check") == "due":
         return it.iteration_number(latest), latest["number"]
     return None
 

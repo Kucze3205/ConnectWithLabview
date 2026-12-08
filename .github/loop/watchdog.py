@@ -9,30 +9,30 @@ import common as c
 import iteration as it
 import iteration_start as start
 import owner_requests as requests
+import session_provider
 
 
 MAX_AGE_DAYS = 30
 MAX_KICKS = 3
-CRASH_STREAK = 3                # consecutive `crashed` without a commit
+CRASH_STREAK = 3                # consecutive `crashed` without a commit, not counting those a failed iteration ended
 MAX_SLEEP_S = 340 * 60          # resume.yml: a job is limited to 360 min; a longer park is the watchdog's
-STAGE_RETRY_MIN = (5, 30)       # waits after a failed `stage`; one more failure in a row is an outage
 GRACE_MIN = 30                  # covers dispatch latency, never working time
+STAGE_RETRY_MIN = (5, 30)       # the waits before a session GitHub kept from starting is tried again
 
 
-def park(n, i, f, upd, prose, reset, head, durable=False):
-    """Park for the provider; the clock is the limit reset. Returns None when parked, else why the session ends.
-    Waiting costs nothing, so it is bounded by the age limit (not for a durable, provider-routed session) and by the
-    progress breaker: K resumes in a row that used the agent and moved nothing (no new turns, the branch head unmoved)
-    open an outage."""
+def park(n, i, f, upd, prose, reset, head):
+    """Park for the provider; the clock is the limit reset the provider gave, and the session resumes once, after it. No
+    reset time: it is parked without a clock and `watch_parked` asks the provider's probe until the limit is gone. Never a
+    resume on a guess. Returns None when parked, else why the session ends.
+    Waiting costs nothing, so it is bounded by the age limit and by the progress breaker: K resumes in a row that used
+    the agent and moved nothing (no turns, the same tree on the branch: its date or its commit may differ) open an outage.
+    `head` is the branch's commit; the report keeps its tree."""
     kk = int(f.get("attempts", 0)) + 1
-    if not durable and (c.now() - c.parse_time(i["created_at"])).days >= MAX_AGE_DAYS:
+    head = head and c.git(".", "rev-parse", "--short", head + "^{tree}", check=False).stdout.strip()
+    if (c.now() - c.parse_time(i["created_at"])).days >= MAX_AGE_DAYS:
         return "The issue is too old."
-    tokens = lambda x: int(x.get("tokens_in") or 0) + int(x.get("tokens_out") or 0)
-    if durable:         # a routed session reports turns and tokens for its whole life: only the growth since the last report counts
-        turns, spent = int(upd.get("turns") or 0) - int(f.get("turns") or 0), tokens(upd) > tokens(f)
-    else:
-        turns, spent = int(upd.get("turns") or 0), bool(upd.get("agent_s") or tokens(upd))
-    moved = turns > 0 or bool(f.get("head") and head != f.get("head"))
+    spent = bool(upd.get("agent_s") or (upd.get("tokens_in") or 0) + (upd.get("tokens_out") or 0))
+    moved = bool(upd.get("turns")) or bool(f.get("head") and head != f.get("head"))
     idle = 0 if moved else int(f.get("idle_resumes", 0)) + (spent and bool(f.get("paused_at")))   # only a resume counts
     limit = c.cfg()["idle_resumes"]
     if limit and idle >= limit:
@@ -40,34 +40,68 @@ def park(n, i, f, upd, prose, reset, head, durable=False):
                       "Each resume used the agent and produced no turn and no commit.",
                       "Look at the session's stream and report, fix the cause, then close this issue.")
         return "%s resumes in a row used the agent without progress." % idle
-    backoff = c.limits()["backoff_hours"]      # when the session result carries no limit reset time
-    when = reset or c.now() + timedelta(hours=backoff[min(kk - 1, len(backoff) - 1)])
-    c.update_report(n, dict(upd, status="paused", attempts=kk, idle_resumes=idle, head=head, resume_after=c.iso(when), paused_at=c.iso()), prose)
+    c.update_report(n, dict(upd, status="paused", attempts=kk, idle_resumes=idle, head=head, resume_after=reset and c.iso(reset), paused_at=c.iso()), prose)
     c.edit_labels(n, add=["blocked:rate-limit"])
-    c.workflow_run("resume.yml", issue=n)      # the clock lives in a workflow: GitHub's cron lags by hours
+    if reset:
+        c.workflow_run("resume.yml", issue=n)      # the clock lives in a workflow: GitHub's cron lags by hours
     return None
 
 
-def stage_failed(n):
-    """`stage` died, so this run has no epilogue and nothing else would start the issue again before the watchdog,
-    whose cron lags by hours. Bounded: a cause that does not pass must not relaunch forever."""
+def limit_gone(n, f):
+    """A session parked without a reset time: ask its provider's probe whether the limit is gone. True: it is, resume.
+    The probe may learn the time instead: then the park gets its clock. A provider with no `probe_limit` has no way to say
+    (one resume is the try); one the loop no longer has is left to the start, which refuses it."""
+    try:
+        probe = getattr(session_provider.get(f.get("provider")), "probe_limit", None)
+    except KeyError:
+        probe = None
+    limited, reset = probe() if probe else (False, None)
+    if limited and reset:
+        c.update_report(n, {"resume_after": c.iso(reset)})
+        c.workflow_run("resume.yml", issue=n)
+    return not limited
+
+
+def stage_failed(n, why):
+    """GitHub kept session n from starting (*Prepare the session* failed, or the policy scripts' job left no verdict): not
+    the session's fault, so it is parked and resumed, not left to the watchdog's cron. The third time in a row is an outage."""
     if not c.guard_ok() or c.outage_open():
         return
     i = c.issue(n)
-    if i["state"] != "open" or not c.in_loop(c.label_names(i)):
+    if i["state"] != "open" or not c.in_loop(c.label_names(i)):        # a start that ended it on purpose closed it
         return
-    failures = int(c.report_fields(n).get("stage_failures") or 0)
-    if failures >= len(STAGE_RETRY_MIN):
+    k = int(c.report_fields(n).get("stage_failures") or 0)
+    if k >= len(STAGE_RETRY_MIN):
         c.update_report(n, {"stage_failures": None})
-        c.open_outage("session #%s failed to stage %s times in a row" % (n, failures + 1),
-                      "The `stage` job failed every time, so the session never started.",
-                      "Read the error in the `stage` job of the latest `session #%s` run, fix the cause, then close this issue." % n)
+        c.open_outage("session #%s failed to start %s times in a row" % (n, k + 1), why,
+                      "Look at the latest runs of session #%s in the Actions tab, fix the cause, then close this issue." % n)
         return
-    when = c.now() + timedelta(minutes=STAGE_RETRY_MIN[failures])
-    c.update_report(n, {"status": "paused", "cause": "stage-failed", "stage_failures": failures + 1, "resume_after": c.iso(when)},
-                    "The session could not be staged; another attempt is scheduled.")
+    when = c.now() + timedelta(minutes=STAGE_RETRY_MIN[k])
+    c.update_report(n, {"status": "paused", "cause": "stage-failed", "stage_failures": k + 1, "resume_after": c.iso(when)},
+                    "The session did not start (%s); next attempt at %s." % (why, c.iso(when)))
     c.edit_labels(n, add=["blocked:rate-limit"])
     c.workflow_run("resume.yml", issue=n)
+
+
+def dead_credential(n, provider, code):
+    """The session job found the credential of session n's provider dead (`code`: 401, 403) and did not start the agent: the
+    session is parked to start again once the owner has closed the outage that names the provider. Ends in a red run (an
+    e-mail to the author of the workflow file)."""
+    title, why, todo = provider.dead_credential(code)
+    c.update_report(n, {"status": "paused", "cause": "credential:%s" % code, "resume_after": c.iso()}, "The session did not start: %s" % why)
+    c.edit_labels(n, add=["blocked:rate-limit"])
+    if not c.outage_open():
+        c.open_outage(title, why, todo)
+    raise SystemExit("outage: " + title)
+
+
+def model_unavailable(n, alias, provider, model):
+    """The provider told, before the agent of session n started, that it no longer has the session's model. Not an agent error:
+    the task ends `blocked` (never `crashed`: outside the crash series, no resume) and no other model runs it. The reason is in
+    its report, where the Policymaker reads the loop's state and corrects the alias."""
+    why = "The session did not start: model unavailable (alias `%s`, provider `%s`, model `%s`)." % (alias, provider, model)
+    closing.close_out(n, c.issue(n), "blocked", {"cause": "start:model-unavailable"}, why)
+    reconcile()
 
 
 def reconcile():
@@ -82,7 +116,8 @@ def drive():
     roll back policy; no commitments -> kick or start the next iteration."""
     if crash_streak():
         c.open_outage("%s sessions in a row crashed without a commit" % CRASH_STREAK,
-                      "The last %s sessions ended `crashed` with no commit. The counter skips only sessions a failed iteration ended." % CRASH_STREAK,
+                      "The last %s sessions ended `crashed` with no commit. Sessions a failed iteration ended are not counted "
+                      "(failed iterations have a count of their own); otherwise the counter is blind to the cause." % CRASH_STREAK,
                       "Look at the machine cause (`cause`) in the reports of the latest sessions and fix it.")
         c.say("outage: %s sessions in a row crashed without a commit" % CRASH_STREAK)
         return 1
@@ -121,15 +156,15 @@ def crash_streak():
     closed = c.list_issues(state="closed", labels=("outage",))
     since = max([x["closed_at"] for x in closed if x.get("closed_at")], default="")
     sessions = [x for x in c.recent_closed() if x["closed_at"] > since and c.in_loop(c.label_names(x))]
-    crashes = 0
+    counted = 0
     for x in sessions:
         f = c.report_fields(x["number"])
-        if f.get("cause") == "iteration-failed":        # did not crash on its own; failed iterations have their own count
+        if f.get("cause") == "iteration-failed":
             continue
         if f.get("status") != "crashed" or f.get("commit"):
             return False
-        crashes += 1
-        if crashes == CRASH_STREAK:
+        counted += 1
+        if counted == CRASH_STREAK:
             return True
     return False
 
@@ -171,7 +206,10 @@ def watch_parked():
         if (c.now() - c.parse_time(x["created_at"])).days >= MAX_AGE_DAYS:
             closing.close_out(x["number"], x, "crashed", {"cause": "age-limit"}, "Age limit: %s days." % MAX_AGE_DAYS)
             continue
-        if f.get("resume_after") and c.parse_time(f["resume_after"]) <= c.now():
+        if f.get("resume_after"):
+            if c.parse_time(f["resume_after"]) <= c.now():
+                c.launch(x["number"])
+        elif limit_gone(x["number"], f):
             c.launch(x["number"])
 
 
@@ -181,7 +219,7 @@ def loop_open():
 
 
 def commitments():
-    """The loop lives <=> there is a commitment: a run in progress, a park with a date ahead, a fresh dispatch, a wait for the owner or verifier."""
+    """The loop lives <=> there is a commitment: a run in progress, a park with a date ahead or waiting for its provider's probe, a fresh dispatch, a wait for the owner or verifier."""
     if c.LAUNCHED:
         return True
     runs = c.session_runs()
@@ -191,7 +229,7 @@ def commitments():
     for x in loop_open():
         names = c.label_names(x)
         f = c.report_fields(x["number"])
-        if "blocked:rate-limit" in names and f.get("resume_after") and c.parse_time(f["resume_after"]) > c.now():
+        if "blocked:rate-limit" in names and (not f.get("resume_after") or c.parse_time(f["resume_after"]) > c.now()):
             return True
         if names & {"awaiting:owner", "awaiting:verifier"}:
             return True

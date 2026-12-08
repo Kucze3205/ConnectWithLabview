@@ -2,14 +2,14 @@
 """The engine's commands, zero agent. Each command's code lives in its own module (see the code map): the start of a
 session in `session_start`, the policy scripts that shape its inputs in `policy_inputs`, the epilogue in `session_finalize`,
 the checks of its results in `candidate_checks` (planned) and `check_results` (run), the start of an iteration in
-`iteration_start`, the watchdog in `watchdog`.
+`iteration_start`, the watchdog in `watchdog`; the agent CLI only through `session_provider`.
 
 Always run from a checkout of the default branch, never from a task branch (`run-policy-scripts` and `run-checks` run from
 the copy of the engine in the bundle that "Prepare the session", "Prepare the checks" or `iteration_start.prepare` made from
 it). The agent's work
 arrives as commits fetched into this checkout; nothing is executed inside the agent's directory.
 
-Commands: check-autopilot, check-credentials, session-settings, stage-inputs, stage-failed, run-policy-scripts, prepare-checks,
+Commands: check-autopilot, session-settings, stage-inputs, stage-failed, run-policy-scripts, prepare-checks,
 run-checks, take-results, start-iteration, watch, resume-after-limit.
 """
 import sys
@@ -22,6 +22,7 @@ import loop_status
 import policy_inputs
 import request_continuation
 import session_finalize
+import session_provider
 import session_start
 import watchdog
 
@@ -29,11 +30,12 @@ import watchdog
 def watch():
     if not c.guard_ok() or c.outage_open():
         return 0
-    code = None if c.cfg().get("provider_pool") else c.probe()
+    provider = session_provider.get()
+    code = provider.probe()
     if code in (401, 403):
-        c.open_outage("dead Claude credential (HTTP %s)" % code, "The probe of `CLAUDE_CODE_OAUTH_TOKEN` returned %s. No session can start." % code,
-                      "Generate a new token (`claude setup-token`) and store it as the repo secret. Then close this issue.")
-        c.say("outage: dead Claude credential (HTTP %s)" % code)
+        title, why, todo = provider.dead_credential(code)
+        c.open_outage(title, why, todo)
+        c.say("outage: " + title)
         return 1        # a red run from cron = an e-mail to the author of the workflow file
     request_continuation.sweep_requests()
     return watchdog.drive()
@@ -57,19 +59,12 @@ def main(argv):
 def command(cmd, args):
     if cmd == "check-autopilot":
         return 0 if c.guard_ok() else 10
-    if cmd == "check-credentials":
-        if c.cfg().get("provider_pool"):
-            print("credential check: provider availability is checked by the routed execution engine")
-            return 0
-        code = c.probe()
-        print("credential check: HTTP %s" % code)
-        return 1 if code in (401, 403) else 0
     if cmd == "session-settings":
         session_start.resolve(int(args[0]))
     elif cmd == "stage-inputs":
         session_start.stage(int(args[0]), *args[1:4])
     elif cmd == "stage-failed":
-        watchdog.stage_failed(int(args[0]))
+        watchdog.stage_failed(int(args[0]), "*Prepare the session* failed")
     elif cmd == "run-policy-scripts":
         policy_inputs.run(*args[:3])
     elif cmd == "prepare-checks":

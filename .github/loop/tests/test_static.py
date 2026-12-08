@@ -144,7 +144,7 @@ class WorkflowTest(unittest.TestCase):
                 self.assertNotIn("ANTHROPIC_API_KEY", str(job.get("steps", [])), f)
             lines = text.splitlines()
             for i, line in enumerate(lines):
-                if "uses: actions/checkout@v4" in line:
+                if "uses: actions/checkout@v7" in line:
                     block = []
                     for nxt in lines[i + 1:]:
                         if re.match(r"^\s{6}- ", nxt):
@@ -174,7 +174,7 @@ class WorkflowTest(unittest.TestCase):
         with open(os.path.join(ENGINE, ".github", "loop", "loop.py"), encoding="utf-8") as fh:
             src = fh.read()
         self.assertEqual(set(re.findall(r'cmd == "([a-z-]+)"', src)),
-                         {"check-autopilot", "check-credentials", "session-settings", "stage-inputs", "stage-failed", "run-policy-scripts",
+                         {"check-autopilot", "session-settings", "stage-inputs", "stage-failed", "run-policy-scripts",
                           "prepare-checks", "run-checks", "take-results", "start-iteration", "watch", "resume-after-limit"})
 
     def test_the_owner_sees_names_not_commands(self):
@@ -197,14 +197,24 @@ class WorkflowTest(unittest.TestCase):
     def test_the_session_prepares_in_one_job_and_installs_the_agent_only_for_agents(self):
         with open(os.path.join(ENGINE, ".github", "workflows", "session.yml"), encoding="utf-8") as fh:
             doc = yaml.safe_load(fh)
-        self.assertEqual(list(doc["jobs"]),
-                         ["prep", "credentials", "stage-failed", "policy", "session", "checks_prep", "checks", "epilogue", "start"])      # this loop adds the first two
+        self.assertEqual(list(doc["jobs"]), ["prep", "policy", "session", "limit", "checks_prep", "checks", "epilogue", "start", "stage_failed"])
         self.assertEqual([j["name"] for j in doc["jobs"].values()],
-                         ["Prepare the session", "Refresh the provider credentials", "Schedule the next attempt",
-                          "Prepare the session inputs (policy scripts)", "Run the session", "Prepare the checks",
-                          "Check the results", "Take in results", "Iteration start"])
+                         ["Prepare the session", "Prepare the session inputs (policy scripts)", "Run the session", "Check the usage limit", "Prepare the checks",
+                          "Check the results", "Take in results", "Iteration start", "Try the session again later"])
+        # a failed "Prepare the session" runs no later job but this one, which parks the session for its next attempt
+        retry = doc["jobs"]["stage_failed"]
+        self.assertEqual((retry["needs"], retry["if"]), ("prep", "always() && needs.prep.result == 'failure'"))
+        self.assertIn("loop.py stage-failed", str(retry["steps"]))
         install = next(s for s in doc["jobs"]["session"]["steps"] if s["name"].startswith("Install "))
-        self.assertEqual(install["if"], "needs.prep.outputs.kind == 'agent'")
+        self.assertEqual(install["if"], "needs.prep.outputs.kind == 'agent' && steps.credential.outputs.dead != 'true'")
+        # the provider's credential is checked before any code of the loop or the agent runs on the machine; a dead one
+        # starts neither the machine's preparation nor the agent
+        steps = doc["jobs"]["session"]["steps"]
+        check = next(i for i, s in enumerate(steps) if s.get("id") == "credential")
+        self.assertEqual([s["name"].split()[0] for s in steps[:check]], ["Download", "Download", "Check", "Unpack"])
+        for s in steps[check + 1:]:
+            if "prepare.sh" in s.get("run", "") or "agent.sh" in s.get("run", ""):
+                self.assertEqual(s["if"], "steps.credential.outputs.dead != 'true'")
         self.assertNotIn("Claude Code", install["name"])               # the tool comes from the engine's output, not from the file
         self.assertEqual(sum("actions/checkout" in s.get("uses", "") for s in doc["jobs"]["prep"]["steps"]), 2)
 
@@ -246,7 +256,7 @@ class WorkflowTest(unittest.TestCase):
                 self.assertNotIn("github.token", text)
                 self.assertNotIn("GH_TOKEN", text)
 
-    def test_the_session_job_has_no_permissions_and_only_the_claude_token(self):
+    def test_the_session_job_has_no_permissions_and_only_its_providers_credential(self):
         with open(os.path.join(ENGINE, ".github", "workflows", "session.yml"), encoding="utf-8") as fh:
             jobs = yaml.safe_load(fh)["jobs"]
         job = jobs["session"]
@@ -255,21 +265,12 @@ class WorkflowTest(unittest.TestCase):
         for forbidden in ("github.token", "GH_TOKEN", "GITHUB_TOKEN", "ANTHROPIC_API_KEY", "actions/checkout"):
             self.assertNotIn(forbidden, text)
         text = re.sub(r"contains\(needs\.prep\.outputs\.secrets, '\|\w+\|'\) && secrets\.\w+ \|\| ''", "", text)    # consented names
-        self.assertEqual(set(re.findall(r"secrets\.([A-Za-z0-9_]+)", text)),       # this loop: the routed model credentials
-                         {"CLAUDE_CODE_OAUTH_TOKEN", "CODEX_WORKER_AUTH_JSON", "COPILOT_REQUESTS_TOKEN"})
+        self.assertEqual(set(re.findall(r"secrets\.([A-Za-z0-9_]+)", text)), {"CLAUDE_CODE_OAUTH_TOKEN"})
         # the token jobs sit on both sides of it and are other machines
-        self.assertEqual(job["needs"], ["prep", "policy", "credentials"])         # this loop: the Codex token is refreshed first
-        self.assertEqual(jobs["epilogue"]["needs"], ["prep", "policy", "session", "checks_prep", "checks"])
+        self.assertEqual(job["needs"], ["prep", "policy"])
+        self.assertEqual(jobs["epilogue"]["needs"], ["prep", "policy", "session", "limit", "checks_prep", "checks"])
         self.assertIn("github.token", str(jobs["epilogue"]))
 
-    def test_a_failed_stage_has_a_job_that_schedules_the_next_attempt(self):
-        with open(os.path.join(ENGINE, ".github", "workflows", "session.yml"), encoding="utf-8") as fh:
-            jobs = yaml.safe_load(fh)["jobs"]
-        job = jobs["stage-failed"]
-        self.assertIn("always()", job["if"])                # a failed need skips a job without it
-        self.assertIn("needs.prep.result == 'failure'", job["if"])
-        self.assertIn("loop.py stage-failed", str(job["steps"]))
-        self.assertIn("needs.prep.result == 'success'", jobs["epilogue"]["if"])
     def test_the_policy_scripts_run_in_a_job_without_the_token_that_the_session_waits_for(self):
         with open(os.path.join(ENGINE, ".github", "workflows", "session.yml"), encoding="utf-8") as fh:
             jobs = yaml.safe_load(fh)["jobs"]
@@ -441,7 +442,7 @@ class ConfigTest(unittest.TestCase):
     def test_the_protocol_names_the_fields_the_engine_owns(self):
         with open(os.path.join(ENGINE, ".github", "loop", "session-protocol.md"), encoding="utf-8") as fh:
             text = fh.read()
-        for field in ("attempts", "resume_after", "kicks", "conflicts", "fixes", "cause", "verdict", "merged", "branch", "artifacts"):
+        for field in ("attempts", "resume_after", "kicks", "fixes", "cause", "verdict", "merged", "branch", "artifacts"):
             self.assertIn(field, text)
             self.assertIn(field, c.OWNED)
 
@@ -467,8 +468,8 @@ class ProtectionTest(unittest.TestCase):
 # A module that outgrows MODULE_LINES is hard for a session to read whole; new behavior goes into a module of its own.
 # These two are already bigger: their size is frozen, may only shrink, and the entry is deleted once the file fits.
 MODULE_LINES = 800
-# this loop's own fixes (policy rollback streak, owner policy floor, gh write retries, start refs) keep these two above the limit
-FROZEN_LINES = {"iteration.py": 947, "common.py": 817}
+# this loop's own additions (rollback streak, owner-wait intervals, gate.owner_paths) keep iteration.py above it
+FROZEN_LINES = {"iteration.py": 858}
 
 
 class ModuleSizeTest(unittest.TestCase):

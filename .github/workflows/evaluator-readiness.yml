@@ -28,8 +28,6 @@ jobs:
           python-version: '3.12'
       - run: pip install pyyaml
       - name: Engine contracts
-        env:
-          LOOP_BROKER_INTEGRATION: '1'
         run: python3 -m unittest discover -s .github/loop/tests -v
       - name: Evidence integrity and false positives (not a LabVIEW benchmark)
         run: python3 -m unittest discover -s policy/evaluator -p 'test_*.py' -v
