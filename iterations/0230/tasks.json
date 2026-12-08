@@ -1,0 +1,32 @@
+[
+ {
+  "id": "method-rereview-0230",
+  "title": "Whole-method re-review of the writing extension after all #938 corrections (UF-0..UF-G) closed",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "blocked_by": [],
+  "inputs": [
+   {
+    "issue": 938,
+    "name": "method-review-0220.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     938,
+     977,
+     981
+    ]
+   }
+  ],
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 60
+  },
+  "body": "## Goal\nIndependent whole-method re-review of the writing extension of the verification method, now that every correction #938 ordered is closed: UF-0 (#942 CLEAR), UF-A/UF-B (#948 CLEAR), UF-C/D/E (#954 CLEAR), UF-F and #954 f1 (#964 CLEAR), #964 f1-f3 (#977 CLEAR), UF-G (#981 CLEAR at 2c96fb40). Report, do not fix.\nScope: re-judge only the #938 requirement rows that were UNMET-FIXABLE (R1b, R4a, R5a, R6b, R7b, R13a, R13b) against the current tree, re-confirm in one line each that the MET rows (R1a, R2, R3a, R5b, R6a, R7a, R8, R9, R10) are not broken by the corrections, and carry the BLOCKED rows (native capability R1c, R3b, R7c; owner material R1d, R3c, R4b; owner decision R6c, R11, R12) unchanged unless current evidence moves one. Each row: MET (file:line evidence), UNMET-FIXABLE (name one concrete task: files and check command) or BLOCKED (blocker class and exactly what the owner or a native capability must supply).\nOverall verdict: READY-FOR-OWNER-ACCEPTANCE (meaning only that the remaining gaps are BLOCKED rows the owner must decide or supply) or NOT-READY with numbered findings. benchmark_ready stays false; you do not declare readiness or native evidence.\nExpected gain: the next shaper reads your row table and either orders the named UNMET-FIXABLE corrections, or drafts one concrete owner request for the BLOCKED rows (#430 was declined for being vague: for each BLOCKED row give the concrete owner step).\n\n## Acceptance\n- [ ] Report records the sha256 of `docs/perpetua/evaluation.md`, `benchmark/writing/README.md`, `benchmark/writing/method.json`, `benchmark/writing/verify_method.py`, `benchmark/writing/verification.json` and `benchmark/writing/current-pins.json` as read by you.\n- [ ] `python3 -I -B benchmark/writing/verify_method.py` rerun by you; exit code, `rejected_count` and `status` recorded.\n- [ ] Row table saved as `.session/artifacts/method-rereview-0230.md`: one row per #938 row (R1a ... R13b), with the evaluation.md line, the #938 verdict, your verdict and evidence file:line.\n- [ ] Each UNMET-FIXABLE row names one concrete next task; each BLOCKED row names its blocker class and the concrete owner step or native capability.\n- [ ] Overall verdict and numbered findings in `.session/report.md`; the three non-blocking #981 findings (verification.json:221-234 preparation_check has no tree identity; :203-212 isolated_repeat records no hashes; README.md:46 wording) are classified as blocking or not for owner acceptance.\n- [ ] No repository writes.\n\n## Verification\n`python3 -I -B benchmark/writing/verify_method.py`\n\n## Context\n- `.session/inputs/938-method-review-0220.md`: the #938 row table you re-judge (rows, evaluation.md lines, the original UF task definitions).\n- Reports #938, #977 and #981 are exported to `.session/reports/`; check `.session/exports/manifest.json` first. #981 artifact (`iter-0229/981-ufg-review-0229.md`) is not needed; its report carries the findings.\n- `docs/perpetua/evaluation.md` is the authoritative readiness contract; it is in Polish; read it whole.\n- `benchmark/writing/README.md:60,66`: dated checkers check_*_01NN.py and reviews-0128/check_integrity_0128.py are frozen; their failure on the current tree is expected pin drift. Do not run, re-pin or survey them.\n- Carried low findings you may cite but need not re-measure: #948 f2-f4, #954 f3 f5-f7, #964 f4, #942 f2 (verify_method.py:430, :476).\n- No session can run LabVIEW; claim no LabVIEW behaviour. Check files by reading or hashing them, never with `git status` (the worker dir is not a git repository). Do not run `git commit`.\n- If the CLI answers \"No such tool available: Read. Read is disabled for this session\", that is a native-tool refusal, not a broker failure (Policymaker #854); retry the same operation through the allowed tool. Never stop on it.\n- Grep is literal-substring only; one pattern per call.\n\n## Budget\nRead: `.session/inputs/938-method-review-0220.md` (whole), `docs/perpetua/evaluation.md` (whole), `benchmark/writing/README.md`, `benchmark/writing/method.json` in ranges, reports #938/#977/#981 in `.session/reports/`, `benchmark/protocol.md` lines 1-45 and 92-110, `benchmark/writing/verify_method.py` in ranges only where a row needs it, `benchmark/lineage.json` (writing entries; method.json anchors :943/:966 point into it, per #977), the `coverage` block of `benchmark/writing/method.json` (from line 787) and `benchmark/writing/baseline-addendum.json` in ranges only. No whole large JSON files beyond method.json ranges; short command output. Write the report early (wip) and refine it.\n",
+  "issue": 984
+ }
+]
