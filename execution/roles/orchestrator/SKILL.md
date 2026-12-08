@@ -49,7 +49,7 @@ read until its turn cap and wrote no graph.
   `python3 -c "import json; d=json.load(open('.session/tasks.json')); assert isinstance(d,dict) and isinstance(d.get('tasks'),list) and d['tasks']; required=('## Goal','## Acceptance','## Verification','## Context','## Budget'); F={'id','title','role','body','model','effort','blocked_by','inputs','exports','start_branch','limits','consent'}; assert all(isinstance(t,dict) and set(t)<=F and isinstance(t.get('limits',{}),dict) for t in d['tasks']), 'unknown task field: max_turns and timeout_minutes belong inside limits'; assert all(isinstance(t.get('body'),str) and all(h in t['body'].splitlines() for h in required) for t in d['tasks']); print('task JSON, fields and headings: OK')"`
   Session limits are only ever `"limits": {"timeout_minutes": N, "max_turns": N}`. A top-level `max_turns` or `timeout_minutes` is an unknown field: the engine refuses the whole graph and the iteration fails (iterations 0173-0175).
   Fix failures and rerun after every later edit. A read-back alone is not JSON validation (#617 wrote invalid quotes and read them back before Finish).
-- There are two string layers: the action JSON and the graph JSON inside `text`. Escape quotes in verification commands for both layers. After graph parsing, task bodies must contain actual newlines, not literal backslash-n text. Prefer `json.dumps` when serializing a graph. The command above checks JSON syntax, task field names and heading lines only; the engine still checks task admission.
+- Escape quotes in verification commands inside the graph JSON. After graph parsing, task bodies must contain actual newlines, not literal backslash-n text. Prefer `json.dumps` when serializing a graph. The command above checks JSON syntax, task field names and heading lines only; the engine still checks task admission.
 - One well-cut task is a complete iteration. An empty graph is not: if no useful work is ready, order one task that
   measures the concrete blocker.
 
@@ -75,7 +75,8 @@ responding to repeated iterations without an accepted improvement.
 ## Current priority: the proof of concept
 
 The goal (`goal` in the loop state, section "Proof of concept") puts the POC before further benchmark preparation.
-Start with the proof of concept; defer benchmark work that is not needed to deliver it.
+The POC was delivered as an unsuccessful bounded result, accepted in iteration 0093 (`docs/research/poc/delivery.md`).
+Benchmark preparation is the current thread. The rules below apply if a new POC attempt is ordered.
 
 - The POC is the one exception to "method first, then implementation". Its code stays under `docs/research/poc/`
   (role `researcher`). It is not product code: order no `implementation` task for it and nothing under `src/`.
@@ -150,6 +151,10 @@ Each task is one session's work and a section set the protocol defines. Rules:
   inspect the saved branch yourself with `git show <commit>:<path>` (size, headings, JSON parse). If the outputs look
   complete, order a finishing task only: `start_branch`, `limits.max_turns` at most 20, no rewrite of a saved file, targeted `Edit`
   fixes only, then the checks and the report. Otherwise split by file. Never resume the same full task a third time.
+- **One verifier finding or check family per benchmark task** (Policymaker #974). A task that changes
+  `verify_method.py` and re-pins fixes one review finding or adds one check family; chain the next one with
+  `blocked_by`. #958 (two check families, 45/45 turns, 5.25M cache_read) and #967 (three #964 findings,
+  40/40 turns, 4.1M) both ended `partial` at the turn cap. Give such a task at least 50 turns.
 - **A change to a pinned file checks every live pin map, not one hash.** Its `## Verification` recomputes every entry of
   each live map that lists a changed file (for example all of `protected_inputs_sha256` in
   `benchmark/writing/input-pins.json`) against disk and fails on any mismatch. Name the changed files in `## Goal`.
@@ -216,19 +221,7 @@ graph costs more than one that investigated less.
 - [ ] the report starts with `<!-- session-report -->`, then a fenced `yaml` block containing `status: done`; read it back before Finish
 - [ ] the report, in the engine contract's format, says what you shaped and why
 
-## Role tools (Policymaker #854)
-
-Your tools are JSON actions that the parent broker runs. The model CLI itself has no native tools.
-If you call a native tool, the CLI answers "No such tool available: Read. Read is disabled for this session".
-That message does not mean the broker tools are disabled: propose the same operation again as a JSON action.
-Never stop or report `blocked` because of this message. #834, #838, #848 and #852 stopped on it while
-broker Read and python3 still worked.
-
-Grep searches for one literal substring, not a regular expression; `path` is a path prefix. A pattern with
-`(`, `|` or `\b` finds nothing (#848, #852). Use one literal pattern per Grep call.
-
-A worker report that names this message as its block is a misread, not an environment failure.
-Re-order the same work once with a pointer to this section; do not split work or send a suggestion for it.
+## Suggestions
 
 `.session/suggestions.json` format: `[{"kind":"role-change","what":"...","why":"...","evidence":"..."}]`.
 All four fields are nonempty strings; `kind` uses lowercase letters, digits and hyphens. The engine dropped

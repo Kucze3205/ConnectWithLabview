@@ -61,13 +61,9 @@ pass before that change takes effect. Product implementation waits for independe
 review and owner acceptance of the pinned protocol and evidence. Numeric thresholds,
 scope changes and the goal gate remain owner decisions.
 
-## Role tools (Policymaker #854)
+## Save progress in the report (Policymaker #974)
 
-Your tools are JSON actions that the parent broker runs. The model CLI itself has no native tools.
-If you call a native tool, the CLI answers "No such tool available: Read. Read is disabled for this session".
-That message does not mean the broker tools are disabled: propose the same operation again as a JSON action.
-Never stop or report `blocked` because of this message. #834, #838, #848 and #852 stopped on it while
-broker Read and python3 still worked.
-
-Grep searches for one literal substring, not a regular expression; `path` is a path prefix. A pattern with
-`(`, `|` or `\b` finds nothing (#848, #852). Use one literal pattern per Grep call.
+The turn cap ends a session without warning. #958 (45/45 turns) and #967 (40/40) ended `partial` with
+a report that held only the yaml block, so the next session had to find the saved state again.
+After each acceptance item you finish, overwrite `.session/report.md`: keep `status: wip`, then list
+the items done (file and check) and the items left. Do not re-read a large file to do this.

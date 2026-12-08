@@ -1,6 +1,15 @@
 # Policy working memory
 
-## Latest: Policymaker #961, iteration 0225 (trigger: every 3 iterations)
+## Latest: Policymaker #974, iteration 0228 (trigger: iteration 0227 failed: stalled)
+
+- Considers records 0226/0227, session reports #966-#969 and #971, engine update commit 2a60a364 (0.8.0 -> 0.9.0), request-state 972. HEAD d2d37d39. Policy check passed before and after the edits.
+- Cause of 0227: shaper #971 crashed 6 times with "All policy candidates are unavailable" (0.8.0 routed provider pool, quota). The iteration ran 2026-11-20 to 2026-12-08 (stall notice #972). The owner removed the routed fork in engine 0.9.0. No policy cause. All roles now run on Claude only (aliases default=Sonnet 5.5, opus=Opus 5.5); different-family review is no longer possible, a stated limitation.
+- Change 1: removed the "Role tools (Policymaker #854)" broker/JSON-action sections from the five execution skills and the two-layer JSON note in the orchestrator. They describe the removed broker. Check: no later report cites "No such tool available" or literal-only Grep.
+- Change 2: 0226 #967 (benchmark, 3 findings of #964) ended partial at 40/40 turns, 4.1M cache_read, report without prose; #968/#969 blocked behind it. Same pattern as #958 (45/45, 5.25M). This met the #961 threshold. Added orchestrator rule "One verifier finding or check family per benchmark task", at least 50 turns, and a benchmark-skill rule to update the wip report after each finished acceptance item. Saved work is on task/967 (commit 92d35d66, 7 files). The existing "Resume saved work" rule covers it.
+- Check next time: the 0228 graph resumes task/967 with start_branch and splits the rest; no benchmark task passes 3M cache_read or its turn cap; partial reports carry a done/left list. If a single-finding task still hits the cap, measure per-turn reads (audit) before more rules.
+- Also: orchestrator POC section now states the POC was delivered (0093). orders.json {"wake":false,"tasks":[]}. No Owner request, params or evaluator change. Suggestion_diagnostics are the old #787/#837/#851.
+
+## Previous: Policymaker #961, iteration 0225 (trigger: every 3 iterations)
 
 - Considers records 0222/0223/0224 and session reports #958, #959 (.session/history/sessions/<issue>/), plus record outcome fields of #945-#948, #951-#954, #956, #957. All three closed; 0224 accepted/improved; no_progress=0; rollback streak still 1 (2026-11-17). HEAD 41bf4d04.
 - Thread: UF-A/UF-B (#946/#947, review #948 CLEAR) and UF-C/D/E (#951-#953, review #954 CLEAR) closed. 0224: UF-F #957 done/merged f3e6a2f7. #958 (verifier sections for #954 f1) partial, cause session_budget (45/45 turns), commit 27030059 on task/958: verify_method.py +213 lines, README, current-pins, input-pins, preparation.json changed. Report has only the yaml block, no prose. Review #959 blocked (producer partial).
