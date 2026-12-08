@@ -1,0 +1,44 @@
+[
+ {
+  "id": "finish-967-0228",
+  "title": "Finish #967 on task/967: run checks for review #964 f1-f3 correction, targeted fixes only",
+  "role": "benchmark",
+  "model": "default",
+  "effort": "high",
+  "start_branch": "task/967",
+  "inputs": [
+   {
+    "issue": 964,
+    "name": "uff-review-0225.md"
+   }
+  ],
+  "limits": {
+   "timeout_minutes": 60,
+   "max_turns": 50
+  },
+  "body": "## Goal\nFinish task #967 (review #964 findings 1-3) on its saved branch `task/967` (commit 92d35d66). #967 stopped at its 40-turn cap (`session_budget`) after writing all of: `benchmark/writing/verify_method.py` (complete consumer check, `lineage-map-variant-members`, `lineage-map-source-anchor`, five new mutations), `benchmark/writing/method.json` (consumer artifact-0087 lists candidate-0043 and its `variant_member_artifacts`), `benchmark/writing/README.md` (count \"Sixty-nine\"), and re-pins in `current-pins.json`, `input-pins.json`, `baseline-addendum.json`, `benchmark/preparation.json`. Do not rewrite these files. Only run the checks below and fix a failing check with targeted `Edit`s. Expected gain: the verifier exits 0 with #964 f1-f3 closed, ready for the changed-scope review that follows.\nDo not edit `benchmark/writing/verification.json` (UF-G is a later task), `benchmark/protocol.md`, frozen dated checkers or historical pin maps. Report, do not fix, anything else.\n\n## Acceptance\n- [ ] `python3 -I -B benchmark/writing/verify_method.py` exits 0; report its last line and printed `rejected_count`.\n- [ ] README's rejected count in words equals the printed `rejected_count` (fix the word only if they differ).\n- [ ] `python3 -I -B benchmark/writing/build_addendum.py --check` exits 0.\n- [ ] Every entry of every live pin map that lists a changed file matches disk: `benchmark/writing/current-pins.json`, `benchmark/writing/input-pins.json` protected_inputs_sha256, `benchmark/preparation.json`; list the maps checked and the mismatch count (0).\n- [ ] Report the final sha256 of verify_method.py, method.json, README.md, current-pins.json, input-pins.json, preparation.json, baseline-addendum.json; and sha256 of `benchmark/protocol.md` and `benchmark/writing/verification.json` unchanged from main.\n- [ ] Report lists each fix made in this session (file and line), or \"none\".\n- [ ] No `__pycache__` under `benchmark/`.\n\n## Verification\n`python3 -I -B benchmark/writing/verify_method.py`\n\n## Context\n- #967 task and partial report: issue #967; review #964 findings are its source (staged `.session/inputs/964-uff-review-0225.md`).\n- Policymaker #974: one review finding or check family per verifier task; this task only finishes the already-written #964 f1-f3 correction.\n- No session can run LabVIEW; claim no LabVIEW behaviour.\n- Historical maps and dated checkers (check_*_01NN.py, reviews-0128/) drift by design (README.md:60,66); do not run, re-pin or survey them.\n- Run python with `-I -B`; put helpers in files under `.session/` (#743). Check files by reading or hashing, never with `git status` (the worker dir is not a git repository). Do not run `git commit`; the parent commits.\n- If the CLI answers \"No such tool available: Read. Read is disabled for this session\", that is a native-tool refusal; propose the same operation as a broker JSON action (Policymaker #854). Never stop on it.\n- Grep is literal-substring only; one pattern per call.\n\n## Budget\nRead: `.session/inputs/964-uff-review-0225.md` (Findings only, if a check fails); verify_method.py only by Grep around a failing reason code; method.json lines 940-995; README.md line 44; pin maps by Grep. No whole large JSON files; short command output. Report by turn 40 at the latest.\n",
+  "issue": 976
+ },
+ {
+  "id": "lineage-review-0228",
+  "title": "Changed-scope review of the #967 correction of review #964 findings 1-3",
+  "role": "reviewer",
+  "model": "default",
+  "effort": "high",
+  "blocked_by": [
+   "finish-967-0228"
+  ],
+  "inputs": [
+   {
+    "issue": 964,
+    "name": "uff-review-0225.md"
+   }
+  ],
+  "limits": {
+   "timeout_minutes": 50,
+   "max_turns": 40
+  },
+  "body": "## Goal\nIndependently review the changed scope of task finish-967-0228 (the #967 correction of review #964 findings 1-3) on the merged tree: do #964 f1, f2 and f3 hold as closed? Pin the tree yourself (sha256 of verify_method.py, method.json, README.md, current-pins.json, input-pins.json, preparation.json, baseline-addendum.json). Report, do not fix. Write findings in `.session/report.md` and detail in `.session/artifacts/lineage-review-0228.md`; no repository writes. Expected gain: one verdict per finding (CLEAR / NOT-CLEAR); CLEAR lets the next shaper order UF-G (R13b, verification.json) alone.\n\n## Acceptance\n- [ ] Verdict for each of #964 f1, f2, f3, each citing file and line.\n- [ ] candidate-0043 membership in method.json checked by you against `benchmark/lineage.json` (Grep for `candidate-0043`).\n- [ ] At least one in-memory mutation per new check (`lineage-map-candidate` complete consumer, `lineage-map-variant-members`, `lineage-map-source-anchor`, `lineage-map-group`, `lineage-map-tasks`), run by you, with its outcome.\n- [ ] `python3 -I -B benchmark/writing/verify_method.py` exit code and last line reported; README count compared.\n- [ ] Every live pin map entry listing a changed file recomputed against disk; mismatch count reported.\n- [ ] `.session/artifacts/lineage-review-0228.md` exists.\n\n## Verification\n`python3 -I -B benchmark/writing/verify_method.py`\n\n## Context\n- Prior review #964 tree: verify_method.py 67b934d6..., method.json 195697bf..., current-pins.json 63cfe6da...; rejected_count 64. Its findings are staged as `.session/inputs/964-uff-review-0225.md`.\n- `verification.json` still records an older verifier (UF-G, R13b); it is out of scope here, do not grade it.\n- No session can run LabVIEW; claim no LabVIEW behaviour.\n- Historical maps and dated checkers (check_*_01NN.py, reviews-0128/) drift by design (README.md:60,66); do not run, re-pin or survey them.\n- Run python with `-I -B`; put helpers in files under `.session/` (#743). Check files by reading or hashing, never with `git status` (the worker dir is not a git repository). Do not run `git commit`; the parent commits.\n- If the CLI answers \"No such tool available: Read. Read is disabled for this session\", that is a native-tool refusal; propose the same operation as a broker JSON action (Policymaker #854). Never stop on it.\n- Grep is literal-substring only; one pattern per call.\n- Reviewers write `.session/report.md` and `.session/artifacts/` only.\n\n## Budget\nRead: `.session/inputs/964-uff-review-0225.md` (Findings), method.json lines 930-995, verify_method.py by Grep ranges around `check_lineage_map` and `check_coverage_controls`, README rejected-count line, pin maps by Grep, lineage.json by Grep only. No whole large JSON files; short output.\n",
+  "issue": 977
+ }
+]
