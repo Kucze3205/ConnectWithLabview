@@ -21,7 +21,7 @@ Unpinned, unreviewed design for issue #141; no tasks, keys, split, runs or chall
 New (exact):
 
 ```text
-Reading-method design for issue #141, reviewed row by row in #990 (verdict NOT-READY: 7 UNMET-FIXABLE and 9 BLOCKED of 32 rows; current row status in the section `## Reading method: owner acceptance`). The writing extension has its own section at the end. No tasks, keys, split, runs or challenge results are established by this document. No benchmark readiness or product quality is claimed.
+Reading-method design for issue #141, reviewed row by row in #990 (verdict NOT-READY: 7 UNMET-FIXABLE and 9 BLOCKED of 32 rows; current row status in the section `## Reading method: owner acceptance`). The writing extension has its own section, `## Writing extension: owner acceptance`. No tasks, keys, split, runs or challenge results are established by this document. No benchmark readiness or product quality is claimed.
 ```
 
 ### `benchmark/protocol.md:43`
@@ -35,7 +35,7 @@ Deliverable: reviewed development case specifications and a restricted case-sche
 New (exact):
 
 ```text
-Deliverable: reviewed development case specifications and a restricted case-schema equivalent, with provenance and coverage mapping. Missing now: native semantic observations, independently checked native answers and dedicated cases for uncovered families/versions (R10, R12, R15, R21: native capability #169). Public XML keys are checked for XML text only (R14).
+Deliverable: reviewed development case specifications and a restricted case-schema equivalent, with provenance and coverage mapping. Missing now: native semantic observations, independently checked native answers and dedicated cases for uncovered families/versions (R10, R12, R15, R21: native capability #169). Change-case specifications exist (`benchmark/change-cases/README.md`). Public XML keys are checked for XML text only (R14).
 ```
 
 ### `benchmark/protocol.md:75`
@@ -49,7 +49,7 @@ Deliverable: restricted lineage/allocation manifest and executed access-boundary
 New (exact):
 
 ```text
-Deliverable: restricted lineage/allocation manifest and executed access-boundary evidence, with a redacted public summary. Missing now: a concrete restricted store/runner, custodian, private/new cases (R18), a second independent lineage (R24), adjudicated variant analysis (the lineage method review #1032 returned REVISE and its finding 1 is open, owner-gated; R17 is recorded by #1036/#1037) and tested isolation. Public sources can support development specifications and duplicate-method preparation now, not withheld evaluation.
+Deliverable: restricted lineage/allocation manifest and executed access-boundary evidence, with a redacted public summary. Missing now: a concrete restricted store/runner, custodian, private/new cases (R18; the store readiness record is accepted with synthetic sentinels only, #431), a second independent lineage (R24), adjudicated variant analysis (the lineage method review #1032 returned REVISE and its finding 1 is open, owner-gated; R17 is recorded by #1036/#1037) and tested isolation. Public sources can support development specifications and duplicate-method preparation now, not withheld evaluation.
 ```
 
 ### `benchmark/protocol.md:90`
@@ -114,8 +114,8 @@ R29: BLOCKED (provider, #1030/#1031). `independently_reviewed` stays false in `b
 
 No reader implementation is accepted by this section: it accepts no reader, tool, model or run result.
 
-Gaps that stay open (the BLOCKED rows of #990):
-- Native capability #169: R10, R12, R15, R21 and R30.
+Gaps that stay open (the BLOCKED rows of #990, plus R26 and R29 as recorded since):
+- Native capability #169: R10, R12, R15, R21 and R30. R12 also needs an owner grant for derived-copy edits.
 - Owner material: R18 (custodian, restricted store, private or new cases) and R24 (a second independent lineage). R29 also needs a non-Claude reviewer.
 - Owner decision: R3 (acceptance of the method), R25 (model, quota and run ceiling) and acceptance of real records for R26 (G1-G3).
 - Owner-gated: lineage finding 1 (#1032, #1037).
@@ -125,7 +125,7 @@ What acceptance does not mean: it sets no quality thresholds. `benchmark_ready` 
 
 ## Status table
 
-#990 lists 32 rows, R1-R32 (the task text says R1-R30; R31 and R32 are in the artifact and are included). Re-check column, for rows #990 called MET: "yes" means I compared the cited line or value with the current file today. "yes (unchanged)" means `git diff cad3068d HEAD` shows the cited file or lines unchanged; I did not re-read each cited line. Files that changed since #990: `benchmark/protocol.md` (28 lines appended at 131, nothing above changed), `benchmark/preparation-status.json`, `benchmark/coverage.md` (line 3 only), `benchmark/lineage.md`, `benchmark/challenges/README.md`, `benchmark/results/challenges.json`.
+#990 lists 32 rows, R1-R32 (the task text says R1-R30; R31 and R32 are in the artifact and are included). Re-check column, for rows #990 called MET: "yes" means I compared the cited line or value with the current file today. "yes (unchanged)" means `git diff cad3068d HEAD` shows the cited file or lines unchanged; I did not re-read each cited line. Files that changed since #990: `benchmark/protocol.md` (28 lines appended at 131, nothing above changed), `benchmark/preparation.json`, `benchmark/scripts/` (`challenges.py`, `coverage.py`, `lineage.py`, `real_record.py`, `score.py`, `score_record.py`), the challenge case JSONs, `benchmark/preparation-status.json`, `benchmark/coverage.md` (line 3 only), `benchmark/lineage.md`, `benchmark/challenges/README.md`, `benchmark/results/challenges.json`.
 
 | # | #990 verdict | Status now | Evidence issue | Re-checked today (MET rows) |
 |---|---|---|---|---|
@@ -169,7 +169,7 @@ Tally now: MET 16 (R6 count not re-measured); CORRECTED 3 (R7, R20, R28); RECORD
 
 Edits the same owner-gated change must carry, in the plan order (content edits, then the index, then the pin maps). Nothing here was run; code proposals are unexecuted.
 
-1. **#1050 F2: `audit` takes the per-record validator.** `benchmark/scripts/runner_contract.py:173-201` (`audit`) calls `RR.validate` and `RR.bind_manifest` at :176-178 and repeats the duplicate, plan and budget checks that `benchmark/scripts/real_record.py:333-354` (`audit_real`) re-implements. Proposed: `audit(plan, records, manifest_bytes, manifest, validate=None, budget=None)`, with defaults that reproduce today's calls (:177-178 and :191-201); `audit_real` then calls it with `validate_real` and `exceeded`. Differences to settle first, read in both bodies today: `audit` also requires unique `record_id` (:183), rejects an unknown case (:187) and compares `record_id` with the plan (:190). `audit_real` instead requires both arms per pair (`real_record.py:343-345`) and compares without `record_id` (:339-341). The budget message differs: five separate ones at `runner_contract.py:191-201` against one `budget exceeded: …` at `real_record.py:353-354`. Self-check reasons are compared exactly (`expect_reject`, `runner_contract.py:203`), so a consolidation must keep each message or update both self-checks. #1050 calls this non-blocking for bundling.
+1. **#1050 F2: `audit` takes the per-record validator.** `benchmark/scripts/runner_contract.py:166-200` (`audit`) calls `RR.validate` and `RR.bind_manifest` at :171-172 and repeats the duplicate, plan and budget checks that `benchmark/scripts/real_record.py:327-354` (`audit_real`) re-implements. Proposed: `audit(plan, records, manifest_bytes, manifest, validate=None, budget=None)`, with defaults that reproduce today's calls (:171-172 and :190-200); `audit_real` then calls it with `validate_real` and `exceeded`. Differences to settle first, read in both bodies today: `audit` also requires unique `record_id` (:178), rejects an unknown case (:181) and compares `record_id` with the plan (:184-186). `audit_real` instead requires both arms per pair (`real_record.py:344-348`) and compares without `record_id` (:339-343). The budget message differs: five separate ones at `runner_contract.py:191-200` against one `budget exceeded: …` at `real_record.py:353-354`. Self-check reasons are compared exactly (`expect_reject`, `runner_contract.py:203`), so a consolidation must keep each message or update both self-checks. #1050 calls this non-blocking for bundling.
 2. **#1050 N2: `score_record.py` mode gate.** `benchmark/scripts/score_record.py:61` (`if record.get('mode') == 'real':`) and `:69` (`if validated and record.get('mode') == 'real':`). Proposed: `'mode' in record` at :69 so that `mode: 'Real'` or any other `mode` value cannot reach `validated=True` unrefused (#1050 N2). At :61 the author decides: with `'mode' in record` a stray mode goes to `real_record`, which refuses it, which is the safer failure. The control at `score_record.py:145-173` needs one case for `mode: 'Real'`.
 3. **Register `real_record.py`.** `benchmark/preparation.json` has no entry for it (grep finds none, today). Append one with its sha256, after items 1-2 are decided, since both change bytes. `runner_contract.py` and `score_record.py` entries change if edited. Hashes today: `real_record.py` 6fa96c10, `runner_contract.py` 866e9c44.
 4. **Lineage refresh (plan item 2).** `benchmark/lineage.json:36159-36162`, `:36165-36168`, `:41045-41046` (pins `98912c73…` and `36cb28e9…` against live `11a3c090…` and `82e0f1e6…`; values from plan 0240, not re-measured here). Needs `benchmark/scripts/lineage.py` with `LABVIEW_ENVIRONMENT`, which this session lacks. It re-pins `lineage.json` (`protocol.md:147`) and `preparation.json`, and goes in the same owner request as note 5. Lineage finding 1 (#1032/#1037) stays owner-gated.
@@ -185,7 +185,7 @@ Edits the same owner-gated change must carry, in the plan order (content edits, 
   > - Owner decision: R6c (model, budgets, repetitions and precision targets), R11 and R12 (method acceptance).
 ```
 
-   Lines 20-22 cite `protocol.md:158`; they are separate bullets, not verbatim quotes of the sentence at 158, and I did not edit them. I did not check whether the spec file is indexed in `preparation.json`.
+   Lines 20-23 cite `protocol.md:158`; they are separate bullets, not verbatim quotes of the sentence at 158, and I did not edit them. I did not check whether the spec file is indexed in `preparation.json`.
 8. **Pin cascade.** After items 1-7: re-hash changed `preparation.json` entries, update `input-pins.json`, `current-pins.json`, `verification.json`, then compute protocol.md's hash last and repeat the cascade (plan Order). Fill the `<HASH>` list of the reading section in the same pass. A new independent review of the edited bytes precedes the owner request (plan ## Order; #990 suggested order step 4).
 
 
@@ -199,3 +199,19 @@ Edits the same owner-gated change must carry, in the plan order (content edits, 
 - F2 and N2 are proposals, unexecuted; F2's behavioural differences between `audit` and `audit_real` need an author decision.
 - Plan item 1 (WP2 task entry) changes five accepted files and would invalidate the "nine pinned files" list. This draft does not cover it; if WP2 joins the same change, the writing section's pinned list needs revising.
 - G1-G3 are quoted from the staged #1050 review and plan 0240; #1045 itself was not staged.
+
+
+## Corrections 0242
+
+Task #1063 corrects the draft for review #1057. Draft line numbers are those of the file after the edits (no line was added or removed above this section; replaced text stays on its line). Source lines were read from the files in this session, not copied from the review. No LabVIEW was run.
+
+| Finding | Draft line | Source line checked | Change |
+|---|---|---|---|
+| F1 | 172 | `runner_contract.py:166-200` (`def audit` 166, `RR.validate`/`bind_manifest` 171-172, unique `record_id` 178, unknown case 181, plan compare 184-186, budget 190-200); `real_record.py:327-354` (`audit_real`), 339-343 plan compare, 344-348 both arms, 353-354 budget | line references corrected; `expect_reject` at `runner_contract.py:203` was already right |
+| F2 | 24 | `benchmark/protocol.md:132` heading `## Writing extension: owner acceptance`; draft:87 appends the reading section after 158 | "at the end" replaced by the section name |
+| F3 | 38, 52 | #990 R2 (via the review); text only, no source line | change-case specs and #431 store record added to the new :43 and :75 lines |
+| F4 | 117-118 | review F4 (#990 R12 owner grant); `protocol.md:153-156` form | heading reworded; R12 owner grant added |
+| F5 | 128 | review F5; file list only | `preparation.json`, `benchmark/scripts/` and challenge case JSONs added |
+| F6 | 188 | `0233-writing-product-spec.md:20-23` (heading 20, bullets 21-23) | "20-22" replaced by "20-23" |
+
+F3 and F5 content rests on the review text; F5's script names are the review's list and were not diffed here. `benchmark/protocol.md` was not touched.
