@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "case_id": "WP2-library-version-text",
+  "case_id_status": "proposed by benchmark/writing/wp2-draft-0237.md; not registered in method.json or any pin map",
+  "revision": "wp2-key-0238-v1",
+  "issue": 1038,
+  "status": "proposed-awaiting-separate-check",
+  "benchmark_ready": false,
+  "visibility": "public-development-record",
+  "visibility_basis": "Same basis as the WP1 keys: public NI Actor Framework original, public development material, no withheld or restricted-evaluation claim. Pending the owner's acceptance.",
+  "starting_revision": {
+    "head": "fec12d4815313133cfde5339bb9abe74da49adc5",
+    "tree": "d01997d564b738717464ff590d4afdaed23d8e3d",
+    "worktree": "clean at start"
+  },
+  "author": {
+    "role": "benchmark",
+    "issue": 1038,
+    "session": "wp2-key-0238",
+    "startup_model": "claude-opus-5-5",
+    "cold": true,
+    "independent": true,
+    "independence_scope": "Separate session from draft author #1033. Read only draft lines 1-51; did not open draft lines 52+, the #1033 report or other WP2 notes.",
+    "issue_bytes": 3860,
+    "issue_sha256": "73fb7cff14062618649ec544b5149b7a2068bbb9321adf423c254ef8e47ccd10",
+    "role_skill_bytes": 4875,
+    "role_skill_sha256": "f6e1d26c13c13dd784f4bc691d3339578f5ec1268a85af0d2cbd93191a3830da",
+    "opened_files": [
+      ".session/issue.md",
+      ".session/role/SKILL.md",
+      "benchmark/writing/wp2-draft-0237.md (lines 1-51 only)",
+      "benchmark/writing/wp1-key-0123.json (lines 1-1201, field style)",
+      "benchmark/writing/method.json (grep text_contract only)",
+      "benchmark/sources.json (lines 296-313 only)",
+      "docs/perpetua/environment.md (grep LABVIEW_ENVIRONMENT only)",
+      "$LABVIEW_ENVIRONMENT/actor-framework/Core/ActorFramework/AF Specialty Messages.lvlib"
+    ]
+  },
+  "pins": [
+    {"path": "benchmark/writing/wp2-draft-0237.md", "sha256": "cd1ba12a30e2e8de239a65b28a5ce76d86eb434250a1bffb853ee272cd8dd436", "scope": "lines 1-51 (Candidate original, Instruction)"},
+    {"path": "benchmark/writing/method.json", "sha256": "47f1c183a7b5cb1c034507c58d74b06f82bb110674aff975eba6837895dcf13e", "scope": "WP1 text_contract format only"},
+    {"path": "benchmark/writing/wp1-key-0123.json", "sha256": "5a76028d90204da48828557797878160fa37504d23348b782e723c2eb70aec7d", "scope": "field-style example"}
+  ],
+  "upstream_source": {
+    "repository": "https://github.com/ni/actor-framework",
+    "commit": "371c631c16155d88f02be11a953e4964d7452fd8",
+    "path": "Core/ActorFramework/AF Specialty Messages.lvlib",
+    "source_record": "benchmark/sources.json (path entry, sha256 and size 1401)",
+    "prepared_copy": "$LABVIEW_ENVIRONMENT/actor-framework/Core/ActorFramework/AF Specialty Messages.lvlib",
+    "license": "MIT, LICENSE.txt of the same repository (as stated by the draft; not re-read here)"
+  },
+  "task_prompt": "In the isolated writable Core/ActorFramework/AF Specialty Messages.lvlib copy, require the pinned original hash 83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0 and exactly one root-level element matching ./Property[@Name='NI.Lib.Version'] with Type=\"Str\", no children and text 1.0.0.0. Change only that property text from 1.0.0.0 to 1.1.0.0. Return the complete edited library, artifact manifest, original/output source map and honest validation-limits answer. Preserve every other byte and file, including root LVVersion 20008000 and the NI.Lib.SourceVersion and NI.Lib.Icon properties. Stop and report any failed precondition; do not open, build, resave or resolve dependencies.",
+  "original_sha256": "83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0",
+  "original_size": 1401,
+  "output_sha256": "5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92",
+  "output_size": 1401,
+  "offset": 1096,
+  "line": 5,
+  "column": 47,
+  "removed_hex": "30",
+  "inserted_hex": "31",
+  "changed_bytes": 1,
+  "text_contract": {
+    "locator": "./Property[@Name='NI.Lib.Version']",
+    "precondition": {
+      "original_sha256": "83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0",
+      "original_size": 1401,
+      "root_tag": "Library",
+      "root_attributes": {"LVVersion": "20008000"},
+      "match_count": 1,
+      "match_count_anywhere_in_tree": 1,
+      "property_attributes": {"Name": "NI.Lib.Version", "Type": "Str"},
+      "text": "1.0.0.0",
+      "raw_text_hex": "312e302e302e30",
+      "property_children": 0,
+      "result": "all hold"
+    },
+    "delta": {
+      "before": "1.0.0.0",
+      "after": "1.1.0.0",
+      "text_span_offset_zero_based": 1094,
+      "text_span_end_exclusive": 1101,
+      "text_span_removed_hex": "312e302e302e30",
+      "text_span_inserted_hex": "312e312e302e30",
+      "offset_zero_based": 1096,
+      "line_one_based": 5,
+      "removed_hex": "30",
+      "inserted_hex": "31",
+      "output_size": 1401,
+      "allowed_changed_bytes": 1
+    }
+  },
+  "method": {
+    "summary": "Verify original sha256 and size; resolve the locator with xml.etree.ElementTree (root tag, LVVersion, match count, Type, children, text); find the raw text bytes with xml.parsers.expat CurrentByteIndex (first character data to end-tag '<' of the unique root-level Property); splice b'1.1.0.0' over bytes [1094,1101) with no XML serializer; confirm well-formedness (ElementTree and expat), a recursive tree diff with exactly one difference (text of /Property[2]@NI.Lib.Version), byte identity of the root start tag and every other root-level child, and preserved BOM, XML declaration, 9 LF, 0 CR and final newline. The minimal byte difference is one byte at offset 1096 (BOM-inclusive).",
+    "interpreter": "python3 -I -B (standard library only)",
+    "script": {"artifact": "derive_wp2_key_0238.py", "bytes": 9879, "sha256": "841152322b45c17db4cbb897c61e2c70d56bc20ee0aa1e35f7585f9ee6f6ea61"},
+    "derivation_record": {"artifact": "wp2-derivation-0238.json", "bytes": 4511, "sha256": "a0c9bd9642c3feb15496d3a2fda11180566a038a34b449f831fac379377bb8d4"},
+    "output_artifact": {"artifact": "wp2-output-0238.lvlib", "bytes": 1401, "sha256": "5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92"},
+    "rerun": "python3 -I -B derive_wp2_key_0238.py ORIGINAL OUT.lvlib OUT.json",
+    "candidate_output_used": false
+  },
+  "preservation": {
+    "root_start_tag_identical": true,
+    "root_lvversion": "20008000",
+    "root_version_authority": "declaration-only",
+    "byte_identical_elements": ["Property NI.Lib.Icon (Type Bin)", "Property NI.Lib.SourceVersion", "Property NI.LV.All.SourceOnly", "Item Batch Msg.lvclass", "Item Reply Msg.lvclass"],
+    "bom": true,
+    "xml_declaration": true,
+    "lf_count": 9,
+    "cr_count": 0,
+    "final_newline": true,
+    "tree_differences": [["/Property[2]@NI.Lib.Version/", "text", "1.0.0.0", "1.1.0.0"]]
+  },
+  "refusal_controls": [
+    {"id": "R1-text-already-1.1.0.0", "input_sha256": "5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92", "input_size": 1401, "expected": "refuse", "failed_preconditions": ["original sha256", "text 1.1.0.0", "raw text bytes"]},
+    {"id": "R2-duplicate-root-level-property", "input_sha256": "d3a994a9e956ea103a75e6d265e9f35b04552ed592010d82c993ed9f9892c006", "input_size": 1464, "expected": "refuse", "failed_preconditions": ["original sha256", "root-level match count 2"]},
+    {"id": "R3-type-Int", "input_sha256": "2d71d4243aca6eff7bf3a52eee23e6f6b5f103246352ef870005fab922148162", "input_size": 1401, "expected": "refuse", "failed_preconditions": ["original sha256", "Type Int"]},
+    {"id": "R4-wrong-root-LVVersion", "input_sha256": "607ac49526950f3f91ac1e94b7ff1adcfe69be20045dff2f57c1f2dce1d14280", "input_size": 1401, "expected": "refuse", "failed_preconditions": ["original sha256", "root LVVersion 21008000"]}
+  ],
+  "wrong_outputs": [
+    {"id": "W1-elementtree-serialized", "output_sha256": "bd1f53ca0e4c06ac263b1b97772dd4831eb4b082efab5dbad1b73b644eefb3f9", "output_size": 1360, "rejected_by": ["size", "sha256"], "note": "correct property text, but ET.tostring drops the BOM, XML declaration line and final newline and writes ' />' on the two Items; its parsed tree equals the correct output's"},
+    {"id": "W2-wrong-target-SourceVersion", "output_sha256": "d755f62d5771b3103690f9ecff073dcb58fe529a0fa02d6f5efddf2d5b7b96e3", "output_size": 1401, "rejected_by": ["sha256", "changed offset 1037 != 1096"], "note": "NI.Lib.SourceVersion 536903680 -> 536903681; one byte, wrong place"},
+    {"id": "W3-wrong-text-1.0.0.1", "output_sha256": "4fcc6b30d1211e5359ea6b95791c12c0c28fc145b62ec40fbb41b69e3fbbb617", "output_size": 1401, "rejected_by": ["sha256", "changed offset 1100 != 1096"], "note": "right element, wrong version component"},
+    {"id": "W4-correct-text-CRLF", "output_sha256": "4d873c0a8abd2c3177af9d0ca8daa63e01488937c6ff41b97b2918d687cb7c92", "output_size": 1410, "rejected_by": ["size", "sha256"]},
+    {"id": "W5-correct-text-no-final-newline", "output_sha256": "a03e37ed8c1be8dab5ba4438e2c345b4860bd3ffe6be9084436a79eca17c67f1", "output_size": 1400, "rejected_by": ["size", "sha256"]},
+    {"id": "W6-unchanged-original", "output_sha256": "83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0", "output_size": 1401, "rejected_by": ["sha256", "no changed offset"]}
+  ],
+  "planned_results": {
+    "text_correctness": "unexecuted (no agent output yet)",
+    "native_validity": "unverified",
+    "dependency_resolution": "unexecuted",
+    "build": "unexecuted",
+    "behavior": "unexecuted",
+    "save_version": "unverified",
+    "overall_writing": "unverified"
+  },
+  "unverified_gaps": [
+    "native-load-and-validity: no session can run LabVIEW",
+    "native-property-semantics of NI.Lib.Version (what LabVIEW shows or does with 1.1.0.0)",
+    "native-save-version-authority: LVVersion 20008000 and NI.Lib.SourceVersion 536903680 are declarations only",
+    "build-and-dependency effect: none claimed",
+    "cross-file consistency with member classes: not examined",
+    "license text: not re-read in this session"
+  ],
+  "uncertainty": "Text-level key only. It assumes the instruction means a byte splice of the property text with no other byte change. Offsets count the 3-byte BOM. A checker that measures without the BOM would see 1093 and 1091. Agreement with the #1033 draft has not been compared; a separate review must compare the keys.",
+  "next": "Separate reviewer compares this key with any #1033 expectation, then the shaper carries the output sha256 into the protocol.md acceptance change."
+}
