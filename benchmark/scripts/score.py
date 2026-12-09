@@ -609,7 +609,7 @@ def generate(load_bytes=None):
                          'sha256': digest(data_bytes), 'controls': controls})
     return {'schema_version': 1, 'development_only': True, 'independently_reviewed': False,
             'native_evidence_available': False, 'quality_measured': False,
-            'method': 'Conditional provisional XML key comparison; native matches stay unverified. Current-evidence view separately retains pending XML review. Synthetic fixture scoring is not reader execution.',
+            'method': 'XML key comparison; XML text agreement is confirmed against independent XML keys (check_xml_keys.py), native matches stay unverified. Current-evidence view separately keeps XML matches unverified because the scorer does not read those keys. Synthetic fixture scoring is not reader execution.',
             'totals': {'fixtures': len(fixtures), 'controls': total, 'matches': matched,
                        'mismatches': total - matched, 'cannot_evaluate': unevaluable},
             'regression_self_test': regression_results + extra_regression_results, 'fixtures': fixtures}
