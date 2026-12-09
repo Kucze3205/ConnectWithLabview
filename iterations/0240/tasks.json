@@ -1,0 +1,90 @@
+[
+ {
+  "id": "r26-validate-real-0240",
+  "title": "Reading row R26: implement the offline real-mode run-record validator (new module, no pin changes)",
+  "role": "benchmark",
+  "effort": "high",
+  "body": "## Goal\nImplement the offline real-mode run-record validator that reading row R26 (#990) needs, following design `docs/research/0238-r26-run-record-design.md` (sha256 fb47b2bf..., #1040) and its CLEAR review #1045 (recommendation (a)). Expected gain: R26 moves from \"design only\" to \"offline validator implemented and tested\". The next shaper reads your report's R26 line and the new `--check` output.\n\nChanged files (only these):\n- NEW `benchmark/scripts/real_record.py`: `validate_real(record, manifest)` plus a real-mode audit (the #1045 F2 checks 3 and 7: plan slots, duplicates, budgets). Reuse functions from `run_record.py` and `runner_contract.py` by import; do not copy their logic. It has a `--check` mode with positive and negative (mutation) cases and exits non-zero on any failure.\n- `benchmark/scripts/score_record.py`: add a `--check` stage where a `mode: real` record never reaches `correct` and `validated=True` is refused for it (#1045 F6); fix the docstring at `score_record.py:10-11` so it matches Stage 2 (`:96-108`) (#1045 discovery).\n\nDo NOT edit `benchmark/scripts/run_record.py` or `benchmark/scripts/runner_contract.py`: they are protected inputs of the owner-accepted writing method (`benchmark/writing/input-pins.json:55-56`, `benchmark/preparation.json:21-22,33-34`). This is a deviation from #1045's file list, made on purpose so that no pin map and no accepted pin changes. Do not edit any pin map (`preparation.json`, `input-pins.json`, `current-pins.json`) or `benchmark/protocol.md`; registering `real_record.py` goes into the later bundled protocol.md acceptance change.\n\nDecide in the module docstring and in the report (one line each):\n- #1045 F3: an over-budget record marked exhausted. Use the stricter rule that `runner_contract.py:191-201` `audit` already applies (refuse) unless the design gives a reason not to.\n- #1045 F5: the real-mode schema fields (`mode`, chain-head field, ordered request list, base64 marker, `attempt_order`, millisecond format, elapsed tolerance, overlapping tool calls). Pick one concrete form for each and record it.\n- #1045 F4: a provider-usage mapping format used only by the tests. The real `provider_usage_mapping` stays null.\n\nRecord in the report that accepting real records under R26 stays BLOCKED on G1-G3 (#1045 F7): this validator does not show that a real runner produces such records. No session can run LabVIEW; claim nothing about LabVIEW behaviour.\n\n## Acceptance\n- [ ] `benchmark/scripts/real_record.py` exists; `python3 -I -B benchmark/scripts/real_record.py --check` exits 0 and runs at least one accepted real record and one refused mutation for every check the design lists\n- [ ] `score_record.py --check` has a stage showing that a `mode: real` record never reaches `correct` and `validated=True` is refused for it; the `:10-11` docstring no longer contradicts Stage 2\n- [ ] `run_record.py` and `runner_contract.py` are byte-identical to their pins (b39c3060..., 866e9c44...); `--check` of both still exits 0\n- [ ] F3, F4, F5 decisions are written in the module docstring and in the report\n- [ ] this live-pin command prints `live pins: OK`: `python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"`; no `__pycache__` under `benchmark/`\n- [ ] the report lists the new file's sha256 and the new `score_record.py` sha256\n\n## Verification\n`python3 -B -I -c \"import subprocess,sys,hashlib,pathlib;r=[subprocess.run([sys.executable,'-I','-B',p,'--check']).returncode for p in ('benchmark/scripts/real_record.py','benchmark/scripts/run_record.py','benchmark/scripts/runner_contract.py','benchmark/scripts/score_record.py')];s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();assert r==[0,0,0,0],r;assert s('benchmark/scripts/run_record.py').startswith('b39c3060'),'run_record.py changed';assert s('benchmark/scripts/runner_contract.py').startswith('866e9c44'),'runner_contract.py changed';assert not list(pathlib.Path('benchmark').rglob('__pycache__'));print('r26 validate_real: OK')\"`\n\n## Context\n- `docs/research/0238-r26-run-record-design.md`: the design (checks 1-8, null table, G1-G3).\n- Review #1045 report (staged under `.session/reports/` via exports; check `.session/exports/manifest.json`): findings F2-F8 and the recommendation. Its artifact is `.session/inputs/1045-r26-design-review-0239.md`.\n- `benchmark/scripts/run_record.py:111-202` `validate`; `benchmark/scripts/runner_contract.py:166-201` `audit`; `benchmark/scripts/score_record.py:55,62,96-108`.\n- Always run repository Python with `python3 -I -B`. Do not check changes with `git status` (the worker directory shows nothing); hash the files instead.\n\n## Budget\n- the design doc above, read whole\n- #1045 report and its artifact\n- `run_record.py`, `runner_contract.py`, `score_record.py`: read the cited ranges first, the rest only as needed\n- no whole reads of `benchmark/preparation.json` or other large JSON files; report early if the cut does not fit\n",
+  "blocked_by": [],
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 60
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1045
+    ]
+   }
+  ],
+  "inputs": [
+   {
+    "issue": 1045,
+    "name": "r26-design-review-0239.md"
+   }
+  ],
+  "issue": 1049
+ },
+ {
+  "id": "r26-validate-real-review-0240",
+  "title": "Review the R26 offline validator implementation",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nIndependently review the R26 offline validator implementation from task `r26-validate-real-0240` (this graph's producer; find its issue number and merged commit in `.session/issue.md` links or `git log -- benchmark/scripts/real_record.py`). Report, do not fix. Expected gain: a VERDICT line (CLEAR / NOT-CLEAR) that lets the next shaper either bundle R26 into the reading acceptance section or order one named correction.\n\nPin at the start: the HEAD commit and the sha256 of `benchmark/scripts/real_record.py` and `benchmark/scripts/score_record.py`.\n\n## Acceptance\n- [ ] FIRST, before opening `real_record.py`: from the design `docs/research/0238-r26-run-record-design.md` and the #1045 report, write your own list of the checks a real-mode validator must make and which mutations must be refused; save it as section 1 of `.session/artifacts/r26-impl-review-0240.md`\n- [ ] for each listed check: implemented? tested by a positive case and a refused mutation? (cite file:line)\n- [ ] #1045 F2 (no duplicated audit logic), F3, F4, F5, F6 each judged SETTLED or OPEN with a reason\n- [ ] `run_record.py` (b39c3060...) and `runner_contract.py` (866e9c44...) unchanged; live-pin command prints `live pins: OK`: `python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"`\n- [ ] the implementation claims nothing about real runners or LabVIEW; R26 acceptance of real records stays BLOCKED on G1-G3\n- [ ] report starts with findings and ends with `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`; detail in `.session/artifacts/r26-impl-review-0240.md`; you write no repository file\n\n## Verification\n`python3 -B -I -c \"import subprocess,sys,hashlib,pathlib;r=[subprocess.run([sys.executable,'-I','-B',p,'--check']).returncode for p in ('benchmark/scripts/real_record.py','benchmark/scripts/run_record.py','benchmark/scripts/runner_contract.py','benchmark/scripts/score_record.py')];assert r==[0,0,0,0],r;print('r26 review inputs: OK')\"`\n\n## Context\n- Design `docs/research/0238-r26-run-record-design.md` (#1040) and its review #1045 (staged report; artifact `.session/inputs/1045-r26-design-review-0239.md`). Check `.session/exports/manifest.json` for availability.\n- The producer was told not to edit `run_record.py`/`runner_contract.py` or any pin map, and to register the new file only in a later acceptance change. Do not call that a finding.\n- Run repository Python with `python3 -I -B`. Do not use `git status`; hash files.\n- No session can run LabVIEW.\n\n## Budget\n- the design doc, the #1045 report, `real_record.py` whole, the diff of `score_record.py` (`git log -p -1 -- benchmark/scripts/score_record.py`)\n- cited ranges of `run_record.py` and `runner_contract.py` only\n- no whole reads of large JSON files\n",
+  "blocked_by": [
+   "r26-validate-real-0240"
+  ],
+  "limits": {
+   "timeout_minutes": 60,
+   "max_turns": 45
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1045
+    ]
+   }
+  ],
+  "inputs": [
+   {
+    "issue": 1045,
+    "name": "r26-design-review-0239.md"
+   }
+  ],
+  "issue": 1050
+ },
+ {
+  "id": "acceptance-bundle-plan-0240",
+  "title": "Inventory the bundled protocol.md acceptance change (WP2, reading section, pins)",
+  "role": "researcher",
+  "effort": "medium",
+  "body": "## Goal\nWrite the inventory for the one bundled `benchmark/protocol.md` acceptance change that the loop will send to the owner. Report, do not fix: change no file except the new plan `docs/research/0240-acceptance-bundle-plan.md`. Expected gain: the next benchmark session drafts the protocol.md change from one checked list instead of from many reports, and does not run out of turns.\n\nFor each item give: the exact file and line it changes, the current value (read from the file, not from a report), the proposed value or action, the source finding (issue number), and whether it touches one of the nine owner-accepted pinned files (`benchmark/protocol.md` final section lists them).\n\nItems to cover (check each against its source and drop any that is already done, saying so):\n1. WP2: add the WP2 task entry to `benchmark/writing/method.json`, mapped at `benchmark/writing/wp2-draft-0237.md:106-133` (#1043, #1044 CLEAR; #1044 N1-N3).\n2. `lineage.json` refresh (#1032 F1; #1037).\n3. Reading acceptance section: rows R2 (protocol.md:3/43/75/90/128 stale per #990), R7, R17, R20, R26 (offline validator ordered this iteration; acceptance of real records BLOCKED on G1-G3, #1045 F7), R28, R29 (BLOCKED provider, #1030/#1031), and the other #990 rows with their status.\n4. N1 (preparation.json accepted pin drift, #1010) and N9 (#1010).\n5. #984 f5 (`pending-preparer-freeze` values in `baseline-addendum.json`).\n6. `preparation_index_unique_pins` in `benchmark/writing/input-pins.json` (56 vs actual, #1021 discovery).\n7. Registering the new `benchmark/scripts/real_record.py` in `preparation.json` (R26, after its review).\n\nSections required in the plan: `## Items` (one table or list entry per item), `## Order` (which edits must be chained because they re-pin the same maps), `## Gaps` (items you could not check and why).\n\n## Acceptance\n- [ ] `docs/research/0240-acceptance-bundle-plan.md` exists with `## Items`, `## Order`, `## Gaps`\n- [ ] every item above is listed with file:line, current value read from the file, proposal, source issue, and accepted-pin impact, or marked done/unverifiable with a reason\n- [ ] no other repository file changed (this command prints `live pins: OK`: `python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"`)\n- [ ] remove the stale bytecode file if it exists: `python3 -c \"import os; os.path.exists('docs/research/poc/__pycache__/inspect_vi.cpython-312.pyc') and os.remove('docs/research/poc/__pycache__/inspect_vi.cpython-312.pyc')\"`\n\n## Verification\n`python3 -c \"import sys;t=open('docs/research/0240-acceptance-bundle-plan.md').read();need=['## Items','## Order','## Gaps','WP2','lineage.json','R2','R17','R26','R29','N1','N9','f5','preparation_index_unique_pins'];miss=[n for n in need if n not in t];print('bundle plan: OK' if not miss else 'missing: '+' '.join(miss));sys.exit(bool(miss))\"`\n\n## Context\n- Staged reports (check `.session/exports/manifest.json` first): #990 (reading rows), #984 (f5), #1010 (N1, N9), #1021 (index discovery), #1032 and #1037 (lineage), #1030/#1031 (R29), #1043/#1044 (WP2), #1045 (R26).\n- `benchmark/protocol.md` final section: the accepted writing scope and the nine pinned files.\n- A parallel task in this graph edits `benchmark/scripts/real_record.py` and `score_record.py`; do not touch them.\n- No session can run LabVIEW.\n\n## Budget\n- the staged reports above (bodies only, not their artifacts unless an item needs one exact line)\n- `benchmark/protocol.md` (final section whole; other lines by number)\n- `benchmark/writing/wp2-draft-0237.md:100-140`\n- targeted Grep/line reads in `method.json`, `input-pins.json`, `baseline-addendum.json`, `lineage.json`; no whole reads of large JSON files\n- report early if the list does not fit\n",
+  "blocked_by": [],
+  "limits": {
+   "timeout_minutes": 60,
+   "max_turns": 50
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     990,
+     984,
+     1010,
+     1021,
+     1030,
+     1031,
+     1032,
+     1037,
+     1043,
+     1044,
+     1045
+    ]
+   }
+  ],
+  "issue": 1051
+ }
+]
