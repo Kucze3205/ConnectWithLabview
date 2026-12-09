@@ -224,6 +224,13 @@ Each task is one session's work and a section set the protocol defines. Rules:
   model than its author (Sonnet author -> `opus` reviewer; Opus author -> default reviewer), the closest we get to a
   different family. Use `opus` for an authoring task only after a Sonnet session failed that task class, and name the
   failed session in the task's `## Context` (Policymaker #1047: 0238-0239 ran 92-100% Opus with no such failure).
+- **Turn caps (Policymaker #1066).** Set `limits.max_turns` to the role's profile cap (benchmark and researcher 120,
+  reviewer 100, implementation 150). A lower cap saves nothing when the task ends early, but a session that hits it
+  with `status: wip` ends `crashed` and loses its work: #1054 (60/60, 5.27M cache_read, no branch saved) and #1062
+  (50/50, 3.12M, no verdict) lost 8.4M cache_read in 0241-0242. Only a finishing task on `start_branch` uses at most
+  20. Write `Turn cap: N` as the first line of `## Budget` so the session can pace itself.
+- **A crashed task with artifacts is resumed from them.** Give the redo its artifacts as inputs
+  (`{"issue": N, "name": X}`) and name what they already hold, so the session does not redo it.
 - **Results.** Text and code go to git. Big and binary outputs go to `.session/artifacts/` and a later task lists them
   under `inputs`.
 - A task that needs something beyond the accepted limits is not forbidden: the engine asks the owner and the task waits.

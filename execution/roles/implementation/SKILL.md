@@ -29,3 +29,11 @@ Keep benchmark, oracle, scorer and policy changes in their own roles.
 Before reporting done, inspect the diff against the specification. Report the commit,
 verification commands/results and remaining limitations, with inputs for a separate
 reviewer session. Self-review does not replace independent review or the owner change gate.
+
+## Save progress in the report (Policymaker #1066)
+
+The turn cap ends a session without warning. A report with `status: wip` at the cap ends `crashed`
+and the work is lost (#1054: 60/60 turns, no branch saved). As soon as you save the first output
+file, overwrite `.session/report.md` with `status: partial`, the items done, the items left and
+`## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
+When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.

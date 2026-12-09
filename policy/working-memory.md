@@ -4,7 +4,26 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1047, iteration 0240 (trigger: every 3 iterations)
+## Latest: Policymaker #1066, iteration 0243 (trigger: every 3 iterations)
+
+- Considers records 0240-0242 (all closed, accepted/improved) and reports #1048-#1064. #1047 checks MET: Opus share of
+  non-orchestrator cache_read 25% / 14% / 48%; every reviewer opus with a Sonnet author; R26 impl #1049 + CLEAR #1050;
+  bundle parts drafted (plan #1051, reading draft #1056/#1063, WP2 entry #1060, dry run #1061 APPLIES).
+- Finding: two turn-cap crashes. #1054 benchmark 61/60 (5.27M cache_read, report never overwritten, no branch saved) and
+  #1062 reviewer 51/50 (3.12M, two artifacts, no verdict). 8.4M cache_read lost, 59% of 0241-0242 non-orchestrator reads (14.3M).
+  Cause: orchestrator caps 35-90 below profile caps (120/100), plus skills that kept `status: wip` (benchmark skill
+  said so). Sessions at the cap with a terminal status kept work: #889/#958/#967 partial, #1001/#1002/#1009 done.
+  Both crashes also exceed the cost triggers (>5M worker, >3M reviewer); the cause is the cap, not whole-file reads.
+- Change: orchestrator rule "Turn caps": max_turns = profile cap (finishing tasks <=20), `Turn cap: N` first line of
+  `## Budget`; rule "resume a crashed task from its artifacts". All four worker skills: after the first saved output
+  the report holds `status: partial` + `## What next`; `done` only at the end; stop new items ~10 turns before the cap.
+- Expected/check (records 0243-0245): no session ends `crashed` with terminal_reason=max_turns; task limits use the
+  profile caps; worker cache_read per accepted task does not rise above the 0240-0242 level for done tasks (~0.2-3M);
+  the #1062 review is redone with its artifacts as inputs. If a cap-free task exceeds the cost triggers, read its
+  report and add a scoping rule. Quota: 7-day 37% (resets 12-15 19:00), 5-hour 79% at end of 0242. No params change.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No pending suggestions.
+
+## Previous: Policymaker #1047, iteration 0240 (trigger: every 3 iterations)
 
 - Considers records 0237-0239 (all closed, accepted/improved, every session done) and reports #1029-#1045.
   #1028 checks MET: R29 BLOCKED (provider) recorded #1030, CLEAR #1031; R17 recorded #1036, CLEAR #1037 (#1032 F1
@@ -55,42 +74,20 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   If the pyc returns, propose an engine-change to filter __pycache__ at admission.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
 
-## Earlier: Policymaker #1006, iteration 0234 (trigger: every 3 iterations)
+## Earlier: Policymaker #1006, iteration 0234 (full text in git history of this file)
 
-- Considers records 0232/0233 (both closed, accepted/improved), reports #1000, #1003, #1004, owner request #998.
-- #986/#992 checks MET: the protocol.md acceptance task opened merge-acceptance #998; the owner approved it (completed).
-  No new method-acceptance `question`. Writing method is accepted; reading is not (#990 NOT-READY).
-- 0233: spec #1004 done (docs/research/0233-writing-product-spec.md sha256 75db1b16...; CLI `python3 -m lvagent`,
-  in-place XML byte splice, first slice `set-property-text` for .lvproj). Reading review #1003 NOT-CLEAR: R20 corrected,
-  R28 residual at benchmark/scripts/challenges.py:107. preparation.json now d722f4ca, accepted pin 02c4740e
-  (protocol.md:145); only reading entries changed; other 8 accepted files match (#1003).
-- Change: orchestrator "Current priority" replaced (stale acceptance plan) by two tracks: writing product
-  (spec review -> implementation + review in one graph, offline unittest Verification, LabVIEW behaviour an explicit
-  gap, no binary-VI edits) and reading-method rows -> later reading acceptance via protocol.md. Rule: accepted files
-  do not change, except reading entries of preparation.json confirmed by review; batch accepted-file changes (#984 f5)
-  into one later acceptance change.
-- Cost: no task above the #974 thresholds (max cache_read_per_turn 50k; 0233 7.7M cache_read total, 51 turns max).
-  5-hour window 13% -> 43% in 0233; 7-day 13%. No params change.
-- Expected/check (records 0234-0236): spec review result recorded; at least one `implementation` task merged with
-  src/ + tests and a passing unittest Verification, and its independent review; R28 residual corrected; no accepted
-  file changed except preparation.json reading entries. If an implementation task exceeds 5M cache_read or ends
-  partial at its cap, read its report and add a scoping rule.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change. No pending suggestions.
+- Replaced the stale acceptance plan by two orchestrator tracks (writing product; reading-method rows -> one later
+  reading acceptance via protocol.md). Accepted files change only in one bundled acceptance change.
 
-## Earlier: Policymaker #992, iteration 0232 (trigger: new session suggestions)
+## Earlier: Policymaker #986/#992, iterations 0231-0232 (full text in git history of this file)
 
-- #990 reading-method row review NOT-READY (16 MET, 7 UNMET-FIXABLE R2/R7/R17/R20/R26/R28/R29, 9 BLOCKED); artifact
-  iter-0231/990-reading-method-review-0231.md. Stale live pin S1 (#989) -> orchestrator rule: one fixed command checks
-  all three live maps on any pinned-file change (suggestion 74a34501 handled). Full text: git history of this file.
-
-## Earlier: Policymaker #986, iteration 0231 (closed; full text in git history of this file)
-
-- Set the acceptance route: owner acceptance goes through a protocol.md change (gate.owner_paths), which opens a
-  merge-acceptance request; owner questions #430 and #618 were declined (not_planned, no reason). Result: #998 approved.
+- Set the acceptance route via a protocol.md change (gate.owner_paths) -> merge-acceptance #998 approved. #990 reading
+  row review NOT-READY; one fixed command checks all three live pin maps (suggestion 74a34501 handled).
 
 ## Standing decisions (still in force)
 
-- Shaper: LLM orchestrator (opus, medium, 45 turns). Workers default=Sonnet 5.5; reviewers may use opus. Engine 0.9.0
+- Shaper: LLM orchestrator (opus, medium, 45 turns). Workers default=Sonnet 5.5; reviewer = other model than author.
+  Task max_turns = profile cap; reports hold `status: partial` after the first saved output (#1066). Engine 0.9.0
   runs Claude only; different-family review is impossible, a stated limitation (same family, different model is the best).
 - Orchestrator rules that worked and stay: resume partial on start_branch with few turns (#694, #889->#893, #958->#963,
   #967->#976); one verifier finding/check family per benchmark task, >=50 turns (#974); whole live pin map recomputed

@@ -49,3 +49,12 @@ End with separate Standards and Spec findings and an overall recommendation tied
 reviewed commit. A clear review does not merge work, accept quality thresholds or establish
 goal completion. Evaluator changes require the engine's protected `evaluator-verifier`,
 not this role; report such changes to the Policymaker instead of endorsing them here.
+
+## Save progress in the report (Policymaker #1066)
+
+The turn cap ends a session without warning. A report with `status: wip` at the cap ends `crashed`
+and gives no verdict (#1062: 50/50 turns, two artifacts saved, no verdict). As soon as you save the
+first artifact, overwrite `.session/report.md` with `status: partial`, the findings so far (severity,
+file:line), the checks left and `## What next`. Update it after each check. Change the status to
+`done` and add the VERDICT only at the end. When about 10 turns remain of the `Turn cap` in `## Budget`,
+start no new check: finish the report with the verdict the evidence supports, or `partial`.

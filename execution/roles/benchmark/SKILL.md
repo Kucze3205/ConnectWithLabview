@@ -61,9 +61,11 @@ pass before that change takes effect. Product implementation waits for independe
 review and owner acceptance of the pinned protocol and evidence. Numeric thresholds,
 scope changes and the goal gate remain owner decisions.
 
-## Save progress in the report (Policymaker #974)
+## Save progress in the report (Policymaker #974, #1066)
 
-The turn cap ends a session without warning. #958 (45/45 turns) and #967 (40/40) ended `partial` with
-a report that held only the yaml block, so the next session had to find the saved state again.
-After each acceptance item you finish, overwrite `.session/report.md`: keep `status: wip`, then list
-the items done (file and check) and the items left. Do not re-read a large file to do this.
+The turn cap ends a session without warning. A report with `status: wip` at the cap ends `crashed`
+and the work is lost (#1054: 60/60 turns, no branch saved). A report with `status: partial` keeps the
+work for a resume (#958, #967). As soon as you save the first output file, overwrite `.session/report.md`
+with `status: partial`, the items done (file and check), the items left and `## What next`. Update it
+after each acceptance item. Change the status to `done` only at the end. When about 10 turns remain of
+the `Turn cap` in `## Budget`, start no new item: finish the report. Do not re-read a large file to do this.

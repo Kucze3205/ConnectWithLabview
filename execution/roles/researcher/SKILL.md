@@ -29,3 +29,11 @@ When evidence requires a new source, native execution or unavailable access, nam
 missing input and a reproducible readiness check in the report. Use the engine request
 format for capabilities beyond current access; suggest routine policy changes to the
 Policymaker. Finish with findings, uncertainties and the next decision they support.
+
+## Save progress in the report (Policymaker #1066)
+
+The turn cap ends a session without warning. A report with `status: wip` at the cap ends `crashed`
+and the work is lost (#1054: 60/60 turns, no branch saved). As soon as you save the first output
+file, overwrite `.session/report.md` with `status: partial`, the items done, the items left and
+`## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
+When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.
