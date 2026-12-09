@@ -1,0 +1,82 @@
+[
+ {
+  "id": "r28-residual-0234",
+  "title": "Correct the R28 residual (#1003): per-ID 'independent review pending' status in challenge records",
+  "role": "benchmark",
+  "model": "default",
+  "effort": "high",
+  "body": "## Goal\nClose the residual of reading row R28 (#990) named by review #1003 (NOT-CLEAR, R28 NOT-CORRECTED), and only that.\n`benchmark/scripts/challenges.py:107` still emits the per-ID status \"provisional XML author extraction; independent review pending\".\nThe string is in `benchmark/results/challenges.json` (10 times), `benchmark/challenges/library-icon-tests.json` (19) and\n`benchmark/challenges/library-specialty.json` (3), e.g. on A0005 `/Library/Item[1]/@Name`, which key 0204 confirms. This contradicts\n`benchmark/challenges/README.md:28` (XML text agreement confirmed 10/10 against independent keys 0191/0203/0204; native IDs stay native-unverified).\nChanged files expected: the four files above (plus `benchmark/scripts/score.py` only if it copies the text), then the re-pinned maps\n`benchmark/preparation.json` (reading entries only), `benchmark/writing/input-pins.json`, `benchmark/writing/current-pins.json`,\n`benchmark/writing/verification.json`. Expected gain: R28 CORRECTED; the next shaper reads the verdict of the review task in this graph.\n\n## Acceptance\n- [ ] The status string at `challenges.py:107` says what README.md:8/:28 say: XML text agreement confirmed against independent keys, native IDs native-unverified, scorer evidence unchanged. No text claims native confirmation or LabVIEW behaviour.\n- [ ] The same new text replaces every old occurrence in the two library fixtures and in `results/challenges.json`; no other value in them changes. `challenges.py --check` already failed before this task (21 extra files; a full regeneration would revert README.md line 28, #1003): do NOT run a full `challenges.py` regeneration; make the fixture change byte-identical to what the generator would emit for these fields (targeted edit or a scoped script in `.session/`), and regenerate `results/challenges.json` with `score.py` as #1002 did (`score.py --check` must stay 0 mismatches).\n- [ ] The `assessment_basis` sentence ending \"remains unverified for XML matches as well until review.\" (`challenges.py:150-153`) is aligned in the same way only if it is the source of the same text in the fixtures; otherwise list it under Discoveries. Leave `score.py:349` comment and other #1003 discoveries unchanged.\n- [ ] `check_xml_keys.py` exit codes unchanged (0191+0203 and 0204, as in #1002).\n- [ ] Re-pin in this order: `preparation.json` (only the sha256 of changed reading files; every writing entry and the other 8 owner-accepted files keep their #998 hashes, protocol.md:139-147), `input-pins.json`, `current-pins.json`, then refresh `verification.json` from an actual `python3 -I -B benchmark/writing/verify_method.py` run with an isolated repeat, as #1001/#1002 did.\n- [ ] Report lists old -> new sha256 of every changed file. No bytecode: `python3 -c \"import pathlib; assert not list(pathlib.Path('benchmark').rglob('__pycache__'))\"`.\n\n## Verification\n`python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v]+[f for f in ['benchmark/scripts/challenges.py', 'benchmark/challenges/library-icon-tests.json', 'benchmark/challenges/library-specialty.json', 'benchmark/results/challenges.json'] if b'independent review pending' in open(f,'rb').read()];print('live pins and R28 residual: OK' if not m else 'failing: '+' '.join(m));exit(bool(m))\"`\n\n## Context\n- `.session/inputs/1003-reading-fix-review-0233.md`: the NOT-CLEAR finding and the full pin evidence; read first.\n- #1002 report (staged in `.session/reports/`, check `.session/exports/manifest.json`): how R28 was fixed and re-pinned.\n- #1001 report: re-pin order (preparation.json is pinned by input-pins.json).\n- The tool-disable message is a native-tool refusal, not a broker failure (#854); use Read/Grep/Edit and direct python3.\n- Do not check changes with `git status` (the worker directory is not a git repository); check by hashing files.\n\n## Budget\n- `benchmark/scripts/challenges.py` lines 90-170 and the README template near :338; `benchmark/challenges/README.md` lines 1-30.\n- Grep only for the large JSON files (1 MB each); never Read them whole.\n- `benchmark/scripts/score.py`: only the lines Grep finds for the status text.\n- Report early; short command output.\n",
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 60
+  },
+  "inputs": [
+   {
+    "issue": 1003,
+    "name": "reading-fix-review-0233.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1001,
+     1002,
+     1003
+    ]
+   }
+  ],
+  "issue": 1008
+ },
+ {
+  "id": "r28-review-0234",
+  "title": "Changed-scope review of the R28 residual correction",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "medium",
+  "body": "## Goal\nChanged-scope review of the R28 residual correction made by the task this one is blocked by (#990 row R28; #1003 finding). Report, do not fix.\nExpected gain: a first-line verdict `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` that lets the next shaper mark R28 MET or order one narrow correction.\n\n## Acceptance\n- [ ] Pin HEAD commit and the sha256 of every changed file yourself (the graph cannot know them); compare against the base `81af8a8a` with `git diff --stat 81af8a8a HEAD -- benchmark/`.\n- [ ] R28: CORRECTED or NOT-CORRECTED, with file:line. \"independent review pending\" is gone from `challenges.py` and the three JSON files; no remaining text there contradicts `benchmark/challenges/README.md:28`; no text claims native confirmation.\n- [ ] Unintended change check: in the library fixtures and `results/challenges.json` only the status (and, if changed, assessment_basis) text differs; `score.py --check` 0 mismatches; `check_xml_keys.py` exit codes unchanged.\n- [ ] `preparation.json` changes only reading-entry sha256 values; every writing entry and the other 8 owner-accepted files (protocol.md:139-147) still match their accepted hashes. Live pin maps match disk.\n- [ ] Findings in `.session/report.md`; evidence in `.session/artifacts/r28-residual-review-0234.md`, FIRST LINE `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`. Write no repository file.\n\n## Verification\n`python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v]+[f for f in ['benchmark/scripts/challenges.py', 'benchmark/challenges/library-icon-tests.json', 'benchmark/challenges/library-specialty.json', 'benchmark/results/challenges.json'] if b'independent review pending' in open(f,'rb').read()];print('live pins and R28 residual: OK' if not m else 'failing: '+' '.join(m));exit(bool(m))\"`\n\n## Context\n- `.session/inputs/1003-reading-fix-review-0233.md`: the previous review and its pin evidence.\n- The producer's report (staged after it ends, `.session/reports/` if present, else read the merged files).\n- The tool-disable message is a native-tool refusal (#854). Do not use `git status` to detect changes.\n\n## Budget\n- `git diff 81af8a8a HEAD -- benchmark/scripts/ benchmark/challenges/README.md` and `--stat` for the rest.\n- Grep only on the 1 MB JSON files; never Read them whole. `benchmark/protocol.md` lines 130-160 only.\n- Report early; short command output.\n",
+  "blocked_by": [
+   "r28-residual-0234"
+  ],
+  "limits": {
+   "timeout_minutes": 60,
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1003,
+    "name": "reading-fix-review-0233.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1003
+    ]
+   }
+  ],
+  "issue": 1009
+ },
+ {
+  "id": "spec-review-0234",
+  "title": "Independent review of the writing product specification (#1004) before implementation",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nIndependent review of the writing product specification `docs/research/0233-writing-product-spec.md` (sha256 `75db1b16b8c6aee8c51786d5dfe030f8dd8aacd1a39a30159529b0ea13dfe534`, #1004) before any `implementation` task. Report, do not fix.\nExpected gain: a first-line verdict `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` with numbered findings; on CLEAR the next shaper orders the first implementation slice citing this sha256.\n\n## Acceptance\n- [ ] Confirm the spec sha256 above before reviewing; if it differs, stop and report.\n- [ ] Accepted basis: every cited hash and line of the owner-accepted writing section (`benchmark/protocol.md` final section, #998) matches disk (method.json 47f1c183..., README bc66c763..., verify_method.py 33f0150b..., controls.json f477bcd1...); the spec claims nothing #998 did not accept (reading not accepted, #990; no fallback, no thresholds, benchmark_ready false).\n- [ ] First slice (`set-property-text` on `.lvproj` `Int` properties): every cited method/control ID exists in `benchmark/writing/method.json` / `controls.json` and maps as the spec says; the slice is implementable and testable offline with stdlib only; the in-place byte splice keeps the save version declaration and the accepted serialization controls pass.\n- [ ] Acceptance tests T1-T9: each is concrete enough to write as a `unittest` case; recompute the expected output sha256 the spec gives (`8d984c2e...0e42`) independently, e.g. from `python3 -I -B benchmark/writing/verify_method.py` output or the control inputs, and say whether it matches.\n- [ ] The planned paths (`src/`, `tests/`, `docs/product/`) are disjoint from the nine owner-accepted files and the live pin maps; gaps (binary VI edits, no LabVIEW run, #169) are stated as gaps, not claims.\n- [ ] Each finding numbered, marked blocking or non-blocking, with file:line. Findings in `.session/report.md`; evidence in `.session/artifacts/spec-review-0234.md`, FIRST LINE `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`. Write no repository file. No session runs LabVIEW: do not claim behaviour in LabVIEW.\n\n## Verification\n`python3 -c \"import hashlib,sys;sys.exit(hashlib.sha256(open('docs/research/0233-writing-product-spec.md','rb').read()).hexdigest()!='75db1b16b8c6aee8c51786d5dfe030f8dd8aacd1a39a30159529b0ea13dfe534')\"`\n\n## Context\n- `docs/research/0233-writing-product-spec.md`: the spec under review (read whole).\n- `benchmark/protocol.md` final section `## Writing extension: owner acceptance` (lines about 130-160): the accepted scope and pins.\n- `docs/research/poc/edit-readiness.md`: why binary VI semantic edits are out of scope.\n- `docs/perpetua/roles.md`: prerequisite evidence for product implementation.\n\n## Budget\n- The spec, protocol.md lines 125-160, roles.md, edit-readiness.md verdict section.\n- `benchmark/writing/method.json` and `controls.json`: Grep for the cited IDs; never Read them whole.\n- `benchmark/writing/verify_method.py`: run read-only with `python3 -I -B`; read only the lines that compute the expected output hash.\n- Report early; short command output.\n",
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 50
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1004
+    ]
+   }
+  ],
+  "issue": 1010
+ }
+]
