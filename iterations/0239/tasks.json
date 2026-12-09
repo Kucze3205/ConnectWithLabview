@@ -1,0 +1,83 @@
+[
+ {
+  "id": "wp2-draft-fix-0239",
+  "title": "WP2 draft and key: correct review #1039 findings F1, F2, F4, K1",
+  "role": "benchmark",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nCorrect the WP2 draft and key after review #1039 (key VERDICT AGREE, draft VERDICT NOT-CLEAR). Changed files: `benchmark/writing/wp2-draft-0237.md` and `benchmark/writing/wp2-key-0238.json` (plus `benchmark/writing/wp2-key-0238.md` only if it describes `planned_results` or the rule name). These three files are unpinned development records; no pin map changes. Do NOT edit `benchmark/writing/method.json` (sha256 47f1c183..., owner-accepted in #998) or any other accepted or pinned file. Expected gain: the WP2 draft maps all 25 WP1 entry fields, so the next shaper can bundle the WP2 `method.json` entry into the protocol.md acceptance change. No session can run LabVIEW: native load, property semantics, build effects and save-version authority stay explicit unverified gaps; claim none of them.\n\n## Acceptance\n- [ ] F1 (medium): the mapping list at `wp2-draft-0237.md:105-120` covers every field of the WP1 entry in `method.json` (entry starts at :522 `WP1-project-build-text`; read until the entry closes, about :760). Add `planned_results` (:655), `trial_artifacts` (:665), `result_rule` (:683), `reading_fidelity` (:684), `lineage` (:685), `comparison` (:693), `requirements_mapping` (:721), each with its WP2 value or \"as WP1\" and the reason; fix the cited line range. Count the WP1 fields yourself and state the count in the draft.\n- [ ] F2 (low): use one preservation rule name. Replace `exact-contiguous-substitution` (draft:117) by `exact-one-byte-substitution` (WP1 `project_rule`, method.json:590; key `allowed_changed_bytes` 1) and align the wording at draft:56; name the key field as `library_rule` only if you state why it differs from WP1's `project_rule`.\n- [ ] F4 (low): draft:62 and :68 state that \"old text 1.0.0.1\" and \"root tag Project\" are wrong expected-value parameters given to the tool, not file contents.\n- [ ] K1 (low): `wp2-key-0238.json` `planned_results` gains `root_version_declaration` in the same form as WP1 (method.json:657). Every key output field (output sha256 5c2e4f84..., offsets, hex, sizes, controls) stays byte-for-byte as it is; the file still parses as JSON.\n- [ ] F3 (low, four unchecked non-native claims at draft:31, 32-33, 86, 104): leave as is unless you check them against a named source; list them under the draft's `## Gaps` as unchecked otherwise.\n- [ ] The report lists each finding as FIXED or CARRIED with the changed line numbers, and the new sha256 of each changed file.\n\n## Verification\n`python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();d=open('benchmark/writing/wp2-draft-0237.md').read();k=json.load(open('benchmark/writing/wp2-key-0238.json'));kt=open('benchmark/writing/wp2-key-0238.json').read();need=['planned_results','trial_artifacts','result_rule','reading_fidelity','lineage','comparison','requirements_mapping','exact-one-byte-substitution'];miss=[n for n in need if n not in d];assert not miss, miss;assert 'exact-contiguous-substitution' not in d;assert 'root_version_declaration' in k['planned_results'];assert '5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92' in kt;assert s('benchmark/writing/method.json').startswith('47f1c183');print('wp2 draft fix: OK')\"`\n\n## Context\n- Review #1039 (staged report and artifact `wp2-key-check-0238.md`): findings F1, F2, F4, K1 with line references.\n- Key #1038: `benchmark/writing/wp2-key-0238.json` (sha256 6f742324...); draft #1033 (sha256 cd1ba12a...).\n- WP1 entry: `benchmark/writing/method.json:522-760` (read only that range).\n- Check `.session/exports/manifest.json` for the staged report; the artifact stages as `.session/inputs/1039-wp2-key-check-0238.md`.\n\n## Budget\n- `.session/inputs/1039-wp2-key-check-0238.md` (whole), the #1039 report via `.session/exports/manifest.json`.\n- `benchmark/writing/wp2-draft-0237.md` (whole, 120 lines), `benchmark/writing/wp2-key-0238.json` (whole, 147 lines), `benchmark/writing/wp2-key-0238.md` (whole).\n- `benchmark/writing/method.json` lines 522-760 only; no other JSON read whole.\n- Use `Edit` for targeted changes; run any repository Python with `python3 -I -B`. Report early if the field count differs from 25.\n",
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 50
+  },
+  "inputs": [
+   {
+    "issue": 1039,
+    "name": "wp2-key-check-0238.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1039,
+     1038
+    ]
+   }
+  ],
+  "issue": 1043
+ },
+ {
+  "id": "wp2-draft-fix-review-0239",
+  "title": "Review the WP2 draft/key correction (changed scope only)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "medium",
+  "body": "## Goal\nReview only the changed scope of the WP2 draft/key correction (task wp2-draft-fix-0239): whether #1039 findings F1, F2, F4 and K1 are corrected and whether the edit changed anything it should not. Report, do not fix: write no repository file; findings go in `.session/report.md`, detail in `.session/artifacts/wp2-fix-review-0239.md`. Pin the reviewed HEAD commit and the sha256 of `benchmark/writing/wp2-draft-0237.md`, `benchmark/writing/wp2-key-0238.json` and `benchmark/writing/wp2-key-0238.md` yourself. Expected gain: a VERDICT CLEAR lets the next shaper bundle WP2 into the protocol.md acceptance change. No session can run LabVIEW: native load, property semantics, build effects and save-version authority stay explicit unverified gaps; claim none of them.\n\n## Acceptance\n- [ ] Before opening the changed draft lines, save in `.session/artifacts/wp2-fix-review-0239.md` your own list of the WP1 entry fields from `benchmark/writing/method.json:522-760` (count and names).\n- [ ] Each of F1, F2, F4, K1 judged CORRECTED or NOT-CORRECTED with file:line evidence; F3 judged listed-as-gap or checked.\n- [ ] The key's output fields are unchanged against the #1038 values: output sha256 5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92, offset 1096, size 1401, the four refusal and six wrong-output control hashes (compare with git history of `benchmark/writing/wp2-key-0238.json`, `git show 73b272b6:benchmark/writing/wp2-key-0238.json`, or the commit that added it).\n- [ ] `benchmark/writing/method.json` sha256 still starts 47f1c183 and the live-pin command prints `live pins: OK`: `python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"`\n- [ ] The report states `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` with numbered findings.\n\n## Verification\n`python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();k=json.load(open('benchmark/writing/wp2-key-0238.json'));assert 'root_version_declaration' in k['planned_results'];assert s('benchmark/writing/method.json').startswith('47f1c183');assert 'requirements_mapping' in open('benchmark/writing/wp2-draft-0237.md').read();print('wp2 fix review inputs: OK')\"`\n\n## Context\n- #1039 report and artifact `wp2-key-check-0238.md`: the findings being corrected.\n- The correction task's report (blocking task in this graph) names changed lines and hashes; verify them yourself.\n\n## Budget\n- `.session/inputs/1039-wp2-key-check-0238.md`; reports via `.session/exports/manifest.json`.\n- `benchmark/writing/wp2-draft-0237.md`, `benchmark/writing/wp2-key-0238.json`, `benchmark/writing/wp2-key-0238.md` (whole); `benchmark/writing/method.json` lines 522-760 only.\n- Short command output; `python3 -I -B` for any repository Python.\n",
+  "blocked_by": [
+   "wp2-draft-fix-0239"
+  ],
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1039,
+    "name": "wp2-key-check-0238.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1039,
+     1038
+    ]
+   }
+  ],
+  "issue": 1044
+ },
+ {
+  "id": "r26-design-review-0239",
+  "title": "Reading row R26 (#990): independent review of the real run-record design",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nIndependently review the R26 design `docs/research/0238-r26-run-record-design.md` (sha256 fb47b2bf..., #1040, Sonnet-authored) against `benchmark/scripts/run_record.py` (sha256 b39c3060...) and reading row R26 of review #990. Report, do not fix: write no repository file; findings go in `.session/report.md`, detail in `.session/artifacts/r26-design-review-0239.md`. Expected gain: a verdict the next shaper uses to choose between (a) one implementation-of-`validate_real` benchmark task with offline mutation tests, or (b) recording R26 BLOCKED (G1-G3 external) in the reading acceptance section. No session can run LabVIEW: native load, property semantics, build effects and save-version authority stay explicit unverified gaps; claim none of them.\n\n## Acceptance\n- [ ] Before reading the design's `## Real record design` and later sections, save in `.session/artifacts/r26-design-review-0239.md` what R26 (#990) requires and what `run_record.py` currently enforces (your own reading).\n- [ ] Each factual claim of the design's `## Current contract` and `## Discoveries`-type statements is checked against `run_record.py` with line numbers: at least :122 (synthetic provenance), :157 (tool_time sum), :170 (effective_prompt hash), :111-212 (`validate` not calling `bind_manifest`).\n- [ ] Judge whether the 11 validator checks are offline-testable as claimed, whether the design keeps the `score_record.py` credit gate closed, and whether G1-G3 are truly external (owner material, restricted store, provider fact) or fixable offline.\n- [ ] The report states `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` with numbered findings, and one recommendation: (a) implement `validate_real` offline (name its files and a test command) or (b) record R26 BLOCKED, with the reason.\n\n## Verification\n`python3 -c \"import hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();assert s('docs/research/0238-r26-run-record-design.md').startswith('fb47b2bf');assert s('benchmark/scripts/run_record.py').startswith('b39c3060');print('r26 review inputs: OK')\"`\n\n## Context\n- #1040 report: design summary and gaps G1-G10.\n- #990 report: reading row R26 requirement (staged report; check `.session/exports/manifest.json`).\n- `docs/perpetua/evaluation.md` (Polish): the readiness contract, read only the run-record parts.\n\n## Budget\n- `docs/research/0238-r26-run-record-design.md` (whole, 129 lines), `benchmark/scripts/run_record.py` (whole, 303 lines).\n- Reports #990 and #1040 via `.session/exports/manifest.json`; in #990 read only the R26 row and its evidence.\n- `docs/perpetua/evaluation.md` targeted Grep for run record terms; no whole JSON files. `python3 -I -B` for any repository Python.\n",
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 45
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     990,
+     1040
+    ]
+   }
+  ],
+  "issue": 1045
+ }
+]
