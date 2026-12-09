@@ -125,7 +125,7 @@ What acceptance does not mean: it sets no quality thresholds. `benchmark_ready` 
 
 ## Status table
 
-#990 lists 32 rows, R1-R32 (the task text says R1-R30; R31 and R32 are in the artifact and are included). Re-check column, for rows #990 called MET: "yes" means I compared the cited line or value with the current file today. "yes (unchanged)" means `git diff cad3068d HEAD` shows the cited file or lines unchanged; I did not re-read each cited line. Files that changed since #990: `benchmark/protocol.md` (28 lines appended at 131, nothing above changed), `benchmark/preparation.json`, `benchmark/scripts/` (`challenges.py`, `coverage.py`, `lineage.py`, `real_record.py`, `score.py`, `score_record.py`), the challenge case JSONs, `benchmark/preparation-status.json`, `benchmark/coverage.md` (line 3 only), `benchmark/lineage.md`, `benchmark/challenges/README.md`, `benchmark/results/challenges.json`.
+#990 lists 32 rows, R1-R32 (the task text says R1-R30; R31 and R32 are in the artifact and are included). Re-check column, for rows #990 called MET: "yes" means I compared the cited line or value with the current file today. "yes (unchanged)" means `git diff cad3068d HEAD` shows the cited file or lines unchanged; I did not re-read each cited line. Files that changed since #990: `benchmark/protocol.md` (28 lines appended at 131, nothing above changed), `benchmark/preparation.json`, `benchmark/scripts/` (`challenges.py`, `coverage.py`, `lineage.py`, `real_record.py` (added, A), `score.py`, `score_record.py`), the challenge case JSONs, `benchmark/preparation-status.json`, `benchmark/coverage.md` (line 3 only), `benchmark/writing/` (M: `README.md`, `baseline-addendum.json`, `current-pins.json`, `input-pins.json`, `method.json`, `verification.json`; A: `wp2-draft-0237.md`, `wp2-dryrun-0242.md`, `wp2-entry-0242.json`, `wp2-entry-0242.md`, `wp2-key-0238.json`, `wp2-key-0238.md`), `benchmark/lineage.md`, `benchmark/challenges/README.md`, `benchmark/results/challenges.json`.
 
 | # | #990 verdict | Status now | Evidence issue | Re-checked today (MET rows) |
 |---|---|---|---|---|
@@ -185,7 +185,7 @@ Edits the same owner-gated change must carry, in the plan order (content edits, 
   > - Owner decision: R6c (model, budgets, repetitions and precision targets), R11 and R12 (method acceptance).
 ```
 
-   Lines 20-23 cite `protocol.md:158`; they are separate bullets, not verbatim quotes of the sentence at 158, and I did not edit them. I did not check whether the spec file is indexed in `preparation.json`.
+   Lines 20-24 cite `protocol.md:158` (21-25 after the N9 replacement, which swaps four lines for five); they are separate bullets, not verbatim quotes of the sentence at 158, and I did not edit them. I did not check whether the spec file is indexed in `preparation.json`.
 8. **Pin cascade.** After items 1-7: re-hash changed `preparation.json` entries, update `input-pins.json`, `current-pins.json`, `verification.json`, then compute protocol.md's hash last and repeat the cascade (plan Order). Fill the `<HASH>` list of the reading section in the same pass. A new independent review of the edited bytes precedes the owner request (plan ## Order; #990 suggested order step 4).
 
 
@@ -212,6 +212,17 @@ Task #1063 corrects the draft for review #1057. Draft line numbers are those of 
 | F3 | 38, 52 | #990 R2 (via the review); text only, no source line | change-case specs and #431 store record added to the new :43 and :75 lines |
 | F4 | 117-118 | review F4 (#990 R12 owner grant); `protocol.md:153-156` form | heading reworded; R12 owner grant added |
 | F5 | 128 | review F5; file list only | `preparation.json`, `benchmark/scripts/` and challenge case JSONs added |
-| F6 | 188 | `0233-writing-product-spec.md:20-23` (heading 20, bullets 21-23) | "20-22" replaced by "20-23" |
+| F6 | 188 | `0233-writing-product-spec.md:20-24` (heading 20, bullets 21-24) | range corrected by #1069 (the earlier range was one line short); see Corrections 0243 |
 
 F3 and F5 content rests on the review text; F5's script names are the review's list and were not diffed here. `benchmark/protocol.md` was not touched.
+
+
+## Corrections 0243
+
+Task #1069 closes #1064 F6, N1 and N2. Edits are in place; no line added above this section.
+
+| Finding | Draft line | Source line checked | Change |
+|---|---|---|---|
+| F6 | 188 | `0233-writing-product-spec.md:20-24` (heading 20, bullets 21-24; 24 is `pending-preparer-freeze`) | the old end line replaced by 24 (range now 20-24); note added that the block is 21-25 after N9 (draft:181-185 is five lines replacing spec 16-19, four lines) |
+| N1 | 215 | same lines | bullet range in the F6 row corrected to 21-24 |
+| N2 | 128 | `git diff --name-status cad3068d HEAD -- benchmark/writing`: 6 M, 6 A | changed `benchmark/writing/*` files listed; `real_record.py` marked added |
