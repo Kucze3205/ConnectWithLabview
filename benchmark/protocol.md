@@ -128,3 +128,31 @@ Public work available now: design development case specifications and answer/cit
 Next Policymaker: order an independent review of this unpinned design, then turn each needed row into a concrete capability proposal with actual resources, materials, providers, least access, publication/deletion terms, revocation and readiness evidence. Optional access requests do not block independent public preparation. Approval alone provisions nothing: wait for manual provisioning and proposal-specific capability-ready confirmation before dependent work.
 After review, prepare substantive development evidence, independently checked keys, tested split isolation and executed challenges; request authorized scoring work where needed. Pin evidence and obtain owner acceptance of the verification method before product implementation. This issue intentionally changes no preparation index or milestone status.
 Owner decisions remain: concrete access and publication grants; any additional spending; acceptance of the reviewed method and evidence; quality thresholds and final goal gate; and any version fallback only after an all-version effort/compatibility comparison. No quality threshold, scope reduction or benchmark-ready claim is introduced here.
+
+## Writing extension: owner acceptance
+
+The merge of this section opens a merge-acceptance request. The owner's decision on that request is the acceptance or refusal of the writing method.
+
+Scope: the writing extension in `benchmark/writing/` only. The reading method in the sections above is NOT covered: #990 returned NOT-READY (7 UNMET-FIXABLE, 9 BLOCKED rows).
+
+Pinned tree, as reviewed CLEAR by #995 at commit `ae878f6ec6109a8155beda85791f413d4f52a743`:
+- `benchmark/writing/method.json` sha256 `47f1c183a7b5cb1c034507c58d74b06f82bb110674aff975eba6837895dcf13e`
+- `benchmark/writing/README.md` sha256 `bc66c763679dd32978b3a004e946db2380f5045cf3a0c9767ad832bef07ea7c8`
+- `benchmark/writing/baseline-addendum.json` sha256 `d0782486ead32987715d60522098d64709c2fe260654bcbb10b863e3d698bde8`
+- `benchmark/writing/build_addendum.py` sha256 `bcd82f53c612c8632602c2fe05fa8b9bd5f7157da537e4d26563b18b31d4a6c4`
+- `benchmark/writing/controls.json` sha256 `f477bcd1fbb836d0d9d65835cdccbdc53d499e4c675da6465618778229f7f82f`
+- `benchmark/writing/verify_method.py` sha256 `33f0150bb0b8d27911bcf9213d8b57acedd4f3db4b831a0d3b6cc74234fa9400`
+- `benchmark/preparation.json` sha256 `02c4740ef95b0803393532a46b6a8219697eea77fae79b8d9c0670e44c1bfe1c`
+- `benchmark/sources.json` sha256 `e3c53d98c2affe60b399ba7c7c444c91a4607c6fd9120b77a6e7291ac93da92a`
+- `benchmark/lineage.json` sha256 `52f3d2eafcbbda6695e30fb73d3a8b4f6f891b13acaf129d4ea1b091ad83d077`
+
+Adding this section changes the hash of protocol.md. This change therefore re-pins `benchmark/writing/input-pins.json`, `benchmark/writing/current-pins.json` and `benchmark/writing/verification.json`, so their hashes differ from those reviewed at `ae878f6e`. Only the protocol.md pin and the hashes that follow from it change.
+
+Evidence: #938 (row review), #984 (READY-FOR-OWNER-ACCEPTANCE), #989 (review that found the stale pin S1) and #995 (review of the S1 correction: CLEAR).
+
+Gaps that stay open (the BLOCKED rows of #984):
+- Native capability #169: R1c, R3b and R7c.
+- Owner material: R1d (WB1 source and build originals with the toolchain version), R3c (a human WP1 C1 adjudicator; declined in #618) and R4b (a custodian, a restricted store and at least two independent new cases).
+- Owner decision: R6c (model, budgets, repetitions and precision targets), R11 and R12 (method acceptance).
+
+What acceptance does not mean: it sets no quality thresholds. `benchmark_ready` stays false and product quality stays unmeasured. It chooses no LabVIEW 2024 fallback. The three `pending-preparer-freeze` values in `baseline-addendum.json` (prompt wrapper, allowed inputs and editing capabilities) must still be frozen before any paired run.
