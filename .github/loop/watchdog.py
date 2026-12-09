@@ -47,6 +47,30 @@ def park(n, i, f, upd, prose, reset, head):
     return None
 
 
+def exhausted_reset(snap, after=None):
+    """When the provider's own measurement says a used-up limit window opens again: the latest `resets_at` of the windows at
+    100 % in one limit snapshot (the provider's common shape, as stored in the report: extra keys such as `ended_at` are
+    ignored). A park whose limit came without a time is dated by this; it is the provider's reading, never a guess. None: no
+    window is used up, or `after` is given and the reset is not later than it (a reading that contradicts itself dates nothing)."""
+    resets = []
+    for w in (snap.values() if isinstance(snap, dict) else ()):
+        if isinstance(w, dict) and isinstance(w.get("used_pct"), (int, float)) and w["used_pct"] >= 100:
+            try:
+                resets.append(c.parse_time(w["resets_at"]))
+            except (KeyError, TypeError, ValueError):
+                pass
+    reset = max(resets, default=None)
+    return reset if reset and (after is None or reset > after) else None
+
+
+def reset_of_report(field):
+    """`exhausted_reset` of the last measured pass in a report's `limit_snapshots` field (the pass that parked the session)."""
+    from session_record import limit_snapshots
+    passes = limit_snapshots(field)
+    last = max(passes, key=lambda p: p["ended_at"]) if passes else None
+    return exhausted_reset(last) if last and last.get("measured") else None      # an unmeasured last pass dates nothing: never an older reading
+
+
 def limit_gone(n, f):
     """A session parked without a reset time: ask its provider's probe whether the limit is gone. True: it is, resume.
     The probe may learn the time instead: then the park gets its clock. A provider with no `probe_limit` has no way to say
@@ -206,6 +230,14 @@ def watch_parked():
         if (c.now() - c.parse_time(x["created_at"])).days >= MAX_AGE_DAYS:
             closing.close_out(x["number"], x, "crashed", {"cause": "age-limit"}, "Age limit: %s days." % MAX_AGE_DAYS)
             continue
+        if not f.get("resume_after"):
+            # the limit came without a time (no header, no text): the measurement of the pass that parked it dates the park
+            reset = reset_of_report(f.get("limit_snapshots"))
+            if reset:
+                f["resume_after"] = c.iso(reset)
+                c.update_report(x["number"], {"resume_after": f["resume_after"]})
+                if reset > c.now():
+                    c.workflow_run("resume.yml", issue=x["number"])      # the clock lives in a workflow, not in the watchdog's cron
         if f.get("resume_after"):
             if c.parse_time(f["resume_after"]) <= c.now():
                 c.launch(x["number"])
