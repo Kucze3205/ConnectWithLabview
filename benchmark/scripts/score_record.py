@@ -7,16 +7,20 @@ library-specialty fixture. Prints outcome counts per frozen ID as JSON on stdout
 Fidelity is reported 'not-applicable/unexecuted': compute needs a reader_response, so an empty
 placeholder is passed and compute's own fidelity result is discarded.
 Execution is taken from the record (executed/scored = 1 only for a complete, untruncated record);
-`executed` is therefore self-reported by the record, not verified. Credit gate: only a record that
-run_record.validate accepted (synthetic provenance only) may reach `correct`. Any other record,
-including every record read from the command line, is scored with an evidence_record whose
-native_run and independent_key are None, so correctness and grounding cap at `unverified`.
-Without LABVIEW_ENVIRONMENT, cited artifact bytes are unreachable and grounding stays unverified.
+`executed` is therefore self-reported by the record, not verified. Credit gate: `validated` is a boolean
+the caller passes; this script does not call run_record.validate. Only `validated=True` lets a record
+reach `correct`; --check Stage 2 passes it for a keyed record that run_record.validate would refuse (its
+claim is remapped onto A0001). Every record read from the command line is scored with `validated=False`,
+i.e. with an evidence_record whose native_run and independent_key are None, so correctness and grounding
+cap at `unverified`. A `mode: real` record (real_record.py) is scored through real_record.score_answer_real,
+never reaches `correct`, and `validated=True` is refused for it (ValueError), even if validate_real
+accepted it. Without LABVIEW_ENVIRONMENT, cited artifact bytes are unreachable and grounding stays unverified.
 
 --check uses the synthetic record from runner_contract.py plus an in-memory loader that returns no
-artifact bytes. It checks that formats compose and that an altered claim answer changes the outcome.
-It does not cover: citation resolution against real bytes, real records (run_record.validate accepts
-synthetic provenance only, so it is not applied to input), native behaviour or any quality result.
+artifact bytes. It checks that formats compose, that an altered claim answer changes the outcome, and
+(Stage 4) that a real-mode record carrying the keyed literal stays below `correct`.
+It does not cover: citation resolution against real bytes, real runner output, native behaviour or any
+quality result.
 """
 import argparse
 from copy import deepcopy
@@ -54,11 +58,16 @@ def sync_raw(submitted, score):
 
 def score_record(record, score, run_record, load_bytes=None, validated=False):
     fixture, inventory, control = fixture_inputs(score)
-    submitted = run_record.score_answer(record)
+    if record.get('mode') == 'real':
+        submitted = load('real_record').score_answer_real(record)
+    else:
+        submitted = run_record.score_answer(record)
     return score_submitted(submitted, record, fixture, inventory, control, score, load_bytes, validated)
 
 
 def score_submitted(submitted, record, fixture, inventory, control, score, load_bytes, validated=False):
+    if validated and record.get('mode') == 'real':
+        raise ValueError('validated=True refused for a mode: real record')
     f = {k: v['value'] for k, v in record['fields'].items()}
     ran = f['outcome'] == 'complete' and not f['truncated']
     execution = {'attempted': 1, 'executed': int(ran), 'planned': 1, 'scored': int(ran)}
@@ -132,10 +141,43 @@ def check():
     assert not unvalidated['cannot_evaluate_reasons'], unvalidated['cannot_evaluate_reasons']
     for d in ('correctness', 'grounding'):
         assert unvalidated['per_id'][d]['A0001'] != 'correct', (d, unvalidated['per_id'][d]['A0001'])
+
+    # Stage 4: a mode: real record carrying the keyed literal never reaches `correct`, and validated=True is refused.
+    real_record = load('real_record')
+    real_manifest = real_record.toy_manifest_bytes()
+    real_claim = {'claim_id': 'A0001', 'answer': key['atomic_fact']['value'], 'conditions': list(key.get('conditions', [])),
+                  'citations': [{'artifact_sha256': c['sha256'], 'locator': {'expression': c['locator']['expression']}}
+                                for c in key['citations']]}
+    evidence = [{'kind': 'original-artifact', 'identity': 'toy-key-artifact-%d' % i, 'sha256': c['sha256']}
+                for i, c in enumerate(key['citations'])]
+    moded = real_record.build_record(real_record.plan_real(real_manifest)['runs'][0], real_manifest,
+                                     real_claim, evidence)
+    real_record.validate_real(moded, real_manifest, real_record.TEST_USAGE_MAPPING)
+    assert moded['mode'] == 'real'
+    # Control: the same content without `mode` and with validated=True does reach `correct`, so the cap below is not vacuous.
+    plain_copy = {k: v for k, v in deepcopy(moded).items() if k != 'mode'}
+    control_run = score_submitted(real_record.score_answer_real(moded), plain_copy, fixture, inventory, control,
+                                  score, nothing, True)
+    assert control_run['per_id']['correctness']['A0001'] == 'correct', control_run['per_id']['correctness']['A0001']
+    real_scored = score_record(moded, score, run_record, nothing)
+    assert not real_scored['cannot_evaluate_reasons'], real_scored['cannot_evaluate_reasons']
+    for d in ('correctness', 'grounding'):
+        assert real_scored['per_id'][d]['A0001'] != 'correct', (d, real_scored['per_id'][d]['A0001'])
+    for refused in (lambda: score_record(moded, score, run_record, nothing, validated=True),
+                    lambda: score_submitted(real_record.score_answer_real(moded), moded, fixture, inventory, control,
+                                            score, nothing, True)):
+        try:
+            refused()
+            raise AssertionError('validated=True accepted for a mode: real record')
+        except ValueError as exc:
+            assert str(exc) == 'validated=True refused for a mode: real record', str(exc)
     print(json.dumps({'status': 'pass', 'synthetic_record': record['fields']['record_id']['value'],
                       'baseline_A0001': {d: base['per_id'][d]['A0001'] for d in base['per_id']},
                       'altered_A0001': {d: changed['per_id'][d]['A0001'] for d in changed['per_id']},
                       'non_synthetic_A0001': {d: unvalidated['per_id'][d]['A0001'] for d in unvalidated['per_id']},
+                      'real_mode_A0001': {d: real_scored['per_id'][d]['A0001'] for d in real_scored['per_id']},
+                      'real_mode_control_A0001_unwrapped_validated': control_run['per_id']['correctness']['A0001'],
+                      'real_mode_validated_true': 'refused',
                       'executed': 'self-reported by the record, not verified',
                       'fidelity': NA, 'benchmark_executed': False}, indent=2))
 
