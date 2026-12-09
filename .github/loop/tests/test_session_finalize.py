@@ -76,6 +76,67 @@ class EpilogueTest(SessionCase):
         self.assertIn("blocked:rate-limit", self.hub.issues[n]["_labels"])
         self.assertNotIn(("resume.yml", {"issue": n}), self.hub.dispatched)
 
+    def used_up(self, hours, five=1.0, seven=0.2):
+        reset = int((c.now() + timedelta(hours=hours)).timestamp())
+        return {"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "unifiedWindows": {
+            "five_hour": {"utilization": five, "resetsAt": reset}, "seven_day": {"utilization": seven, "resetsAt": reset + 10**6}}}}
+
+    def test_a_limit_without_a_time_is_dated_by_the_window_the_provider_measured_as_used_up(self):
+        n = self.issue()
+        self.hub.limit = (True, None)
+        ev = self.used_up(2)
+        self.w.session(n, report=False, exit_code="1", stream=[ev],
+                       result={"type": "result", "is_error": True, "result": "You've hit your session limit"})
+        f = self.hub.report(n)
+        reset = c.iso(c.now().fromtimestamp(ev["rate_limit_info"]["unifiedWindows"]["five_hour"]["resetsAt"], c.now().tzinfo))
+        self.assertEqual((f["status"], f["resume_after"]), ("paused", reset))
+        self.assertIn(("resume.yml", {"issue": n}), self.hub.dispatched)
+
+    def test_a_window_below_the_limit_dates_nothing(self):
+        n = self.issue()
+        self.hub.limit = (True, None)
+        self.w.session(n, report=False, exit_code="1", stream=[self.used_up(2, five=0.97)],
+                       result={"type": "result", "is_error": True, "result": "You've hit your session limit"})
+        self.assertNotIn("resume_after", self.hub.report(n))
+        self.assertNotIn(("resume.yml", {"issue": n}), self.hub.dispatched)
+
+    def test_a_used_up_window_that_already_reset_dates_nothing(self):
+        n = self.issue()
+        self.hub.limit = (True, None)
+        self.w.session(n, report=False, exit_code="1", stream=[self.used_up(-1)],
+                       result={"type": "result", "is_error": True, "result": "You've hit your session limit"})
+        self.assertNotIn("resume_after", self.hub.report(n))
+
+    def test_the_watchdog_dates_a_park_that_has_no_time_from_its_last_measured_pass(self):
+        n = self.issue()
+        snap = {"ended_at": c.iso(c.now()), "measured": True, "five_hour": {"used_pct": 100, "resets_at": c.iso(c.now() + timedelta(hours=2))}}
+        c.update_report(n, {"status": "paused", "limit_snapshots": json.dumps([snap], separators=(",", ":"))})
+        c.edit_labels(n, add=["blocked:rate-limit"])
+        before = len(self.hub.dispatched)
+        with patch.object(watchdog.session_provider.claude_provider, "probe_limit", side_effect=AssertionError("probed")):
+            watchdog.watch_parked()
+        self.assertEqual(self.hub.report(n)["resume_after"], snap["five_hour"]["resets_at"])
+        self.assertEqual(self.hub.dispatched[before:], [("resume.yml", {"issue": n})])
+
+    def test_the_watchdog_resumes_a_park_whose_measured_window_has_reset(self):
+        n = self.issue()
+        snap = {"ended_at": c.iso(c.now()), "measured": True, "five_hour": {"used_pct": 100, "resets_at": c.iso(c.now() - timedelta(hours=2))}}
+        c.update_report(n, {"status": "paused", "limit_snapshots": json.dumps([snap], separators=(",", ":"))})
+        c.edit_labels(n, add=["blocked:rate-limit"])
+        c.LAUNCHED.clear()
+        before = len(self.hub.dispatched)
+        with patch.object(watchdog.session_provider.claude_provider, "probe_limit", side_effect=AssertionError("probed")):
+            watchdog.watch_parked()
+        self.assertEqual([d[0] for d in self.hub.dispatched[before:]], ["session.yml"])
+
+    def test_only_the_last_pass_dates_the_park(self):
+        n = self.issue()
+        old = {"ended_at": "2026-01-01T00:00:00Z", "measured": True, "five_hour": {"used_pct": 100, "resets_at": "2026-01-01T05:00:00Z"}}
+        new = {"ended_at": "2026-01-02T00:00:00Z", "measured": True, "five_hour": {"used_pct": 9, "resets_at": "2026-01-02T05:00:00Z"}}
+        self.assertIsNone(watchdog.reset_of_report(json.dumps([old, new])))
+        self.assertIsNone(watchdog.reset_of_report(json.dumps([old, {"ended_at": "2026-01-02T00:00:00Z", "measured": False}])))
+        self.assertIsNone(watchdog.reset_of_report(None))
+
     def test_a_park_without_a_time_resumes_once_when_the_probe_says_free(self):
         n = self.limit_without_time()
         self.hub.finish_runs()

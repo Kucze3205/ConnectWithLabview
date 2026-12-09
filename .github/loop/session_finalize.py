@@ -95,6 +95,8 @@ def finalize(n, work):
         if limited and status not in c.AGENT_STATUSES:
             # the status files are the session's data: only the engine's own check parks the loop, and it sets the clock
             limited, reset = confirmed_limit()
+        if limited and reset is None:
+            reset = watchdog.exhausted_reset(limits, after=c.now())      # no header, no text: the window the provider measured as used up
         upd["cause"] = cause or None
         upd.update(got["usage"])
         upd.update(provider=provider.NAME, model=os.environ.get("MODEL") or None, effort=os.environ.get("EFFORT") or None)
