@@ -19,6 +19,7 @@ DIMENSIONS = {"correctness": "answer_correctness", "grounding": "source_groundin
               "fidelity": "reading_fidelity"}
 OUTCOMES = ("correct", "partial", "incorrect", "missing", "unsupported", "unverified", "error")
 CASES = ("library-icon-tests", "library-specialty", "vi-actor-core-native-gap")
+XML_KEYS = {"library-icon-tests": "key 0204", "library-specialty": "keys 0191+0203"}
 CONSTANT_EXPORT = '{"status":"complete","observations":[{"observation_id":"R0001","scope":"/Library/@LVVersion","value":"20008000"},{"observation_id":"R0005","scope":"/Library/Item[1]/@Name","value":"Actor.lvclass"}]}\n'
 
 
@@ -104,7 +105,7 @@ def evidence(case, item):
     return {"inventory": "benchmark/cases/dev/" + case["case_id"] + ".json",
             "json_pointer": "/reference_inventory/" + str(index),
             "literal": deepcopy(row["atomic_fact"]), "citations": deepcopy(row["citations"]),
-            "status": "XML author extraction; XML text agreement confirmed against independent keys 0191/0203/0204 (check_xml_keys.py); native IDs native-unverified; scorer evidence unchanged"}
+            "status": "XML author extraction; XML text agreement confirmed against independent " + XML_KEYS[case["case_id"]] + " (check_xml_keys.py); native IDs native-unverified; scorer evidence unchanged"}
 
 
 def finish_control(case, c):
@@ -146,11 +147,19 @@ def finish_control(case, c):
     expected["extra_counts"] = {
         d: {o: sum(x["outcomes"].get(d) == o for x in expected["extras_ledger"]) for o in OUTCOMES}
         for d in DIMENSIONS}
-    expected["assessment_basis"] = (
-        "Authored expected behavior against provisional XML declarations, conditional on their independent confirmation. "
-        "This is not a scorer result. Native-required answers remain unverified; every otherwise matching reader "
-        "observation remains unverified without a native reference. Explicit XML contradictions are incorrect. "
-        "A current independent-evidence assessment remains unverified for XML matches as well until review.")
+    if case["case_id"] == "vi-actor-core-native-gap":
+        # Native-only fixture: no XML IDs, text deliberately kept as frozen (#1015); not XML-confirmed library text.
+        expected["assessment_basis"] = (
+            "Authored expected behavior against provisional XML declarations, conditional on their independent confirmation. "
+            "This is not a scorer result. Native-required answers remain unverified; every otherwise matching reader "
+            "observation remains unverified without a native reference. Explicit XML contradictions are incorrect. "
+            "A current independent-evidence assessment remains unverified for XML matches as well until review.")
+    else:
+        expected["assessment_basis"] = (
+            "Authored expected behavior against XML declarations whose XML text agreement is confirmed against independent XML keys (check_xml_keys.py). "
+            "This is not a scorer result. Native-required answers remain unverified; every otherwise matching reader "
+            "observation remains unverified without a native reference. Explicit XML contradictions are incorrect. "
+            "A current independent-evidence assessment remains unverified for XML matches as well because the scorer does not read those keys.")
     expected["current_evidence_per_id"] = {
         d: {i: ("unverified" if outcome == "correct" else outcome) for i, outcome in rows.items()}
         for d, rows in expected["per_id"].items()}
@@ -335,7 +344,7 @@ No environment variable, prepared source cache or non-stdlib package is needed. 
 
 These are synthetic inputs and authored expectations, not executed challenges or scorer results. Three public cases are planned; zero reader attempts, executions or scores exist. Every probe preserves its exact synthetic request/response text, UTF-8 SHA256, simulated failure/truncation record, and per-ID alignment. Null timestamps/revisions mean no execution evidence exists. The concrete reader adapter is unavailable.
 
-Both libraries freeze 12 IDs per dimension: ten XML declaration IDs plus two unavailable native IDs. The VI freezes three native IDs per dimension. Every positive submission includes all IDs; unavailable answers are null, carry no fabricated citation, and remain unverified. All ten XML literals have their real supporting inventory locators. No complete positive control can currently earn `correct`: native-required slots prevent it. `expected.per_id` is the author's XML expectation, whose XML text agreement is confirmed 10/10 against independent XML keys (see Next; native IDs stay native-unverified); `current_evidence_per_id` additionally marks XML matches unverified because the scorer does not read those keys. Dimensions and all seven outcome counts are recorded for both fixed inventories; extra outcomes are separate and never alter denominators. Reader matches are always unverified without native references. Known XML contradictions are deliberately incorrect author expectations, pending independent confirmation of the underlying evidence.
+Both libraries freeze 12 IDs per dimension: ten XML declaration IDs plus two unavailable native IDs. The VI freezes three native IDs per dimension. Every positive submission includes all IDs; unavailable answers are null, carry no fabricated citation, and remain unverified. All ten XML literals have their real supporting inventory locators. No complete positive control can currently earn `correct`: native-required slots prevent it. `expected.per_id` is the author's XML expectation, whose XML text agreement is confirmed 10/10 against independent XML keys (see Next; native IDs stay native-unverified); `current_evidence_per_id` additionally marks XML matches unverified because the scorer does not read those keys. Dimensions and all seven outcome counts are recorded for both fixed inventories; extra outcomes are separate and never alter denominators. Reader matches are always unverified without native references. Known XML contradictions are deliberately incorrect author expectations; their XML text is confirmed against the independent XML keys, and native evidence remains unverified.
 
 The table covers every [protocol challenge row](../protocol.md#challenges). Control names below occur in [library-icon-tests.json](library-icon-tests.json) unless another fixture is named. [library-specialty.json](library-specialty.json) supplies the second positive and constant-export comparison; [vi-actor-core-native-gap.json](vi-actor-core-native-gap.json) supplies unsupported conditions.
 
@@ -355,7 +364,7 @@ The table covers every [protocol challenge row](../protocol.md#challenges). Cont
 
 Every control carries full submitted records, exact raw text, fixed per-ID ledgers, outcome counts, separate extras/duplicate/contradiction ledgers and evidence pointers. Null native slots are not factual assertions. Structural XML inspection makes no hardware, execution, resolved-membership, effective-scope or compatibility claim. Native locators cannot be supplied from these inventories, and remain explicit gaps.
 
-Next: independently check all provisional XML expectations and original locators, review the accounting and synthetic raw alignments, then request a Policymaker-ordered scorer with separate evaluator verification. Native references, a concrete adapter and actual substantive comparisons remain required. Public inputs are unsuitable as withheld evaluation evidence; no readiness, threshold, scope or LabVIEW 2024 claim is made.
+Next: both library inventories are confirmed 10/10 against independent XML keys (specialty keys 0191+0203, icon-tests key 0204; `check_xml_keys.py`); this is XML text agreement only. Open gaps: the native N-claims (N0001/N0002) stay native-unverified, and the #831 citation-check limit remains. Then review the accounting and synthetic raw alignments and request a Policymaker-ordered scorer with separate evaluator verification. Native references, a concrete adapter and actual substantive comparisons remain required. Public inputs are unsuitable as withheld evaluation evidence; no readiness, threshold, scope or LabVIEW 2024 claim is made.
 """
 
 
