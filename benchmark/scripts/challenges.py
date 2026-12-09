@@ -104,7 +104,7 @@ def evidence(case, item):
     return {"inventory": "benchmark/cases/dev/" + case["case_id"] + ".json",
             "json_pointer": "/reference_inventory/" + str(index),
             "literal": deepcopy(row["atomic_fact"]), "citations": deepcopy(row["citations"]),
-            "status": "provisional XML author extraction; independent review pending"}
+            "status": "XML author extraction; XML text agreement confirmed against independent keys 0191/0203/0204 (check_xml_keys.py); native IDs native-unverified; scorer evidence unchanged"}
 
 
 def finish_control(case, c):
