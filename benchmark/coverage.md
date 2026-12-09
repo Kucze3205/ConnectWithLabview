@@ -1,6 +1,6 @@
 # Prepared-source coverage
 
-Public development inventory; independent review pending. native_labview: not executed.
+Public development inventory; reviewed by #288 (header/provenance and limited inventory only; no native or semantic validation). native_labview: not executed.
 Regenerate: `python3 -I benchmark/scripts/coverage.py`; verify: add `--check`.
 See [coverage.json](coverage.json) for every artifact, raw version field and gap.
 
