@@ -77,6 +77,24 @@ class T1WP1Edit(Workspace):
         result, _ = self.edit()
         self.assertEqual(result["accepted_task"], "WP1-project-build-text")
 
+    def test_refused_wp1_request_is_not_labelled_with_the_accepted_task(self):
+        # Review #1014 F1: WP1 bytes with a wrong --expect-sha256 are refused, not accepted.
+        result, code = self.edit(expect_sha256="0" * 64)
+        self.assertEqual((result["status"], result["reason"], code), ("refused", "original-hash", 2))
+        self.assertEqual(result["accepted_task"], "none")
+        self.assertIn("no accepted check", result["coverage"])
+        self.assertEqual(self.project.read_bytes(), self.original)
+
+    def test_failed_wp1_write_is_not_labelled_with_the_accepted_task(self):
+        result, code = self.edit(splice=lambda data, s, e, new: data[:s] + new + new + data[e:])
+        self.assertEqual((result["status"], code), ("error", 1))
+        self.assertEqual(result["accepted_task"], "none")
+
+    def test_wp1_dry_run_is_labelled_with_its_accepted_task(self):
+        result, code = self.edit(dry_run=True)
+        self.assertEqual((result["status"], code), ("dry-run", 0))
+        self.assertEqual(result["accepted_task"], "WP1-project-build-text")
+
     def test_other_value_on_wp1_property_has_no_accepted_check(self):
         result, code = self.edit(new_text="4")
         self.assertEqual(code, 0)

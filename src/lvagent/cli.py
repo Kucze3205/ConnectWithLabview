@@ -140,11 +140,6 @@ def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_r
         result["gap"] = fam["gap"]
         return _finish(result, "unsupported-family", f"family {fam['family']!r} is not writable")
 
-    if (result["before_sha256"] == WP1["original_sha256"] and locator == WP1["locator"]
-            and expect_text == WP1["before"] and new_text == WP1["after"]):
-        result["accepted_task"] = "WP1-project-build-text"
-        result["coverage"] = WP1_COVERAGE
-
     if result["before_sha256"] != expect_sha256.lower():
         return _finish(result, "original-hash",
                        f"file sha256 {result['before_sha256']} != expected {expect_sha256}")
@@ -181,6 +176,11 @@ def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_r
                            f"computed output failed checks {failed}; nothing written")
         return _restore(result, path, original, st, failed)
 
+    if (result["before_sha256"] == WP1["original_sha256"] and locator == WP1["locator"]
+            and expect_text == WP1["before"] and new_text == WP1["after"]):
+        # Only a passed hash check and a passed write/self-check carry the label (review #1014 F1).
+        result["accepted_task"] = "WP1-project-build-text"
+        result["coverage"] = WP1_COVERAGE
     result["status"] = "dry-run" if dry_run else "edited"
     result["after_sha256"] = _sha256(output)
     result["size_after"] = len(output)

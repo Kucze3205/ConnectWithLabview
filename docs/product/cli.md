@@ -69,7 +69,7 @@ Stdout carries one JSON object, and every field is always present.
 | `message` | Human-readable detail |
 | `command` | `set-property-text` |
 | `path`, `family` | Input path. `family` is one of `lvproj`, `rsrc-binary`, `compiled`, `lvlib`, `lvclass` or `unknown` |
-| `accepted_task` | `WP1-project-build-text` only when the original hash, the locator, `OLD` and `NEW` all equal the WP1 contract (`method.json:627-653`). Otherwise `none` (#1010 N8) |
+| `accepted_task` | `WP1-project-build-text` only when the original hash, the locator, `OLD` and `NEW` all equal the WP1 contract (`method.json:627-653`) **and** the result is `edited` or `dry-run`. A refused or `error` result is always `none` (#1010 N8; #1014 F1) |
 | `coverage` | What accepted check exists for this target. For any other target it says "no accepted check" and cites family-04 (`method.json:838`) |
 | `before_sha256`, `size_before` | Input file |
 | `after_sha256`, `size_after` | The written file (`edited`), the computed output (`dry-run`), the restored file (`error` after a restore), or `null` |
@@ -109,7 +109,7 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
 
 ## Deviations from spec
 
-The spec file is unchanged. These items handle the non-blocking findings of review #1010 (N1 and N9 concern pins and wording outside this task and are left open):
+The spec file is unchanged. These items handle the non-blocking findings of review #1010 (N1 and N9 concern pins and wording outside this task and are left open) and of review #1014 (F2, F3; F4 and F5 stay carried and unchanged):
 
 | Item | Spec | What was done |
 |---|---|---|
@@ -120,6 +120,8 @@ The spec file is unchanged. These items handle the non-blocking findings of revi
 | N6 | `python3 -I -m lvagent` cannot find `src/` (spec:31,87,154) | The documented invocation is `PYTHONPATH=src python3 -B -m lvagent`, without `-I`. `tests/test_cli.py` spawns this form from the repository root |
 | N7 | `text_correctness` and `root_version_declaration` omitted (spec:110) | Both fields are reported. Their value is `unverified` after an edit and `unexecuted` otherwise; the tool never reports `correct`. In the accepted vocabulary, `correct` is the independent checker's outcome, and "candidate output must never establish its own expectation" (`method.json:608`). The tool's own post-write checks appear separately in `self_check` |
 | N8 | Any `.lvproj` and any `Int` locator are accepted with no coverage label | The output has `accepted_task` (`WP1-project-build-text` or `none`) and a `coverage` text. Every non-WP1 target is labelled as having no accepted check (family-04) |
+| F2 (#1014) | "Whitespace variance" is grouped with `text-encoding-unsupported` (spec:101,130) | Whitespace around the target text (for example `> 2<`) gives `property-precondition`, not `text-encoding-unsupported`. The check that the parsed text equals `OLD` (spec:100) runs before the raw-byte check, and the parsed text then differs from `OLD`. Both readings of the spec are defensible; this one keeps `text-encoding-unsupported` for entities, CDATA, comments and non-UTF-8 declarations. Test: `tests/test_refusals.py` |
+| F3 (#1014) | Stdout carries one JSON object (spec:103) | `--help` prints the argparse help text and exits 0. It is the only invocation whose stdout is not JSON. Reason: the help text is for a human and is not a result of an edit; every other path, including usage errors, prints the JSON object. Test: `tests/test_cli.py` `test_help_names_the_command` |
 | — | Refusal list (spec:125-134) | Added `not-well-formed` (exit 2) for input that does not parse. Added `locator-invalid`, `path-not-regular-file`, `write-failed` and `restore-failed` as `error` reasons (exit 1). The spec has no code for these cases |
 
 ## Tests
