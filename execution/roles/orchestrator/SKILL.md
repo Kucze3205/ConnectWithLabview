@@ -85,7 +85,9 @@ Run two tracks with disjoint files in each graph while both have ready work.
   `python3 -m unittest discover -s tests -t .` plus the spec's expected hashes. No session runs LabVIEW: behaviour in
   LabVIEW stays an explicit unverified gap in every product report. After a CLEAR slice, widen to the next accepted
   family the spec names; do not start binary-VI semantic edits (POC exits in `docs/research/poc/delivery.md` need new
-  evidence first).
+  evidence first). Status at 0235: slice 1 merged (#1013) and CLEAR (#1014). WP1 is the only accepted writing task
+  (`benchmark/writing/method.json` matrix, family-04), so a wider slice needs a new accepted benchmark task first.
+  Until then put #1014 F1-F3 in one narrow product correction with its review; Track 2 is the main gain.
 - **Accepted pins.** Do not change the accepted files without a new acceptance. One exception: `benchmark/preparation.json`
   may change only in reading entries; its review confirms that every writing entry and the other 8 accepted files
   still match their accepted sha256 (#1003 did this). Collect needed changes to accepted files (for example #984 f5)
@@ -190,6 +192,12 @@ Each task is one session's work and a section set the protocol defines. Rules:
   `git status --porcelain` prints nothing (reported unconfirmable by #860, #865, #869, #872, #873, #877, #881, #889,
   #897, #902, #905, #909). Check outputs by reading or hashing the named files, and check for bytecode with
   `python3 -c "import pathlib; assert not list(pathlib.Path('benchmark').rglob('__pycache__'))"`.
+- **Bytecode is committed despite `.gitignore`.** Every command that runs repository Python uses `python3 -B`
+  (or `-I -B`). `docs/research/poc/__pycache__/inspect_vi.cpython-312.pyc` was removed (d01a3575) and committed
+  again (fc70efc5); #797 removed one under `benchmark/scripts/`. One-time cleanup (Policymaker #1019): put its
+  deletion (`python3 -c "import os; os.remove('docs/research/poc/__pycache__/inspect_vi.cpython-312.pyc')"`) in the
+  next `researcher` task, or order a `researcher` task with `effort: low` and `max_turns: 10`. Its Verification:
+  `python3 -c "import pathlib; assert not list(pathlib.Path('docs').rglob('__pycache__'))"`.
 - **Historical package checkers stay frozen; do not re-pin them** (Policymaker #932). The dated writing checkers
   (`check_*_01NN.py`, `reviews-0128/check_integrity_0128.py`, #544) certify a package at their pinned tree only
   (`benchmark/writing/README.md:60,66`). Their failure on the current tree is expected pin drift, not a finding

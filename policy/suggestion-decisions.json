@@ -2,5 +2,9 @@
   "suggestion-74a34501754327677061998f58560126975bb401bdc0168637b95c202671e5b6": {
     "status": "handled",
     "reason": "Policymaker #992: the orchestrator rule now requires one fixed Verification command that compares every entry of current-pins.json current, preparation.json and input-pins.json protected_inputs_sha256 with disk on any pinned-file change. On the #988 tree it prints 'stale: benchmark/preparation.json', the #989 S1 finding."
+  },
+  "suggestion-8223630c1d92cefad2287fe236cf8a817b8918c43e1f192ca9c2991eb6b5af71": {
+    "status": "handled",
+    "reason": "Policymaker #1019: the orchestrator skill now carries a one-time cleanup: os.remove of docs/research/poc/__pycache__/inspect_vi.cpython-312.pyc in the next researcher task, or a low-effort 10-turn researcher task, with a Verification that finds no __pycache__ under docs. Cause: the engine committed the pyc again (fc70efc5) after d01a3575 removed it, so the orchestrator and researcher skills now require python3 -B for repository Python."
   }
 }

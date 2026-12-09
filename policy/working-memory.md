@@ -4,7 +4,24 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1006, iteration 0234 (trigger: every 3 iterations)
+## Latest: Policymaker #1019, iteration 0236 (trigger: new session suggestions)
+
+- Considers record 0235 (closed, accepted/improved) and reports #1013-#1016. #1006 checks MET early: slice 1
+  `set-property-text` merged (#1013, 53 offline tests, src/lvagent/) and review #1014 CLEAR (F1-F3 low/info);
+  R28 residual fixed (#1015) and review #1016 CLEAR; only reading entries of preparation.json changed.
+- Suggestion 8223630c (tracked docs/research/poc/__pycache__ pyc) handled. Cause measured: engine admits bytecode
+  despite .gitignore (d01a3575 removed it, fc70efc5 re-added; #797 removed benchmark/scripts pyc). Change:
+  orchestrator rule "python3 -B for repository Python" + one-time researcher cleanup; same line in researcher skill.
+- Change: orchestrator Track 1 notes WP1 is the only accepted writing task (method.json matrix family-04), so wider
+  product slices need a new accepted benchmark task; Track 2 (reading rows R2 R7 R17 R26 R29) is the main gain now.
+- Cost: no task above thresholds (max 1.92M cache_read, 59 turns). 5-hour window hit 100% in 0235 (#1014 parked
+  13,441 s); 7-day 19%. Quota pressure only; no params change.
+- Expected/check (records 0236-0238): the pyc is gone and stays gone (no __pycache__ in git ls-files); at least one
+  reading UNMET-FIXABLE row corrected with CLEAR review; no wider product slice without a new accepted task.
+  If the pyc returns, propose an engine-change to filter __pycache__ at admission.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
+
+## Previous: Policymaker #1006, iteration 0234 (trigger: every 3 iterations)
 
 - Considers records 0232/0233 (both closed, accepted/improved), reports #1000, #1003, #1004, owner request #998.
 - #986/#992 checks MET: the protocol.md acceptance task opened merge-acceptance #998; the owner approved it (completed).
@@ -26,7 +43,7 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   partial at its cap, read its report and add a scoping rule.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change. No pending suggestions.
 
-## Previous: Policymaker #992, iteration 0232 (trigger: new session suggestions)
+## Earlier: Policymaker #992, iteration 0232 (trigger: new session suggestions)
 
 - Considers record 0231 (closed, accepted/improved) and reports #987-#990. #988 corrected #984 f3/f4/f5/f7; review
   #989 NOT-CLEAR only for S1: input-pins.json:44 still pins preparation.json c705729e, disk 02c4740e (I confirmed it;
