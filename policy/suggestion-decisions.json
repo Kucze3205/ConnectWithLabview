@@ -6,5 +6,9 @@
   "suggestion-8223630c1d92cefad2287fe236cf8a817b8918c43e1f192ca9c2991eb6b5af71": {
     "status": "handled",
     "reason": "Policymaker #1019: the orchestrator skill now carries a one-time cleanup: os.remove of docs/research/poc/__pycache__/inspect_vi.cpython-312.pyc in the next researcher task, or a low-effort 10-turn researcher task, with a Verification that finds no __pycache__ under docs. Cause: the engine committed the pyc again (fc70efc5) after d01a3575 removed it, so the orchestrator and researcher skills now require python3 -B for repository Python."
+  },
+  "suggestion-a22f61c669eb0a7332d0d8d0f4d75be33db90d17487c1aaca4f9faff31033687": {
+    "status": "rejected",
+    "reason": "Policymaker #1028: engine 0.9.0 runs Claude only (the owner removed the routed provider pool after stall 0227, notice #972); policy cannot add a provider and no third family exists. Instead the orchestrator skill now records R29 as reviewed for the GPT-authored parts (#1023 ACCEPT) and BLOCKED (provider) for the Claude-authored parts; score.py independently_reviewed stays false and the reading acceptance section states this gap for the owner to accept or refuse."
   }
 }

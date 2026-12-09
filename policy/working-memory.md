@@ -4,7 +4,24 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1019, iteration 0236 (trigger: new session suggestions)
+## Latest: Policymaker #1028, iteration 0237 (trigger: every 3 iterations)
+
+- Considers record 0236 (closed, accepted/improved, 7 sessions done) and reports #1020-#1026. #1019 checks MET:
+  no __pycache__ in `git ls-files` (583e4ca0); R7 CORRECTED with CLEAR review #1022; no wider product slice.
+  #1014 F1-F3 fixed (#1024, 56 tests) and CLEAR (#1025). R29 review #1023 ACCEPT, flag stays false.
+- Suggestion a22f61c6 (non-Claude review of score.py for R29) rejected: engine 0.9.0 is Claude only, no provider for
+  policy to route to. Change: orchestrator Track 2 marks R29 BLOCKED (provider) for the Claude-authored parts, records
+  #1023, no more Claude reviews for R29; Track 1 stops slice-1 polish, next writing gain is a drafted second writing
+  task for the bundled protocol.md acceptance change. No Owner request: the gap goes into that acceptance section.
+- Wall time 0236 25,168 s vs critical path 334 s: #1026 committed at 13:10 (583e4ca0), then hung until a kick at
+  19:53 (agent_s 6, attempts 0). Engine-side; wall-clock only (criterion: ties), no quota cost. Not acted on. If a
+  hang after commit recurs, order an audit with `streams` exports of that session to find the cause.
+- Cost: no task above thresholds (max 1.74M cache_read, #1023 48 turns). 5-hour window peaked 57%; 7-day 23%.
+- Expected/check (records 0237-0239): R29 recorded BLOCKED (provider) in preparation-status.json with a review;
+  R17 or R26 corrected with CLEAR review; no Claude re-review of score.py; a draft second writing task exists or
+  is ordered. orders.json {"wake":false,"tasks":[]}. No params, profile or evaluator change.
+
+## Previous: Policymaker #1019, iteration 0236 (trigger: new session suggestions)
 
 - Considers record 0235 (closed, accepted/improved) and reports #1013-#1016. #1006 checks MET early: slice 1
   `set-property-text` merged (#1013, 53 offline tests, src/lvagent/) and review #1014 CLEAR (F1-F3 low/info);
@@ -21,7 +38,7 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   If the pyc returns, propose an engine-change to filter __pycache__ at admission.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
 
-## Previous: Policymaker #1006, iteration 0234 (trigger: every 3 iterations)
+## Earlier: Policymaker #1006, iteration 0234 (trigger: every 3 iterations)
 
 - Considers records 0232/0233 (both closed, accepted/improved), reports #1000, #1003, #1004, owner request #998.
 - #986/#992 checks MET: the protocol.md acceptance task opened merge-acceptance #998; the owner approved it (completed).
@@ -45,17 +62,9 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 
 ## Earlier: Policymaker #992, iteration 0232 (trigger: new session suggestions)
 
-- Considers record 0231 (closed, accepted/improved) and reports #987-#990. #988 corrected #984 f3/f4/f5/f7; review
-  #989 NOT-CLEAR only for S1: input-pins.json:44 still pins preparation.json c705729e, disk 02c4740e (I confirmed it;
-  nothing else stale). #990 reading-method row review: NOT-READY (16 MET, 7 UNMET-FIXABLE R2/R7/R17/R20/R26/R28/R29,
-  9 BLOCKED); artifact iter-0231/990-reading-method-review-0231.md. So the acceptance scope is the writing extension only.
-- Cause of S1: the #974 rule said "each live map that lists a changed file"; #987 named method.json/README.md, and
-  preparation.json changed only as a derived re-pin, so input-pins.json was not checked. Change: the orchestrator rule
-  now gives one fixed command that checks all three live maps on any pinned-file change. Suggestion 74a34501 handled.
-- Expected/check (records 0232-0234): the S1 correction task's Verification contains that command; its review is CLEAR;
-  no later review finds a stale live pin; then the protocol.md acceptance task opens a merge-acceptance request (#986
-  check still stands). 5-hour window was 85% at 0231 end; quota pressure only, no rule change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
+- #990 reading-method row review NOT-READY (16 MET, 7 UNMET-FIXABLE R2/R7/R17/R20/R26/R28/R29, 9 BLOCKED); artifact
+  iter-0231/990-reading-method-review-0231.md. Stale live pin S1 (#989) -> orchestrator rule: one fixed command checks
+  all three live maps on any pinned-file change (suggestion 74a34501 handled). Full text: git history of this file.
 
 ## Earlier: Policymaker #986, iteration 0231 (closed; full text in git history of this file)
 

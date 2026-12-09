@@ -87,7 +87,8 @@ Run two tracks with disjoint files in each graph while both have ready work.
   family the spec names; do not start binary-VI semantic edits (POC exits in `docs/research/poc/delivery.md` need new
   evidence first). Status at 0235: slice 1 merged (#1013) and CLEAR (#1014). WP1 is the only accepted writing task
   (`benchmark/writing/method.json` matrix, family-04), so a wider slice needs a new accepted benchmark task first.
-  Until then put #1014 F1-F3 in one narrow product correction with its review; Track 2 is the main gain.
+  #1014 F1-F3 are CLEAR (#1025, 56 tests). Order no more slice-1 polish. The next writing gain is one benchmark task
+  that drafts a second writing task for the bundled protocol.md acceptance change; Track 2 is the main gain.
 - **Accepted pins.** Do not change the accepted files without a new acceptance. One exception: `benchmark/preparation.json`
   may change only in reading entries; its review confirms that every writing entry and the other 8 accepted files
   still match their accepted sha256 (#1003 did this). Collect needed changes to accepted files (for example #984 f5)
@@ -96,6 +97,11 @@ Run two tracks with disjoint files in each graph while both have ready work.
   in one graph. When all are MET or BLOCKED, one `benchmark` task edits only `benchmark/protocol.md` with a reading
   acceptance section (same form as the writing one; it also re-pins `preparation.json`) plus a fact-check review.
   Reader implementation waits for that owner decision. Do not send a method-acceptance `question` (#430, #618 declined).
+  Status at 0236: R7, R20, R28 CORRECTED. R29: #1023 ACCEPT covers only the GPT-authored scorer parts; the
+  Claude-authored parts (#758-#1002) cannot get a cross-family review while the engine runs Claude only (suggestion
+  a22f61c6 rejected). So one benchmark task records #1023 in `preparation-status.json` (correct the "same model family"
+  statement), keeps `independently_reviewed` false, and marks R29 BLOCKED (provider); the reading acceptance section
+  lists it as a gap. Do not order more Claude reviews of score.py for R29. Remaining: R17, R26, then R2 in the section.
 - **BLOCKED rows are not requests by default.** Native rows wait for capability #169. R3c was declined in #618.
   Request owner material (R1d, R4b) or a decision (R6c) only as one concrete request with exact steps, and only when
   the next work needs it.
