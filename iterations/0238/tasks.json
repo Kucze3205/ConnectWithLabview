@@ -1,0 +1,110 @@
+[
+ {
+  "id": "r17-record-0238",
+  "title": "Reading row R17 (#990): record review #1032 and stop lineage.py from overwriting review records",
+  "role": "benchmark",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "timeout_minutes": 120,
+   "max_turns": 70
+  },
+  "inputs": [
+   {
+    "issue": 1032,
+    "name": "r17-lineage-review-0237.md"
+   },
+   {
+    "issue": 1031,
+    "name": "r29-record-review-0237.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1032,
+     1031
+    ]
+   }
+  ],
+  "body": "## Goal\nAct on R17 lineage review #1032 (VERDICT REVISE). Fix finding 2: `benchmark/scripts/lineage.py` (sha256 1db0eb94...) hardcodes \"unreviewed\" in `limitation()` (:37), the lineage.md summary (:404) and the limitations splice (:410-421), so a regeneration would delete or contradict the R29 record (#1030) and any R17 record (#1032 probe C6). Then record #1032 in `benchmark/preparation-status.json`. Changed files: `benchmark/scripts/lineage.py`, `benchmark/lineage.md`, `benchmark/preparation-status.json`, and the re-pins `benchmark/preparation.json` (reading/split entries only), `benchmark/writing/input-pins.json`, `benchmark/writing/current-pins.json`, `benchmark/writing/verification.json`. Do NOT change `benchmark/lineage.json` (sha256 52f3d2ea..., owner-accepted in #998): finding 1 (stale dev-case pins in lineage.json, `--check` fails) needs a new owner acceptance and stays open. Expected gain: R17 moves from UNMET-FIXABLE to recorded REVISE with finding 1 owner-gated; the next shaper reads `#1032` in preparation-status.json `limitations` and the verification output.\n\n## Acceptance\n- [ ] lineage.py: the generated limitation text and the lineage.md summary cite review #1032 (REVISE, Claude-family reviewer; cross-family only for the #291/#437 edits, per its authorship section) instead of \"unreviewed\"; the splice keeps every limitations sentence outside the lineage span byte-for-byte (the R29 record with `#1023` must survive). The `lineage.json` result fields stay as they are (accepted file); say in lineage.md that its `status`/`remaining_uncertainty` text predates #1032 and changes only with the owner-gated refresh.\n- [ ] lineage.md documents finding 3's undocumented gap (case-only name differences such as Foo.vi/foo.vi are not matched) as a known limitation; no detection change in this task.\n- [ ] preparation-status.json `limitations` records #1032 using the staged artifact section 5 wording, adapted only where wrong, including: finding 1 open and owner-gated (lineage.json refresh bundled into the later protocol.md acceptance change), finding 2 fixed here, findings 3-8 carried.\n- [ ] In the same R29 sentence, apply #1031 findings 1-2: 35/35 is #1023's measurement (#247 accepted the 33-control output); add #1023 section 5 route (b) and the score.py:610 evaluator-verifier rule. Rephrase finding 3 as \"the engine's configured models are Claude only (shaper #1035, iteration 0238)\".\n- [ ] Equivalence probe in a temporary copy of the repository (LABVIEW_ENVIRONMENT was available to #1032; if not, say so and do a static argument): run the edited lineage.py generate mode there and show that its preparation-status.json and lineage.md equal your committed bytes, and that the only lineage.json difference is the finding-1 dev-case pins. Save the probe and its output to `.session/artifacts/r17-probe-0238.txt`. Never run generate mode in the working tree.\n- [ ] Re-pin in dependency order (status, lineage.md, lineage.py -> preparation.json -> input-pins -> current-pins -> verification.json, as #1030 did); run `python3 -I -B benchmark/writing/verify_method.py` and store its stdout in verification.json as before.\n- [ ] Every repository Python run uses `python3 -I -B`; no `__pycache__` remains. No session can run LabVIEW: claim no LabVIEW behaviour, native validity, build effect or save-version authority; list them as unverified gaps.\n\n## Verification\n`python3 -c \"import json,hashlib,pathlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];st=open('benchmark/preparation-status.json').read();py=open('benchmark/scripts/lineage.py').read();assert not m, m;assert s('benchmark/lineage.json')=='52f3d2eafcbbda6695e30fb73d3a8b4f6f891b13acaf129d4ea1b091ad83d077';assert '#1032' in st and '#1023' in st and '#1032' in py and '#1032' in open('benchmark/lineage.md').read();assert not list(pathlib.Path('benchmark').rglob('__pycache__'));print('live pins and R17 record: OK')\"`\n\n## Context\n- `.session/inputs/1032-r17-lineage-review-0237.md`: findings, probe C6, authorship, section 5 wording.\n- `.session/inputs/1031-r29-record-review-0237.md`: R29 record findings 1-3.\n- #1030 report (staged in `.session/reports/` via exports; check `.session/exports/manifest.json`): pin order used for the last re-pin.\n- `benchmark/protocol.md:139-147`: the nine owner-accepted files; lineage.json is one of them, lineage.py and lineage.md are not.\n- If a tool refuses with a native-tool message, that is a tool policy refusal, not a broker failure (#854): use Read/Grep/Glob/Write/Edit and `python3 -I -B` instead.\n\n## Budget\n- `benchmark/scripts/lineage.py` lines 1-60 and 360-470 first; the rest only if the probe needs it.\n- `benchmark/preparation-status.json`, `benchmark/lineage.md`, the two staged artifacts, reports #1032 and #1030.\n- Do not read `benchmark/lineage.json` whole (large): grep it. Keep command output short; report early if the probe cannot run.\n",
+  "issue": 1036
+ },
+ {
+  "id": "r17-record-review-0238",
+  "title": "Review the R17 record and the lineage.py splice fix (changed scope only)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "medium",
+  "limits": {
+   "timeout_minutes": 75,
+   "max_turns": 45
+  },
+  "blocked_by": [
+   "r17-record-0238"
+  ],
+  "inputs": [
+   {
+    "issue": 1032,
+    "name": "r17-lineage-review-0237.md"
+   },
+   {
+    "from": "r17-record-0238",
+    "name": "r17-probe-0238.txt"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1032
+    ]
+   }
+  ],
+  "body": "## Goal\nIndependently check the r17-record-0238 change: does `benchmark/preparation-status.json` record review #1032 accurately, does `benchmark/scripts/lineage.py` no longer overwrite review records in `limitations`, and are all live pins current? Report, do not fix. Expected gain: VERDICT CLEAR/NOT-CLEAR that the next shaper reads as R17 recorded (finding 1 owner-gated) or a named correction.\n\n## Acceptance\n- [ ] Before opening the changed files, write to `.session/artifacts/r17-record-review-0238.md` what the record and the generator must now do, derived from the staged #1032 artifact (verdict, findings 1-8 and their status, family statement, survival of the `#1023` R29 sentence).\n- [ ] Pin the reviewed HEAD commit and the sha256 of lineage.py, lineage.md, preparation-status.json, preparation.json, input-pins.json, current-pins.json, verification.json; confirm lineage.json is still 52f3d2ea... and the other owner-accepted files at `benchmark/protocol.md:139-147` match, except the known preparation.json drift.\n- [ ] Re-run the equivalence probe yourself on a temporary copy (or read the staged probe output and say why you could not), including one must-change control: a limitations sentence outside the lineage span survives generation.\n- [ ] Run the live-pin command and `python3 -I -B benchmark/writing/verify_method.py`; its stdout matches verification.json.\n- [ ] Findings with file:line and severity in `.session/report.md`, detail in the artifact. No repository file written. No session can run LabVIEW: claim no LabVIEW behaviour, native validity, build effect or save-version authority; list them as unverified gaps.\n\n## Verification\n`python3 -c \"import hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();assert s('benchmark/lineage.json')=='52f3d2eafcbbda6695e30fb73d3a8b4f6f891b13acaf129d4ea1b091ad83d077';assert '#1032' in open('benchmark/preparation-status.json').read();print('r17 review inputs: OK')\"`\n\n## Context\n- `.session/inputs/1032-r17-lineage-review-0237.md`: the review being recorded.\n- `.session/inputs/r17-probe-0238.txt` (or the flat name in `.session/inputs/`; check the directory): the author's probe.\n- Live-pin command: `python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"`\n- If a tool refuses with a native-tool message, that is a tool policy refusal, not a broker failure (#854): use Read/Grep/Glob/Write/Edit and `python3 -I -B` instead.\n\n## Budget\n- The staged artifact and probe; the changed files listed above; `git show HEAD~1:<path>` for the parent versions.\n- Do not read `benchmark/lineage.json` whole: hash and grep it. Short command output; report early.\n",
+  "issue": 1037
+ },
+ {
+  "id": "wp2-key-0238",
+  "title": "WP2 draft: independent key derivation (cold, from the instruction only)",
+  "role": "benchmark",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 50
+  },
+  "body": "## Goal\nDerive the expected output of the WP2 candidate writing task independently of its author. The draft `benchmark/writing/wp2-draft-0237.md` (sha256 cd1ba12a...d436) was written by #1033; you must not see its reasoning. Read ONLY its lines 1-51 (`## Candidate original` and `## Instruction`); do not open lines 52 and after, the #1033 report or any other WP2 notes. Write the key as two new files: `benchmark/writing/wp2-key-0238.json` and `benchmark/writing/wp2-key-0238.md`. Do not edit the draft, `benchmark/writing/method.json` (47f1c183...) or any pin map. Expected gain: an expected output sha256 the next shaper sends to review and then into the protocol.md acceptance change.\n\n## Acceptance\n- [ ] Original bytes: read the prepared copy (`LABVIEW_ENVIRONMENT/actor-framework/Core/ActorFramework/AF Specialty Messages.lvlib`, see `benchmark/sources.json`), verify sha256 83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0 and size before use; if unavailable, report `blocked` naming it.\n- [ ] Resolve the instruction's locator with ElementTree and the raw text bytes with `xml.parsers.expat` byte indices; check every precondition the instruction states.\n- [ ] Build the output by splicing raw bytes only (no XML serializer); confirm well-formedness and that the parsed trees differ in exactly that one text node; confirm the root LVVersion and the other named properties are byte-identical.\n- [ ] `wp2-key-0238.json` holds at least `original_sha256`, `original_size`, `output_sha256`, `output_size`, `offset` (zero-based), `line` (one-based), `removed_hex`, `inserted_hex`, `changed_bytes`, the key session identity and the method; follow the field style of `benchmark/writing/wp1-key-0123.json` where it fits. The `.md` states the method, at least two refusal controls and two wrong outputs you constructed yourself and how the key distinguishes them, and the uncertainty.\n- [ ] Keys of WP1 are public development records; state that this key is a public development record on the same basis, pending the owner's acceptance. Save the edited output bytes to `.session/artifacts/wp2-output-0238.lvlib`. Use `python3 -I -B`; no `__pycache__`. No session can run LabVIEW: claim no LabVIEW behaviour, native validity, build effect or save-version authority; list them as unverified gaps.\n\n## Verification\n`python3 -c \"import json,hashlib,re,pathlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();k=json.load(open('benchmark/writing/wp2-key-0238.json'));assert k['original_sha256']=='83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0';assert re.fullmatch('[0-9a-f]{64}',k['output_sha256']) and k['output_sha256']!=k['original_sha256'];assert pathlib.Path('benchmark/writing/wp2-key-0238.md').is_file();assert s('benchmark/writing/wp2-draft-0237.md')=='cd1ba12a30e2e8de239a65b28a5ce76d86eb434250a1bffb853ee272cd8dd436';assert s('benchmark/writing/method.json')=='47f1c183a7b5cb1c034507c58d74b06f82bb110674aff975eba6837895dcf13e';print('wp2 key: OK')\"`\n\n## Context\n- `benchmark/writing/wp2-draft-0237.md` lines 1-51 only: the task to key.\n- `benchmark/writing/method.json`: grep the WP1 `text_contract` entry only (format of the contract).\n- `benchmark/writing/wp1-key-0123.json`: the accepted WP1 key, as a field-style example.\n- If a tool refuses with a native-tool message, that is a tool policy refusal, not a broker failure (#854): use Read/Grep/Glob/Write/Edit and `python3 -I -B` instead.\n\n## Budget\n- The three files above (draft limited to lines 1-51; method.json by grep only), `benchmark/sources.json` by grep for the path.\n- Do not read other WP2 material, the #1033 report or the draft past line 51. Short command output.\n",
+  "issue": 1038
+ },
+ {
+  "id": "wp2-key-check-0238",
+  "title": "WP2 key: cold re-derivation and comparison",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 50
+  },
+  "blocked_by": [
+   "wp2-key-0238"
+  ],
+  "body": "## Goal\nCheck the WP2 key `benchmark/writing/wp2-key-0238.json` by re-deriving it yourself first, then comparing; also review the draft `benchmark/writing/wp2-draft-0237.md` (cd1ba12a...d436) for completeness against the WP1 task form. Report, do not fix. Expected gain: VERDICT AGREE/DISAGREE (key) and CLEAR/NOT-CLEAR (draft) that the next shaper reads to bundle WP2 into the protocol.md acceptance change or order a correction.\n\n## Acceptance\n- [ ] Cold first: from the draft lines 1-51 and the original file only, derive output sha256, offset, removed/inserted bytes; save them to `.session/artifacts/wp2-key-check-0238.md` before you open `wp2-key-0238.json`, `wp2-key-0238.md` or the draft past line 51.\n- [ ] Compare with the key: every field equal, or name the disagreement (disagreement blocks the key).\n- [ ] Run the key's refusal and wrong-output controls and the draft's `## Offline checks` against your own splice; each must be distinguished from the correct output.\n- [ ] Review the draft: the instruction is unambiguous, the mapping to the WP1 method.json fields in `## Gaps` is complete, nothing claims LabVIEW behaviour. Pin the reviewed HEAD and the sha256 of the draft and both key files.\n- [ ] Findings with file:line and severity in `.session/report.md`, detail in the artifact. No repository file written. No session can run LabVIEW: claim no LabVIEW behaviour, native validity, build effect or save-version authority; list them as unverified gaps.\n\n## Verification\n`python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();k=json.load(open('benchmark/writing/wp2-key-0238.json'));assert len(k['output_sha256'])==64;assert s('benchmark/writing/wp2-draft-0237.md')=='cd1ba12a30e2e8de239a65b28a5ce76d86eb434250a1bffb853ee272cd8dd436';print('wp2 key check inputs: OK')\"`\n\n## Context\n- Original: `LABVIEW_ENVIRONMENT/actor-framework/Core/ActorFramework/AF Specialty Messages.lvlib`, sha256 83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0.\n- `benchmark/writing/method.json` WP1 entry (grep only): the form a WP2 entry must take.\n- If a tool refuses with a native-tool message, that is a tool policy refusal, not a broker failure (#854): use Read/Grep/Glob/Write/Edit and `python3 -I -B` instead.\n\n## Budget\n- Draft (lines 1-51 until your derivation is saved, then whole), the two key files, the original, method.json by grep.\n- Short command output; report early.\n",
+  "issue": 1039
+ },
+ {
+  "id": "r26-design-0238",
+  "title": "Reading row R26 (#990): design real per-run records for run_record.py",
+  "role": "researcher",
+  "model": "default",
+  "effort": "high",
+  "limits": {
+   "timeout_minutes": 90,
+   "max_turns": 50
+  },
+  "body": "## Goal\n#990 row R26: `benchmark/scripts/run_record.py` accepts synthetic records only; a design for real per-run records is missing. Write the design as one new file `docs/research/0238-r26-run-record-design.md`. Design only: do not edit run_record.py, the baseline templates, any pinned or accepted file or any pin map. Expected gain: a reviewed design (next iteration) that closes R26 or names what blocks it; the next shaper reads the file's `## Gaps`.\n\n## Acceptance\n- [ ] `## Current contract`: what run_record.py and `benchmark/baseline/run-record.template.json` / `run-manifest.template.json` accept and refuse today, with file:line.\n- [ ] `## Real record design`: the fields a real paired run must populate, where each value comes from (runner, provider accounting, manifest), and which stay null with a reason; tie them to the evaluation rules in `docs/perpetua/evaluation.md` (separate reading fidelity vs answer correctness, comparison with work without the tool).\n- [ ] `## Validator changes`: the checks a real-record mode would add (manifest binding, hash chains, provenance, refusal cases), each testable offline.\n- [ ] `## Storage and secrecy`: where real records live given the restricted store (capability #268) and public development material; no secrecy claim beyond the evidence.\n- [ ] `## Gaps`: what needs owner material, native LabVIEW or a provider fact, as visible gaps. No session can run LabVIEW: claim no LabVIEW behaviour, native validity, build effect or save-version authority; list them as unverified gaps.\n\n## Verification\n`python3 -c \"import hashlib;t=open('docs/research/0238-r26-run-record-design.md').read();h=['## Current contract','## Real record design','## Validator changes','## Storage and secrecy','## Gaps'];assert all(x in t.splitlines() for x in h), h;assert 'run_record.py' in t;print('r26 design: OK')\"`\n\n## Context\n- `benchmark/scripts/run_record.py` (303 lines; docstring says synthetic contract check only).\n- `benchmark/baseline/` templates: the current record and manifest shape.\n- `docs/perpetua/evaluation.md` (Polish; read whole): the readiness contract.\n- If a tool refuses with a native-tool message, that is a tool policy refusal, not a broker failure (#854): use Read/Grep/Glob/Write/Edit and `python3 -I -B` instead.\n\n## Budget\n- run_record.py, the two templates, evaluation.md, `benchmark/protocol.md` by grep for \"run record\".\n- Do not read whole large JSON files beyond the two templates. Report early.\n",
+  "issue": 1040
+ }
+]
