@@ -1,0 +1,91 @@
+[
+ {
+  "id": "wp2-entry-0242",
+  "role": "benchmark",
+  "effort": "high",
+  "title": "Bundle part 1a: exact WP2 method.json entry and Apply list (no dry run, no accepted file changed)",
+  "limits": {
+   "max_turns": 90,
+   "timeout_minutes": 120
+  },
+  "inputs": [
+   {
+    "issue": 1044,
+    "name": "wp2-fix-review-0239.md"
+   }
+  ],
+  "body": "## Goal\nPrepare, as new unpinned files, the exact edits that add writing task WP2 to the accepted writing method, so a later single owner-gated task can apply them mechanically. Expected gain: plan item 1 (`docs/research/0240-acceptance-bundle-plan.md:11`) moves from \"inventory\" to \"exact edits written\". The next shaper reads `## Apply` in your new Markdown file. A separate later session runs the dry run: do NOT run a dry run, build_addendum.py or verify_method.py in this session.\n\nThis is a redo with a smaller scope: #1054 had this task plus a dry run, hit its 60-turn cap (peak context 125k) and saved nothing. Write both files EARLY (skeleton with all headings by about your 15th tool call), then fill them with targeted Edit calls, so the work exists if you run long. Read by line range; do not re-read files you already read.\n\nThese files must stay byte-identical: method.json 47f1c183, README.md bc66c763, baseline-addendum.json d0782486, build_addendum.py bcd82f53, controls.json f477bcd1, verify_method.py 33f0150b, lineage.json 52f3d2ea, sources.json e3c53d98; preparation.json live 400b8b8c; protocol.md dce1d058. No pin map (`input-pins.json`, `current-pins.json`, `preparation.json`, `verification.json`) is edited. Reason: accepted files change only in ONE later owner-gated change that also edits protocol.md (plan ## Order).\n\nNew files (only these):\n- `benchmark/writing/wp2-entry-0242.json`: an object with keys `task_entry` (the WP2 task entry for `method.json` `tasks`, the 25 fields mapped at `benchmark/writing/wp2-draft-0237.md:106-133`, WP1 field order), `matrix_row` (next to `family-04`, `method.json:830-838`), `counts` (new values for `method.json:828`), `controls` (any `controls.json` entry the verifier requires, or null with the reason in the md).\n- `benchmark/writing/wp2-entry-0242.md` with sections `## Apply` (each edit as file, line range, old text, new text: method.json, the `verify_method.py:119-120` task-id list and any count checks found by grep, README.md if it lists tasks, controls.json if needed, then the command that rebuilds `baseline-addendum.json` with `build_addendum.py` (read its argument parsing; do not run it)), `## Findings carried` (how #1044 N1, N2, N3 and #1039 F3 are resolved in the entry, or why each stays a gap), `## Gaps`.\n\nKeep the three `pending-preparer-freeze` values pending (#984 f5). No session can run LabVIEW: claim no LabVIEW behaviour; list native behaviour as an unverified gap. If a tool is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with the other tools.\n\n## Acceptance\n- [ ] `benchmark/writing/wp2-entry-0242.json` parses as JSON with keys `task_entry`, `matrix_row`, `counts`, `controls`; `task_entry` names WP2.\n- [ ] `benchmark/writing/wp2-entry-0242.md` has `## Apply`, `## Findings carried`, `## Gaps`; every `## Apply` item names file, lines, old and new text.\n- [ ] The nine accepted files, protocol.md and the pin maps are byte-identical (Verification checks the hashes).\n- [ ] No `__pycache__` under `benchmark/`.\n\n## Verification\npython3 -c \"import hashlib,json,pathlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();A={'benchmark/writing/method.json':'47f1c183','benchmark/writing/README.md':'bc66c763','benchmark/writing/baseline-addendum.json':'d0782486','benchmark/writing/build_addendum.py':'bcd82f53','benchmark/writing/controls.json':'f477bcd1','benchmark/writing/verify_method.py':'33f0150b','benchmark/preparation.json':'400b8b8c','benchmark/lineage.json':'52f3d2ea','benchmark/protocol.md':'dce1d058'};bad=[f for f,h in A.items() if not s(f).startswith(h)];d=json.load(open('benchmark/writing/wp2-entry-0242.json'));bad+=[k for k in ('task_entry','matrix_row','counts','controls') if k not in d];bad+=['WP2 missing' for x in [0] if 'WP2' not in json.dumps(d.get('task_entry'))];t=open('benchmark/writing/wp2-entry-0242.md').read().splitlines();bad+=[h for h in ('## Apply','## Findings carried','## Gaps') if h not in t];bad+=[str(p) for p in pathlib.Path('benchmark').rglob('__pycache__')];print('wp2 entry: OK' if not bad else 'bad: '+' '.join(bad));exit(bool(bad))\"\n\n## Context\n- `docs/research/0240-acceptance-bundle-plan.md` (cf079b2c) `:11`, `:23`, `:27-38`: item 1 inventory and the order; it found the matrix counts, `verify_method.py:119-120` and the addendum rebuild beyond the draft's own list.\n- `benchmark/writing/wp2-draft-0237.md` (33881d28) `:105-133`: the 25 WP1 fields mapped for WP2; `:105` lists F3 as a gap.\n- `benchmark/writing/wp2-key-0238.json` (12a845f6) and `.md`: the key, AGREE by #1039.\n- Staged input `.session/inputs/1044-wp2-fix-review-0239.md` (#1044 CLEAR; N1 preservation subfield, N2 key pins draft by old hash cd1ba12a, N3 text_span_* not in WP1 delta format). Check `.session/exports/manifest.json` and `.session/inputs/` first.\n- WP1 entry `benchmark/writing/method.json:521-755`: the format to follow.\n\n## Budget\n- `docs/research/0240-acceptance-bundle-plan.md` (48 lines), `benchmark/writing/wp2-draft-0237.md` :100-133, `benchmark/writing/wp2-key-0238.md`, `.session/inputs/1044-wp2-fix-review-0239.md`.\n- `benchmark/writing/method.json` by line range only (WP1 entry :521-755 once, :820-840); `verify_method.py` by grep for task ids and counts, then short ranges; `build_addendum.py` head and argument parsing only.\n- Do not read whole `benchmark/lineage.json` or `benchmark/preparation.json`. Keep command output short.\n",
+  "issue": 1060
+ },
+ {
+  "id": "wp2-dryrun-0242",
+  "role": "benchmark",
+  "effort": "medium",
+  "blocked_by": [
+   "wp2-entry-0242"
+  ],
+  "title": "Bundle part 1b: dry-run the WP2 Apply list in a /tmp copy and record the result",
+  "limits": {
+   "max_turns": 60,
+   "timeout_minutes": 90
+  },
+  "body": "## Goal\nDry-run the edits in `benchmark/writing/wp2-entry-0242.md` `## Apply` (written by the blocking task) in a copy under `/tmp`, and record the result in a new file `benchmark/writing/wp2-dryrun-0242.md`. Report, do not fix: if an Apply item is wrong or the verifier fails for a reason other than pin maps, record it as a finding; do not edit `wp2-entry-0242.json`/`.md` or the repository. Expected gain: the next shaper reads `## Result` and knows whether the WP2 edits are mechanically applicable.\n\nSteps: write `benchmark/writing/wp2-dryrun-0242.md` with headings first. Copy the repository to a new directory under `/tmp` with a python3 command (shutil.copytree, ignore `.git`). Apply each `## Apply` item there with a python3 script you keep under `/tmp`, outside the copy. In the copy run `python3 -I -B benchmark/writing/build_addendum.py` with the arguments `## Apply` names, then `python3 -I -B benchmark/writing/verify_method.py`. Record exit codes and the last lines of each output (short).\n\nPin-drift failures caused only by the not-yet-recomputed pin maps are expected: name each one and the pin map entry it needs. List every other failure as a finding. These repository files stay byte-identical: method.json 47f1c183, README.md bc66c763, baseline-addendum.json d0782486, build_addendum.py bcd82f53, controls.json f477bcd1, verify_method.py 33f0150b, lineage.json 52f3d2ea, sources.json e3c53d98; preparation.json live 400b8b8c; protocol.md dce1d058; also `wp2-entry-0242.json`/`.md`. No session can run LabVIEW: claim no LabVIEW behaviour; list native behaviour as an unverified gap. If a tool is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with the other tools.\n\n## Acceptance\n- [ ] `benchmark/writing/wp2-dryrun-0242.md` has `## Commands`, `## Result`, `## Expected pin drift`, `## Findings`; `## Result` says APPLIES or DOES-NOT-APPLY.\n- [ ] Each command is recorded with its exit code.\n- [ ] Accepted files, protocol.md and pin maps byte-identical; no `__pycache__` under `benchmark/`.\n\n## Verification\npython3 -c \"import hashlib,pathlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();A={'benchmark/writing/method.json':'47f1c183','benchmark/writing/README.md':'bc66c763','benchmark/writing/baseline-addendum.json':'d0782486','benchmark/writing/build_addendum.py':'bcd82f53','benchmark/writing/controls.json':'f477bcd1','benchmark/writing/verify_method.py':'33f0150b','benchmark/preparation.json':'400b8b8c','benchmark/lineage.json':'52f3d2ea','benchmark/protocol.md':'dce1d058'};bad=[f for f,h in A.items() if not s(f).startswith(h)];t=open('benchmark/writing/wp2-dryrun-0242.md').read();L=t.splitlines();bad+=[h for h in ('## Commands','## Result','## Expected pin drift','## Findings') if h not in L];bad+=['no verdict' for x in [0] if 'APPL' not in t.split('## Result')[-1]];bad+=[str(p) for p in pathlib.Path('benchmark').rglob('__pycache__')];print('wp2 dry run: OK' if not bad else 'bad: '+' '.join(bad));exit(bool(bad))\"\n\n## Context\n- `benchmark/writing/wp2-entry-0242.md` `## Apply` and `wp2-entry-0242.json`: the edits to apply.\n- #1054 crashed at 60 turns doing authoring and dry run together; this session does only the dry run.\n- `benchmark/writing/README.md`: documented modes of `build_addendum.py` and `verify_method.py`.\n\n## Budget\n- `benchmark/writing/wp2-entry-0242.md`, `wp2-entry-0242.json`; `benchmark/writing/README.md` by grep for build_addendum/verify_method.\n- Command output: last 15 lines at most. Do not read whole method.json, lineage.json or preparation.json.\n",
+  "issue": 1061
+ },
+ {
+  "id": "wp2-review-0242",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "blocked_by": [
+   "wp2-dryrun-0242"
+  ],
+  "title": "Review the exact WP2 method.json entry, Apply list and dry run (bundle part 1)",
+  "limits": {
+   "max_turns": 50,
+   "timeout_minutes": 90
+  },
+  "body": "## Goal\nIndependently review the WP2 bundle part: `benchmark/writing/wp2-entry-0242.json`, `wp2-entry-0242.md` and `wp2-dryrun-0242.md`. Report, do not fix. Pin the sha256 of the three files and the HEAD commit in your report. Expected gain: a VERDICT (CLEAR or NOT-CLEAR) the next shaper uses to order the single owner-gated apply task.\n\nFirst, before opening the three files: from `benchmark/writing/wp2-draft-0237.md:105-133`, `method.json:521-755` and `:820-840`, and a grep of `verify_method.py` for task ids and counts, write your own list of the edits WP2 needs to `.session/artifacts/wp2-own-edits-0242.md`. Then compare it with `## Apply`. Check: each `task_entry` field against the draft mapping and the key `benchmark/writing/wp2-key-0238.json` (12a845f6); the counts; WP1 field order; #1044 N1-N3 and #1039 F3 handling. Reproduce the dry run in your own `/tmp` copy (python3 scripts kept outside the copy) and compare exit codes with `wp2-dryrun-0242.md`.\n\nReviewers have no repository write paths: findings in `.session/report.md` (each with severity and file:line), details in `.session/artifacts/wp2-review-0242.md`. End the report with `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`. No session can run LabVIEW: claim no LabVIEW behaviour; list native behaviour as an unverified gap. If a tool is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with the other tools.\n\n## Acceptance\n- [ ] Own edit list saved in `.session/artifacts/` before the three files were read.\n- [ ] Report pins the three file hashes and HEAD; every finding has severity and file:line.\n- [ ] Dry run reproduced, exit codes compared.\n- [ ] Report ends with a VERDICT line.\n\n## Verification\npython3 -c \"import json;d=json.load(open('benchmark/writing/wp2-entry-0242.json'));t=open('benchmark/writing/wp2-dryrun-0242.md').read();print('wp2 review inputs: OK' if 'task_entry' in d and '## Result' in t else 'missing');exit(not('task_entry' in d and '## Result' in t))\"\n\n## Context\n- `benchmark/writing/wp2-draft-0237.md` (33881d28), key `wp2-key-0238.json` (12a845f6) / `.md`: draft CLEAR #1044, key AGREE #1039.\n- `docs/research/0240-acceptance-bundle-plan.md` item 1 and ## Order.\n- Author was Sonnet; you are the cross-model reviewer.\n\n## Budget\n- Early reads: `wp2-draft-0237.md` :100-133, `method.json` :521-755 and :820-840, grep of `verify_method.py`.\n- Later reads (after your own list): `wp2-entry-0242.json`, `wp2-entry-0242.md`, `wp2-dryrun-0242.md`, `wp2-key-0238.json`.\n- Command output short; no whole lineage.json or preparation.json.\n",
+  "issue": 1062
+ },
+ {
+  "id": "reading-fix-0242",
+  "role": "researcher",
+  "effort": "medium",
+  "title": "Correct the reading acceptance draft for #1057 F1-F6 (bundle part 2)",
+  "limits": {
+   "max_turns": 45,
+   "timeout_minutes": 60
+  },
+  "inputs": [
+   {
+    "issue": 1057,
+    "name": "reading-draft-review-0241.md"
+   }
+  ],
+  "body": "## Goal\nCorrect `docs/research/0241-reading-acceptance-draft.md` (now 4f8e3fcc) for the findings of review #1057 (NOT-CLEAR): F1 medium (runner_contract.py and real_record.py line references at draft:172 and nearby are 5-6 lines off: `audit` is at runner_contract.py:166-200, RR.validate at :171-172), F2 medium (draft:24 new protocol.md:3 says the writing section is \"at the end\", false once the reading section is appended per draft:87), F3 low (draft:38/52 R2 done items: change-case specs, #431 store record), F4 low (draft:117 heading \"BLOCKED rows of #990\" lists R26/R29 and misses R12's owner grant), F5 low (draft:128 changed-files list misses preparation.json and scripts), F6 low (draft:188 spec lines citing protocol.md:158 are 20-23). The staged review artifact gives replacement text for F1 and F2. Edit only those places with targeted Edit calls; do not rewrite other sections. Re-derive every line number you write from the file itself (read the range), not from the artifact.\n\nAdd a section `## Corrections 0242` at the end listing each finding F1-F6, the draft line changed and the source line checked. Expected gain: the next review can be CLEAR and the apply task can copy the text. `benchmark/protocol.md` (dce1d058), the accepted files and pin maps stay byte-identical.\n\nNo session can run LabVIEW: claim no LabVIEW behaviour.\n\n## Acceptance\n- [ ] F1-F6 each corrected in the draft, or explained in `## Corrections 0242` why not.\n- [ ] `## Corrections 0242` lists finding, draft line, checked source line for each.\n- [ ] Other sections unchanged; protocol.md hash unchanged.\n\n## Verification\npython3 -c \"import hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();t=open('docs/research/0241-reading-acceptance-draft.md').read();L=t.splitlines();bad=[h for h in ('## Corrections 0242',) if h not in L]+[f for f in ('F1','F2','F3','F4','F5','F6') if f not in t.split('## Corrections 0242')[-1]];bad+=['protocol.md changed' for x in [0] if not s('benchmark/protocol.md').startswith('dce1d058')];print('reading fix: OK' if not bad else 'bad: '+' '.join(bad));exit(bool(bad))\"\n\n## Context\n- Staged input `.session/inputs/1057-reading-draft-review-0241.md`: the findings and replacement text. Check `.session/exports/manifest.json` and `.session/inputs/` first.\n- `benchmark/scripts/runner_contract.py` :160-205, `benchmark/scripts/real_record.py` (6fa96c10): F1 line references.\n- `benchmark/protocol.md` :1-5, :128-160: F2 placement.\n\n## Budget\n- `.session/inputs/1057-reading-draft-review-0241.md` whole; `docs/research/0241-reading-acceptance-draft.md` whole (201 lines).\n- `runner_contract.py`, `real_record.py`, `protocol.md`, `docs/research/0233-writing-product-spec.md` :15-25 by line range only.\n",
+  "issue": 1063
+ },
+ {
+  "id": "reading-review-0242",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "blocked_by": [
+   "reading-fix-0242"
+  ],
+  "title": "Changed-scope review of the reading acceptance draft corrections (#1057 F1-F6)",
+  "limits": {
+   "max_turns": 35,
+   "timeout_minutes": 60
+  },
+  "inputs": [
+   {
+    "issue": 1057,
+    "name": "reading-draft-review-0241.md"
+   }
+  ],
+  "body": "## Goal\nReview only the changed scope of `docs/research/0241-reading-acceptance-draft.md` after its correction for #1057 F1-F6: for each finding, say CORRECTED or OPEN with file:line evidence read from the source files. Do not re-review the unchanged status table or sections #1057 passed. Report, do not fix. Pin the draft sha256 and HEAD in the report. Expected gain: a VERDICT the next shaper uses to order the single owner-gated apply task.\n\nReviewers have no repository write paths: findings in `.session/report.md`, details in `.session/artifacts/reading-review-0242.md`. End with `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n\n## Acceptance\n- [ ] F1-F6 each rated CORRECTED or OPEN with the source line checked.\n- [ ] Any new error introduced by the correction is listed with severity.\n- [ ] Report pins draft sha256 and HEAD and ends with a VERDICT line.\n\n## Verification\npython3 -c \"t=open('docs/research/0241-reading-acceptance-draft.md').read();ok='## Corrections 0242' in t.splitlines();print('reading review inputs: OK' if ok else 'missing');exit(not ok)\"\n\n## Context\n- Staged input `.session/inputs/1057-reading-draft-review-0241.md`: the original findings (draft was 4f8e3fcc).\n- `## Corrections 0242` in the draft lists changed lines.\n- `benchmark/scripts/runner_contract.py`, `real_record.py`, `benchmark/protocol.md`, `docs/research/0233-writing-product-spec.md`: sources.\n\n## Budget\n- The staged artifact; the draft's `## Corrections 0242` and the changed lines; source files by line range only.\n",
+  "issue": 1064
+ }
+]
