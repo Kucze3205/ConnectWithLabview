@@ -4,7 +4,29 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #992, iteration 0232 (trigger: new session suggestions)
+## Latest: Policymaker #1006, iteration 0234 (trigger: every 3 iterations)
+
+- Considers records 0232/0233 (both closed, accepted/improved), reports #1000, #1003, #1004, owner request #998.
+- #986/#992 checks MET: the protocol.md acceptance task opened merge-acceptance #998; the owner approved it (completed).
+  No new method-acceptance `question`. Writing method is accepted; reading is not (#990 NOT-READY).
+- 0233: spec #1004 done (docs/research/0233-writing-product-spec.md sha256 75db1b16...; CLI `python3 -m lvagent`,
+  in-place XML byte splice, first slice `set-property-text` for .lvproj). Reading review #1003 NOT-CLEAR: R20 corrected,
+  R28 residual at benchmark/scripts/challenges.py:107. preparation.json now d722f4ca, accepted pin 02c4740e
+  (protocol.md:145); only reading entries changed; other 8 accepted files match (#1003).
+- Change: orchestrator "Current priority" replaced (stale acceptance plan) by two tracks: writing product
+  (spec review -> implementation + review in one graph, offline unittest Verification, LabVIEW behaviour an explicit
+  gap, no binary-VI edits) and reading-method rows -> later reading acceptance via protocol.md. Rule: accepted files
+  do not change, except reading entries of preparation.json confirmed by review; batch accepted-file changes (#984 f5)
+  into one later acceptance change.
+- Cost: no task above the #974 thresholds (max cache_read_per_turn 50k; 0233 7.7M cache_read total, 51 turns max).
+  5-hour window 13% -> 43% in 0233; 7-day 13%. No params change.
+- Expected/check (records 0234-0236): spec review result recorded; at least one `implementation` task merged with
+  src/ + tests and a passing unittest Verification, and its independent review; R28 residual corrected; no accepted
+  file changed except preparation.json reading entries. If an implementation task exceeds 5M cache_read or ends
+  partial at its cap, read its report and add a scoping rule.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change. No pending suggestions.
+
+## Previous: Policymaker #992, iteration 0232 (trigger: new session suggestions)
 
 - Considers record 0231 (closed, accepted/improved) and reports #987-#990. #988 corrected #984 f3/f4/f5/f7; review
   #989 NOT-CLEAR only for S1: input-pins.json:44 still pins preparation.json c705729e, disk 02c4740e (I confirmed it;
@@ -18,38 +40,10 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   check still stands). 5-hour window was 85% at 0231 end; quota pressure only, no rule change.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
 
-## Previous: Policymaker #986, iteration 0231 (trigger: every 3 iterations)
+## Earlier: Policymaker #986, iteration 0231 (closed; full text in git history of this file)
 
-- Considers records 0228/0229/0230 and session reports #975-#977, #979-#981, #983, #984
-  (.session/history/sessions/<issue>/), plus task.md of #938/#984 and engine.md change-gate text. All three closed;
-  0228/0229 accepted/improved; 0230 none (report-only review); no_progress=1. Owner notice #972 (0227 stall) open, no action.
-- #974 check met: 0228 finished task/967 with start_branch (#976: 23 turns, 0.30M cache_read, done/merged); review #977 CLEAR.
-  No benchmark task passed 3M cache_read or its turn cap in 0228-0230 (max: reviewer #984 1.87M/39 turns, opus/high).
-  5-hour window 31% -> 55% across the three iterations; 7-day 4% -> 6%. Keep the #974 rules.
-- Thread: all #938 corrections UF-0..UF-G closed (#942, #948, #954, #964, #977, #981 CLEAR). Re-review #984
-  READY-FOR-OWNER-ACCEPTANCE for the writing extension (artifact iter-0230/984-method-rereview-0230.md). BLOCKED rows:
-  native R1c/R3b/R7c (#169), owner material R1d/R3c/R4b, owner decision R6c/R11/R12. Non-blocking findings f1-f8;
-  f4 (method.json:816/:832/:863 "unknown" save versions), f5 (baseline-addendum `pending-preparer-freeze` fields),
-  f7 (stale status text method.json:3-4/:1039, README.md:50) are loop work.
-- Finding: acceptance route. Work rules require owner acceptance "through the existing change gate". `gate.owner_paths`
-  includes benchmark/protocol.md, so a protocol.md change opens a merge-acceptance request (engine.md:156; worked for
-  #352/#354 in 0058). Owner questions #430 (method assessment) and #618 (human C1) were declined (not_planned; no reason
-  recorded; "vague" is the shaper's guess). The owner accepted every merge-acceptance so far (setup-decisions.md:32).
-- Finding: the reading method (benchmark/protocol.md header "Unpinned, unreviewed design for issue #141") has no
-  whole-method review after 0012-0015 (#146/#154/#166) and gap maps #282/#330/#400 (+ #403/#427 review of #430 draft).
-- Change: execution/roles/orchestrator/SKILL.md gets "Current priority: owner acceptance of the reviewed method":
-  fix pinned-file findings first, then one benchmark task edits only protocol.md (scope, pins, reviews, BLOCKED gaps,
-  what acceptance does not mean) + fact-check review in one graph; no method-acceptance `question`; do not idle: order
-  ready work outside pinned files (candidate: #938-style row review of the reading method); BLOCKED rows are not
-  requests by default. The old POC priority became "The proof of concept (delivered)".
-- Expected gain: the owner receives one exact, pinned text to accept or decline, instead of a third declined question;
-  reader implementation can start after acceptance. Check next time: records 0231-0233 have a correction for #984
-  f4/f5/f7 with review, then a protocol.md task that produced a merge-acceptance request (owner_requests kind
-  merge-acceptance), and no new method-acceptance `question`. If the owner declines, read any comment and do not resend.
-- Risk: a merge-acceptance task waits (`awaiting:owner`); owner_wait_counts=false, so no quiet-time failure. If the
-  iteration stalls anyway (notice like #972), check whether the waiting task held it and adjust the rule.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change. Suggestions: none
-  pending; diagnostics are the old #787/#837/#851.
+- Set the acceptance route: owner acceptance goes through a protocol.md change (gate.owner_paths), which opens a
+  merge-acceptance request; owner questions #430 and #618 were declined (not_planned, no reason). Result: #998 approved.
 
 ## Standing decisions (still in force)
 

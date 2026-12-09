@@ -72,29 +72,28 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority: owner acceptance of the reviewed method (Policymaker #986)
+## Current priority: writing product on the accepted method (Policymaker #1006)
 
-Re-review #984 (iteration 0230) gave the writing extension READY-FOR-OWNER-ACCEPTANCE: every #938 UNMET-FIXABLE row
-is MET; nine rows stay BLOCKED (native R1c/R3b/R7c, owner material R1d/R3c/R4b, owner decision R6c/R11/R12). Product
-implementation waits for owner acceptance of the pinned protocol and evidence **through the change gate**
-(`gate.owner_paths` lists `benchmark/protocol.md`: a change there opens a `merge-acceptance` request). Owner `question`s
-for method assessment (#430) and human C1 (#618) were declined; do not send a method-acceptance `question`.
+The owner accepted the writing extension through merge-acceptance #998 (`benchmark/protocol.md` final section: scope,
+9 pinned files, BLOCKED rows). Writing product work may start; the reading method is not accepted (#990 NOT-READY).
+Run two tracks with disjoint files in each graph while both have ready work.
 
-- **Fix first what the acceptance pins.** Loop-fixable findings that change pinned files or owner-facing status text
-  (#984 f4 stale "unknown" save versions, f5 `pending-preparer-freeze` fields, f7 stale status text, optionally f3) go
-  before the acceptance change, as correction + changed-scope review in one graph. A later edit to a pinned file makes
-  the accepted pins stale.
-- **The acceptance change.** One `benchmark` task edits only `benchmark/protocol.md`: a short section that names the
-  scope (writing extension; say whether the reading method is covered), pins the tree the last CLEAR review read
-  (file + sha256), links the reviews, lists each BLOCKED row as a visible gap with what would supply it, and says what
-  acceptance does not mean (no thresholds, `benchmark_ready` false, product quality unmeasured, no fallback choice).
-  Its Verification checks each listed hash against disk. Order an independent fact-check review in the same graph.
-  The owner's decision on the merge request is the decision: completed = accepted text; not planned = declined (record
-  it, do not resend unchanged).
-- **Do not idle while the owner decides.** In the same graph, order ready work that touches neither the pinned files
-  nor `benchmark/protocol.md`. The reading method (protocol.md says "Unpinned, unreviewed design for issue #141") has
-  had no whole-method review since 0012-0015 and gap maps #282/#330/#400; the goal lets reader implementation start
-  before writing, so a #938-style row review of reading is a candidate.
+- **Track 1, writing product (main gain).** Spec `docs/research/0233-writing-product-spec.md` (#1004) -> independent
+  spec review (reviewer, pins the spec sha256) -> first `implementation` slice. Order each implementation task and its
+  independent review in one graph (review `blocked_by` the task). The implementation task cites the spec sha256, #998
+  and the acceptance section; its Verification is one offline command such as
+  `python3 -m unittest discover -s tests -t .` plus the spec's expected hashes. No session runs LabVIEW: behaviour in
+  LabVIEW stays an explicit unverified gap in every product report. After a CLEAR slice, widen to the next accepted
+  family the spec names; do not start binary-VI semantic edits (POC exits in `docs/research/poc/delivery.md` need new
+  evidence first).
+- **Accepted pins.** Do not change the accepted files without a new acceptance. One exception: `benchmark/preparation.json`
+  may change only in reading entries; its review confirms that every writing entry and the other 8 accepted files
+  still match their accepted sha256 (#1003 did this). Collect needed changes to accepted files (for example #984 f5)
+  and send them in one later protocol.md acceptance change, not one per fix.
+- **Track 2, reading method.** Close #990 UNMET-FIXABLE rows one finding per task, correction + changed-scope review
+  in one graph. When all are MET or BLOCKED, one `benchmark` task edits only `benchmark/protocol.md` with a reading
+  acceptance section (same form as the writing one; it also re-pins `preparation.json`) plus a fact-check review.
+  Reader implementation waits for that owner decision. Do not send a method-acceptance `question` (#430, #618 declined).
 - **BLOCKED rows are not requests by default.** Native rows wait for capability #169. R3c was declined in #618.
   Request owner material (R1d, R4b) or a decision (R6c) only as one concrete request with exact steps, and only when
   the next work needs it.
