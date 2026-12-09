@@ -26,6 +26,28 @@ def split_text(split):
     return "Split is " + split + reference + "; no evaluation partitions are allocated."
 
 
+# The status splice owns the span from a prefix to SUFFIX; LEGACY_PREFIX is the pre-#1036 span start.
+PREFIX = 'Public lineage inventory is development preparation only; method review #1032 returned VERDICT REVISE.'
+LEGACY_PREFIX = 'Public lineage inventory is prepared, unreviewed preparation only.'
+SUFFIX = 'No evaluation allocation or readiness claim.'
+REVIEW = (
+    ' Reviewed bytes: benchmark/scripts/lineage.py 1db0eb94, lineage.json 52f3d2ea, lineage.md f3fc0534;'
+    ' reviewer #1032 claude-opus-5-5 (Claude family). The authors were #180 (mixed-provider usage, named Codex by #185),'
+    ' #291/#437 (codex gpt-6.1-sol) and #384 (Policymaker script), so cross-family independence holds for the'
+    ' GPT-family edits of #291/#437 only. The following hold: exact original and archive-member hashing,'
+    ' fail-closed pin and source checks, and unadjudicated candidate labelling.'
+    ' #1032 finding 1 is open and owner-gated: lineage.py --check fails on current inputs because the owner-pinned'
+    ' lineage.json predates dev-case edits (#881/#897/#905); its refresh is bundled into the later protocol.md'
+    ' acceptance change. Finding 2 is fixed by #1036: lineage.py writes this record into the limitation and the'
+    ' lineage.md summary, so regeneration keeps it (text-only edit; lineage.py and lineage.md are past the reviewed bytes).'
+    ' Findings 3-8 are carried: candidates are name-only over the coverage.json denominator and miss renamed-and-edited'
+    ' and case-only variants (3, case-only documented in lineage.md); development lineage groups are not checked for'
+    ' disjointness (4); envelopes are whole repositories (5); save versions are copied from coverage.json without native'
+    ' authority (6); split-review history is embedded in lineage.py (7); same-relative-name candidates double-count (8).'
+    ' Adjudication, native structural comparison and LabVIEW behaviour remain unverified.'
+)
+
+
 def limitation(split):
     detail = (
         " Split is a reviewed design only (benchmark/split/ with benchmark/scripts/split_boundary.py, "
@@ -34,9 +56,9 @@ def limitation(split):
         "the restricted store (capability #268) has an executed readiness record accepted by review #431 but holds no case, and no secrecy is claimed; "
         "author (copilot gpt-5.6-luna) and reviewer (codex gpt-6.1-sol) are both GPT-family models."
     ) if split == "design-reviewed" else ""
-    return ("Public lineage inventory is prepared, unreviewed preparation only. "
+    return (PREFIX + REVIEW + " "
             + split_text(split) + detail + " Still missing: " + ", ".join(MISSING)
-            + ". Hash inequality does not establish independence. No evaluation allocation or readiness claim.")
+            + ". Hash inequality does not establish independence. " + SUFFIX)
 
 
 def require(condition, message):
@@ -401,20 +423,29 @@ def build():
     summary = '# Public lineage preparation\n\n' + '\n'.join('- ' + k.replace('_', ' ') + ': ' + str(v) for k, v in counts.items()) + '\n\n'
     summary += ('Counts describe the [public inventory](lineage.json); candidate groups overlap and remain unadjudicated. '
                 'This summary contains no case keys. Hash inequality does not establish independence.\n\n'
-                + split_text(status['milestones']['split']) + ' Public inventory preparation is unreviewed. '
+                + split_text(status['milestones']['split']) + ' '
+                'Method review #1032 (claude-opus-5-5, Claude family; cross-family only to the GPT-family edits #291/#437) '
+                'returned VERDICT REVISE. Finding 1 is open and owner-gated: `--check` below fails on current inputs because '
+                'the owner-accepted lineage.json pins development-case bytes from before #881/#897/#905. Findings 3-8 are open. '
+                'The lineage.json `status` and `remaining_uncertainty` text predates #1032 and changes only with the '
+                'owner-gated lineage.json refresh. '
                 'Missing: restricted store, custodian, private/new cases, native structural comparison and tested isolation. '
-                'Independent method review and owner acceptance are still required; no readiness or product claim.\n\n'
+                'A method re-review after these findings and owner acceptance are still required; no readiness or product claim.\n\n'
+                'Known detection limits (#1032 finding 3): only artifacts in the pinned coverage.json denominator are inventoried, '
+                'not every file on disk. Candidates need equal relative paths, static qualified names or basenames, compared '
+                'case-sensitively: case-only name differences such as Foo.vi and foo.vi are not matched, and renamed-and-edited '
+                'variants are not matched. No content-similarity or native structural comparison is performed.\n\n'
                 'Generate: `python3 -I benchmark/scripts/lineage.py`. '
                 'Verify: `python3 -I benchmark/scripts/lineage.py --check` and '
                 '`python3 -I policy/evaluator/evaluate.py --check`.\n')
     old_limitations = status['limitations']
-    prefix = 'Public lineage inventory is prepared, unreviewed preparation only.'
-    suffix = 'No evaluation allocation or readiness claim.'
     current = limitation(status['milestones']['split'])
-    require(old_limitations.count(prefix) <= 1, 'Duplicate lineage limitation')
-    if prefix in old_limitations:
-        before, _, tail = old_limitations.partition(prefix)
-        _, marker, after = tail.partition(suffix)
+    starts = [p for p in (PREFIX, LEGACY_PREFIX) if p in old_limitations]
+    require(len(starts) <= 1 and all(old_limitations.count(p) == 1 for p in starts), 'Duplicate lineage limitation')
+    if starts:
+        # Only the lineage span is replaced; text before and after it is kept byte-for-byte.
+        before, _, tail = old_limitations.partition(starts[0])
+        _, marker, after = tail.partition(SUFFIX)
         require(marker, 'Incomplete lineage limitation')
         status['limitations'] = before + current + after
     else:
