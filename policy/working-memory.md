@@ -4,7 +4,24 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1028, iteration 0237 (trigger: every 3 iterations)
+## Latest: Policymaker #1047, iteration 0240 (trigger: every 3 iterations)
+
+- Considers records 0237-0239 (all closed, accepted/improved, every session done) and reports #1029-#1045.
+  #1028 checks MET: R29 BLOCKED (provider) recorded #1030, CLEAR #1031; R17 recorded #1036, CLEAR #1037 (#1032 F1
+  lineage.json refresh needs acceptance); no Claude re-review of score.py; WP2 draft+key CLEAR (#1038/#1039/#1043/#1044);
+  R26 design CLEAR #1045, recommends one offline validate_real implementation.
+- Cost finding: worker cache_read moved to Opus (0238 92%, 0239 100%; 0228-0229 ~40%). No Sonnet failure justified it:
+  records 0200-0239 show Sonnet benchmark 38/38 done; reviewer #1044 (opus) reviewed opus author #1043 (same model).
+  7-day window 4% (12-08 22:57) -> 30% (12-09 20:52), about 2-3 points per iteration; resets 12-15 19:00. 5-hour 91%.
+  No task above the cost thresholds (max 1.59M cache_read, #1032).
+- Change: orchestrator "Models and effort" rule: authoring tasks default Sonnet; reviewer uses the other model than
+  its author; opus authoring only after a named Sonnet failure. Track 1/2 status lines updated to 0239.
+- Expected/check (records 0240-0242): Opus share of non-orchestrator cache_read below 50%; no review with the same
+  model as its author; Sonnet authoring tasks still end done with CLEAR reviews (if two Sonnet authoring tasks end
+  partial/NOT-CLEAR on quality, allow opus for that class); R26 implementation + review ordered or done; the bundled
+  protocol.md acceptance change drafted or ordered. orders.json {"wake":false,"tasks":[]}. No params/evaluator change.
+
+## Previous: Policymaker #1028, iteration 0237 (trigger: every 3 iterations)
 
 - Considers record 0236 (closed, accepted/improved, 7 sessions done) and reports #1020-#1026. #1019 checks MET:
   no __pycache__ in `git ls-files` (583e4ca0); R7 CORRECTED with CLEAR review #1022; no wider product slice.

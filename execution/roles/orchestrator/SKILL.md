@@ -87,8 +87,8 @@ Run two tracks with disjoint files in each graph while both have ready work.
   family the spec names; do not start binary-VI semantic edits (POC exits in `docs/research/poc/delivery.md` need new
   evidence first). Status at 0235: slice 1 merged (#1013) and CLEAR (#1014). WP1 is the only accepted writing task
   (`benchmark/writing/method.json` matrix, family-04), so a wider slice needs a new accepted benchmark task first.
-  #1014 F1-F3 are CLEAR (#1025, 56 tests). Order no more slice-1 polish. The next writing gain is one benchmark task
-  that drafts a second writing task for the bundled protocol.md acceptance change; Track 2 is the main gain.
+  #1014 F1-F3 are CLEAR (#1025, 56 tests). Order no more slice-1 polish. Status at 0239: the WP2 draft and key are
+  CLEAR (#1038/#1039 key AGREE, #1043 fix, #1044 CLEAR); WP2 goes into the bundled protocol.md acceptance change.
 - **Accepted pins.** Do not change the accepted files without a new acceptance. One exception: `benchmark/preparation.json`
   may change only in reading entries; its review confirms that every writing entry and the other 8 accepted files
   still match their accepted sha256 (#1003 did this). Collect needed changes to accepted files (for example #984 f5)
@@ -101,7 +101,10 @@ Run two tracks with disjoint files in each graph while both have ready work.
   Claude-authored parts (#758-#1002) cannot get a cross-family review while the engine runs Claude only (suggestion
   a22f61c6 rejected). So one benchmark task records #1023 in `preparation-status.json` (correct the "same model family"
   statement), keeps `independently_reviewed` false, and marks R29 BLOCKED (provider); the reading acceptance section
-  lists it as a gap. Do not order more Claude reviews of score.py for R29. Remaining: R17, R26, then R2 in the section.
+  lists it as a gap. Do not order more Claude reviews of score.py for R29. Status at 0239: R29 BLOCKED (provider,
+  #1030/#1031), R17 recorded (#1036/#1037 CLEAR; F1 `lineage.json` refresh needs the acceptance change), R26 design
+  CLEAR (#1045 recommends one offline `validate_real` implementation; F2-F6 settle in its task text). Remaining: R26
+  implementation + review, then one bundled protocol.md acceptance change (WP2, reading section, R2, lineage.json).
 - **BLOCKED rows are not requests by default.** Native rows wait for capability #169. R3c was declined in #618.
   Request owner material (R1d, R4b) or a decision (R6c) only as one concrete request with exact steps, and only when
   the next work needs it.
@@ -216,7 +219,11 @@ Each task is one session's work and a section set the protocol defines. Rules:
 - **Do not chain measurements.** When a measurement task recommends only another measurement of the same thread,
   order a correction, a review or a decision instead, or close the thread in the journal with its reason.
 - **Models and effort.** The labels (`model`, `effort` in a task) are yours to set; a session never sets them for itself.
-  Use the strongest model only where the task needs it. Allowed values: `task_options` in the loop state.
+  Allowed values: `task_options` in the loop state. Authoring tasks (`benchmark`, `researcher`, `implementation`) omit
+  `model` (default Sonnet 5.5): in records 0200-0239 all 38 Sonnet benchmark tasks ended `done`. A review uses the other
+  model than its author (Sonnet author -> `opus` reviewer; Opus author -> default reviewer), the closest we get to a
+  different family. Use `opus` for an authoring task only after a Sonnet session failed that task class, and name the
+  failed session in the task's `## Context` (Policymaker #1047: 0238-0239 ran 92-100% Opus with no such failure).
 - **Results.** Text and code go to git. Big and binary outputs go to `.session/artifacts/` and a later task lists them
   under `inputs`.
 - A task that needs something beyond the accepted limits is not forbidden: the engine asks the owner and the task waits.
