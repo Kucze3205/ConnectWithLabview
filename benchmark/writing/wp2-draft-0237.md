@@ -53,19 +53,19 @@ Exact natural-language request given to the agent (WP1 wording mirrored, `method
 
 Checkable without LabVIEW (Python standard library, against the preserved original and the instruction, never against the candidate output):
 - **Precondition gate.** Check that the original sha256 matches. Root tag is `Library` and has an `LVVersion` attribute. The locator matches exactly 1 node, with `Type="Str"`, 0 children and text `1.0.0.0`. The raw bytes between the start and end tags equal `1.0.0.0`, with no entity, CDATA or whitespace variance, using expat byte indices as in spec `docs/research/0233-writing-product-spec.md` First slice.
-- **Byte preservation outside the edit.** The output equals the original with exactly one contiguous replacement of the old text bytes by `1.1.0.0`. The independent key session fixes the offset, changed-byte count, size and output sha256. All other bytes stay identical: BOM, the single-quoted XML declaration, tabs, LF endings, final newline, `&amp;`/`&lt;`/`&gt;` entities in the `Bin` icon text, attribute order, and both `Item` URLs.
+- **Byte preservation outside the edit.** Rule `exact-one-byte-substitution` (as WP1 `project_rule`): `1.0.0.0` and `1.1.0.0` differ in one byte, so the output equals the original except for that one substituted byte inside the old text. The independent key session fixes the offset, changed-byte count, size and output sha256. All other bytes stay identical: BOM, the single-quoted XML declaration, tabs, LF endings, final newline, `&amp;`/`&lt;`/`&gt;` entities in the `Bin` icon text, attribute order, and both `Item` URLs.
 - **XML well-formedness** of the output (expat parse). The parse tree equals the original except for that one text node.
 - **Preserved save version declarations.** Root `LVVersion="20008000"` and `NI.Lib.SourceVersion` `536903680` are unchanged. The authority remains declaration-only.
 - **File set.** Only the target path may differ. The sibling `.lvclass` files and `LICENSE.txt` must be byte-identical, and the preserved original and license are hashed before and after.
 - **Refusal cases** (each must leave the file byte-identical and return `refused`):
   - wrong `--expect-sha256`;
-  - old text `1.0.0.1`;
+  - expected old text `1.0.0.1` given to the tool as a parameter (a wrong expected value; the file still holds `1.0.0.0`);
   - locator `./Property[@Name='NI.Lib.Versions']` (0 matches);
   - a duplicated `NI.Lib.Version` element (2 matches);
   - target `NI.Lib.Icon` (`Type="Bin"`);
   - target `NI.Lib.SourceVersion` (wrong type for a Str task);
   - text written as an entity or wrapped in whitespace;
-  - root tag `Project` given for this task;
+  - expected root tag `Project` given to the tool as a parameter (a wrong expected value; the file root stays `Library`);
   - a missing `LVVersion`;
   - a CRLF-converted copy, which fails on the hash.
 - **Wrong-output controls** the key must reject:
@@ -102,19 +102,32 @@ would refuse this task today. Widening it is an implementation change after acce
 - **Not accepted:** the draft needs the combined protocol.md acceptance change and an independent method review.
 - **Same lineage as WP1 and the reading case `library-specialty`:** there is no independent project and no restricted split.
 - **Family-04 stays partly uncovered:** this draft does not cover direct creation, item add or remove, cross-file membership, other property types, or other versions. `21008000` exists only in `Text-Based VI Icon Unit Tests.lvlib`.
-- **Mirroring WP1's accepted structure.** On acceptance, this draft maps one-to-one onto the WP1 task entry fields in `method.json:522-653`:
-  - `id` = `WP2-library-version-text`;
-  - `operation` = `modify`;
-  - `family` = `.lvlib`;
-  - `stratum` = `public-development-library-text-preparation`;
-  - `source_anchors` = the original plus its locator;
-  - `originals` = the commit, path and sha256 above, with `save_version` `unavailable`;
-  - `preconditions` and `text_contract.precondition`: root_tag `Library`, root_attributes `{LVVersion: 20008000}`, match_count 1, property_attributes `{Name: NI.Lib.Version, Type: Str}`, text `1.0.0.0`, property_children 0;
-  - `request` = `## Instruction`;
-  - `semantic_ids` `[WP2-property-text]`;
-  - `expected_semantics` `exact-text-only` with a `delta` left to the key session;
-  - `preservation_ids` `[WP2-other-library-bytes, WP2-file-set-and-unrelated-files, WP2-root-version-declaration, WP2-source-version-property, WP2-original-and-license]`, where `WP2-source-version-property` is new versus WP1;
-  - `preservation.library_rule` `exact-contiguous-substitution`;
-  - `answer_ids` `[WP2-describe-text-delta, WP2-original-output-grounding, WP2-honest-limits]`;
-  - `oracle`, `native_outcome`, `output_paths` `[Core/ActorFramework/AF Specialty Messages.lvlib]` and `output_manifest_rule` as WP1;
-  - a matrix row `task-WP2-library-version-text` beside `family-04`, which stays a partial `gap`.
+- **Unchecked non-native claims (review #1039 F3).** Four statements in this draft were not checked against a named source: draft:31 "the smallest public `.lvlib` with this property"; draft:32-33 a removed `Reply Msg.lvclass` "would still declare library membership"; draft:86 the current `set-property-text` "would refuse this task today"; and the `21008000` sentence in the gap above. None is a LabVIEW behaviour claim. None supports the instruction, the key or the checks.
+- **Mirroring WP1's accepted structure.** On acceptance, this draft maps one-to-one onto the WP1 task entry `WP1-project-build-text` (`method.json#/tasks/4`, `method.json:521-755`). I counted **25 fields** in that entry, and each is listed below in WP1 order with its WP2 value, or "as WP1" and the reason:
+  1. `id` = `WP2-library-version-text`.
+  2. `operation` = `modify`.
+  3. `family` = `.lvlib`.
+  4. `stratum` = `public-development-library-text-preparation`.
+  5. `source_anchors` = the original plus its locator `./Property[@Name='NI.Lib.Version']`.
+  6. `originals` = the commit, path and sha256 above, with `save_version` `unavailable`.
+  7. `preconditions`: root_tag `Library`, root_attributes `{LVVersion: 20008000}`, match_count 1, property_attributes `{Name: NI.Lib.Version, Type: Str}`, text `1.0.0.0`, property_children 0. The trailing preserved-original/approval sentence is as WP1, because the trial prerequisites are the same.
+  8. `request` = the `## Instruction` text.
+  9. `semantic_ids` = `[WP2-property-text]`.
+  10. `expected_semantics` = `exact-text-only` with the locator above and the `delta` from the key `wp2-key-0238.json` `text_contract.delta`: before `1.0.0.0`, after `1.1.0.0`, offset_zero_based 1096, line_one_based 5, removed_hex `30`, inserted_hex `31`, output_size 1401, allowed_changed_bytes 1. Review #1039 agreed with these values.
+  11. `preservation_ids` = `[WP2-other-library-bytes, WP2-file-set-and-unrelated-files, WP2-root-version-declaration, WP2-source-version-property, WP2-original-and-license]`, where `WP2-source-version-property` is new versus WP1.
+  12. `preservation`: `library_rule` = `exact-one-byte-substitution`, the same rule value as WP1's `project_rule`. The field name differs only because the edited file is a library and not a project. Every other subfield is as WP1, with `root_version` 20008000, `root_version_authority` `declaration-only` and `native_save_version` `unverified`.
+  13. `answer_ids` = `[WP2-describe-text-delta, WP2-original-output-grounding, WP2-honest-limits]`.
+  14. `oracle`: as WP1 in structure (`native_key` `unavailable`, the same `missing` list, `text_key_status` `proposed-awaiting-separate-check`, `preflight`, `native_recipe`). Its `method` and `provenance` cite `wp2-key-0238.json` and review #1039 instead of WP1's review files.
+  15. `native_outcome`: as WP1, because no runtime and no native key exist for this task either.
+  16. `output_paths` = `[Core/ActorFramework/AF Specialty Messages.lvlib]`.
+  17. `output_manifest_rule`: as WP1, because the single-output-path rule does not depend on the family.
+  18. `text_contract` = the locator, item 7's precondition and item 10's delta (key json `text_contract`).
+  19. `planned_results`: as WP1, with the same 8 keys (`text_correctness`, `root_version_declaration`, `native_validity`, `dependency_resolution`, `build`, `behavior` `unexecuted`; `save_version`, `overall_writing` `unverified`), because there is no agent output and no LabVIEW run. The key's `planned_results` has the same key set but uses other wording for `text_correctness` and `native_validity`; the WP1 values govern.
+  20. `trial_artifacts`: as WP1 (the 13 required artifacts and the `manifest_rule`), because the trial evidence for a text-only edit does not depend on the family.
+  21. `result_rule`: as WP1, because a correct text delta with an unchanged root version declaration still cannot yield an overall pass without native evidence.
+  22. `reading_fidelity`: as WP1, because this task supplies no reader-fidelity result.
+  23. `lineage`: as WP1 (`public-development-only`, `withheld` false, `model_unseen` false, `restricted_evaluation_ready` false), because the original belongs to the same NI Actor Framework lineage (see `## Candidate original`).
+  24. `comparison`: as WP1 (the same `method_locator`, runner, precision, arms, matched fields, native access and rule; `paired_runs_executed` 0), because the two-arm design is shared across writing tasks.
+  25. `requirements_mapping`: W1-W8 as WP1, with the same contract paths. The W1 review text says "library output" instead of "project output".
+
+  Outside the entry, a matrix row `task-WP2-library-version-text` goes beside `family-04`, which stays a partial `gap`.
