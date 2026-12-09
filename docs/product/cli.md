@@ -1,0 +1,127 @@
+# lvagent CLI — writing slice 1
+
+`lvagent set-property-text` changes the text of exactly one `Type="Int"` `Property` in a LabVIEW `.lvproj` file. It does this offline, without LabVIEW. It splices bytes in place: the tool never re-serializes the XML, and every byte outside the target text stays as it was.
+
+Specification: `docs/research/0233-writing-product-spec.md` (sha256 `75db1b16b8c6aee8c51786d5dfe030f8dd8aacd1a39a30159529b0ea13dfe534`), reviewed CLEAR by #1010. Authorization: the owner accepted the writing method in merge-acceptance #998 (`benchmark/protocol.md:132-158`). The package uses only the standard library (`src/lvagent/`).
+
+## What this tool does not establish
+
+No session that built or tested this tool could run LabVIEW. Each item below is an **unverified gap**, not a claim:
+
+- **Native validity.** Nobody has checked whether LabVIEW opens the edited project without errors, conversion or repairs.
+- **Build effect.** Nobody has checked whether a property change (for example `Bld_version.build`, including any interaction with `Bld_autoIncrement`) has its intended effect in a build.
+- **Dependency resolution and behaviour.** Neither has been executed.
+- **Save-version authority.** `LVVersion` is only a declaration in the root element. The tool checks that its bytes are unchanged and reports it with `authority: "declaration-only"`. The native save version stays `unverified`.
+
+These gaps are recorded as `limitation-missing-runtime` (`benchmark/writing/method.json:859`) and native capability #169. Passing the tests proves offline artifact fidelity only. It is not a benchmark trial, and it is not a quality measurement.
+
+## Invocation
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent set-property-text FILE \
+  --locator XPATH --expect-sha256 HEX --expect-text OLD --new-text NEW [--dry-run]
+```
+
+Run it from the repository root, or set `PYTHONPATH` to the absolute path of `src/`. Do not pass `-I`: isolated mode ignores `PYTHONPATH` and `src/` cannot be found (#1010 N6). `-B` keeps `__pycache__` out of the tree. `tests/test_cli.py` spawns exactly this form.
+
+| Argument | Meaning |
+|---|---|
+| `FILE` | Working-copy `.lvproj` path. The tool edits this file in place. Keep the original outside the workspace. |
+| `--locator` | An ElementTree path relative to the root, for example `./Item[@Name='My Computer']/Item[@Name='Build Specifications']/Item[@Name='AF PPL']/Property[@Name='Bld_version.build']`. |
+| `--expect-sha256` | The sha256 the file must have before the edit (64 hex characters). |
+| `--expect-text` | The current text of the property. |
+| `--new-text` | The new text. It must match `-?[0-9]+`. |
+| `--dry-run` | Run every check and compute the result, but write nothing. |
+
+Example (WP1): `--expect-sha256 1d5e140df788ce1f91c89241bbdb1227c5e4cc6fdf6efbbd820974bbe6082dcf --expect-text 2 --new-text 3` on a copy of `benchmark/real-project-0107/original.lvproj`. This gives sha256 `8d984c2efd827a7b16f0f44fbaaf89adba0e031e2af743444f09f674c96e0e42`, 5806 bytes and one change `{offset 3347, line 42, 32→33}`.
+
+## Checks, in order
+
+1. `FILE` is a regular file. Symlinks and directories are refused.
+2. Family: RSRC magic or extension decides it. Only `.lvproj` without RSRC magic is writable.
+3. The file sha256 equals `--expect-sha256`.
+4. The XML is well-formed. If it has a declared encoding, that encoding is UTF-8.
+5. The root is `<Project>`, has `Type="Project"` and has an `LVVersion` attribute (#1010 N2). The value is read from the file, not fixed.
+6. The locator matches exactly one element.
+7. That element is a `Property` with `Type="Int"`, has no child elements and its text equals `OLD`.
+8. The raw bytes between its start tag and end tag equal `OLD`: no entity, no CDATA and no comment. Offsets come from `xml.parsers.expat` byte indices.
+9. `NEW` matches `-?[0-9]+`, and `NEW` differs from `OLD`.
+
+The tool writes only after every check passes. It writes a temp file (`.lvagent-*.tmp`) in the same directory, keeps the file mode and swaps the file in with `os.replace`. It then re-reads the file and checks each of these:
+
+- the size;
+- the bytes before the span;
+- the spliced span;
+- the bytes after the span;
+- that the locator still matches once and has the new text at the same offset;
+- that `LVVersion` is unchanged.
+
+If any check fails, the tool restores the original bytes and reports `error`. No temp file is left behind, and no other path is touched.
+
+## Output
+
+Stdout carries one JSON object, and every field is always present.
+
+| Field | Meaning |
+|---|---|
+| `status` | `edited`, `dry-run`, `refused` or `error` (#1010 N3) |
+| `reason` | Reason code (table below), or `null` on success |
+| `message` | Human-readable detail |
+| `command` | `set-property-text` |
+| `path`, `family` | Input path. `family` is one of `lvproj`, `rsrc-binary`, `compiled`, `lvlib`, `lvclass` or `unknown` |
+| `accepted_task` | `WP1-project-build-text` only when the original hash, the locator, `OLD` and `NEW` all equal the WP1 contract (`method.json:627-653`). Otherwise `none` (#1010 N8) |
+| `coverage` | What accepted check exists for this target. For any other target it says "no accepted check" and cites family-04 (`method.json:838`) |
+| `before_sha256`, `size_before` | Input file |
+| `after_sha256`, `size_after` | The written file (`edited`), the computed output (`dry-run`), the restored file (`error` after a restore), or `null` |
+| `changes` | `[{offset, line, removed_hex, inserted_hex}]`: one entry for the replaced text span. Empty when nothing changed |
+| `locator`, `before_text`, `after_text` | Echo of the request |
+| `version_declaration` | `{attribute: "LVVersion", value, preserved, authority: "declaration-only"}` |
+| `text_correctness`, `root_version_declaration` | Fields from `method.json:656-657` (#1010 N7). `unverified` after an edit, `unexecuted` otherwise. The tool never sets `correct` |
+| `self_check` | `{performed, basis, checks}`: the named post-write checks. The basis says it is not an independent check |
+| `native` | `native_validity`, `dependency_resolution`, `build` and `behavior` are always `unexecuted`; `save_version` is always `unverified` |
+| `overall_writing` | Always `unverified`. A correct text delta never yields an overall pass (`method.json:683`) |
+| `gap` | Gap text for `unsupported-family` and `unknown-save-version` |
+| `restored` | `true` when a failed post-write check led to restoring the original bytes |
+| `limits` | Fixed statement of what was not run |
+
+## Exit codes and reasons
+
+| Exit | Status | Reasons |
+|---|---|---|
+| 0 | `edited`, `dry-run` | — |
+| 1 | `error` | `usage` (bad or missing arguments, malformed `--expect-sha256`), `path-not-regular-file`, `locator-invalid`, `write-failed`, `post-write-verification`, `restore-failed`, `internal` |
+| 2 | `refused` | `original-hash`, `not-well-formed`, `root-precondition`, `unknown-save-version`, `locator-count`, `property-precondition`, `text-encoding-unsupported`, `new-text-invalid`, `no-op` |
+| 3 | `refused` | `unsupported-family` |
+
+A refusal or an error never leaves the file changed, except `restore-failed`. In that case the message says so, and `before_sha256` identifies the original bytes.
+
+## Limits
+
+- Only `.lvproj` XML is writable, and only one `Type="Int"` property text per call. The other families are refused with a named gap:
+  - RSRC binaries (`.vi`, `.ctl`, `.vim`, …; `docs/research/poc/edit-readiness.md`);
+  - compiled outputs such as `.lvlibp` (W6, `method.json:118`);
+  - `.lvlib` (family-04) and `.lvclass` (family-03) (`method.json:837-838`);
+  - anything unknown (`limitation-unsupported-family-or-version`).
+- Only the exact WP1 change (`Bld_version.build` 2→3 on the pinned original) maps to an accepted method task. Any other `.lvproj` property or value has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
+- WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
+- There is no reading or describing subcommand, because the reading method is not accepted (`benchmark/protocol.md:136`).
+- Non-UTF-8 declared encodings, entities, CDATA and comments inside the target text are refused rather than rewritten.
+
+## Deviations from spec
+
+The spec file is unchanged. These items handle the non-blocking findings of review #1010 (N1 and N9 concern pins and wording outside this task and are left open):
+
+| Item | Spec | What was done |
+|---|---|---|
+| N2 | Root tag `Project` plus presence of `LVVersion` (spec:98) | The tool also requires `Type="Project"`. A wrong root tag or `Type` gives the new refusal `root-precondition` (exit 2). A missing `LVVersion` still gives `unknown-save-version`. Tests: `tests/test_refusals.py` `RootRefusals` |
+| N3 | Status enum has no `error`, and `error` has no exit code (spec:104,117,121) | `error` is added, with exit 1. It covers usage and internal errors, a failed write and a post-write verification failure (with restore). Tests: T8 in `tests/test_wp1_edit.py`, plus `tests/test_cli.py` |
+| N4 | T5 states "hash passed" only for the duplicate case (spec:162) | Every mutated-file case in `tests/test_refusals.py` passes the mutated file's own sha256 (`Refusals.mutate`). `Type="Str"` therefore gives `property-precondition`, not `original-hash` |
+| N5 | No test for `text-encoding-unsupported` or `--dry-run` | Added tests: `&#50;`, CDATA, a comment inside the text and a non-UTF-8 declaration all give `text-encoding-unsupported`. Dry-run tests in-process and via the CLI check exit 0, an unchanged file and the predicted hash |
+| N6 | `python3 -I -m lvagent` cannot find `src/` (spec:31,87,154) | The documented invocation is `PYTHONPATH=src python3 -B -m lvagent`, without `-I`. `tests/test_cli.py` spawns this form from the repository root |
+| N7 | `text_correctness` and `root_version_declaration` omitted (spec:110) | Both fields are reported. Their value is `unverified` after an edit and `unexecuted` otherwise; the tool never reports `correct`. In the accepted vocabulary, `correct` is the independent checker's outcome, and "candidate output must never establish its own expectation" (`method.json:608`). The tool's own post-write checks appear separately in `self_check` |
+| N8 | Any `.lvproj` and any `Int` locator are accepted with no coverage label | The output has `accepted_task` (`WP1-project-build-text` or `none`) and a `coverage` text. Every non-WP1 target is labelled as having no accepted check (family-04) |
+| — | Refusal list (spec:125-134) | Added `not-well-formed` (exit 2) for input that does not parse. Added `locator-invalid`, `path-not-regular-file`, `write-failed` and `restore-failed` as `error` reasons (exit 1). The spec has no code for these cases |
+
+## Tests
+
+Run `python3 -I -B -m unittest discover -s tests -v`. The tests cover T1–T9 of the spec, plus the N-items above. They copy the original into a temporary workspace and never write under `benchmark/`.
