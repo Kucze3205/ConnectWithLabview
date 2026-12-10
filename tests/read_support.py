@@ -5,12 +5,17 @@ Expected values come from the case files and from `check_xml_keys.resolve`, neve
 """
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
+import tempfile
+import warnings
 import xml.etree.ElementTree as ET
+import zipfile
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
@@ -36,17 +41,18 @@ def sha256_file(path):
     return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
 
 
-def run_cli(*args):
+def run_cli(*args, env_extra=None):
     """Spawn the documented form `PYTHONPATH=src python3 -B -m lvagent` from the repo root."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
     env["PYTHONPATH"] = "src"
+    env.update(env_extra or {})
     return subprocess.run([sys.executable, "-B", "-m", "lvagent", *args], cwd=REPO, env=env,
                           capture_output=True, timeout=120)
 
 
-def run_json(*args):
+def run_json(*args, env_extra=None):
     """Return `(exit_code, result)`; stdout must be exactly one JSON object."""
-    proc = run_cli(*args)
+    proc = run_cli(*args, env_extra=env_extra)
     return proc.returncode, json.loads(proc.stdout.decode("utf-8"))
 
 
@@ -136,3 +142,167 @@ class NoNativeClaim:
             self.assertNotIn(s, ("correct", "MET"))
             self.assertNotIsInstance(s, float)
 
+
+
+# ---- reader slice 2 (spec 0250): zip members ----
+
+MEMBER_FIELDS = FIELDS | {"member"}
+MEMBER_KEYS = {"index", "path", "size", "sha256", "compress_type", "kind"}
+PPL_ARCHIVE_CASE = CASES / "project-archive-ppl.json"
+CLASS_ARCHIVE_CASE = CASES / "class-archive-another-actor.json"
+BOM = b"\xef\xbb\xbf"
+
+
+def sha256_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def build_zip(entries):
+    """Zip bytes (deflate) with `entries` `[(name, bytes)]` in that order; duplicates allowed."""
+    buf = io.BytesIO()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+            for name, data in entries:
+                zf.writestr(name, data)
+    return buf.getvalue()
+
+
+def chain_link(container_path, container, index, member_path, member):
+    """The `archive_member_chain` record of a case, from container and member bytes."""
+    return {"container_path": container_path, "container_sha256": sha256_bytes(container),
+            "member_index": index, "member_path": member_path,
+            "member_sha256": sha256_bytes(member)}
+
+
+def archive_case(case, link, value=None):
+    """A copy of `case` for a one-link chain: the artifact and every citation carry `link`.
+
+    `value` (when given) replaces every `atomic_fact.value`, for the no-key-peeking test.
+    """
+    case = json.loads(json.dumps(case))
+    case["artifact"]["sha256"] = link["member_sha256"]
+    case["artifact"]["archive_member_chain"] = [dict(link)]
+    for entry in case["reference_inventory"]:
+        if value is not None:
+            entry["atomic_fact"]["value"] = value
+        for cit in entry.get("citations") or []:
+            cit["archive_member_chain"] = [dict(link)]
+            cit["sha256"] = link["member_sha256"]
+    return case
+
+
+def zip_member_bytes(container_path, index):
+    """Member bytes read by the test itself with `zipfile` (never by `lvagent`)."""
+    with zipfile.ZipFile(container_path) as zf:
+        return zf.read(zf.infolist()[index])
+
+
+def cache_archive(test, case_path):
+    """`(case, container_path, member_bytes)` of an archive case; skip as a whole if absent."""
+    case = load_json(case_path)
+    link = case["artifact"]["archive_member_chain"][0]
+    require_cache(test)
+    container = cache_root() / link["container_path"]
+    if not container.is_file() or sha256_file(container) != link["container_sha256"]:
+        test.skipTest(f"cache container {link['container_path']} is missing or differs from "
+                      "the case container_sha256")
+    member = zip_member_bytes(container, link["member_index"])
+    if sha256_bytes(member) != link["member_sha256"]:
+        test.skipTest(f"member {link['member_path']} differs from the case member_sha256")
+    return case, container, member
+
+
+def listing(root):
+    """Names, sizes and mtimes of every entry under `root` (for read-only checks)."""
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        for name in sorted(dirnames + filenames):
+            st = os.lstat(os.path.join(dirpath, name))
+            out.append((os.path.join(dirpath, name), st.st_size, st.st_mtime_ns))
+    return sorted(out)
+
+
+def count_by_leaf(locators):
+    """`(attributes, texts, fingerprints)` among xml-positional-path `locators`."""
+    fingerprints = sum(1 for loc in locators if loc.endswith("/text()/utf8-sha256"))
+    texts = sum(1 for loc in locators if loc.endswith("/text()"))
+    attributes = sum(1 for loc in locators if loc.rsplit("/", 1)[-1].startswith("@"))
+    return attributes, texts, fingerprints
+
+
+class MemberNoNativeClaim(NoNativeClaim):
+    """Mixin: `assert_member_no_native_claim(result)` (S16) for the two member commands."""
+
+    def assert_member_no_native_claim(self, result):
+        self.assertEqual(set(result), MEMBER_FIELDS)
+        if result["member"] is not None:
+            self.assertEqual(set(result["member"]), MEMBER_KEYS)
+        self.assert_no_native_claim({k: v for k, v in result.items() if k != "member"})
+        if result["member"] is not None:
+            for value in result["member"].values():
+                self.assertNotIn(value, ("correct", "MET"))
+
+
+class MemberWorkspace(MemberNoNativeClaim):
+    """Mixin for the synthetic-zip tests: a temporary workspace and `run_member` (S15, S16).
+
+    `run_member` spawns the CLI with `TMPDIR` set to a test-owned empty directory and asserts
+    that it stays empty, that the inputs and `benchmark/` are unchanged and that the result
+    makes no native claim.
+    """
+
+    def setUpWorkspace(self):
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="lvagent-member-"))
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.work = self.tmp / "work"
+        self.scratch = self.tmp / "scratch"
+        self.work.mkdir()
+        self.scratch.mkdir()
+        self.project_bytes = PROJECT.read_bytes()
+        self.project_case = load_json(PROJECT_CASE)
+
+    def write(self, name, data):
+        path = self.work / name
+        path.write_bytes(data)
+        return path
+
+    def values_args(self, container, link, *locators, container_sha=None, member_sha=None,
+                    index=None, member_path=None):
+        data = pathlib.Path(container).read_bytes()
+        args = ["read-xml-member-values", str(container),
+                "--expect-sha256", container_sha or sha256_bytes(data),
+                "--member-index", str(link["member_index"] if index is None else index),
+                "--member-path", link["member_path"] if member_path is None else member_path,
+                "--expect-member-sha256", member_sha or link["member_sha256"]]
+        for loc in locators:
+            args += ["--locator", loc]
+        return args
+
+    def inventory_args(self, container, case_path, container_sha=None, member_sha=None):
+        case = load_json(case_path)
+        chain = case["artifact"]["archive_member_chain"]
+        link = chain[0] if chain else {}
+        data = pathlib.Path(container).read_bytes()
+        return ["read-xml-member-inventory", str(container),
+                "--expect-sha256", container_sha or sha256_bytes(data),
+                "--expect-member-sha256", member_sha or link.get("member_sha256", "0" * 64),
+                "--case", str(case_path)]
+
+    def run_member(self, *args, code=None, reason=None, status=None):
+        before_work = listing(self.work)
+        before_bench = listing(REPO / "benchmark")
+        before_hash = {p: sha256_file(p) for p in self.work.iterdir() if p.is_file()}
+        got, result = run_json(*args, env_extra={"TMPDIR": str(self.scratch)})
+        self.assertEqual(os.listdir(self.scratch), [], "the command created a temporary file")
+        self.assertEqual(listing(self.work), before_work)
+        self.assertEqual(listing(REPO / "benchmark"), before_bench)
+        self.assertEqual({p: sha256_file(p) for p in self.work.iterdir() if p.is_file()},
+                         before_hash)
+        self.assert_member_no_native_claim(result)
+        if code is not None:
+            self.assertEqual((got, result["reason"], result["status"]), (code, reason, status),
+                             result["message"])
+            if status != "read":
+                self.assertEqual(result["values"], [])
+        return result

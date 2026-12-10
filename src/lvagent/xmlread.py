@@ -23,14 +23,19 @@ LIMITS = (
     "LVVersion is a declaration, not save-version authority.")
 
 ERROR_REASONS = {"usage", "path-not-regular-file", "locator-invalid", "case-invalid", "internal"}
+UNSUPPORTED_REASONS = {"unsupported-family", "nested-archive"}
 STEP = re.compile(r"^([A-Za-z_][\w.-]*)(?:\[(\d+)\])?$")
 ATTR = re.compile(r"^@([A-Za-z_][\w.:-]*)$")
 DECLARED_ENCODING = re.compile(rb"^\s*<\?xml[^>]*?encoding\s*=\s*[\"']([^\"']+)[\"']")
 
 
-def new_result(command, path=None):
-    """A result with every field present; native fields can only be unexecuted/unverified."""
-    return {
+def new_result(command, path=None, member=False):
+    """A result with every field present; native fields can only be unexecuted/unverified.
+
+    `member=True` (the archive member commands) adds the key `member`, `None` until the
+    member is read; the slice 1 commands keep exactly the 16 original fields.
+    """
+    result = {
         "status": None,
         "reason": None,
         "message": None,
@@ -52,6 +57,9 @@ def new_result(command, path=None):
         "gap": None,
         "limits": LIMITS,
     }
+    if member:
+        result["member"] = None
+    return result
 
 
 def _finish(result, reason, message):
@@ -62,7 +70,7 @@ def _finish(result, reason, message):
         result["status"] = "error"
         return result, EXIT_ERROR
     result["status"] = "refused"
-    return result, EXIT_UNSUPPORTED if reason == "unsupported-family" else EXIT_REFUSED
+    return result, EXIT_UNSUPPORTED if reason in UNSUPPORTED_REASONS else EXIT_REFUSED
 
 
 def parse_locator(locator):
@@ -123,16 +131,22 @@ def load_case(case_path):
     """Read only artifact.sha256, artifact.path, archive_member_chain, claim_id and locators.
 
     Never touches `atomic_fact`. Returns `(info, requests)`; raises ValueError if unusable.
+    `archive_member_chain` is slice 1's merged chain (a citation chain overwrites the artifact
+    chain); `artifact_chain` and `citation_chains` (one list per citation) keep them apart for
+    the member commands.
     """
     try:
         with open(case_path, "rb") as f:
             case = json.loads(f.read().decode("utf-8"))
         artifact = case["artifact"]
         info = {"artifact_sha256": artifact["sha256"], "artifact_path": artifact.get("path"),
-                "archive_member_chain": list(artifact.get("archive_member_chain") or [])}
+                "archive_member_chain": list(artifact.get("archive_member_chain") or []),
+                "artifact_chain": list(artifact.get("archive_member_chain") or []),
+                "citation_chains": []}
         requests = []
         for entry in case["reference_inventory"]:
             for cit in entry.get("citations") or []:
+                info["citation_chains"].append(list(cit.get("archive_member_chain") or []))
                 if cit.get("archive_member_chain"):
                     info["archive_member_chain"] = list(cit["archive_member_chain"])
                 loc = cit["locator"]
@@ -182,6 +196,11 @@ def read_xml(command, path, expect_sha256, locators=None, case_path=None):
                            "case lists an archive member chain; the tool reads files, not zip "
                            "members")
 
+    return read_xml_bytes(result, data, requests)
+
+
+def read_xml_bytes(result, data, requests):
+    """The checks after the hash checks, on the bytes of a file or of an archive member."""
     head = data[:200]
     if head.startswith((b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")) or b"\x00" in head:
         return _finish(result, "encoding-unsupported",

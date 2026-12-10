@@ -30,7 +30,7 @@ Run it from the repository root, or set `PYTHONPATH` to the absolute path of `sr
 | `--locator` | An ElementTree path relative to the root, for example `./Item[@Name='My Computer']/Item[@Name='Build Specifications']/Item[@Name='AF PPL']/Property[@Name='Bld_version.build']`. |
 | `--expect-sha256` | The sha256 the file must have before the edit (64 hex characters). |
 | `--expect-text` | The current text of the property. |
-| `--new-text` | The new text. It must match `-?[0-9]+`. |
+| `--new-text` | The new text. It must match `-?[0-9]+` for `.lvproj`, and `[0-9]+(\.[0-9]+){3}` for `.lvlib` (`src/lvagent/family.py:41,44-45`). |
 | `--dry-run` | Run every check and compute the result, but write nothing. |
 
 Example (WP1): `--expect-sha256 1d5e140df788ce1f91c89241bbdb1227c5e4cc6fdf6efbbd820974bbe6082dcf --expect-text 2 --new-text 3` on a copy of `benchmark/real-project-0107/original.lvproj`. This gives sha256 `8d984c2efd827a7b16f0f44fbaaf89adba0e031e2af743444f09f674c96e0e42`, 5806 bytes and one change `{offset 3347, line 42, 32→33}`.
@@ -45,7 +45,7 @@ Example (WP1): `--expect-sha256 1d5e140df788ce1f91c89241bbdb1227c5e4cc6fdf6efbbd
 6. The locator matches exactly one element.
 7. That element is a `Property` with `Type="Int"`, has no child elements and its text equals `OLD`. For `.lvlib` (WP2) the `Property` has `Type="Str"` (`src/lvagent/family.py:43`, `src/lvagent/xmltext.py:137-138`); the locator must be `family.LVLIB_LOCATOR` (`src/lvagent/family.py:49`; check at `src/lvagent/cli.py:172-176`, else `lvlib-scope`).
 8. The raw bytes between its start tag and end tag equal `OLD`: no entity, no CDATA and no comment. Offsets come from `xml.parsers.expat` byte indices.
-9. `NEW` matches `-?[0-9]+`, and `NEW` differs from `OLD`.
+9. `NEW` matches `-?[0-9]+` for `.lvproj`, and `NEW` differs from `OLD`. For `.lvlib` both `OLD` and `NEW` must match `[0-9]+(\.[0-9]+){3}` (`src/lvagent/family.py:44-45`, `src/lvagent/xmltext.py:154-162`).
 
 The tool writes only after every check passes. It writes a temp file (`.lvagent-*.tmp`) in the same directory, keeps the file mode and swaps the file in with `os.replace`. It then re-reads the file and checks each of these:
 
@@ -104,7 +104,7 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
   - anything unknown (`limitation-unsupported-family-or-version`).
 - Only two exact changes map to an accepted method task: WP1 (`Bld_version.build` 2→3 on the pinned `.lvproj` original; label `WP1-project-build-text`, `src/lvagent/cli.py:210-214`) and WP2 (`.lvlib` `NI.Lib.Version` `1.0.0.0`→`1.1.0.0` on the pinned original; label `WP2-library-version-text`, `src/lvagent/cli.py:215-219`). Any other `.lvproj` property or value, and any other `.lvlib` edit, has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
 - WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
-- The only reading commands are `read-xml-values` and `read-xml-inventory`, documented in the reading section below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
+- The only reading commands are `read-xml-values` and `read-xml-inventory` (reading slice 1) and `read-xml-member-values` and `read-xml-member-inventory` (reading slice 2), documented in the reading sections below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
 - Non-UTF-8 declared encodings, entities, CDATA and comments inside the target text are refused rather than rewritten.
 
 ## Deviations from spec
@@ -158,7 +158,7 @@ One JSON object, every field always present: `status` (`read`, `refused`, `error
 | 0 | `read` | — |
 | 1 | `error` | `usage`, `path-not-regular-file`, `locator-invalid`, `case-invalid`, `internal` |
 | 2 | `refused` | `original-hash`, `not-well-formed`, `encoding-unsupported`, `case-mismatch`, `unknown-save-version` |
-| 3 | `refused` | `unsupported-family` (RSRC magic or extension, `.lvlibp`/compiled, any other extension; the RSRC gap cites `docs/research/poc/delivery.md`) |
+| 3 | `refused` | `unsupported-family` (RSRC magic or extension, `.lvlibp`/compiled, any other extension; the RSRC gap cites `docs/research/poc/delivery.md`); `nested-archive` (reading slice 2 member commands only: the member, or a case chain of more than one link, is itself an archive; `src/lvagent/xmlread.py:26,73`) |
 
 Check order: regular file, family, file hash, case (hash, archive chain), declared encoding, well-formedness, `LVVersion` on the root, locators. A refused or error result never changes any file.
 
@@ -217,3 +217,43 @@ The spec's `## Anchor updates` are applied by row id (re-grepped in `benchmark/w
 ## Slice 2 tests
 
 `tests/test_wp2_edit.py` covers T10 (exact original edit), T11 (synthetic), T12 (dry run), T13 (refusals; every test passes the file's own sha256 unless it names the pinned hash, #1099 N4), T14 (wrong outputs W1-W5 fail `xmltext.verify`), T15 (slice 1 intact) and T16 (no native claim). `tests/test_refusals.py` T7 now keeps only `.lvclass` in `test_class`. Tests needing the original (`LABVIEW_ENVIRONMENT`, key `:49`; accepted only at sha256 `83bd1049…87d0`) skip as a whole with a reason without it; a skip is not a pass. Run `python3 -B -m unittest discover -s tests` (never `-t .`).
+
+# lvagent CLI — reading slice 2
+
+`lvagent read-xml-member-values` and `lvagent read-xml-member-inventory` return the **declared** XML text at `xml-positional-path` locators from **one zip member** (`.lvproj`, `.lvlib` or `.lvclass`) of a container file. They are read-only and in memory: the container is read once, hashed and parsed from those bytes, and the member is read into memory. Nothing is extracted, no temporary file is created and nothing is written.
+
+Specification: `docs/research/0250-reading-slice2-spec.md` (sha256 `1ce21a945a7090bce53c451519b5c463dd69b7dae38468d617f86c0f0daea333`, corrected by #1118, reviewed CLEAR by #1119). Design authorization: #1086 accepted the reading method design and no reader (`benchmark/protocol.md`, `## Reading method: owner acceptance`), so this slice is product code awaiting its own independent review.
+
+**No LabVIEW behaviour was checked.** No session ran LabVIEW. Reading fidelity against a native reference stays an unverified gap for both archive cases (176 + 27 = 203 claims equal the author inventory; independent checker status is `pending`). Native fields stay `unexecuted`, `save_version` stays `unverified`, `overall_reading` is always `unverified`, and the tool never emits `correct`.
+
+## Member commands
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent read-xml-member-values CONTAINER --expect-sha256 HEX \
+  --member-index N --member-path PATH --expect-member-sha256 HEX --locator LOC [--locator LOC ...]
+PYTHONPATH=src python3 -B -m lvagent read-xml-member-inventory CONTAINER --expect-sha256 HEX \
+  --expect-member-sha256 HEX --case CASE.json
+```
+
+A member is the triple `(member_index, member_path, member_sha256)`; `member_index` is the zero-based position in the zip's entry order. In inventory mode the triple comes from the case's one-link `archive_member_chain`, and the caller still passes `--expect-member-sha256`, which must equal the case's `member_sha256` (`--expect-sha256` must equal its `container_sha256`; `artifact.sha256` must equal the member hash and every citation chain must equal the artifact chain, else `case-mismatch`). A case chain of length 0 is `case-mismatch`; of length > 1 it is `nested-archive`. `container_path` is echoed, not opened.
+
+Check order (first failure wins): container is a regular file, container bytes hashed, container family (`.zip` or `PK\x03\x04` magic, else `container-invalid`), container sha256, case checks, zip central directory, member lookup (index in range, name at the index equals `--member-path`, no second entry with that name), path safety, member kind, member bytes read (bounded), member sha256, then slice 1's checks on the member bytes (declared encoding, well-formedness, `LVVersion`, locators). A leading UTF-8 BOM is stripped by slice 1's code before the encoding check; the member hash covers the BOM.
+
+## Member output
+
+Slice 1's object with these changes: `path`, `sha256` and `size` describe the **container**; `family` is the member's family (`lvproj`, `lvlib`, `lvclass`) once known, `archive` for a nested archive, `zip` or `unknown` for container refusals; `root` and `version_declaration` describe the member; in inventory mode `case` also has `container_sha256` and `member_sha256`. A new field `member` is `{index, path, size, sha256, compress_type, kind}`, `null` until the member bytes are read (`kind` is `xml-text`, `nested-archive` or the refused family). The member commands output the 16 slice 1 fields plus `member` (17), on the usage and `internal` paths too (#1119 N1: `src/lvagent/cli.py` passes `member=True` to `new_result`). The slice 1 commands output exactly the 16 fields and no `member`.
+
+## Member exit codes and reasons
+
+Slice 1's table, plus:
+
+| Exit | Status | New reasons |
+|---|---|---|
+| 2 | `refused` | `container-invalid` (not a zip, truncated, encrypted member, unsupported compression, corrupt deflate stream: `zlib.error` is mapped here, #1119 N2), `member-missing`, `member-hash`, `member-ambiguous`, `member-path-unsafe`, `member-too-large` (above 16 MiB declared or decompressed) |
+| 3 | `refused` | `nested-archive` (member name ends `.zip`/`.lvlibp`/`.llb` or its bytes start `PK\x03\x04`; a case chain of more than one link), `unsupported-family` (non-XML member, RSRC magic) |
+
+`nested-archive` widens exit 3 (a contract change from slice 1, which gave exit 3 to `unsupported-family` only): `xmlread._finish` maps both reasons through `UNSUPPORTED_REASONS`. Slice 1 never emits `nested-archive`, so its behaviour is unchanged, and slice 1 commands still refuse a case with a member chain (`case-mismatch`).
+
+## Reading slice 2 limits and tests
+
+One-link chains of XML text members only; nested archives, binary members, `.lvlibp`, tar and 7z are refused. The NUL rule of `member-path-unsafe` cannot be reached through `zipfile` names and the backslash case holds on POSIX only; both stay as defence. The 16 MiB bound is a design choice. Tests: `tests/test_read_member_cases.py` (S1-S3), `test_read_member_keys.py` (S4-S5), `test_read_member_values.py` (S6, S14, success paths of S15/S16), `test_read_member_refusals.py` (S7-S13, #1119 N1 and N2), `test_read_member_cli.py` (S17); S18 is the unchanged `tests/test_read_refusals.py` `test_case_with_an_archive_chain`. S1-S5 skip as a whole without `LABVIEW_ENVIRONMENT`; the others build small zips with `zipfile` and never skip. Run `python3 -B -m unittest discover -s tests` (never `-t .`).

@@ -14,10 +14,11 @@ import stat
 import sys
 import tempfile
 
-from lvagent import family, xmlread, xmltext
+from lvagent import family, xmlmember, xmlread, xmltext
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
-READ_COMMANDS = ("read-xml-values", "read-xml-inventory")
+MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory")
+READ_COMMANDS = ("read-xml-values", "read-xml-inventory") + MEMBER_COMMANDS
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -301,6 +302,29 @@ def build_parser():
     p.add_argument("--case", required=True,
                    help="development case JSON; only artifact.sha256, artifact.path, "
                         "archive_member_chain, claim_id and locator expressions are read")
+    p = sub.add_parser("read-xml-member-values",
+                       help="read declared XML values at locators from one zip member")
+    p.add_argument("file", help="zip container path (opened read-only, never extracted)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the container must have")
+    p.add_argument("--member-index", required=True, type=int,
+                   help="zero-based position of the member in the zip's entry order")
+    p.add_argument("--member-path", required=True, help="name of the member at that index")
+    p.add_argument("--expect-member-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the member bytes must have")
+    p.add_argument("--locator", required=True, action="append",
+                   help="/Root/Child[n]/.../@Attr, /.../text() or /.../text()/utf8-sha256 "
+                        "(locator.scheme xml-positional-path)")
+    p = sub.add_parser("read-xml-member-inventory",
+                       help="read the values at every locator a development case cites, from "
+                            "the case's zip member")
+    p.add_argument("file", help="zip container path (opened read-only, never extracted)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the container must have")
+    p.add_argument("--expect-member-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the member bytes must have (must equal the case's)")
+    p.add_argument("--case", required=True,
+                   help="development case JSON with a one-link archive_member_chain")
     return parser
 
 
@@ -315,19 +339,28 @@ def main(argv=None):
         args = build_parser().parse_args(argv)
     except _UsageError as exc:
         if argv and argv[0] in READ_COMMANDS:
-            result, code = xmlread._finish(xmlread.new_result(argv[0]), "usage", str(exc))
+            result, code = xmlread._finish(
+                xmlread.new_result(argv[0], member=argv[0] in MEMBER_COMMANDS), "usage", str(exc))
         else:
             result, code = _finish(new_result(), "usage", str(exc))
         _emit(result)
         return code
     if args.command in READ_COMMANDS:
+        member = args.command in MEMBER_COMMANDS
         try:
-            result, code = xmlread.read_xml(args.command, args.file, args.expect_sha256,
-                                            getattr(args, "locator", None),
-                                            getattr(args, "case", None))
+            if member:
+                result, code = xmlmember.read_member(
+                    args.command, args.file, args.expect_sha256, args.expect_member_sha256,
+                    getattr(args, "member_index", None), getattr(args, "member_path", None),
+                    getattr(args, "locator", None), getattr(args, "case", None))
+            else:
+                result, code = xmlread.read_xml(args.command, args.file, args.expect_sha256,
+                                                getattr(args, "locator", None),
+                                                getattr(args, "case", None))
         except Exception as exc:  # report, never a traceback in place of JSON
-            result, code = xmlread._finish(xmlread.new_result(args.command, args.file),
-                                           "internal", f"{type(exc).__name__}: {exc}")
+            result, code = xmlread._finish(
+                xmlread.new_result(args.command, args.file, member=member),
+                "internal", f"{type(exc).__name__}: {exc}")
         _emit(result)
         return code
     try:
