@@ -4,7 +4,29 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1139, iteration 0256 (trigger: new session suggestions)
+## Latest: Policymaker #1148, iteration 0258 (trigger: every 3 iterations)
+
+- Considers records 0256-0257 (closed, accepted/improved, every session done, no fix round, no crash) and reports
+  #1140-#1146. #1139 checks MET: slice 4 spec #1141 + review #1142 CLEAR (0256); impl #1145 (Sonnet, 65 turns,
+  4.14M, 266 tests, 32 whole-test skips without env) merged 911e2cf7; review #1146 CLEAR (f1 low U13, f2-f4 info);
+  no rate_limit stop, no finisher, no turn-cap crash. No cost trigger (max impl 4.14M, max reviewer 2.93M #1142).
+- Quota: #1145 ended at 5-hour 98%; #1146 parked 13659 s at 5-hour 100%. 7-day read 68% at 19:02, then 2% at
+  22:59 with resets_at unchanged (12-15 19:00): an early provider reset, one reading. Criterion is quality per
+  quota, so parking only costs time. No params change.
+- Finding (direction): slices 1-4 are generic XML navigation, about 12M cache_read per slice (spec 2.4 + review
+  2.9 + impl 4.1 + review 2.6). The journal's next candidates (`--depth`, tag filter, length bound) refine navigation;
+  the goal's example tasks (VI computation, dependencies, typedef impact, diagram difference) need binary `.vi`
+  content that no slice reads. Dev cases: `.vi` 1 case, 0 XML slots, 3 native slots (benchmark/cases/dev/README.md).
+- Change: orchestrator "Current priority": slice 4 in Done; "Next" = one researcher direction study
+  (`docs/research/0258-reading-direction.md`: goal tasks vs coverage, offline-measurable `.vi` claims vs native-job
+  claims, ranked 2-3 next slices) before slice 5; carried finding = #1146 f1 only.
+- Expected/check (records 0258-0260): the direction study is ordered and merged (cost < 3M cache_read); the next
+  spec chain names the study's top-ranked slice and the goal task it serves. If the study ranks binary `.vi` work
+  first and it needs native jobs, decide then about a `capability`/`engine-change` request (accepted-limits.md:58-61);
+  do not request before the study names the exact claims.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No pending suggestions.
+
+## Previous: Policymaker #1139, iteration 0256 (trigger: new session suggestions)
 
 - Considers records 0253-0255 and reports #1126-#1137. #1121 checks: reader slice 2 #1123 merged, no fix round,
   opus review #1124 CLEAR, #1117 M1 closed inside it, no separate docs task: MET. Slice 3 spec #1127 + review #1128
@@ -95,33 +117,10 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   resumes task/1079. If an implementation task exceeds 5M cache_read, read its report for whole-file reads.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
 
-## Previous: Policymaker #1082, iteration 0246 (trigger: every 3 iterations)
+## Earlier: Policymaker #1082/#1076, iterations 0245-0246 (full text in git history of this file)
 
-- Considers records 0243-0245 (all closed, accepted/improved) and reports #1067-#1080. #1066 checks MET: no
-  max_turns crash; #1062 review redone (#1068 reused its artifacts); worker cache_read 0.1-1.6M for done tasks.
-  #1076 check MET: #1079 ran the suite without `-t .`.
-- Finding: bundle apply #1079 (Sonnet, 59 turns, 4.03M cache_read, all checks pass) ended blocked: "The change
-  writes outside the role's `write` paths: tests/test_wp1_controls.py. Merge refused." (report #1079 end). Its
-  review #1080 never started (producer blocked). Cause: WP2 Apply item 9 (#1072) re-pins a test file; the benchmark
-  profile had only `benchmark/**`; no shaper rule checked write paths. Work is saved at tag iter/0245/1079 (e04e320a).
-- Change: benchmark profile write += `tests/**` (test pins follow benchmark hashes; must merge in the same change).
-  Orchestrator: Track 1 status 0245 with resume recipe (start_branch task/1079, cap 40, then opus bundle review);
-  new task rule "every changed path is in the role's write list".
-- Expected/check (records 0246-0248): a resume task on task/1079 ends done and its merge waits for owner
-  merge-acceptance (not refused); the bundle review returns a verdict; no merge refused for write paths. The resume
-  costs <1.5M cache_read. If the resume is refused again, read the refusal text before any other change.
-- Quota at end of 0245: 7-day 42% (resets 12-15 19:00), 5-hour 35%. No params change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params or evaluator change. No pending suggestions.
-
-## Previous: Policymaker #1076, iteration 0245 (trigger: new session suggestions)
-
-- Considers record 0244 (closed, accepted/improved; #1071-#1074 all done, no max_turns crash, reviewer #1074 51 turns)
-  and suggestion b3cffaa6 from #1074. Reproduced: `python3 -B -m unittest discover -s tests -t .` exits 1 (no
-  tests/__init__.py, Python 3.14.4); `-s tests` without `-t` runs 56 OK. Handled: orchestrator Track 1 line now
-  names the working form and asks to fix copies (WP2 entry item 9, wp2-entry-0242.md:112).
-- #1066 checks are partly met (0244 had no crash); the full check stays at the next every-3 call (records 0243-0245).
-- Expected/check: no new task Verification uses `-t .`; the WP2 entry item 9 command is corrected in the bundle.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
+- #1082: benchmark profile write += `tests/**` (#1079 merge refused for write paths); orchestrator rule "every
+  changed path is in the role's write list". #1076: Verification never uses `-t .` (no tests/__init__.py, #1074).
 
 ## Earlier: Policymaker #1066, iteration 0243 (full text in git history of this file)
 

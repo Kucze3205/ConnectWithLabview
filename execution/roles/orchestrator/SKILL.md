@@ -96,11 +96,23 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
 - **Done, do not reopen.** Reader slice 1 (#1103, review #1104 CLEAR), writing slice 2 (#1105, #1106 CLEAR), their
   findings fix (#1109) and its `cli.md` docs fix (#1116, review #1117 CLEAR), all merged by 0251. Reader slice 2
   (#1123, review #1124 CLEAR) merged 0252. Reader slice 3, XML outline (#1131 + finisher #1136, review #1137 CLEAR)
-  merged 0255.
-- **Next: choose the next slice from `journal/working-memory.md`** and start its spec chain. Fold small carried
-  findings into the next implementation task as acceptance items, not separate tasks (as #1119 N1/N2 and #1117 M1
-  went into #1123): #1137 finding 1 (O13 no-native-claim missing on some results) and finding 5 (`cli.md:287` names
-  O4 twice) only if that task already changes those files.
+  merged 0255. Reader slice 4, `--under` (#1145, review #1146 CLEAR) merged 0257.
+- **Next: one direction study before slice 5 (Policymaker #1148).** Slices 1-4 are generic XML navigation (about
+  12M cache_read per slice). The goal's example tasks (VI computation, project dependencies, typedef change impact,
+  diagram difference; `goal/goal.md`) are not yet served directly. The journal's remaining candidates (`--depth`, tag
+  filter, length bound) refine navigation; #1141 decision 7 says a tag filter cuts little. Order one `researcher` task
+  (default model, high, <= 80 turns, no review) that writes `docs/research/0258-reading-direction.md`: (1) map each
+  goal example task to what slices 1-4 and writing slice 2 already answer, and to the gap; (2) for binary `.vi`, list
+  claims measurable offline without native LabVIEW (RSRC container structure, save version, linker/dependency names;
+  checked by an independent second implementation from the public format, or by owner files #516/#532) and what needs
+  native jobs (`docs/perpetua/accepted-limits.md:58-61`; `docs/research/poc/delivery.md`, `edit-readiness.md`);
+  (3) rank 2-3 next slices by expected gain toward those tasks, with cost and how each is measured. Its Verification
+  checks the three headings. Then start the spec chain of the top-ranked slice. A navigation refinement may be
+  chosen only if the study ranks it first.
+- **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
+  separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123): #1146 finding 1 (U13 no-native-claim check missing on
+  three [env] results, `tests/test_read_outline_under_cases.py:204,227,251`) only if that task already changes that
+  file.
 - **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
   implementation tasks in parallel. A later implementation may be `blocked_by` an earlier one in the same graph and
   run beside its review, which writes nothing. A `partial` task is not merged: resume it before the next slice.
