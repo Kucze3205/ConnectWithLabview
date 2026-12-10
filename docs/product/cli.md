@@ -104,7 +104,7 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
   - anything unknown (`limitation-unsupported-family-or-version`).
 - Only the exact WP1 change (`Bld_version.build` 2→3 on the pinned original) maps to an accepted method task. Any other `.lvproj` property or value has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
 - WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
-- There is no reading or describing subcommand, because the reading method is not accepted (`benchmark/protocol.md:136`).
+- The only reading commands are `read-xml-values` and `read-xml-inventory`, documented in the reading section below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
 - Non-UTF-8 declared encodings, entities, CDATA and comments inside the target text are refused rather than rewritten.
 
 ## Deviations from spec
@@ -127,3 +127,63 @@ The spec file is unchanged. These items handle the non-blocking findings of revi
 ## Tests
 
 Run `python3 -I -B -m unittest discover -s tests -v`. The tests cover T1–T9 of the spec, plus the N-items above. They copy the original into a temporary workspace and never write under `benchmark/`.
+
+# lvagent CLI — reading slice 1
+
+`lvagent read-xml-values` and `lvagent read-xml-inventory` return the **declared** text of XML artifacts (`.lvproj`, `.lvlib`, `.lvclass`) at `xml-positional-path` locators. They are read-only: `FILE` and `--case` are opened for reading, nothing is written.
+
+Specification: `docs/research/0247-reading-product-spec.md` (sha256 `19dc367cf0bbcf0fbc7fa25d6488d0fcdf119fb6f0d3377f58d238af57033636`), reviewed CLEAR by #1092. Design authorization: the owner accepted the reading method design in merge-acceptance #1086 (`benchmark/protocol.md`, `## Reading method: owner acceptance`). That section accepts no reader (`protocol.md:188`), so this slice is product code under review, not an accepted reader. #1096 was the first attempt (nothing kept); this is the redo (#1103).
+
+**No LabVIEW behaviour was checked.** No session ran LabVIEW. Reading fidelity against a native reference is an unverified gap (#1092 F6). The tests prove that the tool reproduces declared XML values at supplied locators (850/850 equal to the author inventory for the 8 non-archive cases, 20/20 equal to independent keys) and refuses what it cannot read. It is not a reading benchmark trial, not a score and not a quality measure. Native fields stay `unexecuted`, `save_version` stays `unverified`, `overall_reading` is always `unverified`, and the tool never emits `correct`.
+
+## Reader invocation
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent read-xml-values FILE --expect-sha256 HEX --locator LOC [--locator LOC ...]
+PYTHONPATH=src python3 -B -m lvagent read-xml-inventory FILE --expect-sha256 HEX --case CASE.json
+```
+
+Same form as the writer (run from the repository root, no `-I`). Locators: `/Root/Child[n]/.../@Attr`, `/.../text()` or `/.../text()/utf8-sha256`. `[n]` is one-based among same-tag siblings (default 1; the root step takes no index). `text()` is the XML-parsed text (entities decoded, whitespace kept); `utf8-sha256` is the lowercase hex sha256 of that text in UTF-8.
+
+## Reader output
+
+One JSON object, every field always present: `status` (`read`, `refused`, `error`), `reason`, `message`, `command`, `path`, `family`, `sha256`, `size`, `root` (`{tag, attributes: {LVVersion}}`), `version_declaration` (`{attribute, value, authority: "declaration-only"}`), `case` (`{artifact_path, artifact_sha256}` in inventory mode, else `null`), `values`, `native`, `overall_reading`, `gap`, `limits`.
+
+`values` is a list in request order of `{claim_id, locator, found, value, error}`. `claim_id` is `null` in values mode. A locator that resolves to no node, no attribute, or an element without text has `found: false`, `value: null` and an `error`; the exit code stays 0. Refused and error results carry `values: []`.
+
+## Reader exit codes and reasons
+
+| Exit | Status | Reasons |
+|---|---|---|
+| 0 | `read` | — |
+| 1 | `error` | `usage`, `path-not-regular-file`, `locator-invalid`, `case-invalid`, `internal` |
+| 2 | `refused` | `original-hash`, `not-well-formed`, `encoding-unsupported`, `case-mismatch`, `unknown-save-version` |
+| 3 | `refused` | `unsupported-family` (RSRC magic or extension, `.lvlibp`/compiled, any other extension; the RSRC gap cites `docs/research/poc/delivery.md`) |
+
+Check order: regular file, family, file hash, case (hash, archive chain), declared encoding, well-formedness, `LVVersion` on the root, locators. A refused or error result never changes any file.
+
+## Decisions on #1092 findings
+
+| Finding | Decision |
+|---|---|
+| F1 (spec:59 vs the CLI contract) | `locator-invalid` is an `error` with exit 1, like the writer (`src/lvagent/cli.py:41`, the exit-code table above). The spec's refusal table put it at exit 2; the existing contract wins. `tests/test_read_refusals.py` asserts the exit code and that one invalid locator returns no values at all. A locator is invalid when it lacks one of the three leaf forms, has an index below 1 or on the root, names a root tag other than the file's, or (in a case) has a scheme other than `xml-positional-path`. |
+| F2 (fields read from the case) | Inventory mode reads exactly: `artifact.sha256`, `artifact.path` (echoed in `case`, not compared with `FILE`, whose name may differ in a copy), `artifact.archive_member_chain` and each citation's `archive_member_chain` (a non-empty chain gives `case-mismatch`), `reference_inventory[].claim_id`, and `reference_inventory[].citations[].locator.scheme` and `.expression`. It emits one `values` entry per citation. It never reads `atomic_fact` (R7 replaces every `atomic_fact.value` with `"X"` and compares the output). |
+| F3 (R4 locator) | R4 uses a locator under the real root: `/Project/Item[999999]/@Name` on the repository project, `/Library/Item[999999]/@Name` on a synthetic library, and on the real `library-specialty.json` artifact when the cache is available. All give `found: false`, not `locator-invalid`. |
+
+## Reader N-table (#1092 F4-F7 and implementation notes)
+
+| Item | Finding | What was done |
+|---|---|---|
+| F4 | Spec:16 quotes `protocol.md:198` as "reader, run, …"; the file reads "reader implementation, run, …" | Not edited (`docs/research/` is out of scope). This section quotes `protocol.md:188` only for "accepts no reader". Same class as N9 of the writing section |
+| F5 | R10 "never skips" vs "skips its cache-dependent half" | R10 is split in two tests. The key-vs-inventory test uses repository files and never skips. The key-vs-artifact test skips as a whole without the cache. R10 runs the unchanged checker, so it cannot detect divergence of the new resolver; R2 and R6 (which compare to `check_xml_keys.resolve` in the test) cover that |
+| F6 | `reading_fidelity` for XML slots understates the native reference requirement (`protocol.md:34`, `cases/dev/README.md:29`) | Reading fidelity stays unverified: no native reference exists. Only the declared XML text is compared |
+| F7 | Spec:27 cites delivery.md:12 ("Not attempted"); "reading before writing" uncited; "tests/test_cli.py unchanged" is a review check | The RSRC gap cites `docs/research/poc/delivery.md:3,11-12,30-33`, as the spec's refusal table says. `tests/test_cli.py`, `test_refusals.py` and `test_wp1_*.py` are not edited; this is checked by review, not by a test |
+| N-a | R7 is tied to `library-specialty.json`, which needs the cache | R7 runs on the repository project original with `project-ppl.json`, so it never skips |
+| N-b | The spec has no code for an unreadable case JSON or an element with no text | `case-invalid` (error, exit 1). An existing element without text under `text()` or `text()/utf8-sha256` is `found: false` (`element has no text`), never an invented empty string |
+| N-c | `family.detect` is the writing-side classifier | `detect_read` is added. It marks `.lvproj`, `.lvlib` and `.lvclass` readable, keeps RSRC magic and compiled outputs refused and uses a reader-specific RSRC gap text. `detect` is unchanged |
+| N-d | Declared encoding other than UTF-8 | Reason `encoding-unsupported` (the writer's reason is `text-encoding-unsupported`; the spec names the former for the reader) |
+| N-e | The two archive cases (203 claims) | Refused with `case-mismatch`; zip members are a later slice |
+
+## Reader tests
+
+`tests/test_read_repo.py` (R1), `test_read_keys.py` (R2, R10), `test_read_refusals.py` (R3), `test_read_values.py` (R4, R7, R8), `test_read_cases.py` (R6), `test_read_cli.py` (R9), with `tests/read_support.py` as the shared helper. R5 is asserted on the results of R1, R3, R4, R6 and R9. Tests that need the prepared cache (R2, R6, the artifact half of R10, one R3 and one R4 test) skip as a whole, with a reason, when `LABVIEW_ENVIRONMENT` is unset; with it set they run. Run `python3 -B -m unittest discover -s tests` (never `-t .`).

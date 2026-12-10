@@ -1,7 +1,9 @@
-"""`python3 -m lvagent set-property-text`: argparse, the JSON result and exit codes.
+"""`python3 -m lvagent set-property-text` and the read-xml-* readers: argparse, the JSON result
+and exit codes.
 
 Contract: docs/product/cli.md. `set_property_text` is the in-process core; it
 returns `(result, exit_code)` and never raises for a refusal or a failed write.
+The readers live in `xmlread.py`.
 """
 import argparse
 import hashlib
@@ -12,9 +14,10 @@ import stat
 import sys
 import tempfile
 
-from lvagent import family, xmltext
+from lvagent import family, xmlread, xmltext
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
+READ_COMMANDS = ("read-xml-values", "read-xml-inventory")
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -248,6 +251,21 @@ def build_parser():
     p.add_argument("--new-text", required=True, help="new property text (-?[0-9]+)")
     p.add_argument("--dry-run", action="store_true",
                    help="check everything and report the change without writing")
+    p = sub.add_parser("read-xml-values",
+                       help="read declared XML values at xml-positional-path locators")
+    p.add_argument("file", help=".lvproj, .lvlib or .lvclass path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--locator", required=True, action="append",
+                   help="/Root/Child[n]/.../@Attr, /.../text() or /.../text()/utf8-sha256")
+    p = sub.add_parser("read-xml-inventory",
+                       help="read the values at every locator a development case cites")
+    p.add_argument("file", help=".lvproj, .lvlib or .lvclass path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--case", required=True,
+                   help="development case JSON; only artifact.sha256, artifact.path, "
+                        "archive_member_chain, claim_id and locator expressions are read")
     return parser
 
 
@@ -256,10 +274,25 @@ def _emit(result):
 
 
 def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
     try:
         args = build_parser().parse_args(argv)
     except _UsageError as exc:
-        result, code = _finish(new_result(), "usage", str(exc))
+        if argv and argv[0] in READ_COMMANDS:
+            result, code = xmlread._finish(xmlread.new_result(argv[0]), "usage", str(exc))
+        else:
+            result, code = _finish(new_result(), "usage", str(exc))
+        _emit(result)
+        return code
+    if args.command in READ_COMMANDS:
+        try:
+            result, code = xmlread.read_xml(args.command, args.file, args.expect_sha256,
+                                            getattr(args, "locator", None),
+                                            getattr(args, "case", None))
+        except Exception as exc:  # report, never a traceback in place of JSON
+            result, code = xmlread._finish(xmlread.new_result(args.command, args.file),
+                                           "internal", f"{type(exc).__name__}: {exc}")
         _emit(result)
         return code
     try:

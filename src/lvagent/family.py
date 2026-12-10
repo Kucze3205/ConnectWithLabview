@@ -47,3 +47,26 @@ def detect(path, head):
     if ext == ".lvproj":
         return {"family": "lvproj", "supported": True, "gap": None}
     return {"family": "unknown", "supported": False, "gap": UNKNOWN_GAP}
+
+
+RSRC_READ_GAP = (
+    "Binary RSRC resource file (.vi/.ctl/.vim/...): the reader slice reads XML text only. "
+    "No executable semantic route, independent key or native reference exists for VI "
+    "semantics (docs/research/poc/delivery.md:3,11-12,30-33).")
+READ_EXTENSIONS ={".lvproj": "lvproj", ".lvlib": "lvlib", ".lvclass": "lvclass"}
+
+
+def detect_read(path, head):
+    """Like `detect`, for the read-only XML reader: .lvproj, .lvlib and .lvclass are readable.
+
+    RSRC magic and compiled output keep their refusals and gap text.
+    """
+    fam = detect(path, head)
+    if fam["family"] == "rsrc-binary":
+        return {"family": "rsrc-binary", "supported": False, "gap": RSRC_READ_GAP}
+    if fam["family"] == "compiled":
+        return fam
+    ext = os.path.splitext(path)[1].lower()
+    if ext in READ_EXTENSIONS:
+        return {"family": READ_EXTENSIONS[ext], "supported": True, "gap": None}
+    return fam
