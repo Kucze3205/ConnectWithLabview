@@ -117,7 +117,8 @@ def check_method(method):
     ], "extension-links")
     tasks = method["tasks"]
     need([t["id"] for t in tasks] == ["WC1-create-vi", "WM1-diagram-not",
-         "WM2-typedef-cluster", "WB1-source-rebuild", "WP1-project-build-text"], "task-inventory")
+         "WM2-typedef-cluster", "WB1-source-rebuild", "WP1-project-build-text",
+         "WP2-library-version-text"], "task-inventory")
     all_ids = []
     for task in tasks:
         need(task["preconditions"] and task["request"] and task["expected_semantics"],
@@ -927,7 +928,7 @@ def check_coverage_controls(method, lineage, lineage_sha256):
         ('matrix-gap-task-credited', 'matrix-gap-credited',
          matrix_case([{'path': row['task-WB1-source-rebuild'] + ['coverage'], 'value': 'covered'}])),
         ('matrix-count-drift', 'matrix-counts',
-         matrix_case([{'path': ['coverage', 'matrix', 'counts', 'rows'], 'value': 39}])),
+         matrix_case([{'path': ['coverage', 'matrix', 'counts', 'rows'], 'value': 40}])),
         ('matrix-executed-row', 'matrix-executed',
          matrix_case([{'path': row['family-01'] + ['executed'], 'value': True}])),
         ('addendum-request-hash-drift', 'addendum:addendum-differs-from-recomputed-build',
