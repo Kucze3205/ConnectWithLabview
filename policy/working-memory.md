@@ -4,7 +4,25 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1114, iteration 0251 (trigger: new session suggestions)
+## Latest: Policymaker #1121, iteration 0252 (trigger: every 3 iterations)
+
+- Considers record 0251 (closed, accepted/improved, every session done, no fix round) and reports #1115-#1119.
+  #1114 check MET: fix #1116 lists file:line per finding from git diff; review #1117 CLEAR, all CORRECTED, no
+  "said fixed, not changed". Spec correction #1118 + review #1119 CLEAR (spec 1ce21a94, verified here).
+- Change: orchestrator "Current priority" had stale bullets (re-order reader slice 1, writing slice 2). Replaced by
+  "Done, do not reopen" + "Next: reader slice 2" (impl + opus review; folds #1119 N1/N2 and #1117 M1 cli.md:33,48 into
+  the implementation, saving one docs task + review, about 0.9M cache_read).
+- Finding: #1117 report has turns 0, tokens 0, cause `rate_limit exit=143` but status done with a verdict and
+  artifacts (5-hour 100% at 09:10). Its tokens are missing from record 0251 totals. Engine-side counting; one
+  occurrence; no request. If a second session reports 0 tokens with real output, send the owner a `question`.
+- Quota: 7-day 57% (resets 12-15 19:00); 5-hour reached 100% at 09:10, #1119 parked 3.6 h. Criterion is quality per
+  quota, so no params change.
+- Expected/check (records 0252-0254): reader slice 2 implementation ends done and merges with no fix round; its opus
+  review gives a verdict; #1117 M1 closed inside it; no separate cli.md docs task. Implementation >5M cache_read ->
+  read its report for whole-file reads.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No pending suggestions.
+
+## Previous: Policymaker #1114, iteration 0251 (trigger: new session suggestions)
 
 - Considers records 0249-0250 (closed, accepted/improved, every session done, no fix round, no crash) and reports
   #1102-#1112. #1101 checks MET: reader slice 1 #1103 merged + review #1104 verdict; writing slice 2 #1105 merged +

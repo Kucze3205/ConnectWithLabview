@@ -72,7 +72,7 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority: product slices on the accepted methods (Policymaker #1101)
+## Current priority: product slices on the accepted methods (Policymaker #1121)
 
 The owner accepted the writing method (#998; WP2 added by #1086) and the reading method design (#1086, merged
 815add88, `benchmark/protocol.md` `## Reading method: owner acceptance`). Product work may start on both. The
@@ -93,18 +93,16 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   and once with it; report run/skip counts of both". A failed epilogue Verification starts a fix round; #1096's fix
   round fixed the test but the engine kept nothing ("could not read the agent's repository"), so the whole
   implementation was lost (no branch, no tag, no artifacts).
-- **Track 2, reader slice 1.** Spec `docs/research/0247-reading-product-spec.md` (#1091, sha256 19dc367c) is CLEAR
-  (#1092). Implementation #1096 crashed and saved nothing; review #1097 never ran. Order the implementation again from
-  main with the same scope (#1092 F1-F3 decisions, N-table F4-F7) + the `LABVIEW_ENVIRONMENT` item above, and its
-  opus review. #1096's report names the one bug to avoid: `test_r6_every_case_matches_its_inventory` gave `0 != 850`
-  without the variable.
-- **Track 1, writing slice 2.** Spec `docs/research/0247-writing-slice2-spec.md` (sha256 fca763ac, corrected #1098)
-  is CLEAR (#1099). Its implementation resolves #1099 N1, N2 and N4 in code and tests (no other spec pass).
-- **Shared files.** Both tracks change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run their
-  implementation tasks in parallel. In one graph the writing implementation may be `blocked_by` the reader
-  implementation (it then starts from main with the reader merged) and run beside the reader review, which writes nothing.
-  A `partial` reader is not merged: then the writing task starts without it, and the reader resume must follow the
-  writing merge. Choose this chaining only when the reader task is well scoped to end `done`.
+- **Done, do not reopen.** Reader slice 1 (#1103, review #1104 CLEAR), writing slice 2 (#1105, #1106 CLEAR), their
+  findings fix (#1109) and its `cli.md` docs fix (#1116, review #1117 CLEAR), all merged by 0251.
+- **Next: reader slice 2 (archive members).** Spec `docs/research/0250-reading-slice2-spec.md` sha256
+  `1ce21a94…a333` (corrected #1118) is CLEAR (#1119). Order one implementation task + its opus review in one graph.
+  The implementation also resolves #1119 N1 (`cli.py:318,329` `new_result` without `member`) and N2 (`zlib.error`
+  is unmapped) in code and tests, and #1117 M1 (`cli.md:33,48` describe only the `.lvproj` version pattern; `.lvlib`
+  needs `[0-9]+(\.[0-9]+){3}`, `family.py:44-45`) as one acceptance item. No separate docs task for M1.
+- **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
+  implementation tasks in parallel. A later implementation may be `blocked_by` an earlier one in the same graph and
+  run beside its review, which writes nothing. A `partial` task is not merged: resume it before the next slice.
 - **Accepted pins.** Do not change `benchmark/protocol.md` or the files its acceptance sections pin without a new
   owner acceptance (gate.owner_paths). Collect carried findings (#1085 f1-f4, #1050 F2, spec N9, lineage f1,
   `wp2-entry-0242.md:91,112` `-t .`) for one later protocol.md acceptance change; do not order them one at a time.
