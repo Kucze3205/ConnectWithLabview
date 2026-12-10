@@ -3,11 +3,10 @@
 The document is never re-serialized: offsets come from `xml.parsers.expat`
 byte indices of the input itself, and only the target text bytes are replaced.
 """
-import re
 import xml.etree.ElementTree as ET
 from xml.parsers import expat
 
-INT_TEXT = re.compile(r"-?[0-9]+")
+from lvagent import family
 
 
 class Refusal(Exception):
@@ -85,42 +84,58 @@ def _start_tag_end(data, start):
 
 
 class Target:
-    """The checked target: its text span and the root version declaration."""
+    """The checked target: its text span, the root version declaration and the family's
+    write contract (`spec`), which `verify` re-applies to the output."""
 
-    def __init__(self, start, end, text, lvversion):
+    def __init__(self, start, end, text, lvversion, spec=None):
         self.start, self.end, self.text, self.lvversion = start, end, text, lvversion
+        self.spec = spec or family.WRITE_SPECS["lvproj"]
 
 
-def check_root(doc):
-    """Root precondition: tag `Project`, `Type="Project"` and an `LVVersion` attribute."""
+def check_root(doc, spec=None):
+    """Root precondition of the family contract `spec` (default `.lvproj`): the root tag, its
+    `Type` when the contract names one, and an `LVVersion` attribute."""
+    spec = spec or family.WRITE_SPECS["lvproj"]
     if doc.encoding is not None and doc.encoding.lower() not in ("utf-8", "utf8"):
         raise Refusal("text-encoding-unsupported",
                       f"declared encoding {doc.encoding!r} is not UTF-8; byte splice refused")
     root = doc.root
-    if root.tag != "Project" or root.get("Type") != "Project":
+    want_type = spec["root_type"]
+    if root.tag != spec["root_tag"] or (want_type is not None and root.get("Type") != want_type):
+        if want_type is None:
+            raise Refusal("root-precondition",
+                          f"root is <{root.tag}>, expected <{spec['root_tag']}>")
         raise Refusal("root-precondition",
                       f"root is <{root.tag} Type={root.get('Type')!r}>, "
-                      "expected <Project Type=\"Project\">")
+                      f"expected <{spec['root_tag']} Type=\"{want_type}\">")
     lvversion = root.get("LVVersion")
     if lvversion is None:
         raise Refusal("unknown-save-version",
                       "root has no LVVersion declaration: limitation-unknown-save-version "
-                      "(benchmark/writing/method.json:863)")
+                      "(benchmark/writing/method.json:1100)")
     return lvversion
 
 
-def find_int_property(data, locator, expect_text):
-    """Check every precondition and return the Target. Raises Refusal."""
+def find_property(data, locator, expect_text, spec=None):
+    """Check every precondition of the family contract `spec` (default `.lvproj`) and return
+    the Target. Raises Refusal."""
+    spec = spec or family.WRITE_SPECS["lvproj"]
     doc = Document(data)
-    lvversion = check_root(doc)
+    lvversion = check_root(doc, spec)
     matches = doc.find(locator)
     if len(matches) != 1:
         raise Refusal("locator-count", f"locator matched {len(matches)} elements, expected 1")
+    if spec["tree_locator"]:
+        anywhere = len(doc.find(spec["tree_locator"]))
+        if anywhere != 1:
+            raise Refusal("locator-count",
+                          f"{spec['tree_locator']} matched {anywhere} elements anywhere in "
+                          "the tree, expected 1")
     elem = matches[0]
-    if elem.tag != "Property" or elem.get("Type") != "Int":
+    if elem.tag != "Property" or elem.get("Type") != spec["property_type"]:
         raise Refusal("property-precondition",
                       f"target is <{elem.tag} Type={elem.get('Type')!r}>, "
-                      "expected <Property Type=\"Int\">")
+                      f"expected <Property Type=\"{spec['property_type']}\">")
     if len(elem):
         raise Refusal("property-precondition", f"target has {len(elem)} child elements")
     text = elem.text or ""
@@ -133,12 +148,18 @@ def find_int_property(data, locator, expect_text):
         raise Refusal("text-encoding-unsupported",
                       f"raw bytes {raw!r} differ from the text {text!r} "
                       "(entity, CDATA, comment or empty-element tag)")
-    return Target(span[0], span[1], text, lvversion)
+    return Target(span[0], span[1], text, lvversion, spec)
 
 
-def check_new_int_text(new_text):
-    if not INT_TEXT.fullmatch(new_text):
-        raise Refusal("new-text-invalid", f"new text {new_text!r} is not -?[0-9]+ for Type=\"Int\"")
+def check_texts(expect_text, new_text, spec=None):
+    """Text shape of the family contract: NEW always, OLD only where the contract says so
+    (`.lvlib`, D3; `.lvproj` OLD is only compared with the file text, as in slice 1)."""
+    spec = spec or family.WRITE_SPECS["lvproj"]
+    for name, text in (("expected", expect_text), ("new", new_text)):
+        if (name == "new" or spec["check_old_text"]) and not spec["text_pattern"].fullmatch(text):
+            raise Refusal("new-text-invalid",
+                          f"{name} text {text!r} is not {spec['text_desc']} "
+                          f"for Type=\"{spec['property_type']}\"")
 
 
 def splice(data, start, end, new):
@@ -162,7 +183,7 @@ def verify(original, result, target, new, locator, new_text):
     }
     try:
         doc = Document(result)
-        checks["lvversion_unchanged"] = check_root(doc) == target.lvversion
+        checks["lvversion_unchanged"] = check_root(doc, target.spec) == target.lvversion
         matches = doc.find(locator)
         if len(matches) == 1 and (matches[0].text or "") == new_text:
             span = doc.text_span(matches[0])

@@ -156,13 +156,12 @@ class T7UnsupportedFamilies(Refusals):
                                     "unsupported-family", code=3)
         self.assertIn("W6", result["gap"])
 
-    def test_library_and_class(self):
-        for name, family in (("A.lvlib", "family-04"), ("A.lvclass", "family-03")):
-            with self.subTest(name=name):
-                result = self.assertRefused(self.write(b"<?xml version='1.0'?><Library/>", name),
-                                            "unsupported-family", code=3)
-                self.assertIn(family, result["gap"])
-                (self.tmp / name).unlink()
+    def test_class(self):
+        # `.lvlib` is no longer family-refused (writing slice 2, spec T7 change): its refusals
+        # are tests/test_wp2_edit.py T13; the family-04 text is in the exit-2 `lvlib-scope` result.
+        result = self.assertRefused(self.write(b"<?xml version='1.0'?><Library/>", "A.lvclass"),
+                                    "unsupported-family", code=3)
+        self.assertIn("family-03", result["gap"])
 
     def test_unknown_extension(self):
         result = self.assertRefused(self.write(b"<x/>", "notes.xml"), "unsupported-family", code=3)

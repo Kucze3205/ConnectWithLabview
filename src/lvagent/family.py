@@ -1,9 +1,11 @@
 """Artifact family detection by magic bytes and extension, with refusal gap text.
 
-Only `.lvproj` XML text is writable. Every other family is refused with a
-named gap; a family is never assumed writable from its extension alone.
+`.lvproj` XML text and the `.lvlib` `NI.Lib.Version` text are writable. Every
+other family is refused with a named gap; a family is never assumed writable
+from its extension alone.
 """
 import os
+import re
 
 RSRC_MAGIC = b"RSRC"
 
@@ -13,20 +15,38 @@ COMPILED_EXTENSIONS = {".lvlibp", ".exe", ".dll", ".so", ".rtexe"}
 RSRC_GAP = (
     "Binary RSRC resource file (.vi/.ctl/.vim/...): no executable semantic edit route "
     "exists offline (docs/research/poc/edit-readiness.md:3,7-15); native object maps and "
-    "keys for WC1/WM1/WM2 are absent (benchmark/writing/method.json:830-832).")
+    "keys for WC1/WM1/WM2 are absent (benchmark/writing/method.json:1066-1068).")
 COMPILED_GAP = (
     "Compiled output: change it through its source and a rebuild, never by binary "
     "patching (W6, benchmark/writing/method.json:118); WB1 source and builder are "
-    "missing (benchmark/writing/method.json:833).")
+    "missing (benchmark/writing/method.json:1069).")
 CLASS_GAP = (
     ".lvclass has no accepted writing task: uncovered family-03 "
-    "(benchmark/writing/method.json:837).")
-LIBRARY_GAP = (
-    ".lvlib direct modification has no accepted writing task: uncovered family-04 "
-    "(benchmark/writing/method.json:838).")
+    "(benchmark/writing/method.json:1074).")
+LIBRARY_SCOPE_GAP = (
+    ".lvlib: only the NI.Lib.Version Str text (WP2-library-version-text, "
+    "benchmark/writing/method.json:757) is an accepted writing task; other .lvlib properties, "
+    "item changes and direct creation are uncovered family-04 "
+    "(benchmark/writing/method.json:1075)")
 UNKNOWN_GAP = (
     "No writing task covers this family: limitation-unsupported-family-or-version "
     "(benchmark/writing/method.json); an unknown family is never inferred from an extension.")
+
+# Per-family write contract (`tree_locator`: a path that must match exactly once anywhere in the
+# tree, or None): root tag, required root `Type` (None: not checked), target
+# Property `Type` and the shape of the old and new text (D2-D4 of
+# docs/research/0247-writing-slice2-spec.md). The type is a function of the family, never a flag.
+WRITE_SPECS = {
+    "lvproj": {"root_tag": "Project", "root_type": "Project", "property_type": "Int",
+               "text_pattern": re.compile(r"-?[0-9]+"), "text_desc": "-?[0-9]+",
+               "check_old_text": False, "tree_locator": None},
+    "lvlib": {"root_tag": "Library", "root_type": None, "property_type": "Str",
+              "text_pattern": re.compile(r"[0-9]+(\.[0-9]+){3}"),
+              "text_desc": "[0-9]+(\\.[0-9]+){3}", "check_old_text": True,
+              "tree_locator": ".//Property[@Name='NI.Lib.Version']"},
+}
+# WP2-library-version-text contract (benchmark/writing/method.json:864-890).
+LVLIB_LOCATOR = "./Property[@Name='NI.Lib.Version']"
 
 
 def detect(path, head):
@@ -43,7 +63,7 @@ def detect(path, head):
     if ext == ".lvclass":
         return {"family": "lvclass", "supported": False, "gap": CLASS_GAP}
     if ext == ".lvlib":
-        return {"family": "lvlib", "supported": False, "gap": LIBRARY_GAP}
+        return {"family": "lvlib", "supported": True, "gap": None}
     if ext == ".lvproj":
         return {"family": "lvproj", "supported": True, "gap": None}
     return {"family": "unknown", "supported": False, "gap": UNKNOWN_GAP}

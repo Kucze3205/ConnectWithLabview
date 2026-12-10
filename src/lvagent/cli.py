@@ -31,13 +31,29 @@ WP1 = {
 WP1_COVERAGE = (
     "WP1-project-build-text: accepted offline text contract (benchmark/writing/method.json:"
     "627-653); design only, text key proposed-awaiting-separate-check, native outcomes are a gap.")
+# WP2-library-version-text text_contract (benchmark/writing/method.json:864-890).
+WP2 = {
+    "original_sha256": "83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0",
+    "locator": family.LVLIB_LOCATOR,
+    "before": "1.0.0.0",
+    "after": "1.1.0.0",
+}
+WP2_COVERAGE = (
+    "WP2-library-version-text: accepted offline text contract (benchmark/writing/method.json:"
+    "864-890); design only, text key proposed-awaiting-separate-check, native outcomes are a gap.")
 NO_COVERAGE = (
     "no accepted check: .lvproj modification beyond WP1's one property is an uncovered gap "
-    "(family-04, benchmark/writing/method.json:838); this result is the tool's self-check only.")
+    "(family-04, benchmark/writing/method.json:1075); this result is the tool's self-check only.")
+NO_COVERAGE_LVLIB = (
+    "no accepted check: .lvlib NI.Lib.Version text other than WP2's 1.0.0.0\u21921.1.0.0 on the "
+    "pinned original is not covered; self-check only (benchmark/writing/method.json:757, :1075)")
 LIMITS = (
     "No LabVIEW was run. Native validity, dependency resolution, build effect, behaviour and "
     "native save version are unexecuted/unverified (limitation-missing-runtime, "
-    "benchmark/writing/method.json:859). LVVersion is a declaration, not save-version authority.")
+    "benchmark/writing/method.json:1096). LVVersion is a declaration, not save-version authority.")
+LIMITS_LVLIB = (
+    " For .lvlib the effect of NI.Lib.Version on LabVIEW (load, dependency resolution of member "
+    "classes, build) is not known.")
 SELF_CHECK_BASIS = (
     "tool post-write re-read against the original bytes; not an independent check")
 
@@ -120,7 +136,8 @@ def _read(path):
 
 def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_run=False,
                       splice=xmltext.splice):
-    """Replace the text of exactly one `Type="Int"` Property in a `.lvproj` file.
+    """Replace the text of exactly one Property in a `.lvproj` file (`Type="Int"`) or the
+    `.lvlib` `NI.Lib.Version` text (`Type="Str"`).
 
     Returns `(result, exit_code)`. `splice` is injectable so tests can simulate a
     faulty write; the post-write check does not depend on it.
@@ -143,18 +160,27 @@ def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_r
         result["gap"] = fam["gap"]
         return _finish(result, "unsupported-family", f"family {fam['family']!r} is not writable")
 
+    # The hash check comes first, then the family scope, then the file structure (spec F4).
     if result["before_sha256"] != expect_sha256.lower():
         return _finish(result, "original-hash",
                        f"file sha256 {result['before_sha256']} != expected {expect_sha256}")
+    spec = family.WRITE_SPECS[fam["family"]]
+    if fam["family"] == "lvlib":
+        result["coverage"] = NO_COVERAGE_LVLIB
+        result["limits"] = LIMITS + LIMITS_LVLIB
+        if locator != family.LVLIB_LOCATOR:
+            result["gap"] = family.LIBRARY_SCOPE_GAP
+            return _finish(result, "lvlib-scope",
+                           f"locator {locator!r} is not {family.LVLIB_LOCATOR!r}")
     try:
-        target = xmltext.find_int_property(original, locator, expect_text)
+        target = xmltext.find_property(original, locator, expect_text, spec)
         result["version_declaration"]["value"] = target.lvversion
-        xmltext.check_new_int_text(new_text)
+        xmltext.check_texts(expect_text, new_text, spec)
         if new_text == expect_text:
             raise xmltext.Refusal("no-op", "new text equals old text (W3 rejects no-op)")
     except xmltext.Refusal as refusal:
         if refusal.reason == "unknown-save-version":
-            result["gap"] = "limitation-unknown-save-version (benchmark/writing/method.json:863)"
+            result["gap"] = "limitation-unknown-save-version (benchmark/writing/method.json:1100)"
         return _finish(result, refusal.reason, refusal.message)
 
     new = new_text.encode("utf-8")
@@ -184,6 +210,11 @@ def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_r
         # Only a passed hash check and a passed write/self-check carry the label (review #1014 F1).
         result["accepted_task"] = "WP1-project-build-text"
         result["coverage"] = WP1_COVERAGE
+    elif (fam["family"] == "lvlib" and result["before_sha256"] == WP2["original_sha256"]
+          and locator == WP2["locator"] and expect_text == WP2["before"]
+          and new_text == WP2["after"]):
+        result["accepted_task"] = "WP2-library-version-text"
+        result["coverage"] = WP2_COVERAGE
     result["status"] = "dry-run" if dry_run else "edited"
     result["after_sha256"] = _sha256(output)
     result["size_after"] = len(output)
@@ -241,14 +272,15 @@ def build_parser():
                                  "Prints one JSON object. No LabVIEW is run.")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("set-property-text",
-                       help="replace the text of one Type=\"Int\" Property in a .lvproj file")
-    p.add_argument("file", help="working-copy .lvproj path (edited in place)")
+                       help="replace the text of one Type=\"Int\" Property in a .lvproj file, or the "
+                            ".lvlib NI.Lib.Version Str text")
+    p.add_argument("file", help="working-copy .lvproj or .lvlib path (edited in place)")
     p.add_argument("--locator", required=True,
                    help="ElementTree path relative to the root, e.g. ./Item[@Name='X']/Property")
     p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
                    help="sha256 the file must have before the edit")
     p.add_argument("--expect-text", required=True, help="current property text")
-    p.add_argument("--new-text", required=True, help="new property text (-?[0-9]+)")
+    p.add_argument("--new-text", required=True, help="new property text (-?[0-9]+ for .lvproj, n.n.n.n for .lvlib)")
     p.add_argument("--dry-run", action="store_true",
                    help="check everything and report the change without writing")
     p = sub.add_parser("read-xml-values",

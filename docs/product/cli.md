@@ -1,8 +1,8 @@
 # lvagent CLI — writing slice 1
 
-`lvagent set-property-text` changes the text of exactly one `Type="Int"` `Property` in a LabVIEW `.lvproj` file. It does this offline, without LabVIEW. It splices bytes in place: the tool never re-serializes the XML, and every byte outside the target text stays as it was.
+`lvagent set-property-text` changes the text of exactly one `Type="Int"` `Property` in a LabVIEW `.lvproj` file (slice 1) or the `.lvlib` `NI.Lib.Version` `Type="Str"` text (slice 2, see the writing slice 2 section). It does this offline, without LabVIEW. It splices bytes in place: the tool never re-serializes the XML, and every byte outside the target text stays as it was.
 
-Specification: `docs/research/0233-writing-product-spec.md` (sha256 `75db1b16b8c6aee8c51786d5dfe030f8dd8aacd1a39a30159529b0ea13dfe534`), reviewed CLEAR by #1010. Authorization: the owner accepted the writing method in merge-acceptance #998 (`benchmark/protocol.md:132-158`). The package uses only the standard library (`src/lvagent/`).
+Specification: `docs/research/0233-writing-product-spec.md` (sha256 `75db1b16b8c6aee8c51786d5dfe030f8dd8aacd1a39a30159529b0ea13dfe534`), reviewed CLEAR by #1010. Authorization: the owner accepted the writing method in merge-acceptance #998 (`benchmark/protocol.md:132-161`; acceptance #1086 extends it to WP2). The package uses only the standard library (`src/lvagent/`).
 
 ## What this tool does not establish
 
@@ -13,7 +13,7 @@ No session that built or tested this tool could run LabVIEW. Each item below is 
 - **Dependency resolution and behaviour.** Neither has been executed.
 - **Save-version authority.** `LVVersion` is only a declaration in the root element. The tool checks that its bytes are unchanged and reports it with `authority: "declaration-only"`. The native save version stays `unverified`.
 
-These gaps are recorded as `limitation-missing-runtime` (`benchmark/writing/method.json:859`) and native capability #169. Passing the tests proves offline artifact fidelity only. It is not a benchmark trial, and it is not a quality measurement.
+These gaps are recorded as `limitation-missing-runtime` (`benchmark/writing/method.json:1096`) and native capability #169. Passing the tests proves offline artifact fidelity only. It is not a benchmark trial, and it is not a quality measurement.
 
 ## Invocation
 
@@ -26,7 +26,7 @@ Run it from the repository root, or set `PYTHONPATH` to the absolute path of `sr
 
 | Argument | Meaning |
 |---|---|
-| `FILE` | Working-copy `.lvproj` path. The tool edits this file in place. Keep the original outside the workspace. |
+| `FILE` | Working-copy `.lvproj` or `.lvlib` path. The tool edits this file in place. Keep the original outside the workspace. |
 | `--locator` | An ElementTree path relative to the root, for example `./Item[@Name='My Computer']/Item[@Name='Build Specifications']/Item[@Name='AF PPL']/Property[@Name='Bld_version.build']`. |
 | `--expect-sha256` | The sha256 the file must have before the edit (64 hex characters). |
 | `--expect-text` | The current text of the property. |
@@ -38,7 +38,7 @@ Example (WP1): `--expect-sha256 1d5e140df788ce1f91c89241bbdb1227c5e4cc6fdf6efbbd
 ## Checks, in order
 
 1. `FILE` is a regular file. Symlinks and directories are refused.
-2. Family: RSRC magic or extension decides it. Only `.lvproj` without RSRC magic is writable.
+2. Family: RSRC magic or extension decides it. Only `.lvproj` and `.lvlib` without RSRC magic are writable.
 3. The file sha256 equals `--expect-sha256`.
 4. The XML is well-formed. If it has a declared encoding, that encoding is UTF-8.
 5. The root is `<Project>`, has `Type="Project"` and has an `LVVersion` attribute (#1010 N2). The value is read from the file, not fixed.
@@ -69,8 +69,8 @@ Stdout carries one JSON object, and every field is always present.
 | `message` | Human-readable detail |
 | `command` | `set-property-text` |
 | `path`, `family` | Input path. `family` is one of `lvproj`, `rsrc-binary`, `compiled`, `lvlib`, `lvclass` or `unknown` |
-| `accepted_task` | `WP1-project-build-text` only when the original hash, the locator, `OLD` and `NEW` all equal the WP1 contract (`method.json:627-653`) **and** the result is `edited` or `dry-run`. A refused or `error` result is always `none` (#1010 N8; #1014 F1) |
-| `coverage` | What accepted check exists for this target. For any other target it says "no accepted check" and cites family-04 (`method.json:838`) |
+| `accepted_task` | `WP1-project-build-text` (or, for `.lvlib`, `WP2-library-version-text`) only when the original hash, the locator, `OLD` and `NEW` all equal the WP1 contract (`method.json:627-653`; WP2: `method.json:864-890`) **and** the result is `edited` or `dry-run`. A refused or `error` result is always `none` (#1010 N8; #1014 F1) |
+| `coverage` | What accepted check exists for this target. For any other target it says "no accepted check" and cites family-04 (`method.json:1075`) |
 | `before_sha256`, `size_before` | Input file |
 | `after_sha256`, `size_after` | The written file (`edited`), the computed output (`dry-run`), the restored file (`error` after a restore), or `null` |
 | `changes` | `[{offset, line, removed_hex, inserted_hex}]`: one entry for the replaced text span. Empty when nothing changed |
@@ -90,17 +90,17 @@ Stdout carries one JSON object, and every field is always present.
 |---|---|---|
 | 0 | `edited`, `dry-run` | — |
 | 1 | `error` | `usage` (bad or missing arguments, malformed `--expect-sha256`), `path-not-regular-file`, `locator-invalid`, `write-failed`, `post-write-verification`, `restore-failed`, `internal` |
-| 2 | `refused` | `original-hash`, `not-well-formed`, `root-precondition`, `unknown-save-version`, `locator-count`, `property-precondition`, `text-encoding-unsupported`, `new-text-invalid`, `no-op` |
+| 2 | `refused` | `original-hash`, `lvlib-scope`, `not-well-formed`, `root-precondition`, `unknown-save-version`, `locator-count`, `property-precondition`, `text-encoding-unsupported`, `new-text-invalid`, `no-op` |
 | 3 | `refused` | `unsupported-family` |
 
 A refusal or an error never leaves the file changed, except `restore-failed`. In that case the message says so, and `before_sha256` identifies the original bytes.
 
 ## Limits
 
-- Only `.lvproj` XML is writable, and only one `Type="Int"` property text per call. The other families are refused with a named gap:
+- Only `.lvproj` XML (one `Type="Int"` property text per call) and the `.lvlib` `NI.Lib.Version` `Type="Str"` text are writable. The other families are refused with a named gap:
   - RSRC binaries (`.vi`, `.ctl`, `.vim`, …; `docs/research/poc/edit-readiness.md`);
   - compiled outputs such as `.lvlibp` (W6, `method.json:118`);
-  - `.lvlib` (family-04) and `.lvclass` (family-03) (`method.json:837-838`);
+  - `.lvlib` other than the WP2 `NI.Lib.Version` text (family-04, exit 2 `lvlib-scope`) and `.lvclass` (family-03, exit 3) (`method.json:1074-1075`);
   - anything unknown (`limitation-unsupported-family-or-version`).
 - Only the exact WP1 change (`Bld_version.build` 2→3 on the pinned original) maps to an accepted method task. Any other `.lvproj` property or value has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
 - WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
@@ -187,3 +187,33 @@ Check order: regular file, family, file hash, case (hash, archive chain), declar
 ## Reader tests
 
 `tests/test_read_repo.py` (R1), `test_read_keys.py` (R2, R10), `test_read_refusals.py` (R3), `test_read_values.py` (R4, R7, R8), `test_read_cases.py` (R6), `test_read_cli.py` (R9), with `tests/read_support.py` as the shared helper. R5 is asserted on the results of R1, R3, R4, R6 and R9. Tests that need the prepared cache (R2, R6, the artifact half of R10, one R3 and one R4 test) skip as a whole, with a reason, when `LABVIEW_ENVIRONMENT` is unset; with it set they run. Run `python3 -B -m unittest discover -s tests` (never `-t .`).
+
+# lvagent CLI — writing slice 2
+
+`set-property-text` also accepts `.lvlib` files for one accepted task: WP2, the `NI.Lib.Version` `Type="Str"` text of `Core/ActorFramework/AF Specialty Messages.lvlib` (`1.0.0.0` → `1.1.0.0`). No new flag and no new subcommand. Atomic write, post-write verification, restore, the JSON fields and the native fields are those of slice 1.
+
+Specification: `docs/research/0247-writing-slice2-spec.md` (sha256 `fca763ac613987d1950df0c03f17f7a6c33cd72f0052eb91f5d2f363a9bfd9de`, corrected by #1098, reviewed CLEAR by #1099). Authorization: the owner accepted the writing method in #998, with WP2 added by #1086 (`benchmark/protocol.md:132-161`).
+
+**No LabVIEW behaviour was checked.** No session ran LabVIEW. Whether LabVIEW opens the edited `.lvlib`, what it does with `NI.Lib.Version` `1.1.0.0`, and member-class dependency resolution (`Batch Msg.lvclass`, `Reply Msg.lvclass`) are unverified gaps. The WP2 text key is `proposed-awaiting-separate-check` (`method.json:855`); the tests prove offline text fidelity only. Native fields stay `unexecuted`, `save_version` stays `unverified`, `overall_writing` stays `unverified`, and the tool never emits `correct`.
+
+## Slice 2 contract
+
+- **Scope.** After the hash check, a `.lvlib` locator must equal exactly `./Property[@Name='NI.Lib.Version']`; any other locator is refused with `lvlib-scope` (exit 2) and the `family-04` gap text (`method.json:757`, `:1075`). Item changes and creation are not expressible.
+- **Structure.** Root tag `Library` (no root `Type` is required) with an `LVVersion` attribute (reported, never validated). The locator matches exactly one root-level element and `NI.Lib.Version` occurs exactly once anywhere in the tree (`locator-count` otherwise). The element is a `Property` with `Type="Str"`, no children, and text equal to `OLD`.
+- **Text shape (design choice D3, no LabVIEW basis).** `OLD` and `NEW` each match `[0-9]+(\.[0-9]+){3}`; `NEW` differs from `OLD`.
+- **Refusal order.** Path, family (exit 3), `--expect-sha256` (`original-hash`, `src/lvagent/cli.py:143-145` before this slice, `:164-166` after it; spec:34 says `:141-144`, #1099 N1), `lvlib-scope`, then structure. A content-dependent refusal is reachable only with the file's own sha256; a changed file with the pinned hash gives `original-hash`.
+- **Label.** `accepted_task: "WP2-library-version-text"` only for the pinned original hash `83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0`, the WP2 locator, `1.0.0.0` → `1.1.0.0`, and a passed edit and self-check. Any other `.lvlib` edit is `none` with a "no accepted check" coverage text.
+- **`changes`.** Unchanged text-span report (D4): `[{offset: 1094, line: 5, removed_hex: "312e302e302e30", inserted_hex: "312e312e302e30"}]`. For a version text the entry spans the whole text, e.g. `1.0.0.0`→`1.1.0.0`; the one differing byte (offset 1096, `30`→`31`) is not reported separately. The test checks it by comparing input and output bytes.
+- **Expected output on the pinned original:** sha256 `5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92`, 1401 bytes.
+
+## How `verify` receives the family (#1099 N2)
+
+`family.WRITE_SPECS` holds one contract per writable family (`root_tag`, `root_type`, `property_type`, `text_pattern`, `check_old_text`, `tree_locator`). `xmltext.find_property` takes the contract and stores it on the `Target`; `xmltext.verify` and `check_root` read it from `target.spec`. The `verify` signature is unchanged, and a target without a contract defaults to the `.lvproj` contract, so slice 1 behaviour is identical (the WP1 tests pass unchanged). The type is a function of the family, never a flag.
+
+## Slice 2 anchor updates
+
+The spec's `## Anchor updates` are applied by row id (re-grepped in `benchmark/writing/method.json`): `NO_COVERAGE` and the family-04 gap `:838`→`:1075`; `limitation-missing-runtime` `:859`→`:1096`; `limitation-unknown-save-version` `:863`→`:1100`; WC1/WM1/WM2 `:830-832`→`:1066-1068`; WB1 `:833`→`:1069`; family-03 `:837`→`:1074`; `benchmark/protocol.md:132-158`→`:132-161` and the acceptance reference #998→#1086 for WP2. New WP2 anchors: task `:757`, contract `:864-890`, key status `:855`, matrix row `:1071`. The slice 1 anchors the spec lists as still correct are unchanged.
+
+## Slice 2 tests
+
+`tests/test_wp2_edit.py` covers T10 (exact original edit), T11 (synthetic), T12 (dry run), T13 (refusals; every test passes the file's own sha256 unless it names the pinned hash, #1099 N4), T14 (wrong outputs W1-W5 fail `xmltext.verify`), T15 (slice 1 intact) and T16 (no native claim). `tests/test_refusals.py` T7 now keeps only `.lvclass` in `test_class`. Tests needing the original (`LABVIEW_ENVIRONMENT`, key `:49`; accepted only at sha256 `83bd1049…87d0`) skip as a whole with a reason without it; a skip is not a pass. Run `python3 -B -m unittest discover -s tests` (never `-t .`).
