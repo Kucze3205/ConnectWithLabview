@@ -24,6 +24,20 @@ One owner-gated change applies items 1 to 4 (items 5 and 6 need no edit), then t
 
 The table is already in descending line order (1017 down to 755): apply 1a first and 1g last.
 
+Further `method.json` edits added in 0244 (review #1068 F2, F3). They keep the line count, so apply them in any order relative to 1a-1g; line numbers are base lines.
+
+| # | Lines | Old text | New text |
+|---|---|---|---|
+| 1h | 87 | `WP1 text-only public-development preparation may use its pinned unique XML locator and byte precondition while native locators remain unavailable` | `WP1 and WP2 text-only public-development preparation may use their pinned unique XML locator and byte precondition while native locators remain unavailable` (F2) |
+| 1i | 140 | `WP1 is eligible only for text preparation using its exact XML/byte locator; unknown native locators still block native/full-trial eligibility.` | `WP1 and WP2 are eligible only for text preparation using their exact XML/byte locator; unknown native locators still block native/full-trial eligibility.` (F2) |
+| 1j | 794 | `".lvproj WP1 exact property-text preparation only; no native coverage"` | `".lvproj WP1 and .lvlib WP2 exact property-text preparation only; no native coverage"` (F3) |
+| 1k | 854 | `Gap: 20008000 appears only as header or root declarations in WM1, WM2 and WP1;` | `Gap: 20008000 appears only as header or root declarations in WM1, WM2, WP1 and WP2;` (F3) |
+| 1l | 860 | `WP1 dependency resolution is unexecuted.` | `WP1 and WP2 dependency resolution is unexecuted.` (F3) |
+| 1m | 861 | `the WP1 licence notice covers source text only.` | `the WP1 and WP2 licence notices cover source text only.` (F3; check at apply time that WP2 has a licence notice in the entry, else keep the WP1 wording and record residue) |
+| 1n | 863 | `WM1, WM2, WP1 and WM2 consumer versions are header declarations only` | `WM1, WM2, WP1, WP2 and WM2 consumer versions are header declarations only` (F3) |
+
+Line 862 (`limitation-protected-or-removed-diagram`, no WP list) needs no edit. Edits 1h to 1n are text-only: the verifier does not read them (review #1068), so the later review must check them by reading.
+
 Check by arithmetic from the matrix verifier (`verify_method.py:815-846`): rows 39 = 6 task + 18 family + 6 version + 9 limitation; covered 5 + gap 34 = 39; `task_product.product` 6 = 6 x 1 x 1 x 1 x 1.
 
 ### 2. `benchmark/writing/verify_method.py` (2 edits)
@@ -45,7 +59,7 @@ No other count or task-list check was found: `grep` for `five`, `== 5`, `[4]`, `
 |---|---|---|---|
 | 4a | 20 | `(WM1, WM2 and WP1 also carry a` | `(WM1, WM2, WP1 and WP2 also carry a` |
 | 4b | 20 | `WP1 text-only preparation uses the exact pinned XML/byte locator` | `WP1 and WP2 text-only preparation use the exact pinned XML/byte locator` |
-| 4c | after 68 (end of file) | (append; a blank line, then) | `## WP2 integration 0242 — public library-text preparation` / blank / `The unaccepted draft [wp2-draft-0237.md](wp2-draft-0237.md) and the independently derived [key](wp2-key-0238.json), checked by #1039 and corrected under #1044, are integrated as a sixth task, `WP2-library-version-text`: one exact byte substitution of the `NI.Lib.Version` text `1.0.0.0` to `1.1.0.0` in `Core/ActorFramework/AF Specialty Messages.lvlib`. `NI.Lib.SourceVersion` and root `LVVersion` 20008000 are preserved declarations only. Text, native validity, dependencies, build and behavior stay `unexecuted`; native save version and overall writing stay `unverified`. The family-04 row stays a gap: direct creation, item add or remove and other versions are uncovered. This tree awaits an independent review and owner acceptance.` |
+| 4c | after 68 (end of file) | (append; a blank line, then) | `## WP2 integration 0242 — public library-text preparation` / blank / `The unaccepted draft [wp2-draft-0237.md](wp2-draft-0237.md) and the independently derived [key](wp2-key-0238.json), checked by #1039 and corrected in commit 7cde3452 (#1043, reviewed by #1044), are integrated as a sixth task, `WP2-library-version-text`: one exact byte substitution of the `NI.Lib.Version` text `1.0.0.0` to `1.1.0.0` in `Core/ActorFramework/AF Specialty Messages.lvlib`. `NI.Lib.SourceVersion` and root `LVVersion` 20008000 are preserved declarations only. Text, native validity, dependencies, build and behavior stay `unexecuted`; native save version and overall writing stay `unverified`. The family-04 row stays a gap: direct creation, item add or remove and other versions are uncovered. This tree awaits an independent review and owner acceptance.` |
 
 The README was read only at lines 20, 52-54, 66 and the tail; it states "fifth task" at `:54` for WP1, which stays true.
 
@@ -71,6 +85,41 @@ Argument parsing (`build_addendum.py:177-181`): exactly one argument, `--write` 
 ### 8. After the content edits (outside this task)
 
 Cascade in the order of `docs/research/0240-acceptance-bundle-plan.md:29-36`: `preparation.json` entries, `input-pins.json`, `current-pins.json`, `verification.json` (re-run `python3 -I -B benchmark/writing/verify_method.py` and store stdout), then `protocol.md` including its hash table at `:139-147`. A new independent review of the method.json edit must precede the owner request (plan `:38`; #1044 reviewed the draft and key only).
+
+### 9. `tests/test_wp1_controls.py` pin (review #1068 F1; apply after items 1 to 4)
+
+`tests/test_wp1_controls.py:153-154` pins `benchmark/writing/method.json` to `47f1c183a7b5cb1c034507c58d74b06f82bb110674aff975eba6837895dcf13e` (class `T9AcceptedPins`). Replace that 64-hex value by the sha256 of `method.json` after edits 1a-1n (derive it in the dry run with `sha256sum`; the #1068 value `c2beae3f` was measured without 1h-1n and is no longer final). The `controls.json` pin at `:155-156` stays. Add this file to the cascade (item 8) next to the pin maps. Checks after the whole Apply, from the repository root: `python3 -B -m unittest discover -s tests -t .` must pass (HEAD: 56 tests OK; without item 9 the applied tree fails `T9AcceptedPins`, 1 of 56), then `python3 -I -B benchmark/writing/verify_method.py`. The next dry run must run both.
+
+### 10. Follow-up for an `implementation` task (not an Apply item; review #1068 F4)
+
+Product files are outside the benchmark bundle. Edit 1g inserts 236 lines above the matrix and 1e one more, so these `method.json` line anchors go stale after the Apply. New line = old + 236 for 830-833 (below the 1e row) and old + 237 for 837, 838, 859, 863. Lines 118, 618-683 are above 755 and unchanged.
+
+| File | Lines | Old anchor | New anchor |
+|---|---|---|---|
+| `src/lvagent/cli.py` | 33, 37, 154 | `method.json:838`, `:859`, `:863` | `:1075`, `:1096`, `:1100` |
+| `src/lvagent/family.py` | 16, 20, 23, 26 | `:830-832`, `:833`, `:837`, `:838` | `:1066-1068`, `:1069`, `:1074`, `:1075` |
+| `src/lvagent/xmltext.py` | 108 | `:863` | `:1100` |
+| `docs/product/cli.md` | 16, 73, 103 | `:859`, `:838`, `:837-838` | `:1096`, `:1075`, `:1074-1075` |
+
+(New values are old + 236, or + 237 for 837 and above; recompute after the dry run, because edits 1e and 1g fix the shift.) No test detects a stale anchor.
+
+## Corrections 0244
+
+Issue #1072, review #1068 (HEAD `ee779dd7`). Only this file and `wp2-entry-0242.json` changed; no accepted file, pin map or `protocol.md`. F7 is not edited (closed by the next dry run).
+
+| Finding | Status | Where / reason |
+|---|---|---|
+| F1 | CORRECTED | Apply item 9 re-pins `tests/test_wp1_controls.py:153-154`; unit-suite command `python3 -B -m unittest discover -s tests -t .` added to the checks |
+| F2 | CORRECTED | Apply items 1h (`method.json:87`) and 1i (`:140`) extend the exception to WP2, same table form as 4a/4b |
+| F3 | CORRECTED | Items 1j (`:794`), 1k (`:854`), 1l (`:860`), 1n (`:863`) add WP2; 1m (`:861`) conditional on the WP2 licence notice; `:862` names no family, no edit |
+| F4 | CORRECTED as follow-up | Item 10 lists anchors for an `implementation` task, not Apply items (product files are outside the bundle) |
+| F5 | CORRECTED | `wp2-entry-0242.json` `oracle.provenance` now states the key also names stale whole-file hash `cd1ba12a` at `wp2-key-0238.json:40`; key not edited |
+| F6 | CORRECTED | Edit 4c text now says commit 7cde3452 (#1043), reviewed by #1044 |
+| F8 | CORRECTED | Note below |
+
+F8 note: `lineage_map_entry` (edit 1b) carries `development_case_map_entry.sha256` `36cb28e9`, which equals the current `lineage.json`. If plan item 2 (`lineage.py`, `docs/research/0240-acceptance-bundle-plan.md:31`) runs in the same change, re-derive that case hash and `lineage_map.source_sha256` and rebuild edit 1b before applying; the dry run must follow that order.
+
+Not verified: none of 1h-1n, item 9 or the anchors in item 10 was run; the new `method.json` hash and anchor values are to be measured by the next dry run. No LabVIEW was run.
 
 ## Findings carried
 
