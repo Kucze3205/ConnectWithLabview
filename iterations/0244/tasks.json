@@ -1,0 +1,72 @@
+[
+ {
+  "id": "wp2-fix-0244",
+  "title": "Correct WP2 entry Apply list for review #1068 F1-F6, F8",
+  "role": "benchmark",
+  "effort": "medium",
+  "body": "## Goal\nCorrect the WP2 bundle part 1 (`benchmark/writing/wp2-entry-0242.json` and `benchmark/writing/wp2-entry-0242.md`) for the named findings of review #1068 (VERDICT NOT-CLEAR, artifact input `1068-wp2-review-0243.md`). Edit only these two files, with targeted `Edit` changes; do not re-author the entry. Changed files: wp2-entry-0242.json, wp2-entry-0242.md. No accepted file (#998 nine files, protocol.md) and no pin map changes in this task: the `## Apply` list is a plan the later bundle apply task executes.\n\nFindings to close (lines from #1068, check them yourself first):\n- F1 MAJOR: `tests/test_wp1_controls.py:153-154` pins method.json `47f1c183`; add an Apply item that updates this pin to the post-edit method.json hash, and add \"run `python3 -B -m unittest discover -s tests -t .`\" to the Apply checks.\n- F2 MAJOR: `method.json:87` and `:140` make the exact XML/byte-locator exception for WP1 only; add Apply edits that extend them to WP2 (exact old/new text, same table form as items 4a/4b).\n- F3 MINOR: `method.json:794` family coverage text and limitation reasons at `:854`, `:860`, `:861`, `:863` omit WP2; add Apply edits or record each as accepted residue with its reason.\n- F4 MINOR: method.json line anchors go stale in `src/lvagent/cli.py:33,37,154`, `src/lvagent/family.py:16-26`, `src/lvagent/xmltext.py:108`, `docs/product/cli.md:16,73,103`; list them in the md as a follow-up for an `implementation` task (product files are not part of the benchmark bundle) or as Apply items, and say which.\n- F5 MINOR: `wp2-entry-0242.json:92` says the key does not pin the draft by whole-file hash; `wp2-key-0238.json:40` pins it to stale `cd1ba12a`. Correct the statement (key files are not edited).\n- F6 MINOR: `wp2-entry-0242.md:48` credits #1044; the corrections are commit 7cde3452 (#1043), reviewed by #1044.\n- F8 MINOR: note at `wp2-entry-0242.json:301-304` context (in the md) that the lineage case hash must be derived again if `lineage.py` runs in the same change.\nF7 (dry-run wording) is closed by the next task's new dry run; do not edit `wp2-dryrun-0242.md`.\n\nExpected gain: an Apply list the next dry run can execute with the unit suite passing; the next shaper reads the `## Corrections 0244` table in wp2-entry-0242.md (one row per F1-F6, F8: CORRECTED or RESIDUE with reason).\n\n## Acceptance\n- [ ] wp2-entry-0242.md has a `## Corrections 0244` section with one row each for F1, F2, F3, F4, F5, F6, F8\n- [ ] `## Apply` names `tests/test_wp1_controls.py` and the unit-suite command (F1), and `method.json` lines 87 and 140 (F2)\n- [ ] wp2-entry-0242.json still parses as JSON\n- [ ] no other repository file changed; live pins still OK (accepted files untouched)\n- [ ] no `__pycache__` under benchmark/ or tests/\n\n## Verification\n`python3 -c \"import json;json.load(open('benchmark/writing/wp2-entry-0242.json'));t=open('benchmark/writing/wp2-entry-0242.md').read();assert '## Corrections 0244' in t and 'tests/test_wp1_controls.py' in t;print('wp2 corrections: OK')\"`\n\n## Context\n- #1068 report and artifact `1068-wp2-review-0243.md`: the findings, with evidence lines.\n- #1060 authored the entry; #1061 dry run; `docs/research/0240-acceptance-bundle-plan.md` ## Order: the later cascade.\n- No session runs LabVIEW: native behaviour stays an explicit unverified gap.\n\n## Budget\nTurn cap: 120\n- Input `1068-wp2-review-0243.md` (read whole; check `.session/exports/manifest.json` / `.session/inputs/`).\n- `benchmark/writing/wp2-entry-0242.md` (whole), `benchmark/writing/wp2-entry-0242.json` (lines around 85-100 and 290-306 only).\n- `benchmark/writing/method.json` lines 80-145 and 790-870 only; `tests/test_wp1_controls.py` lines 140-170; `benchmark/writing/wp2-key-0238.json` lines 30-45.\n- Grep the F4 anchors; do not read whole src files. Run Python as `python3 -B`. Write edits early; report early.\n",
+  "blocked_by": [],
+  "inputs": [
+   {
+    "issue": 1068,
+    "name": "wp2-review-0243.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1068
+    ]
+   }
+  ],
+  "limits": {
+   "max_turns": 120
+  },
+  "issue": 1072
+ },
+ {
+  "id": "wp2-dryrun-0244",
+  "title": "Rerun WP2 bundle part 1 dry run with unit suite (#1068 F1, F7)",
+  "role": "benchmark",
+  "effort": "medium",
+  "body": "## Goal\nRerun the WP2 bundle part 1 dry run on a temporary copy of the repository with the corrected `## Apply` list of `benchmark/writing/wp2-entry-0242.md` (task `wp2-fix-0244` in this graph), and record it in a NEW file `benchmark/writing/wp2-dryrun-0244.md`. Report, do not fix: if an Apply step fails, record the step, command, exit code and output; do not edit the entry files, the Apply list or any repository file other than the new dry-run file.\n\nChanged files: only NEW `benchmark/writing/wp2-dryrun-0244.md`. Every edit runs in a copy under /tmp, never in the repository tree.\n\nSteps in the copy: apply every `## Apply` item (including F2/F3 method.json edits and the F1 test-pin update), rebuild/check the addendum as in `wp2-dryrun-0242.md`, rerun `benchmark/writing/verify_method.py` with the re-pin loop (recompute all 4 current-pins entries first, #1061), then run `python3 -B -m unittest discover -s tests -t .` in the copy. State `LABVIEW_ENVIRONMENT` exactly as observed (this closes #1068 F7: do not write \"not set\" if the output says the environment was checked).\n\nExpected gain: the dry-run file's first line under `## Result` is `APPLIES` or `FAILS at step N`; the next shaper reads it.\n\n## Acceptance\n- [ ] `benchmark/writing/wp2-dryrun-0244.md` exists with `## Result`, a step table (command, exit code, post-edit sha256 per changed file), the unit-suite result and the environment statement\n- [ ] the repository tree outside the new file is unchanged (live pins OK)\n- [ ] no `__pycache__` under benchmark/ or tests/\n\n## Verification\n`python3 -c \"t=open('benchmark/writing/wp2-dryrun-0244.md').read();assert '## Result' in t and 'unittest' in t;print('wp2 dryrun 0244: OK')\"`\n\n## Context\n- `benchmark/writing/wp2-dryrun-0242.md` (#1061): the earlier method; reuse its steps, do not copy its result.\n- #1068 reproduced that dry run and found edit 2b required and the unit suite failing on the applied tree (F1).\n- No session runs LabVIEW.\n\n## Budget\nTurn cap: 120\n- `benchmark/writing/wp2-entry-0242.md` (whole), `benchmark/writing/wp2-dryrun-0242.md` (whole).\n- Do not read whole method.json or verify_method.py; read only lines an Apply step names. Keep command output short (tail). Run Python as `python3 -B`. Write the dry-run file skeleton early and fill it in.\n",
+  "blocked_by": [
+   "wp2-fix-0244"
+  ],
+  "inputs": [],
+  "limits": {
+   "max_turns": 120
+  },
+  "issue": 1073
+ },
+ {
+  "id": "wp2-rereview-0244",
+  "title": "Changed-scope review of WP2 correction and dry run 0244",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nChanged-scope review of the WP2 correction (task `wp2-fix-0244`) and dry run (task `wp2-dryrun-0244`) against review #1068 findings F1-F8. Report, do not fix. Pin first: record the HEAD commit and sha256 of `benchmark/writing/wp2-entry-0242.json`, `wp2-entry-0242.md`, `wp2-dryrun-0244.md`, and of method.json 47f1c183, verify_method.py 33f0150b, protocol.md dce1d058, tests/test_wp1_controls.py, wp2-key-0238.json 12a845f6.\n\nFor each of F1-F8 give CORRECTED, RESIDUE-ACCEPTABLE or OPEN with evidence lines. Reproduce the dry run in /tmp only as far as needed to confirm the unit suite and verifier exit codes recorded in `wp2-dryrun-0244.md`. Do not re-review the parts #1062/#1068 already checked (cold own-edit list, key, lineage, field checks) unless the correction changed them. Native LabVIEW behaviour stays an unverified gap.\n\nExpected gain: the last line of the report is `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`; the next shaper orders the bundle apply task on CLEAR.\n\n## Acceptance\n- [ ] report lists the pinned commit and hashes\n- [ ] one status line per finding F1-F8 with evidence\n- [ ] new findings, if any, are numbered with severity and line\n- [ ] detailed evidence in `.session/artifacts/wp2-rereview-0244.md`; no repository file written\n- [ ] the report ends with `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`\n\n## Verification\npython3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"\n\n## Context\n- #1068 (NOT-CLEAR) and its artifact: the findings being checked.\n- `docs/research/0240-acceptance-bundle-plan.md`: where this Apply goes later.\n- No session runs LabVIEW.\n\n## Budget\nTurn cap: 100\n- Input `1068-wp2-review-0243.md` (whole); `benchmark/writing/wp2-entry-0242.md` and `wp2-dryrun-0244.md` (whole); `wp2-entry-0242.json` only around the corrected lines.\n- method.json lines 80-145 and 790-870 only; `tests/test_wp1_controls.py` lines 140-170.\n- Write a skeleton verdict to the artifact by turn 30 and update it; report early. Run Python as `python3 -B`.\n",
+  "blocked_by": [
+   "wp2-dryrun-0244"
+  ],
+  "inputs": [
+   {
+    "issue": 1068,
+    "name": "wp2-review-0243.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1068
+    ]
+   }
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "issue": 1074
+ }
+]
