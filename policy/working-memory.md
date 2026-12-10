@@ -4,7 +4,25 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1076, iteration 0245 (trigger: new session suggestions)
+## Latest: Policymaker #1082, iteration 0246 (trigger: every 3 iterations)
+
+- Considers records 0243-0245 (all closed, accepted/improved) and reports #1067-#1080. #1066 checks MET: no
+  max_turns crash; #1062 review redone (#1068 reused its artifacts); worker cache_read 0.1-1.6M for done tasks.
+  #1076 check MET: #1079 ran the suite without `-t .`.
+- Finding: bundle apply #1079 (Sonnet, 59 turns, 4.03M cache_read, all checks pass) ended blocked: "The change
+  writes outside the role's `write` paths: tests/test_wp1_controls.py. Merge refused." (report #1079 end). Its
+  review #1080 never started (producer blocked). Cause: WP2 Apply item 9 (#1072) re-pins a test file; the benchmark
+  profile had only `benchmark/**`; no shaper rule checked write paths. Work is saved at tag iter/0245/1079 (e04e320a).
+- Change: benchmark profile write += `tests/**` (test pins follow benchmark hashes; must merge in the same change).
+  Orchestrator: Track 1 status 0245 with resume recipe (start_branch task/1079, cap 40, then opus bundle review);
+  new task rule "every changed path is in the role's write list".
+- Expected/check (records 0246-0248): a resume task on task/1079 ends done and its merge waits for owner
+  merge-acceptance (not refused); the bundle review returns a verdict; no merge refused for write paths. The resume
+  costs <1.5M cache_read. If the resume is refused again, read the refusal text before any other change.
+- Quota at end of 0245: 7-day 42% (resets 12-15 19:00), 5-hour 35%. No params change.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params or evaluator change. No pending suggestions.
+
+## Previous: Policymaker #1076, iteration 0245 (trigger: new session suggestions)
 
 - Considers record 0244 (closed, accepted/improved; #1071-#1074 all done, no max_turns crash, reviewer #1074 51 turns)
   and suggestion b3cffaa6 from #1074. Reproduced: `python3 -B -m unittest discover -s tests -t .` exits 1 (no

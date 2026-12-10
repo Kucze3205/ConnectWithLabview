@@ -90,6 +90,12 @@ Run two tracks with disjoint files in each graph while both have ready work.
   (`benchmark/writing/method.json` matrix, family-04), so a wider slice needs a new accepted benchmark task first.
   #1014 F1-F3 are CLEAR (#1025, 56 tests). Order no more slice-1 polish. Status at 0239: the WP2 draft and key are
   CLEAR (#1038/#1039 key AGREE, #1043 fix, #1044 CLEAR); WP2 goes into the bundled protocol.md acceptance change.
+  Status at 0245: bundle apply #1079 finished all checks (`live pins: OK`, 56 tests) but its merge was refused: the
+  benchmark profile could not write `tests/test_wp1_controls.py` (Apply item 9). Policymaker #1082 added `tests/**`
+  to the benchmark write paths. Resume, do not redo: one benchmark task, `start_branch: task/1079` (tag
+  iter/0245/1079), turn cap 40, re-runs the #1079 checks, fixes only what fails, ends done; then the bundle review
+  (reviewer opus, inputs `{issue:1079, name: bundle-0245.zip}` and the manifest) `blocked_by` it. Keep other tasks
+  of that graph off the 11 bundle files.
 - **Accepted pins.** Do not change the accepted files without a new acceptance. One exception: `benchmark/preparation.json`
   may change only in reading entries; its review confirms that every writing entry and the other 8 accepted files
   still match their accepted sha256 (#1003 did this). Collect needed changes to accepted files (for example #984 f5)
@@ -150,6 +156,9 @@ The engine's evaluator verifier remains exclusive to evaluator changes.
 
 Each task is one session's work and a section set the protocol defines. Rules:
 
+- **Every changed path is in the role's `write` list** (`execution/profiles.yml`). The engine refuses the whole
+  merge otherwise (#1079: one test re-pin blocked the merge of a 4M-token bundle). Check each file an Apply list or draft
+  names; if one is outside, split the task or report the gap in `## What next` for the Policymaker.
 - **Link, do not paste.** A sentence of "why" only for what you read yourself.
 - **`## Budget` names files and issues.** "Read the journal" and "get to know the repo" are banned: the budget is the
   session's context, not an invitation. Add a read limit: no whole large JSON files, short command output, report early.
