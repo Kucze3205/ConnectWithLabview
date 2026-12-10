@@ -22,7 +22,7 @@ def run_checker(*args):
     return proc.returncode, proc.stdout.decode("utf-8")
 
 
-class IndependentKeys(unittest.TestCase):
+class IndependentKeys(rs.NoNativeClaim, unittest.TestCase):
     def test_r2_read_xml_values_returns_the_key_values(self):
         rs.require_cache(self)
         total = 0
@@ -44,6 +44,7 @@ class IndependentKeys(unittest.TestCase):
                     self.assertEqual(got["value"], value, (key, locator))
                     self.assertIsNone(got["claim_id"])
                     total += 1
+                self.assert_no_native_claim(result)
         self.assertEqual(total, 20)
 
 

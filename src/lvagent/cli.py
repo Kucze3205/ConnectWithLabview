@@ -161,13 +161,15 @@ def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_r
         return _finish(result, "unsupported-family", f"family {fam['family']!r} is not writable")
 
     # The hash check comes first, then the family scope, then the file structure (spec F4).
+    # The family texts are set before the hash check so every refusal carries them.
+    if fam["family"] == "lvlib":
+        result["coverage"] = NO_COVERAGE_LVLIB
+        result["limits"] = LIMITS + LIMITS_LVLIB
     if result["before_sha256"] != expect_sha256.lower():
         return _finish(result, "original-hash",
                        f"file sha256 {result['before_sha256']} != expected {expect_sha256}")
     spec = family.WRITE_SPECS[fam["family"]]
     if fam["family"] == "lvlib":
-        result["coverage"] = NO_COVERAGE_LVLIB
-        result["limits"] = LIMITS + LIMITS_LVLIB
         if locator != family.LVLIB_LOCATOR:
             result["gap"] = family.LIBRARY_SCOPE_GAP
             return _finish(result, "lvlib-scope",
@@ -289,7 +291,8 @@ def build_parser():
     p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
                    help="sha256 the file must have")
     p.add_argument("--locator", required=True, action="append",
-                   help="/Root/Child[n]/.../@Attr, /.../text() or /.../text()/utf8-sha256")
+                   help="/Root/Child[n]/.../@Attr, /.../text() or /.../text()/utf8-sha256 "
+                        "(locator.scheme xml-positional-path)")
     p = sub.add_parser("read-xml-inventory",
                        help="read the values at every locator a development case cites")
     p.add_argument("file", help=".lvproj, .lvlib or .lvclass path (opened read-only)")

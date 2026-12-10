@@ -87,7 +87,7 @@ def expected_pairs(case):
 
 
 def assert_inventory_equals_case(test, result, case):
-    """Compare `values` to `atomic_fact.value` in the test; utf8-sha256 leaves hashed here."""
+    """Compare `values` to `atomic_fact.value` in the test; utf8-sha256 leaves are compared to the inventory hex, not recomputed here."""
     pairs = expected_pairs(case)
     test.assertEqual(len(result["values"]), len(pairs))
     matches = 0

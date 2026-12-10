@@ -1,4 +1,4 @@
-# lvagent CLI — writing slice 1
+# lvagent CLI — writing slices 1 and 2
 
 `lvagent set-property-text` changes the text of exactly one `Type="Int"` `Property` in a LabVIEW `.lvproj` file (slice 1) or the `.lvlib` `NI.Lib.Version` `Type="Str"` text (slice 2, see the writing slice 2 section). It does this offline, without LabVIEW. It splices bytes in place: the tool never re-serializes the XML, and every byte outside the target text stays as it was.
 
@@ -201,7 +201,7 @@ Specification: `docs/research/0247-writing-slice2-spec.md` (sha256 `fca763ac6139
 - **Scope.** After the hash check, a `.lvlib` locator must equal exactly `./Property[@Name='NI.Lib.Version']`; any other locator is refused with `lvlib-scope` (exit 2) and the `family-04` gap text (`method.json:757`, `:1075`). Item changes and creation are not expressible.
 - **Structure.** Root tag `Library` (no root `Type` is required) with an `LVVersion` attribute (reported, never validated). The locator matches exactly one root-level element and `NI.Lib.Version` occurs exactly once anywhere in the tree (`locator-count` otherwise). The element is a `Property` with `Type="Str"`, no children, and text equal to `OLD`.
 - **Text shape (design choice D3, no LabVIEW basis).** `OLD` and `NEW` each match `[0-9]+(\.[0-9]+){3}`; `NEW` differs from `OLD`.
-- **Refusal order.** Path, family (exit 3), `--expect-sha256` (`original-hash`, `src/lvagent/cli.py:143-145` before this slice, `:164-166` after it; spec:34 says `:141-144`, #1099 N1), `lvlib-scope`, then structure. A content-dependent refusal is reachable only with the file's own sha256; a changed file with the pinned hash gives `original-hash`.
+- **Refusal order.** Path, family (exit 3), `--expect-sha256` (`original-hash`, `src/lvagent/cli.py:146` before this slice (689a6219), `:164-166` after it; spec:34 says `:141-144`, #1099 N1), `lvlib-scope`, then structure. A content-dependent refusal is reachable only with the file's own sha256; a changed file with the pinned hash gives `original-hash`.
 - **Label.** `accepted_task: "WP2-library-version-text"` only for the pinned original hash `83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0`, the WP2 locator, `1.0.0.0` → `1.1.0.0`, and a passed edit and self-check. Any other `.lvlib` edit is `none` with a "no accepted check" coverage text.
 - **`changes`.** Unchanged text-span report (D4): `[{offset: 1094, line: 5, removed_hex: "312e302e302e30", inserted_hex: "312e312e302e30"}]`. For a version text the entry spans the whole text, e.g. `1.0.0.0`→`1.1.0.0`; the one differing byte (offset 1096, `30`→`31`) is not reported separately. The test checks it by comparing input and output bytes.
 - **Expected output on the pinned original:** sha256 `5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92`, 1401 bytes.

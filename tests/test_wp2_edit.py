@@ -186,6 +186,11 @@ class T11SyntheticEdit(Workspace):
         # The label needs the pinned hash AND the passed hash check on the same bytes.
         self.assertRefused(SYNTHETIC, "original-hash", expect_sha256=PINNED_SHA256)
 
+    def test_lvlib_hash_refusal_keeps_the_lvlib_coverage_and_limits_text(self):
+        result = self.assertRefused(SYNTHETIC, "original-hash", expect_sha256="0" * 64)
+        self.assertEqual(result["coverage"], cli.NO_COVERAGE_LVLIB)
+        self.assertEqual(result["limits"], cli.LIMITS + cli.LIMITS_LVLIB)
+
 
 class T12DryRun(Workspace):
     def test_dry_run_leaves_the_file_and_reports_the_change(self):

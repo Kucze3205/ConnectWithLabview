@@ -79,6 +79,17 @@ class Refusals(rs.NoNativeClaim, unittest.TestCase):
         self.check(2, "encoding-unsupported", "refused",
                    self.values(path, sha, "/Library/@LVVersion"), inputs=[path])
 
+    def test_utf8_bom_before_a_non_utf8_declaration(self):
+        path, sha = self.make("BomLatin.lvlib",
+                              b"\xef\xbb\xbf" + OK_XML.replace(b"UTF-8", b"ISO-8859-1"))
+        self.check(2, "encoding-unsupported", "refused",
+                   self.values(path, sha, "/Library/@LVVersion"), inputs=[path])
+
+    def test_utf16_file(self):
+        path, sha = self.make("Utf16.lvlib", OK_XML.decode("ascii").encode("utf-16"))
+        self.check(2, "encoding-unsupported", "refused",
+                   self.values(path, sha, "/Library/@LVVersion"), inputs=[path])
+
     def test_locator_invalid_is_an_error_with_exit_1(self):
         for locator in ("/Wrong/@LVVersion", "/Project/Item[0]/@Name", "/Project/Item",
                         "Project/@LVVersion", "/Project/Item[x]/@Name", "/Project/@LVVersion/x",

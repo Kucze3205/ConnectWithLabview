@@ -73,7 +73,7 @@ RSRC_READ_GAP = (
     "Binary RSRC resource file (.vi/.ctl/.vim/...): the reader slice reads XML text only. "
     "No executable semantic route, independent key or native reference exists for VI "
     "semantics (docs/research/poc/delivery.md:3,11-12,30-33).")
-READ_EXTENSIONS ={".lvproj": "lvproj", ".lvlib": "lvlib", ".lvclass": "lvclass"}
+READ_EXTENSIONS = {".lvproj": "lvproj", ".lvlib": "lvlib", ".lvclass": "lvclass"}
 
 
 def detect_read(path, head):

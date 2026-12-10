@@ -73,6 +73,7 @@ class AbsentNodes(Workspace):
         self.assertEqual([v["found"] for v in result["values"]], [False, True])
         self.assertIsNone(result["values"][0]["value"])
         self.assertEqual(result["values"][1]["value"], "20008000")
+        self.assert_no_native_claim(result)
 
     def test_text_and_hash_leaves(self):
         code, result = self.read_values(self.library, self.library_sha,

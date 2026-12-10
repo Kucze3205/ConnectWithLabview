@@ -182,7 +182,13 @@ def read_xml(command, path, expect_sha256, locators=None, case_path=None):
                            "case lists an archive member chain; the tool reads files, not zip "
                            "members")
 
-    m = DECLARED_ENCODING.match(data[:200])
+    head = data[:200]
+    if head.startswith((b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")) or b"\x00" in head:
+        return _finish(result, "encoding-unsupported",
+                       "UTF-16/UTF-32 byte-order mark or NUL bytes in the prolog; only UTF-8 is read")
+    if head.startswith(b"\xef\xbb\xbf"):
+        head = head[3:]
+    m = DECLARED_ENCODING.match(head)
     if m:
         declared = m.group(1).decode("ascii", "replace")
         if declared.lower().replace("_", "-") not in ("utf-8", "utf8"):
@@ -194,7 +200,7 @@ def read_xml(command, path, expect_sha256, locators=None, case_path=None):
         return _finish(result, "not-well-formed", f"XML does not parse: {exc}")
     result["root"] = {"tag": root.tag, "attributes": {"LVVersion": root.attrib.get("LVVersion")}}
     if "LVVersion" not in root.attrib:
-        result["gap"] = "limitation-unknown-save-version (benchmark/writing/method.json:863)"
+        result["gap"] = "limitation-unknown-save-version (benchmark/writing/method.json:1100)"
         return _finish(result, "unknown-save-version", "root has no LVVersion attribute")
     result["version_declaration"]["value"] = root.attrib["LVVersion"]
 
