@@ -1,0 +1,47 @@
+[
+ {
+  "id": "impl-reader-slice2",
+  "title": "Reader slice 2: XML values from archive members (spec 1ce21a94)",
+  "role": "implementation",
+  "effort": "high",
+  "body": "## Goal\nImplement reader slice 2 (XML values from archive members): the two commands `read-xml-member-values` and `read-xml-member-inventory` exactly as specified in `docs/research/0250-reading-slice2-spec.md` (sha256 `1ce21a945a7090bce53c451519b5c463dd69b7dae38468d617f86c0f0daea333`, corrected by #1118, reviewed CLEAR by #1119). The reading method design is owner-accepted (#1086, `benchmark/protocol.md` `## Reading method: owner acceptance`); that acceptance accepts no reader, so this slice needs its own tests and the independent review that follows it.\nExpected gain: the tool reads hash-verified `.lvproj`/`.lvlib`/`.lvclass` members of zip containers, with spec tests S1-S18 passing; the next shaper reads this report's test counts and the follow-up review's VERDICT.\nAlso resolve in code, tests and docs: #1119 N1 (`src/lvagent/cli.py:318,329` usage/internal paths call `new_result` without `member`: member commands must output `member` on those paths too), #1119 N2 (a corrupt deflate stream raises `zlib.error`: map it to `container-invalid`, not `internal`, with a test), and #1117 M1 (`docs/product/cli.md:33,48` describe only the `.lvproj` `-?[0-9]+` pattern; `.lvlib` needs `[0-9]+(\\.[0-9]+){3}` for OLD and NEW, `src/lvagent/family.py:44-45`).\nNo session can run LabVIEW: claim no LabVIEW behaviour; reading fidelity against a native reference stays an explicit unverified gap in the report.\n\n## Acceptance\n- [ ] Only the files listed in the spec's `**Files the implementation may change**` (spec:41-48) are changed; the spec itself, `benchmark/**` and `docs/research/**` are untouched (spec sha256 still `1ce21a945a7090bce53c451519b5c463dd69b7dae38468d617f86c0f0daea333`).\n- [ ] Spec tests S1-S18 exist in the named test files; existing `tests/test_read_*.py` and `FIELDS` are unchanged; slice 1 commands output exactly the 16 `FIELDS`, member commands `FIELDS | {\"member\"}` (spec:37).\n- [ ] `_finish` maps `nested-archive` to exit 3 and `docs/product/cli.md` gets the reading slice 2 section and the exit-3 row (spec:39,48).\n- [ ] #1119 N1 and N2 resolved in code with a test each; #1117 M1 resolved in `docs/product/cli.md:33,48`. The report names the changed lines.\n- [ ] Tests marked [env] skip as a whole with `self.skipTest` when `LABVIEW_ENVIRONMENT` is unset (#1096); never skip subtests and then assert a total.\n- [ ] Run the Verification command once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it; report run/skip/failure counts of both, and the S1-S3 counts (spec: 176, 27, 203) from the env run.\n- [ ] No `__pycache__` committed: run repository Python only with `python3 -B`; `python3 -c \"import pathlib; assert not [p for d in ('src','tests','docs') for p in pathlib.Path(d).rglob('__pycache__')]\"` passes.\n- [ ] The report states that no LabVIEW was run and lists the unverified gaps (spec `## Gaps`).\n\n## Verification\n`python3 -B -c \"import hashlib,subprocess,sys; ok=hashlib.sha256(open('docs/research/0250-reading-slice2-spec.md','rb').read()).hexdigest()=='1ce21a945a7090bce53c451519b5c463dd69b7dae38468d617f86c0f0daea333'; print('spec pin:', ok); sys.exit(0 if ok and subprocess.call([sys.executable,'-B','-m','unittest','discover','-s','tests'])==0 else 1)\"`\n\n## Context\n- `docs/research/0250-reading-slice2-spec.md`: the whole spec is the contract; `## Interface` (:22-48), `## Refusals` (:50-70), `## Tests` (:72-99), `## Corrections 0251` (:128), `## Gaps` (:146).\n- #1119 report (staged): CLEAR review of the corrected spec; N1/N2 to resolve here.\n- #1117 report (staged): M1 on `docs/product/cli.md:33,48`.\n- `src/lvagent/xmlread.py`, `src/lvagent/cli.py`, `src/lvagent/family.py`, `tests/read_support.py`: slice 1 code the spec extends (cited lines in the spec were read by #1118/#1119).\n- Expected values come from the case files and `benchmark/challenges/check_xml_keys.resolve`, never from `lvagent` (spec:74).\n\n## Budget\nTurn cap: 150\n- `docs/research/0250-reading-slice2-spec.md` (read whole, 158 lines).\n- `.session/exports/manifest.json`, then the staged reports #1117 and #1119 only.\n- `src/lvagent/xmlread.py`, `src/lvagent/cli.py`, `src/lvagent/family.py`, `tests/read_support.py`, `tests/test_read_refusals.py`, `docs/product/cli.md`.\n- The two archive case JSON files named in spec S1/S2 under `benchmark/`; do not read other large JSON files whole.\n- Keep command output short; write the code and tests early, then run the suites.\n",
+  "blocked_by": [],
+  "limits": {
+   "max_turns": 150
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1117,
+     1119
+    ]
+   }
+  ],
+  "issue": 1123
+ },
+ {
+  "id": "review-reader-slice2",
+  "title": "Review reader slice 2 implementation against spec 1ce21a94",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nIndependently review the reader slice 2 implementation (task `impl-reader-slice2` in this graph, merged to main before this session starts) against spec `docs/research/0250-reading-slice2-spec.md` (sha256 `1ce21a945a7090bce53c451519b5c463dd69b7dae38468d617f86c0f0daea333`, #1119 CLEAR). Report, do not fix.\nExpected gain: one `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line with numbered findings (severity, file:line) that the next shaper reads to close the slice or order a correction of named findings only.\n\n## Acceptance\n- [ ] Pin the reviewed tree: main HEAD commit, the implementation commit (`git log` on `src/lvagent`), and the measured sha256 of every changed file under `src/`, `tests/` and `docs/product/cli.md`; confirm the spec sha256 is still `1ce21a945a7090bce53c451519b5c463dd69b7dae38468d617f86c0f0daea333` and that no file outside spec:41-48 changed.\n- [ ] Check each spec rule of `## Interface` and `## Refusals` and each test S1-S18 against the code: present, asserting what the spec says, expected values not taken from `lvagent` output (spec:74). Run at least three own CLI probes on synthetic zips (for example path safety, encrypted flag, nested archive) and save them.\n- [ ] Check #1119 N1 (member on usage/internal paths), #1119 N2 (`zlib.error` -> `container-invalid`) and #1117 M1 (`docs/product/cli.md:33,48`): CORRECTED or NOT-CORRECTED each.\n- [ ] Run `python3 -B -m unittest discover -s tests` with and without `LABVIEW_ENVIRONMENT` (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`); report run/skip/failure counts of both and whether [env] tests skip whole.\n- [ ] Write no repository file: findings in `.session/report.md`, detailed evidence and probes in `.session/artifacts/` (plain file names). No LabVIEW was run; state LabVIEW behaviour as an unverified gap.\n- [ ] The report ends with `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n\n## Verification\n`python3 -B -c \"import hashlib,subprocess,sys; ok=hashlib.sha256(open('docs/research/0250-reading-slice2-spec.md','rb').read()).hexdigest()=='1ce21a945a7090bce53c451519b5c463dd69b7dae38468d617f86c0f0daea333'; print('spec pin:', ok); sys.exit(0 if ok and subprocess.call([sys.executable,'-B','-m','unittest','discover','-s','tests'])==0 else 1)\"`\n\n## Context\n- `docs/research/0250-reading-slice2-spec.md`: the contract (`## Interface` :22-48, `## Refusals` :50-70, `## Tests` :72-99).\n- #1119 report (staged): N1, N2 the implementation had to resolve; #1117 report (staged): M1.\n- The implementation report is not staged (its issue number is unknown when this graph is written): review the merged code, not its claims.\n\n## Budget\nTurn cap: 100\n- `docs/research/0250-reading-slice2-spec.md` (read whole).\n- `.session/exports/manifest.json`, then staged reports #1117 and #1119 only.\n- `git log`/`git show --stat` of the implementation commit; the changed files under `src/lvagent/`, `tests/`, `docs/product/cli.md`.\n- Do not read large benchmark JSON files whole; keep command output short; save the verdict to the report early and refine it.\n",
+  "blocked_by": [
+   "impl-reader-slice2"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1117,
+     1119
+    ]
+   }
+  ],
+  "issue": 1124
+ }
+]
