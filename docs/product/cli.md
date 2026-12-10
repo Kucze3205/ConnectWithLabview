@@ -41,9 +41,9 @@ Example (WP1): `--expect-sha256 1d5e140df788ce1f91c89241bbdb1227c5e4cc6fdf6efbbd
 2. Family: RSRC magic or extension decides it. Only `.lvproj` and `.lvlib` without RSRC magic are writable.
 3. The file sha256 equals `--expect-sha256`.
 4. The XML is well-formed. If it has a declared encoding, that encoding is UTF-8.
-5. The root is `<Project>`, has `Type="Project"` and has an `LVVersion` attribute (#1010 N2). The value is read from the file, not fixed.
+5. The root is `<Project>`, has `Type="Project"` and has an `LVVersion` attribute (#1010 N2). The value is read from the file, not fixed. For `.lvlib` (WP2) the root is `<Library>` with an `LVVersion` attribute and no required root `Type` (`src/lvagent/family.py:40-43`, `WRITE_SPECS`; `src/lvagent/xmltext.py:109-110`).
 6. The locator matches exactly one element.
-7. That element is a `Property` with `Type="Int"`, has no child elements and its text equals `OLD`.
+7. That element is a `Property` with `Type="Int"`, has no child elements and its text equals `OLD`. For `.lvlib` (WP2) the `Property` has `Type="Str"` (`src/lvagent/family.py:43`, `src/lvagent/xmltext.py:137-138`); the locator must be `family.LVLIB_LOCATOR` (`src/lvagent/family.py:49`; check at `src/lvagent/cli.py:172-176`, else `lvlib-scope`).
 8. The raw bytes between its start tag and end tag equal `OLD`: no entity, no CDATA and no comment. Offsets come from `xml.parsers.expat` byte indices.
 9. `NEW` matches `-?[0-9]+`, and `NEW` differs from `OLD`.
 
@@ -102,7 +102,7 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
   - compiled outputs such as `.lvlibp` (W6, `method.json:118`);
   - `.lvlib` other than the WP2 `NI.Lib.Version` text (family-04, exit 2 `lvlib-scope`) and `.lvclass` (family-03, exit 3) (`method.json:1074-1075`);
   - anything unknown (`limitation-unsupported-family-or-version`).
-- Only the exact WP1 change (`Bld_version.build` 2→3 on the pinned original) maps to an accepted method task. Any other `.lvproj` property or value has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
+- Only two exact changes map to an accepted method task: WP1 (`Bld_version.build` 2→3 on the pinned `.lvproj` original; label `WP1-project-build-text`, `src/lvagent/cli.py:210-214`) and WP2 (`.lvlib` `NI.Lib.Version` `1.0.0.0`→`1.1.0.0` on the pinned original; label `WP2-library-version-text`, `src/lvagent/cli.py:215-219`). Any other `.lvproj` property or value, and any other `.lvlib` edit, has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
 - WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
 - The only reading commands are `read-xml-values` and `read-xml-inventory`, documented in the reading section below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
 - Non-UTF-8 declared encodings, entities, CDATA and comments inside the target text are refused rather than rewritten.
@@ -181,7 +181,7 @@ Check order: regular file, family, file hash, case (hash, archive chain), declar
 | N-a | R7 is tied to `library-specialty.json`, which needs the cache | R7 runs on the repository project original with `project-ppl.json`, so it never skips |
 | N-b | The spec has no code for an unreadable case JSON or an element with no text | `case-invalid` (error, exit 1). An existing element without text under `text()` or `text()/utf8-sha256` is `found: false` (`element has no text`), never an invented empty string |
 | N-c | `family.detect` is the writing-side classifier | `detect_read` is added. It marks `.lvproj`, `.lvlib` and `.lvclass` readable, keeps RSRC magic and compiled outputs refused and uses a reader-specific RSRC gap text. `detect` is unchanged |
-| N-d | Declared encoding other than UTF-8 | Reason `encoding-unsupported` (the writer's reason is `text-encoding-unsupported`; the spec names the former for the reader) |
+| N-d | Declared encoding other than UTF-8 | Reason `encoding-unsupported` (the writer's reason is `text-encoding-unsupported`; the spec names the former for the reader). It is also returned for a UTF-16/UTF-32 byte-order mark (`FF FE`, `FE FF`, `00 00 FE FF`) or any NUL byte in the first 200 bytes; a UTF-8 BOM is stripped before the declared-encoding match (`src/lvagent/xmlread.py:185-191`) |
 | N-e | The two archive cases (203 claims) | Refused with `case-mismatch`; zip members are a later slice |
 
 ## Reader tests
@@ -201,7 +201,7 @@ Specification: `docs/research/0247-writing-slice2-spec.md` (sha256 `fca763ac6139
 - **Scope.** After the hash check, a `.lvlib` locator must equal exactly `./Property[@Name='NI.Lib.Version']`; any other locator is refused with `lvlib-scope` (exit 2) and the `family-04` gap text (`method.json:757`, `:1075`). Item changes and creation are not expressible.
 - **Structure.** Root tag `Library` (no root `Type` is required) with an `LVVersion` attribute (reported, never validated). The locator matches exactly one root-level element and `NI.Lib.Version` occurs exactly once anywhere in the tree (`locator-count` otherwise). The element is a `Property` with `Type="Str"`, no children, and text equal to `OLD`.
 - **Text shape (design choice D3, no LabVIEW basis).** `OLD` and `NEW` each match `[0-9]+(\.[0-9]+){3}`; `NEW` differs from `OLD`.
-- **Refusal order.** Path, family (exit 3), `--expect-sha256` (`original-hash`, `src/lvagent/cli.py:146` before this slice (689a6219), `:164-166` after it; spec:34 says `:141-144`, #1099 N1), `lvlib-scope`, then structure. A content-dependent refusal is reachable only with the file's own sha256; a changed file with the pinned hash gives `original-hash`.
+- **Refusal order.** Path, family (exit 3), `--expect-sha256` (`original-hash`, `src/lvagent/cli.py:146` before this slice (689a6219), `:164-166` after it, now `:168-170` (hash comparison and `original-hash` return); spec:34 says `:141-144`, #1099 N1), `lvlib-scope`, then structure. A content-dependent refusal is reachable only with the file's own sha256; a changed file with the pinned hash gives `original-hash`.
 - **Label.** `accepted_task: "WP2-library-version-text"` only for the pinned original hash `83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0`, the WP2 locator, `1.0.0.0` → `1.1.0.0`, and a passed edit and self-check. Any other `.lvlib` edit is `none` with a "no accepted check" coverage text.
 - **`changes`.** Unchanged text-span report (D4): `[{offset: 1094, line: 5, removed_hex: "312e302e302e30", inserted_hex: "312e312e302e30"}]`. For a version text the entry spans the whole text, e.g. `1.0.0.0`→`1.1.0.0`; the one differing byte (offset 1096, `30`→`31`) is not reported separately. The test checks it by comparing input and output bytes.
 - **Expected output on the pinned original:** sha256 `5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92`, 1401 bytes.
