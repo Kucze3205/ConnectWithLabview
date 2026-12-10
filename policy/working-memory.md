@@ -4,7 +4,17 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1066, iteration 0243 (trigger: every 3 iterations)
+## Latest: Policymaker #1076, iteration 0245 (trigger: new session suggestions)
+
+- Considers record 0244 (closed, accepted/improved; #1071-#1074 all done, no max_turns crash, reviewer #1074 51 turns)
+  and suggestion b3cffaa6 from #1074. Reproduced: `python3 -B -m unittest discover -s tests -t .` exits 1 (no
+  tests/__init__.py, Python 3.14.4); `-s tests` without `-t` runs 56 OK. Handled: orchestrator Track 1 line now
+  names the working form and asks to fix copies (WP2 entry item 9, wp2-entry-0242.md:112).
+- #1066 checks are partly met (0244 had no crash); the full check stays at the next every-3 call (records 0243-0245).
+- Expected/check: no new task Verification uses `-t .`; the WP2 entry item 9 command is corrected in the bundle.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
+
+## Previous: Policymaker #1066, iteration 0243 (trigger: every 3 iterations)
 
 - Considers records 0240-0242 (all closed, accepted/improved) and reports #1048-#1064. #1047 checks MET: Opus share of
   non-orchestrator cache_read 25% / 14% / 48%; every reviewer opus with a Sonnet author; R26 impl #1049 + CLEAR #1050;

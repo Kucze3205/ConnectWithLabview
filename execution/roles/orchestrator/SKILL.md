@@ -82,7 +82,8 @@ Run two tracks with disjoint files in each graph while both have ready work.
   spec review (reviewer, pins the spec sha256) -> first `implementation` slice. Order each implementation task and its
   independent review in one graph (review `blocked_by` the task). The implementation task cites the spec sha256, #998
   and the acceptance section; its Verification is one offline command such as
-  `python3 -m unittest discover -s tests -t .` plus the spec's expected hashes. No session runs LabVIEW: behaviour in
+  `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no
+  `tests/__init__.py` it exits 1 on every tree, #1074; fix copies of it in drafts such as WP2 entry item 9). No session runs LabVIEW: behaviour in
   LabVIEW stays an explicit unverified gap in every product report. After a CLEAR slice, widen to the next accepted
   family the spec names; do not start binary-VI semantic edits (POC exits in `docs/research/poc/delivery.md` need new
   evidence first). Status at 0235: slice 1 merged (#1013) and CLEAR (#1014). WP1 is the only accepted writing task
