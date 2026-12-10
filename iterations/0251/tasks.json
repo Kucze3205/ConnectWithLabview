@@ -1,0 +1,114 @@
+[
+ {
+  "id": "cli-doc-fix",
+  "title": "Correct cli.md for #1106 S2 and #1110 N1/N2 (docs only)",
+  "role": "implementation",
+  "effort": "medium",
+  "body": "## Goal\nCorrect the two open findings of review #1110 (VERDICT NOT-CLEAR) in `docs/product/cli.md` only. Expected gain: cli.md describes both writing slices (WP1 `.lvproj` Int and WP2 `.lvlib` Str) and the widened `encoding-unsupported` refusal; the next review reads CLEAR.\n- #1106 S2 (Low, NOT-CORRECTED by #1109): `docs/product/cli.md:44` (step 5 names only `<Project>`), `:46` (step 7 names only `Type=\"Int\"`), `:105` (\"Only the exact WP1 change ... maps to an accepted method task\") still describe `.lvproj` only. State the `.lvlib`/WP2 case beside each, from the code (`src/lvagent/cli.py`, `src/lvagent/family.py`), not from memory.\n- #1110 N1 (Low): `:184` defines `encoding-unsupported` as a declared non-UTF-8 encoding only; add the refusal of UTF-16/32 BOMs and NUL bytes in the first 200 bytes (`src/lvagent/xmlread.py:185-191`; a UTF-8 BOM is stripped first).\n- #1110 N2 (Info): `:204` cites `:164-166` \"after it\" for the hash check; the check is now at `cli.py:168-170`. Update the current anchor (keep the 689a6219 historical citation).\nDocumentation only: no change under `src/`, `tests/`, `benchmark/`, `docs/research/`.\n\n## Acceptance\n- [ ] `docs/product/cli.md:44`, `:46`, `:105` (or their successors) each state the `.lvlib` WP2 case next to the `.lvproj` WP1 case, with a source anchor (file and function or line) you read yourself.\n- [ ] The `encoding-unsupported` row states the BOM/UTF-16/UTF-32/NUL refusal, with the `xmlread.py` anchor.\n- [ ] The `:204` current anchor names the line of the hash check you read in `src/lvagent/cli.py`.\n- [ ] Only `docs/product/cli.md` changes. Report its sha256 before and after (before: 198a819c3cd6c5aa98cdc83626012963f0f5dec56f13f57f0774c69bcf29cfc8).\n- [ ] Run the Verification command once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it; report run/skip counts of both.\n- [ ] No session runs LabVIEW: claim no LabVIEW behaviour; it stays an unverified gap.\n\n## Verification\n`python3 -B -m unittest discover -s tests`\n\n## Context\n- #1110 report (staged): S2 NOT-CORRECTED lines and N1-N3; its evidence artifact `review-1110-evidence.md` (input) has the details.\n- #1109 report (staged): claimed S2 done; it was not. Check every line you claim against the file.\n- #1106 S2 originally: cli.md:1,44,46,105 still .lvproj-only. Never `-t .` (#1074).\n\n## Budget\nTurn cap: 150\n- `.session/exports/manifest.json`; `.session/reports/1110.json`, `1109.json`; `.session/inputs/1110-review-1110-evidence.md`\n- `docs/product/cli.md` (whole), `src/lvagent/cli.py` and `src/lvagent/xmlread.py` (cited ranges only), `src/lvagent/family.py`\n- Short command output; write the report early.\n",
+  "blocked_by": [],
+  "limits": {
+   "max_turns": 150
+  },
+  "inputs": [
+   {
+    "issue": 1110,
+    "name": "review-1110-evidence.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1109,
+     1110
+    ]
+   }
+  ],
+  "issue": 1116
+ },
+ {
+  "id": "cli-doc-fix-review",
+  "title": "Changed-scope review of the cli.md correction",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nReview the cli.md correction of this graph (`cli-doc-fix`) against #1110's open findings only: #1106 S2 (`docs/product/cli.md:44,46,105`), #1110 N1 (`:184` encoding-unsupported) and N2 (`:204` anchor). Changed scope only; do not re-review the slices. Report, do not fix.\nExpected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line in `.session/report.md` that closes the 0249 findings chain.\n\n## Acceptance\n- [ ] The report pins main HEAD, the fix commit and the measured sha256 of `docs/product/cli.md`; it confirms no other file changed in the fix commit.\n- [ ] For S2, N1, N2: CORRECTED or NOT-CORRECTED with file:line evidence; each new statement checked against the code it cites (`src/lvagent/cli.py`, `family.py`, `xmlread.py`), N1 by your own CLI probe (UTF-16 file, UTF-8 BOM + ISO-8859-1).\n- [ ] Any new finding with severity and file:line.\n- [ ] Findings in `.session/report.md`, details in `.session/artifacts/`; no repository file written. Last line before artifacts: `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n- [ ] No session runs LabVIEW: claim no LabVIEW behaviour; it stays an unverified gap.\n\n## Verification\n`python3 -B -m unittest discover -s tests`\n\n## Context\n- #1110 report (staged) and artifact `review-1110-evidence.md` (input): the findings.\n- Fix task report (staged when this session starts, if the engine has it).\n- Never `-t .` (#1074).\n\n## Budget\nTurn cap: 100\n- `.session/exports/manifest.json`; `.session/reports/1110.json`; `.session/inputs/1110-review-1110-evidence.md`\n- `git show --stat` of the fix commit, then `docs/product/cli.md` and the cited code ranges\n- Short command output; write the report early.\n",
+  "blocked_by": [
+   "cli-doc-fix"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "inputs": [
+   {
+    "issue": 1110,
+    "name": "review-1110-evidence.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1110
+    ]
+   }
+  ],
+  "issue": 1117
+ },
+ {
+  "id": "spec-fix-0251",
+  "title": "Correct the reader slice 2 spec for #1112 M1, M2, L1-L5",
+  "role": "researcher",
+  "effort": "medium",
+  "body": "## Goal\nCorrect the reader slice 2 spec `docs/research/0250-reading-slice2-spec.md` (sha256 39d4130870e877e5d69de98701e1012d453b45b83303b87acf8e8bef031fadf7) for the findings of review #1112 (VERDICT NOT-CLEAR). Expected gain: a spec the changed-scope review reads CLEAR, so the next shaper can order the implementation.\n- M1 (Medium) :59 vs :65/:84: a case chain longer than 1 is `case-mismatch` (exit 2) in the refusal table but `nested-archive` (exit 3) at :65 and test S7. Choose one, state the reason, make table, text and S7 agree.\n- M2 (Medium) :37 vs :44/:47: \"slice 1 output gets no new field\" vs adding `member` to the shared `new_result` and allowing `FIELDS` changes (`tests/read_support.py:116` checks the exact field set). Decide and state exactly which output gets which fields and what slice 1 tests keep.\n- L1-L5 (Low): encrypted member raises `RuntimeError` (S11 fixture must patch bytes); the BOM premise at :35/:44 is wrong (slice 1 already strips it, `src/lvagent/xmlread.py:189`); state what `artifact.sha256` is compared with and the chain-mismatch rule (:29); exit 3 widening is a contract change and needs the `_finish` edit listed (:39); S15 must not compare a `gettempdir()` listing.\n- The two Info items in the review artifact: correct or state why left.\nChange only this spec file. Do not change the measured numbers unless you re-measure them; nothing under `benchmark/`, `src/`, `tests/`.\n\n## Acceptance\n- [ ] The spec has a section headed exactly `## Corrections 0251` with one row per finding (M1, M2, L1-L5, the Info items): CORRECTED (new spec line) or LEFT (reason).\n- [ ] M1: the refusal table, the text and test S7 name the same reason and exit code.\n- [ ] M2: the spec states the field set of each command's output and the `tests/read_support.py` field-set check outcome for slice 1.\n- [ ] Each code citation you add was read in the current `src/` or `tests/` (function name plus line).\n- [ ] The report gives the spec's sha256 before and after.\n- [ ] Delete `docs/research/poc/__pycache__` bytecode if any exists (`python3 -c \"import pathlib; assert not list(pathlib.Path('docs').rglob('__pycache__'))\"` passes).\n- [ ] No session runs LabVIEW: claim no LabVIEW behaviour; it stays an unverified gap.\n\n## Verification\n`python3 -c \"import sys,pathlib; t=open('docs/research/0250-reading-slice2-spec.md').read().splitlines(); sys.exit(('## Corrections 0251' not in t) or bool(list(pathlib.Path('docs').rglob('__pycache__'))))\"`\n\n## Context\n- #1112 report (staged) and its artifact `review-0250-findings.md` (input): findings with proposed fixes and measured probe output.\n- #1111 report (staged): how the spec was measured; the scorer path is `benchmark/challenges/check_xml_keys.py`.\n- Slice 1 spec `docs/research/0247-reading-product-spec.md` (19dc367c) stays unchanged; reading method accepted by #1086.\n\n## Budget\nTurn cap: 120\n- `.session/exports/manifest.json`; `.session/reports/1111.json`, `1112.json`; `.session/inputs/1112-review-0250-findings.md`\n- `docs/research/0250-reading-slice2-spec.md` (whole); `src/lvagent/xmlread.py`, `src/lvagent/cli.py` (`_finish`, `new_result`, FIELDS), `tests/read_support.py` around :116\n- Short command output; write the report early.\n",
+  "blocked_by": [],
+  "limits": {
+   "max_turns": 120
+  },
+  "inputs": [
+   {
+    "issue": 1112,
+    "name": "review-0250-findings.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1111,
+     1112
+    ]
+   }
+  ],
+  "issue": 1118
+ },
+ {
+  "id": "spec-fix-0251-review",
+  "title": "Changed-scope review of the reader slice 2 spec correction",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nReview the changed scope of the reader slice 2 spec correction of this graph (`spec-fix-0251`) against #1112's findings M1, M2, L1-L5 and its Info items. Do not re-measure the container, member and claim numbers #1112 already confirmed unless the correction changed them. Report, do not fix.\nExpected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line and the pinned spec sha256 the implementation task will cite.\n\n## Acceptance\n- [ ] The report pins main HEAD and the measured sha256 of `docs/research/0250-reading-slice2-spec.md`, and states whether any other file changed in the correction commit.\n- [ ] For each finding: CORRECTED, LEFT (reason judged) or NOT-CORRECTED, with spec line evidence. M1 and M2 are checked against current code (`src/lvagent/cli.py`, `xmlread.py`, `tests/read_support.py`); L1 by your own probe of an encrypted member.\n- [ ] Any new finding with severity and line; an internal contradiction an implementation cannot satisfy is blocking.\n- [ ] Findings in `.session/report.md`, details in `.session/artifacts/`; no repository file written. Last line before artifacts: `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n- [ ] No session runs LabVIEW: claim no LabVIEW behaviour; it stays an unverified gap.\n\n## Verification\n`python3 -c \"import sys; sys.exit('## Corrections 0251' not in open('docs/research/0250-reading-slice2-spec.md').read().splitlines())\"`\n\n## Context\n- #1112 report (staged) and artifact `review-0250-findings.md` (input): the findings and proposed fixes.\n- Correction task report (staged when this session starts, if the engine has it).\n\n## Budget\nTurn cap: 100\n- `.session/exports/manifest.json`; `.session/reports/1112.json`; `.session/inputs/1112-review-0250-findings.md`\n- `git show --stat` of the correction commit; `docs/research/0250-reading-slice2-spec.md`; cited code ranges only\n- Short command output; write the report early.\n",
+  "blocked_by": [
+   "spec-fix-0251"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "inputs": [
+   {
+    "issue": 1112,
+    "name": "review-0250-findings.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1112
+    ]
+   }
+  ],
+  "issue": 1119
+ }
+]
