@@ -306,3 +306,109 @@ class MemberWorkspace(MemberNoNativeClaim):
             if status != "read":
                 self.assertEqual(result["values"], [])
         return result
+
+
+# ---- reader slice 3 (spec 0253): outline commands ----
+
+OUTLINE_FIELDS = FIELDS | {"outline"}
+MEMBER_OUTLINE_FIELDS = MEMBER_FIELDS | {"outline"}
+OUTLINE_KEYS = ["total_entries", "offset", "limit", "returned", "next_offset", "value_limit",
+                "preview_length", "long_values", "omitted", "entries"]
+OMITTED_KEYS = ["whitespace_text", "tail_text", "unaddressable_attribute",
+                "unaddressable_element"]
+READ_COMMANDS = ["read-xml-values", "read-xml-inventory", "read-xml-outline",
+                 "read-xml-member-values", "read-xml-member-inventory",
+                 "read-xml-member-outline"]
+# The ten development XML artifacts in the order of the spec's measurement table:
+# `(case name, member?)`; the first eight are files, the last two zip members.
+OUTLINE_ARTIFACTS = [("project-ppl", False), ("project-debug-ppl", False),
+                     ("library-specialty", False), ("library-icon-tests", False),
+                     ("library-debug", False), ("library-framework", False),
+                     ("class-stop-msg", False), ("class-actor", False),
+                     ("project-archive-ppl", True), ("class-archive-another-actor", True)]
+
+
+def outline_artifact(test, name, member):
+    """`(case, args, data)` for one development artifact; skip the whole test if absent.
+
+    `args` are the command and the arguments before the paging options; `data` are the bytes
+    of the file or of the member, read by the test with `zipfile`.
+    """
+    case_path = CASES / f"{name}.json"
+    if member:
+        case, container, data = cache_archive(test, case_path)
+        link = case["artifact"]["archive_member_chain"][0]
+        args = ["read-xml-member-outline", str(container), "--expect-sha256",
+                link["container_sha256"], "--member-index", str(link["member_index"]),
+                "--member-path", link["member_path"], "--expect-member-sha256",
+                link["member_sha256"]]
+        return case, args, data
+    case = load_json(case_path)
+    artifact = cache_artifact(test, case)
+    return case, ["read-xml-outline", str(artifact), "--expect-sha256",
+                  case["artifact"]["sha256"]], artifact.read_bytes()
+
+
+def values_command(outline_args, locators):
+    """The `read-xml-values` / `read-xml-member-values` call for the same artifact."""
+    args = list(outline_args)
+    args[0] = ("read-xml-member-values" if args[0] == "read-xml-member-outline"
+               else "read-xml-values")
+    for loc in locators:
+        args += ["--locator", loc]
+    return args
+
+
+class OutlineNoNativeClaim(MemberNoNativeClaim):
+    """Mixin: `assert_outline_no_native_claim(result, member)` (O13) for the outline commands."""
+
+    def assert_outline_no_native_claim(self, result, member):
+        self.assertEqual(set(result), MEMBER_OUTLINE_FIELDS if member else OUTLINE_FIELDS)
+        rest = {k: v for k, v in result.items() if k != "outline"}
+        if member:
+            self.assert_member_no_native_claim(rest)
+        else:
+            self.assert_no_native_claim(rest)
+        self.assertEqual(result["values"], [])
+        self.assertIsNone(result["case"])
+        if result["status"] != "read":
+            self.assertIsNone(result["outline"])
+        else:
+            self.assertEqual(list(result["outline"]), OUTLINE_KEYS)
+            self.assertEqual(list(result["outline"]["omitted"]), OMITTED_KEYS)
+
+
+class OutlineWorkspace(OutlineNoNativeClaim, MemberWorkspace):
+    """Mixin for the synthetic outline tests: `run_outline` (O10, O13) on a temporary workspace.
+
+    The command runs with `TMPDIR` set to a test-owned empty directory that must stay empty;
+    the workspace files (with a sentinel) and `benchmark/` must be unchanged.
+    """
+
+    def setUpWorkspace(self):
+        super().setUpWorkspace()
+        self.sentinel = self.write("sentinel.txt", b"sentinel")
+
+    def run_outline(self, *args, code=None, reason=None, status=None):
+        before_work = listing(self.work)
+        before_bench = listing(REPO / "benchmark")
+        before_hash = {p: sha256_file(p) for p in self.work.iterdir() if p.is_file()}
+        got, result = run_json(*args, env_extra={"TMPDIR": str(self.scratch)})
+        self.assertEqual(os.listdir(self.scratch), [], "the command created a temporary file")
+        self.assertEqual(listing(self.work), before_work)
+        self.assertEqual(listing(REPO / "benchmark"), before_bench)
+        self.assertEqual({p: sha256_file(p) for p in self.work.iterdir() if p.is_file()},
+                         before_hash)
+        self.assert_outline_no_native_claim(result, "member" in result)
+        if code is not None:
+            self.assertEqual((got, result["reason"], result["status"]), (code, reason, status),
+                             result["message"])
+        return result
+
+    def outline_of(self, xml, name="Synth.lvlib", **paging):
+        """Run `read-xml-outline` on `xml` bytes written to the workspace; return the outline."""
+        path = self.write(name, xml)
+        args = ["read-xml-outline", str(path), "--expect-sha256", sha256_bytes(xml)]
+        for key, value in paging.items():
+            args += ["--" + key, str(value)]
+        return self.run_outline(*args, code=0, reason=None, status="read")["outline"]

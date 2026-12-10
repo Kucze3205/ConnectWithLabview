@@ -104,7 +104,7 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
   - anything unknown (`limitation-unsupported-family-or-version`).
 - Only two exact changes map to an accepted method task: WP1 (`Bld_version.build` 2→3 on the pinned `.lvproj` original; label `WP1-project-build-text`, `src/lvagent/cli.py:210-214`) and WP2 (`.lvlib` `NI.Lib.Version` `1.0.0.0`→`1.1.0.0` on the pinned original; label `WP2-library-version-text`, `src/lvagent/cli.py:215-219`). Any other `.lvproj` property or value, and any other `.lvlib` edit, has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
 - WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
-- The only reading commands are `read-xml-values` and `read-xml-inventory` (reading slice 1) and `read-xml-member-values` and `read-xml-member-inventory` (reading slice 2), documented in the reading sections below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
+- The only reading commands are `read-xml-values` and `read-xml-inventory` (reading slice 1), `read-xml-member-values` and `read-xml-member-inventory` (reading slice 2), and `read-xml-outline` and `read-xml-member-outline` (reading slice 3), documented in the reading sections below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
 - Non-UTF-8 declared encodings, entities, CDATA and comments inside the target text are refused rather than rewritten.
 
 ## Deviations from spec
@@ -257,3 +257,31 @@ Slice 1's table, plus:
 ## Reading slice 2 limits and tests
 
 One-link chains of XML text members only; nested archives, binary members, `.lvlibp`, tar and 7z are refused. The NUL rule of `member-path-unsafe` cannot be reached through `zipfile` names and the backslash case holds on POSIX only; both stay as defence. The 16 MiB bound is a design choice. Tests: `tests/test_read_member_cases.py` (S1-S3), `test_read_member_keys.py` (S4-S5), `test_read_member_values.py` (S6, S14, success paths of S15/S16), `test_read_member_refusals.py` (S7-S13, #1119 N1 and N2), `test_read_member_cli.py` (S17); S18 is the unchanged `tests/test_read_refusals.py` `test_case_with_an_archive_chain`. S1-S5 skip as a whole without `LABVIEW_ENVIRONMENT`; the others build small zips with `zipfile` and never skip. Run `python3 -B -m unittest discover -s tests` (never `-t .`).
+
+# lvagent CLI — reading slice 3
+
+`lvagent read-xml-outline` (a `.lvproj`, `.lvlib` or `.lvclass` file) and `lvagent read-xml-member-outline` (one member of a zip container, addressed as in slice 2) list **every addressable declared value** of one XML artifact with the exact locator of each, so that an agent that has never seen the file can choose locators and then read or cite them with slices 1-2. They are read-only and in memory, like slices 1-2. The outline lists values; being listed says nothing about which values matter or are correct.
+
+Specification: `docs/research/0253-reading-slice3-spec.md` (sha256 `7cec3e6dd4ee4ebf251bedc5ca301bf73065f95e91b58e177884b2a01f6b9ee5`, reviewed CLEAR by #1128, wording corrections M1, L1-L3, I3 applied in code and tests). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review.
+
+**No LabVIEW behaviour was checked.** No session ran LabVIEW. Reading fidelity against a native reference stays an unverified gap. Native fields stay `unexecuted`, `save_version` stays `unverified`, `overall_reading` is always `unverified`, and the tool never emits `correct`.
+
+## Outline commands
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent read-xml-outline FILE --expect-sha256 HEX [--offset N] [--limit N]
+PYTHONPATH=src python3 -B -m lvagent read-xml-member-outline CONTAINER --expect-sha256 HEX \
+  --member-index N --member-path PATH --expect-member-sha256 HEX [--offset N] [--limit N]
+```
+
+There is no `--case` and no `--locator`; either is `usage` (exit 1). `--offset` is an integer of at least 0 (default 0), `--limit` an integer from 1 to 1000 (default 200); anything else is `usage`. The checks before the outline are slice 1's (file) and slice 2's (member), unchanged and in the same order: `xmlread.read_xml` and `xmlmember.read_member` take an optional `finish_read(result, data)` callable that replaces the final locator step, and `xmlread.parse_xml_bytes` is the shared parse step (encoding, well-formedness, `LVVersion`). The outline commands add no refusal reason; every refusal has `outline: null`, also on the usage and `internal` paths.
+
+## Outline output
+
+Slice 1's object with `values` always `[]`, `case` always `null` and a new field `outline` (`null` unless `status` is `read`): the 16 slice 1 fields plus `outline` (17) for `read-xml-outline`, plus `member` as well (18) for `read-xml-member-outline`. `limits` is slice 1's text followed by a sentence saying that being listed says nothing about which values matter. `outline` has the keys, in this order, `total_entries`, `offset`, `limit`, `returned`, `next_offset` (`null` after the last page), `value_limit` (128), `preview_length` (40), `long_values`, `omitted` (`whitespace_text`, `tail_text`, `unaddressable_attribute`, `unaddressable_element`) and `entries`.
+
+Entries are in pre-order document order: the attributes of an element in source order, then its `text()`, then its children. A locator is `/Root/Tag[n]/.../@Attr` or `/.../text()`, with the one-based index always written for every element below the root. A value of at most 128 code points is `{"locator", "value"}`. A longer one is `{"locator", "value": null, "length", "preview" (first 40 code points), "utf8_sha256", "fingerprint_locator"}`; `fingerprint_locator` is the locator plus `/utf8-sha256` for text and `null` for an attribute. The full value is read by passing the entry's `locator` to `read-xml-values` / `read-xml-member-values`. Whitespace-only text on an element with children, empty text, comments, processing instructions and tail text are not listed (the first and the tail text are counted in `omitted`); names that slice 1's locator grammar cannot address (for example namespaced ones) are counted in `omitted` and never emitted. An offset at or beyond `total_entries` is an empty page, not an error.
+
+## Reading slice 3 limits and tests
+
+The value limit 128 and preview length 40 are design choices tuned on the ten development artifacts. The outline is not the claim inventory: 866 of its 1919 entries over those artifacts are not cited by any case. Locator length is unbounded and files are read whole, as in slice 1. No subtree filter or search exists. Tests: `tests/test_read_outline_cases.py` (O1-O6, O4, the [env] part of O8), `test_read_outline_values.py` (O7-O10), `test_read_outline_refusals.py` (O11-O12), `test_read_outline_cli.py` (O13) and the added assertions of `test_read_member_keys.py` (O14). O1-O6 and the [env] part of O8 skip as a whole without `LABVIEW_ENVIRONMENT`; the others never skip. Run `python3 -B -m unittest discover -s tests` (never `-t .`).

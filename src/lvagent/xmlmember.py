@@ -120,10 +120,14 @@ class _Refusal(Exception):
 
 
 def read_member(command, path, expect_sha256, expect_member_sha256, member_index=None,
-                member_path=None, locators=None, case_path=None):
+                member_path=None, locators=None, case_path=None, finish_read=None):
     """Run `read-xml-member-values` (index, path, locators) or `read-xml-member-inventory`
-    (case_path) on one member of the zip container `path`."""
-    result = new_result(command, path, member=True)
+    (case_path) on one member of the zip container `path`.
+
+    `finish_read(result, data)` (the outline commands) replaces the final `read_xml_bytes`
+    call and makes the result carry the key `outline`; every check before it is unchanged.
+    """
+    result = new_result(command, path, member=True, outline=finish_read is not None)
     try:
         st = os.lstat(path)
     except OSError as exc:
@@ -163,10 +167,11 @@ def read_member(command, path, expect_sha256, expect_member_sha256, member_index
                        f"container is not a readable zip: {type(exc).__name__}: {exc}")
     with zf:
         return _read_from_zip(result, zf, member_index, member_path, expect_member_sha256,
-                              requests)
+                              requests, finish_read)
 
 
-def _read_from_zip(result, zf, member_index, member_path, expect_member_sha256, requests):
+def _read_from_zip(result, zf, member_index, member_path, expect_member_sha256, requests,
+                   finish_read=None):
     infos = zf.infolist()
     if not 0 <= member_index < len(infos) or infos[member_index].filename != member_path:
         return _finish(result, "member-missing",
@@ -211,4 +216,6 @@ def _read_from_zip(result, zf, member_index, member_path, expect_member_sha256, 
     if member_sha != expect_member_sha256.lower():
         return _finish(result, "member-hash",
                        f"member sha256 {member_sha} != expected {expect_member_sha256}")
+    if finish_read is not None:
+        return finish_read(result, member)
     return read_xml_bytes(result, member, requests)

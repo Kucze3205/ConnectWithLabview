@@ -20,7 +20,7 @@ def member_args(container, link, *locators):
     return args
 
 
-class MemberKeys(unittest.TestCase):
+class MemberKeys(rs.MemberNoNativeClaim, unittest.TestCase):
     def test_s4_values_equal_check_xml_keys_resolve(self):
         agreed = []
         for case_path in CASE_PATHS:
@@ -29,6 +29,7 @@ class MemberKeys(unittest.TestCase):
             locators = [loc for _, loc, _ in rs.expected_pairs(case)]
             code, result = rs.run_json(*member_args(container, link, *locators))
             self.assertEqual(code, 0, result["message"])
+            self.assert_member_no_native_claim(result)
             self.assertEqual(len(result["values"]), len(locators))
             agreed.append(sum(
                 1 for got in result["values"]
@@ -44,6 +45,7 @@ class MemberKeys(unittest.TestCase):
             locators = [loc for _, loc, _ in rs.expected_pairs(case)]
             code, from_zip = rs.run_json(*member_args(container, link, *locators))
             self.assertEqual(code, 0, from_zip["message"])
+            self.assert_member_no_native_claim(from_zip)
             with tempfile.TemporaryDirectory(prefix="lvagent-s5-") as tmp:
                 extracted = pathlib.Path(tmp) / pathlib.PurePosixPath(link["member_path"]).name
                 extracted.write_bytes(member)
@@ -53,6 +55,7 @@ class MemberKeys(unittest.TestCase):
                     args += ["--locator", loc]
                 code, from_file = rs.run_json(*args)
             self.assertEqual(code, 0, from_file["message"])
+            self.assert_no_native_claim(from_file)
             self.assertEqual(from_zip["values"], from_file["values"])
             sizes.append(len(from_zip["values"]))
         self.assertEqual(sizes, [176, 27])
