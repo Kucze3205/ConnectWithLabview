@@ -29,11 +29,17 @@ ATTR = re.compile(r"^@([A-Za-z_][\w.:-]*)$")
 DECLARED_ENCODING = re.compile(rb"^\s*<\?xml[^>]*?encoding\s*=\s*[\"']([^\"']+)[\"']")
 
 
-def new_result(command, path=None, member=False):
+OUTLINE_LIMITS = (
+    " The outline lists every attribute and text node that has a locator; being listed says "
+    "nothing about which values matter or are correct.")
+
+
+def new_result(command, path=None, member=False, outline=False):
     """A result with every field present; native fields can only be unexecuted/unverified.
 
     `member=True` (the archive member commands) adds the key `member`, `None` until the
-    member is read; the slice 1 commands keep exactly the 16 original fields.
+    member is read; `outline=True` (the outline commands) adds the key `outline`, `None`
+    until an outline is read. The slice 1 commands keep exactly the 16 original fields.
     """
     result = {
         "status": None,
@@ -59,6 +65,9 @@ def new_result(command, path=None, member=False):
     }
     if member:
         result["member"] = None
+    if outline:
+        result["outline"] = None
+        result["limits"] += OUTLINE_LIMITS
     return result
 
 
@@ -156,9 +165,13 @@ def load_case(case_path):
     return info, requests
 
 
-def read_xml(command, path, expect_sha256, locators=None, case_path=None):
-    """Run `read-xml-values` (locators) or `read-xml-inventory` (case_path)."""
-    result = new_result(command, path)
+def read_xml(command, path, expect_sha256, locators=None, case_path=None, finish_read=None):
+    """Run `read-xml-values` (locators) or `read-xml-inventory` (case_path).
+
+    `finish_read(result, data)` (the outline commands) replaces the final `read_xml_bytes`
+    call and makes the result carry the key `outline`; every check before it is unchanged.
+    """
+    result = new_result(command, path, outline=finish_read is not None)
     try:
         st = os.lstat(path)
     except OSError as exc:
@@ -196,32 +209,46 @@ def read_xml(command, path, expect_sha256, locators=None, case_path=None):
                            "case lists an archive member chain; the tool reads files, not zip "
                            "members")
 
+    if finish_read is not None:
+        return finish_read(result, data)
     return read_xml_bytes(result, data, requests)
 
 
-def read_xml_bytes(result, data, requests):
-    """The checks after the hash checks, on the bytes of a file or of an archive member."""
+def parse_xml_bytes(result, data):
+    """Encoding, well-formedness and `LVVersion` checks on file or archive member bytes.
+
+    Returns `(root, None)`, or `(None, (result, exit_code))` for a refusal.
+    """
     head = data[:200]
     if head.startswith((b"\xff\xfe", b"\xfe\xff", b"\x00\x00\xfe\xff")) or b"\x00" in head:
-        return _finish(result, "encoding-unsupported",
-                       "UTF-16/UTF-32 byte-order mark or NUL bytes in the prolog; only UTF-8 is read")
+        return None, _finish(result, "encoding-unsupported",
+                             "UTF-16/UTF-32 byte-order mark or NUL bytes in the prolog; only "
+                             "UTF-8 is read")
     if head.startswith(b"\xef\xbb\xbf"):
         head = head[3:]
     m = DECLARED_ENCODING.match(head)
     if m:
         declared = m.group(1).decode("ascii", "replace")
         if declared.lower().replace("_", "-") not in ("utf-8", "utf8"):
-            return _finish(result, "encoding-unsupported",
-                           f"declared encoding {declared!r} is not UTF-8")
+            return None, _finish(result, "encoding-unsupported",
+                                 f"declared encoding {declared!r} is not UTF-8")
     try:
         root = ET.fromstring(data)
     except ET.ParseError as exc:
-        return _finish(result, "not-well-formed", f"XML does not parse: {exc}")
+        return None, _finish(result, "not-well-formed", f"XML does not parse: {exc}")
     result["root"] = {"tag": root.tag, "attributes": {"LVVersion": root.attrib.get("LVVersion")}}
     if "LVVersion" not in root.attrib:
         result["gap"] = "limitation-unknown-save-version (benchmark/writing/method.json:1100)"
-        return _finish(result, "unknown-save-version", "root has no LVVersion attribute")
+        return None, _finish(result, "unknown-save-version", "root has no LVVersion attribute")
     result["version_declaration"]["value"] = root.attrib["LVVersion"]
+    return root, None
+
+
+def read_xml_bytes(result, data, requests):
+    """The checks after the hash checks, on the bytes of a file or of an archive member."""
+    root, refusal = parse_xml_bytes(result, data)
+    if refusal:
+        return refusal
 
     parsed = []
     for claim_id, scheme, locator in requests:

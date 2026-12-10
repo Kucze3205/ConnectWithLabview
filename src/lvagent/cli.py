@@ -14,11 +14,13 @@ import stat
 import sys
 import tempfile
 
-from lvagent import family, xmlmember, xmlread, xmltext
+from lvagent import family, xmlmember, xmloutline, xmlread, xmltext
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
-MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory")
-READ_COMMANDS = ("read-xml-values", "read-xml-inventory") + MEMBER_COMMANDS
+MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
+                   "read-xml-member-outline")
+OUTLINE_COMMANDS = ("read-xml-outline", "read-xml-member-outline")
+READ_COMMANDS = ("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -269,6 +271,28 @@ def _sha256_arg(value):
     return value
 
 
+def _paging_arg(low, high=None):
+    def parse(value):
+        try:
+            number = int(value)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"invalid integer {value!r}")
+        if number < low or (high is not None and number > high):
+            raise argparse.ArgumentTypeError(
+                f"expected an integer from {low}" + (f" to {high}" if high else " up"))
+        return number
+    return parse
+
+
+def _add_paging(p):
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first outline entry to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, xmloutline.MAX_LIMIT),
+                   default=xmloutline.DEFAULT_LIMIT,
+                   help=f"entries per page, 1 to {xmloutline.MAX_LIMIT} (default "
+                        f"{xmloutline.DEFAULT_LIMIT})")
+
+
 def build_parser():
     parser = _Parser(prog="python3 -m lvagent",
                      description="Offline byte-exact edits of LabVIEW XML text artifacts. "
@@ -325,6 +349,24 @@ def build_parser():
                    help="sha256 the member bytes must have (must equal the case's)")
     p.add_argument("--case", required=True,
                    help="development case JSON with a one-link archive_member_chain")
+    p = sub.add_parser("read-xml-outline",
+                       help="list every declared attribute and text value with its locator")
+    p.add_argument("file", help=".lvproj, .lvlib or .lvclass path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    _add_paging(p)
+    p = sub.add_parser("read-xml-member-outline",
+                       help="list every declared attribute and text value with its locator, "
+                            "from one zip member")
+    p.add_argument("file", help="zip container path (opened read-only, never extracted)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the container must have")
+    p.add_argument("--member-index", required=True, type=int,
+                   help="zero-based position of the member in the zip's entry order")
+    p.add_argument("--member-path", required=True, help="name of the member at that index")
+    p.add_argument("--expect-member-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the member bytes must have")
+    _add_paging(p)
     return parser
 
 
@@ -340,7 +382,8 @@ def main(argv=None):
     except _UsageError as exc:
         if argv and argv[0] in READ_COMMANDS:
             result, code = xmlread._finish(
-                xmlread.new_result(argv[0], member=argv[0] in MEMBER_COMMANDS), "usage", str(exc))
+                xmlread.new_result(argv[0], member=argv[0] in MEMBER_COMMANDS,
+                                   outline=argv[0] in OUTLINE_COMMANDS), "usage", str(exc))
         else:
             result, code = _finish(new_result(), "usage", str(exc))
         _emit(result)
@@ -348,7 +391,15 @@ def main(argv=None):
     if args.command in READ_COMMANDS:
         member = args.command in MEMBER_COMMANDS
         try:
-            if member:
+            if args.command == "read-xml-outline":
+                result, code = xmloutline.read_outline(args.command, args.file,
+                                                       args.expect_sha256, args.offset,
+                                                       args.limit)
+            elif args.command == "read-xml-member-outline":
+                result, code = xmloutline.read_member_outline(
+                    args.command, args.file, args.expect_sha256, args.expect_member_sha256,
+                    args.member_index, args.member_path, args.offset, args.limit)
+            elif member:
                 result, code = xmlmember.read_member(
                     args.command, args.file, args.expect_sha256, args.expect_member_sha256,
                     getattr(args, "member_index", None), getattr(args, "member_path", None),
@@ -359,7 +410,8 @@ def main(argv=None):
                                                 getattr(args, "case", None))
         except Exception as exc:  # report, never a traceback in place of JSON
             result, code = xmlread._finish(
-                xmlread.new_result(args.command, args.file, member=member),
+                xmlread.new_result(args.command, args.file, member=member,
+                                   outline=args.command in OUTLINE_COMMANDS),
                 "internal", f"{type(exc).__name__}: {exc}")
         _emit(result)
         return code
