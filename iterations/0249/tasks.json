@@ -1,0 +1,92 @@
+[
+ {
+  "id": "reader-impl",
+  "title": "Implement reader slice 1 (read-xml-values / read-xml-inventory) from spec 19dc367c (redo of #1096)",
+  "role": "implementation",
+  "effort": "medium",
+  "blocked_by": [],
+  "limits": {
+   "max_turns": 150
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1092,
+     1096
+    ]
+   }
+  ],
+  "body": "## Goal\nImplement reader slice 1 exactly as specified in `docs/research/0247-reading-product-spec.md` (sha256 `19dc367cf0bbcf0fbc7fa25d6488d0fcdf119fb6f0d3377f58d238af57033636`), reviewed CLEAR by #1092, on the reading method design accepted by the owner in #1086 (`benchmark/protocol.md` section `## Reading method: owner acceptance`; it accepts no reader, so this slice is product code under review, not an accepted reader). Add `lvagent read-xml-values` and `lvagent read-xml-inventory` with the files the spec lists at spec:102 (`src/lvagent/xmlread.py`, additions to `src/lvagent/cli.py` and `family.py`, `tests/test_read_*.py`, a `docs/product/cli.md` section) and its acceptance tests R1-R10.\n\nThis is a redo of #1096 (iteration 0248): that session finished the work (86 tests, 850/850 with the cache, 6 skips without it) but the engine kept nothing after its fix round (\"could not read the agent's repository\"), so no branch or artifact exists. Start from main. Avoid #1096's one bug: R6 must skip as a whole without `LABVIEW_ENVIRONMENT`.\n\nDecide these #1092 findings in the code and record each decision in the `docs/product/cli.md` section:\n- F1: `locator-invalid` keeps the existing CLI contract (`error`, exit 1; `src/lvagent/cli.py:41`, `docs/product/cli.md:92`), not exit 2; R3 asserts the exit code.\n- F2: name the exact case-JSON fields the inventory mode reads (at least `artifact.sha256`, `artifact.path`, `archive_member_chain`, `claim_id`, locator expressions); R7 still proves `atomic_fact.value` is never read.\n- F3: R4 uses a locator under the real root (`/Library/...` for `library-specialty.json`, or a `project-ppl` case) so the test checks `found: false`, not `locator-invalid`.\n- F4-F7 (low/info): list them in an N-table in the cli.md section, as `docs/product/cli.md:116-125` does.\n\nExpected gain: the first offline-tested reader command in `lvagent`; the next shaper reads this task's report (run/skip counts with and without the variable) and the review verdict of the next task. No session can run LabVIEW: reading fidelity against a native reference stays an explicit unverified gap in the report (#1092 F6). Do not edit `benchmark/`, `docs/research/` or the writing code paths (`set-property-text` behaviour must not change).\n\n## Acceptance\n- [ ] `src/lvagent/xmlread.py` exists and `lvagent read-xml-values` / `read-xml-inventory` follow the spec's schema, exit codes and refusals, with #1092 F1-F3 decided as stated in Goal.\n- [ ] Tests R1-R10 of the spec exist under new `tests/test_read_*.py` files (stdlib unittest, `src/` on `sys.path` from `__file__`); cache-dependent tests skip as a whole with a reason when `LABVIEW_ENVIRONMENT` is unset, never fake a pass. If it is set, R2 and R6 run (not skipped) and R6 asserts the per-case counts.\n- [ ] Run the unit suite once with `LABVIEW_ENVIRONMENT` set and once with it removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`); both exit 0; the report gives run/skip counts of both. The epilogue runs Verification WITHOUT the variable (#1096): a test that needs it skips as a whole (`self.skipTest`), never skips subtests and then asserts a total (#1096 failed `test_r6_every_case_matches_its_inventory` with `0 != 850` that way).\n- [ ] The existing 56 tests still pass unchanged (`tests/test_cli.py`, `test_refusals.py`, `test_wp1_*.py` not edited).\n- [ ] `docs/product/cli.md` has a reader section citing spec sha256 `19dc367cf0bbcf0fbc7fa25d6488d0fcdf119fb6f0d3377f58d238af57033636`, #1086, #1092, the F1-F3 decisions and the N-table; it states that no LabVIEW behaviour was checked.\n- [ ] Nothing under `benchmark/`, `docs/research/` or `goal/` changed; no `__pycache__` under `src/` or `tests/`.\n\n## Verification\n`python3 -B -c \"import hashlib,pathlib,subprocess,sys;assert hashlib.sha256(open('docs/research/0247-reading-product-spec.md','rb').read()).hexdigest()=='19dc367cf0bbcf0fbc7fa25d6488d0fcdf119fb6f0d3377f58d238af57033636';assert pathlib.Path('src/lvagent/xmlread.py').is_file();r=subprocess.run([sys.executable,'-B','-m','unittest','discover','-s','tests']);assert r.returncode==0;assert not list(pathlib.Path('src').rglob('__pycache__'))+list(pathlib.Path('tests').rglob('__pycache__'));print('reader slice 1: OK')\"`\n\n## Context\n- `docs/research/0247-reading-product-spec.md`: the spec (First slice, Commands, Development cases, Acceptance checks R1-R10, Gaps).\n- Report #1092 (staged; check `.session/exports/manifest.json`): CLEAR review with findings F1-F7 decided above. Report #1096 (staged): the crashed first attempt and its R6 fix.\n- `benchmark/challenges/check_xml_keys.py`: the existing stdlib resolver the spec reuses as a pattern (do not edit it).\n- `src/lvagent/cli.py`, `family.py`, `docs/product/cli.md`: the existing CLI contract (writing slice 1).\n- Tests: run with `-s tests` only, never `-t .` (exits 1, #1074). Use `python3 -B`: bytecode gets committed otherwise.\n- Do not check changes with `git status` (the worker directory is not a git repository); read or hash files. Do not `git commit`.\n\n## Budget\nTurn cap: 150\n- Read the spec whole, `src/lvagent/*.py`, `docs/product/cli.md`, one existing test file as a pattern, and the case JSONs only by targeted field reads (no whole large JSON dumps).\n- Write `xmlread.py` and the tests early; run the suite with short output (`2>&1` tail only); report by turn 120 at the latest.\n",
+  "issue": 1103
+ },
+ {
+  "id": "reader-impl-review",
+  "title": "Review reader slice 1 implementation against spec 19dc367c",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "blocked_by": [
+   "reader-impl"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1092
+    ]
+   }
+  ],
+  "body": "## Goal\nIndependently review the reader slice 1 implementation produced by the `reader-impl` task of this graph against spec `docs/research/0247-reading-product-spec.md` (sha256 `19dc367cf0bbcf0fbc7fa25d6488d0fcdf119fb6f0d3377f58d238af57033636`, CLEAR #1092) and its #1092 F1-F3 decisions. Report, do not fix. Pin the merged commit and the sha256 of every changed file yourself (the graph cannot know them; review from main after the merge). Expected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line in your report that the next shaper uses to close or correct the slice.\n\n## Acceptance\n- [ ] The report names the reviewed commit and the sha256 of `src/lvagent/xmlread.py`, `cli.py`, `family.py`, `docs/product/cli.md` and each new `tests/test_read_*.py`.\n- [ ] Each spec test R1-R10 is checked present and meaningful (not tautological, no faked pass); run/skip counts with and without `LABVIEW_ENVIRONMENT` are measured by you and reported (without: `python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`).\n- [ ] #1092 F1 (locator-invalid exit 1), F2 (named fields; `atomic_fact.value` never read) and F3 (R4 locator root) are checked in code and tests.\n- [ ] The writing command `set-property-text` and the 56 pre-existing tests are unchanged in behaviour; nothing under `benchmark/` changed.\n- [ ] No claim of LabVIEW behaviour; findings with file:line and severity; detailed evidence in `.session/artifacts/`; the last report line is `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n\n## Verification\n`python3 -B -m unittest discover -s tests`\n\n## Context\n- `docs/research/0247-reading-product-spec.md`: the pinned spec; Acceptance checks R1-R10.\n- Report #1092 (staged): the CLEAR spec review and its findings F1-F7.\n- The `reader-impl` report: its decisions and test/skip counts; check them against the code, do not trust them.\n- You have no repository write paths: findings go in `.session/report.md`, evidence in `.session/artifacts/`. No session can run LabVIEW.\n- Do not check changes with `git status` (the worker directory is not a git repository); read or hash files. Do not `git commit`.\n\n## Budget\nTurn cap: 100\n- Read the spec, the changed files and the reader-impl report; run the unit suite (short output) and your own spot probes against the prepared cache when `LABVIEW_ENVIRONMENT` is set.\n- No whole large JSON reads; report by turn 85.\n",
+  "issue": 1104
+ },
+ {
+  "id": "writing-impl",
+  "title": "Implement writing slice 2 (WP2 .lvlib NI.Lib.Version) from spec fca763ac",
+  "role": "implementation",
+  "effort": "medium",
+  "blocked_by": [
+   "reader-impl"
+  ],
+  "limits": {
+   "max_turns": 150
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1098,
+     1099
+    ]
+   }
+  ],
+  "body": "## Goal\nImplement writing slice 2 (WP2: `lvagent set-property-text` on the `.lvlib` `NI.Lib.Version` text) exactly as specified in `docs/research/0247-writing-slice2-spec.md` (sha256 `fca763ac613987d1950df0c03f17f7a6c33cd72f0052eb91f5d2f363a9bfd9de`, corrected by #1098, reviewed CLEAR by #1099), on the writing method accepted by the owner in #998 with WP2 added by #1086 (`benchmark/protocol.md` writing section, `:132-161`). Change only the files the spec lists at spec:62: `src/lvagent/cli.py`, `family.py`, `xmltext.py`, `docs/product/cli.md`, `tests/test_refusals.py` (T7 change only) and new `tests/test_wp2_edit.py`. No `tests/fixtures/` copy (licence notice open).\n\nResolve #1099's low findings in code and tests, without another spec pass:\n- N1: the hash check sits at `cli.py:143-145` (spec:34 says `:141-144`); cite the real lines in cli.md.\n- N2: D4 makes `check_root` (`xmltext.py:100`, called by `verify` at `:165`) depend on the family; decide and document how `verify` receives the family, and keep WP1 `.lvproj` behaviour identical.\n- N4: every T13 refusal test (root, `LVVersion`, new-text, encoding cases) states the hash it passes: the file's own sha256.\n\nThis task starts from main after the `reader-impl` task of this graph merged (it also changes `cli.py`, `cli.md`, `tests/`): keep `read-xml-values` / `read-xml-inventory` and their tests unchanged. Expected gain: `.lvlib` Str editing in the product with offline tests T1-T16 per the spec; the next shaper reads the run/skip counts and the review verdict of the next task. No session can run LabVIEW: whether the changed `.lvlib` opens in LabVIEW stays an explicit unverified gap in the report. Do not edit `benchmark/`, `docs/research/` or `goal/`.\n\n## Acceptance\n- [ ] `set-property-text` accepts the WP2 `.lvlib` `NI.Lib.Version` case as the spec defines (refusal order hash, then `lvlib-scope`, then structure; `changes` entry `{1094, line 5, 312e302e302e30 -> 312e312e302e30}`; one changed byte at 1096 checked by byte comparison), and WP1 `.lvproj` behaviour is unchanged.\n- [ ] The spec's acceptance tests exist in `tests/test_wp2_edit.py` and the T7 change in `tests/test_refusals.py`; tests needing the original `.lvlib` (under `LABVIEW_ENVIRONMENT`) skip as a whole with a reason without it; the synthetic-file tests always run.\n- [ ] Run the unit suite once with `LABVIEW_ENVIRONMENT` set and once with it removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`); both exit 0; the report gives run/skip counts of both. The epilogue runs Verification WITHOUT the variable (#1096): a test that needs it skips as a whole (`self.skipTest`), never skips subtests and then asserts a total (#1096 failed `test_r6_every_case_matches_its_inventory` with `0 != 850` that way).\n- [ ] #1099 N1, N2 and N4 resolved as stated in Goal; `docs/product/cli.md` has a slice-2 section citing spec sha256 `fca763ac613987d1950df0c03f17f7a6c33cd72f0052eb91f5d2f363a9bfd9de`, #998, #1086, #1099, the anchor updates of the spec's `## Anchor updates`, and states that no LabVIEW behaviour was checked.\n- [ ] Reader files (`src/lvagent/xmlread.py`, `tests/test_read_*.py`) unchanged; nothing under `benchmark/`, `docs/research/` or `goal/` changed; no `__pycache__` under `src/` or `tests/`.\n\n## Verification\n`python3 -B -c \"import hashlib,pathlib,subprocess,sys;assert hashlib.sha256(open('docs/research/0247-writing-slice2-spec.md','rb').read()).hexdigest()=='fca763ac613987d1950df0c03f17f7a6c33cd72f0052eb91f5d2f363a9bfd9de';assert pathlib.Path('tests/test_wp2_edit.py').is_file();r=subprocess.run([sys.executable,'-B','-m','unittest','discover','-s','tests']);assert r.returncode==0;assert not list(pathlib.Path('src').rglob('__pycache__'))+list(pathlib.Path('tests').rglob('__pycache__'));print('writing slice 2: OK')\"`\n\n## Context\n- `docs/research/0247-writing-slice2-spec.md`: the spec (Slice 2 with its decisions incl. D4 at :32, Files at :62, Acceptance checks, Anchor updates, Corrections 0248).\n- Report #1099 (staged; check `.session/exports/manifest.json`): CLEAR changed-scope review with N1-N4. Report #1098: the correction choices (F1 text-span `changes`).\n- `src/lvagent/cli.py`, `family.py`, `xmltext.py`, `docs/product/cli.md`, `tests/test_refusals.py`, `tests/test_wp1_edit.py`: writing slice 1, the pattern to extend.\n- Tests: run with `-s tests` only, never `-t .` (exits 1, #1074). Use `python3 -B`: bytecode gets committed otherwise.\n- Do not check changes with `git status` (the worker directory is not a git repository); read or hash files. Do not `git commit`.\n\n## Budget\nTurn cap: 150\n- Read the spec whole, `src/lvagent/*.py`, `docs/product/cli.md`, `tests/test_refusals.py`, `tests/test_wp1_edit.py`; no whole large JSON reads (WP2 key/entry only by targeted field reads if needed).\n- Write code and tests early; run the suite with short output; report by turn 120 at the latest.\n",
+  "issue": 1105
+ },
+ {
+  "id": "writing-impl-review",
+  "title": "Review writing slice 2 implementation against spec fca763ac",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "blocked_by": [
+   "writing-impl"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1099
+    ]
+   }
+  ],
+  "body": "## Goal\nIndependently review the writing slice 2 implementation produced by the `writing-impl` task of this graph against spec `docs/research/0247-writing-slice2-spec.md` (sha256 `fca763ac613987d1950df0c03f17f7a6c33cd72f0052eb91f5d2f363a9bfd9de`, CLEAR #1099) and #1099 N1, N2, N4. Report, do not fix. Pin the merged commit and the sha256 of every changed file yourself (review from main after the merge). Expected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line the next shaper uses to close or correct slice 2.\n\n## Acceptance\n- [ ] The report names the reviewed commit and the sha256 of `src/lvagent/cli.py`, `family.py`, `xmltext.py`, `docs/product/cli.md`, `tests/test_refusals.py` and `tests/test_wp2_edit.py`.\n- [ ] Each spec acceptance test is checked present and meaningful (not tautological, no faked pass); run/skip counts with and without `LABVIEW_ENVIRONMENT` are measured by you (without: `python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`).\n- [ ] The `changes` entry, the one-byte fact (offset 1096) and the refusal order (hash, `lvlib-scope`, structure) are checked against code and, when the variable is set, the original `.lvlib`; #1099 N1/N2/N4 resolutions are checked.\n- [ ] WP1 `set-property-text` behaviour, the reader commands and their tests are unchanged; nothing under `benchmark/` changed.\n- [ ] No claim of LabVIEW behaviour; findings with file:line and severity; detailed evidence in `.session/artifacts/`; the last report line is `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n\n## Verification\n`python3 -B -m unittest discover -s tests`\n\n## Context\n- `docs/research/0247-writing-slice2-spec.md`: the pinned spec.\n- Report #1099 (staged): the CLEAR spec review and N1-N4.\n- The `writing-impl` report: its decisions and counts; check them against the code, do not trust them.\n- You have no repository write paths: findings go in `.session/report.md`, evidence in `.session/artifacts/`. No session can run LabVIEW.\n- Do not check changes with `git status` (the worker directory is not a git repository); read or hash files. Do not `git commit`.\n\n## Budget\nTurn cap: 100\n- Read the spec, the changed files and the writing-impl report; run the unit suite (short output) and spot probes.\n- No whole large JSON reads; report by turn 85.\n",
+  "issue": 1106
+ }
+]
