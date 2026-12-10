@@ -285,6 +285,9 @@ def _paging_arg(low, high=None):
 
 
 def _add_paging(p):
+    p.add_argument("--under", metavar="LOCATOR-PREFIX", default=None,
+                   help="list only the subtree of one element: /Root/Tag[n]/... with the "
+                        "index on every step below the root (checked after the file)")
     p.add_argument("--offset", type=_paging_arg(0), default=0,
                    help="index of the first outline entry to return (default 0)")
     p.add_argument("--limit", type=_paging_arg(1, xmloutline.MAX_LIMIT),
@@ -394,11 +397,12 @@ def main(argv=None):
             if args.command == "read-xml-outline":
                 result, code = xmloutline.read_outline(args.command, args.file,
                                                        args.expect_sha256, args.offset,
-                                                       args.limit)
+                                                       args.limit, args.under)
             elif args.command == "read-xml-member-outline":
                 result, code = xmloutline.read_member_outline(
                     args.command, args.file, args.expect_sha256, args.expect_member_sha256,
-                    args.member_index, args.member_path, args.offset, args.limit)
+                    args.member_index, args.member_path, args.offset, args.limit,
+                    args.under)
             elif member:
                 result, code = xmlmember.read_member(
                     args.command, args.file, args.expect_sha256, args.expect_member_sha256,

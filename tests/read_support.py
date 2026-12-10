@@ -412,3 +412,59 @@ class OutlineWorkspace(OutlineNoNativeClaim, MemberWorkspace):
         for key, value in paging.items():
             args += ["--" + key, str(value)]
         return self.run_outline(*args, code=0, reason=None, status="read")["outline"]
+
+
+# ---- reader slice 4 (spec 0256): `--under` ----
+
+UNDER_OUTLINE_KEYS = OUTLINE_KEYS[:3] + ["under"] + OUTLINE_KEYS[3:]
+
+
+def run_inproc(*args):
+    """Return `(exit_code, result)` of `lvagent.cli.main` run in this process (fast sweeps)."""
+    import contextlib
+    from lvagent import cli
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = cli.main(list(args))
+    return code, json.loads(out.getvalue())
+
+
+def elements_with_locators(root):
+    """`[(locator, element)]` in document order: the test's own walk, never `lvagent`'s.
+
+    Locators are the canonical form of the spec: the index is written on every step but the root.
+    """
+    out, stack = [], [(root, "/" + root.tag)]
+    while stack:
+        element, path = stack.pop()
+        out.append((path, element))
+        seen, children = {}, []
+        for child in element:
+            seen[child.tag] = seen.get(child.tag, 0) + 1
+            children.append((child, f"{path}/{child.tag}[{seen[child.tag]}]"))
+        stack.extend(reversed(children))
+    return out
+
+
+def parent_prefix(locator):
+    """The element locator of a cited `locator` (the leaf removed)."""
+    for leaf in ("/text()/utf8-sha256", "/text()"):
+        if locator.endswith(leaf):
+            return locator[:-len(leaf)]
+    return locator.rsplit("/", 1)[0]
+
+
+class UnderNoNativeClaim(OutlineNoNativeClaim):
+    """Mixin: `assert_outline_no_native_claim` that also accepts the `under` key (after `limit`)."""
+
+    def assert_outline_no_native_claim(self, result, member):
+        outline = result.get("outline")
+        if outline and "under" in outline:
+            self.assertEqual(list(outline), UNDER_OUTLINE_KEYS)
+            rest = {k: v for k, v in outline.items() if k != "under"}
+            result = dict(result, outline=rest)
+        super().assert_outline_no_native_claim(result, member)
+
+
+class UnderWorkspace(UnderNoNativeClaim, OutlineWorkspace):
+    """`OutlineWorkspace` whose `run_outline` accepts results that carry `under`."""

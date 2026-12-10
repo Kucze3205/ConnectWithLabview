@@ -104,7 +104,7 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
   - anything unknown (`limitation-unsupported-family-or-version`).
 - Only two exact changes map to an accepted method task: WP1 (`Bld_version.build` 2→3 on the pinned `.lvproj` original; label `WP1-project-build-text`, `src/lvagent/cli.py:210-214`) and WP2 (`.lvlib` `NI.Lib.Version` `1.0.0.0`→`1.1.0.0` on the pinned original; label `WP2-library-version-text`, `src/lvagent/cli.py:215-219`). Any other `.lvproj` property or value, and any other `.lvlib` edit, has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
 - WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
-- The only reading commands are `read-xml-values` and `read-xml-inventory` (reading slice 1), `read-xml-member-values` and `read-xml-member-inventory` (reading slice 2), and `read-xml-outline` and `read-xml-member-outline` (reading slice 3), documented in the reading sections below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
+- The only reading commands are `read-xml-values` and `read-xml-inventory` (reading slice 1), `read-xml-member-values` and `read-xml-member-inventory` (reading slice 2), and `read-xml-outline` and `read-xml-member-outline` (reading slice 3; both take `--under` since reading slice 4), documented in the reading sections below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
 - Non-UTF-8 declared encodings, entities, CDATA and comments inside the target text are refused rather than rewritten.
 
 ## Deviations from spec
@@ -284,4 +284,28 @@ Entries are in pre-order document order: the attributes of an element in source 
 
 ## Reading slice 3 limits and tests
 
-The value limit 128 and preview length 40 are design choices tuned on the ten development artifacts. The outline is not the claim inventory: 866 of its 1919 entries over those artifacts are not cited by any case. Locator length is unbounded and files are read whole, as in slice 1. No subtree filter or search exists. Tests: `tests/test_read_outline_cases.py` (O1-O6, O4, the [env] part of O8), `test_read_outline_values.py` (O7-O10), `test_read_outline_refusals.py` (O11-O12), `test_read_outline_cli.py` (O13) and the added assertions of `test_read_member_keys.py` (O14). O1-O6 and the [env] part of O8 skip as a whole without `LABVIEW_ENVIRONMENT`; the others never skip. Run `python3 -B -m unittest discover -s tests` (never `-t .`).
+The value limit 128 and preview length 40 are design choices tuned on the ten development artifacts. The outline is not the claim inventory: 866 of its 1919 entries over those artifacts are not cited by any case. Locator length is unbounded and files are read whole, as in slice 1. A subtree filter exists since reading slice 4 (`--under`, below); no search or tag filter exists. Tests: `tests/test_read_outline_cases.py` (O1-O6 and the [env] part of O8), `test_read_outline_values.py` (O7-O10), `test_read_outline_refusals.py` (O11-O12), `test_read_outline_cli.py` (O13) and the added assertions of `test_read_member_keys.py` (O14). O1-O6 and the [env] part of O8 skip as a whole without `LABVIEW_ENVIRONMENT`; the others never skip. Run `python3 -B -m unittest discover -s tests` (never `-t .`).
+
+# lvagent CLI — reading slice 4
+
+`--under LOCATOR-PREFIX` on `read-xml-outline` and `read-xml-member-outline` lists only the entries inside one element's subtree, with slice 3's entries, order, paging and checks. Spec: `docs/research/0256-reading-slice4-spec.md`. No LabVIEW was run: the filter reproduces slice 3's entries at a prefix; it says nothing about which values matter or are correct, and reading fidelity against a native reference stays unverified.
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent read-xml-outline FILE --expect-sha256 HEX [--under PREFIX] [--offset N] [--limit N]
+PYTHONPATH=src python3 -B -m lvagent read-xml-member-outline CONTAINER --expect-sha256 HEX \
+  --member-index N --member-path PATH --expect-member-sha256 HEX [--under PREFIX] [--offset N] [--limit N]
+```
+
+## Prefix
+
+A prefix names one element in the canonical form of slice 3's locators: `/Root` followed by `/Tag[n]` steps. The root takes no index; every other step writes its one-based index (1 to 9 ASCII digits, no leading zero, no `[0]`), also `[1]`. `/Project/Item` (no index) is refused, not read as `Item[1]`. A prefix has no leaf (`/@Attr`, `/text()`, `/text()/utf8-sha256` are refused), no trailing slash and no whitespace, and its root tag must be the artifact's. The prefix is parsed with `xmlread.STEP` and then compared as a whole string with its re-rendered canonical form, so a final newline or a non-ASCII digit is refused. Selection is by element (`xmlread.find_element`), never by string prefix: `/R/Item[1]` does not match `Item[10]`.
+
+## Output and refusals
+
+The outline is slice 3's walk started at that element: its own attributes and `text()` first, then its children in document order; a locator is the locator of the same entry in the full outline. `outline` has slice 3's keys plus `under` (the prefix as given) after `limit`, only when `--under` is given; without the option the output is byte-identical to slice 3. `total_entries`, paging, `long_values` and `omitted` describe the subtree (the tail text of the prefix element itself is not counted). An existing element with nothing to list is a successful empty outline; an offset at or beyond `total_entries` is an empty page.
+
+The prefix is checked after slice 1's and slice 2's checks and the parse step, so a wrong hash, an unsupported family or a malformed file is reported before an invalid prefix. An invalid prefix is `locator-invalid` (exit 1, the message names the rule). A valid prefix naming no element is the new reason `under-not-found` (exit 2, status `refused`; the message names the step and the number of such children); `outline` is `null` on both. `--under` without a value, `--case` and `--locator` are `usage` (exit 1). There is no tag filter and no search.
+
+## Reading slice 4 limits and tests
+
+Choosing a prefix still needs a page of the full outline to learn locators; several subtrees need several calls. Tests: `tests/test_read_outline_under_cases.py` (U1-U7, U10, U12; skip as a whole without `LABVIEW_ENVIRONMENT`), `test_read_outline_under_values.py` (U3, U6, U7, U10-U12 on synthetic input), `test_read_outline_under_refusals.py` (U8, U9), `test_read_outline_under_cli.py` (U13, U15) and the added no-native-claim assertions of slice 3's tests (U14). Run `python3 -B -m unittest discover -s tests` (never `-t .`).

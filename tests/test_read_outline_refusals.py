@@ -30,6 +30,7 @@ class FileRefusals(rs.OutlineWorkspace, unittest.TestCase):
         got_outline, _ = rs.run_json("read-xml-outline", str(path), "--expect-sha256", sha)
         got_values, ref = rs.run_json("read-xml-values", str(path), "--expect-sha256", sha,
                                       "--locator", "/Library/@LVVersion")
+        self.assert_no_native_claim(ref)
         self.assertEqual((got_outline, outline["reason"]), (got_values, reason))
         self.assertEqual(got_outline, code)
         for key in COMPARED:
@@ -101,6 +102,7 @@ class MemberRefusals(rs.OutlineWorkspace, unittest.TestCase):
         outline_args = ["read-xml-member-outline"] + values[1:-2]
         got_outline, outline = rs.run_json(*outline_args)
         got_values, ref = rs.run_json(*values)
+        self.assert_member_no_native_claim(ref)
         # the outline run again through the read-only harness
         self.run_outline(*outline_args)
         self.assertEqual(got_outline, got_values, outline["message"])

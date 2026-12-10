@@ -117,14 +117,27 @@ def parse_locator(locator):
     return steps, leaf
 
 
-def resolve(root, steps, leaf):
-    """Return `(found, value, error)`; absence is reported, never replaced by a guess."""
+def find_element(root, steps):
+    """Return `(element, None)` or `(None, (depth, tag, index, count))` for the first missing step.
+
+    `depth` is the position of the missing step in `steps`, `count` the number of children of
+    that tag the parent has. Shared by `resolve` and by the outline subtree filter.
+    """
     node = root
-    for tag, index in steps[1:]:
+    for depth, (tag, index) in enumerate(steps[1:], 1):
         kids = [k for k in node if k.tag == tag]
         if index > len(kids):
-            return False, None, f"no element {tag}[{index}] ({len(kids)} such children)"
+            return None, (depth, tag, index, len(kids))
         node = kids[index - 1]
+    return node, None
+
+
+def resolve(root, steps, leaf):
+    """Return `(found, value, error)`; absence is reported, never replaced by a guess."""
+    node, missing = find_element(root, steps)
+    if missing:
+        _, tag, index, count = missing
+        return False, None, f"no element {tag}[{index}] ({count} such children)"
     if leaf[0] == "attr":
         if leaf[1] not in node.attrib:
             return False, None, f"no attribute {leaf[1]}"

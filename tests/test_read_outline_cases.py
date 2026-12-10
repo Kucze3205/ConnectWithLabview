@@ -152,6 +152,10 @@ class OutlineCases(rs.OutlineNoNativeClaim, unittest.TestCase):
                                     if e.get("fingerprint_locator")]
             code, read = rs.run_json(*rs.values_command(args, locators + fingerprint_locators))
             self.assertEqual(code, 0, read["message"])
+            if rs.OUTLINE_ARTIFACTS[i][1]:
+                self.assert_member_no_native_claim(read)
+            else:
+                self.assert_no_native_claim(read)
             values = read["values"]
             self.assertEqual(len(values), len(locators) + len(fingerprint_locators))
             for entry, got in zip(entries, values):
@@ -184,6 +188,7 @@ class OutlineCases(rs.OutlineNoNativeClaim, unittest.TestCase):
                                               "--expect-sha256", link["member_sha256"],
                                               "--limit", "1000")
             self.assertEqual(code, 0, from_file["message"])
+            self.assert_outline_no_native_claim(from_file, False)
             self.assertEqual(from_zip["outline"], from_file["outline"])
             self.assertEqual(from_zip["member"]["sha256"], link["member_sha256"])
             sizes.append(from_zip["outline"]["total_entries"])
@@ -197,6 +202,7 @@ class OutlineCases(rs.OutlineNoNativeClaim, unittest.TestCase):
         while offset is not None:
             code, page = rs.run_json(*args, "--offset", str(offset))
             self.assertEqual(code, 0, page["message"])
+            self.assert_outline_no_native_claim(page, False)
             outline = page["outline"]
             self.assertEqual((outline["offset"], outline["limit"]), (offset, 200))
             pages.append(outline["returned"])
@@ -216,6 +222,7 @@ class OutlineCases(rs.OutlineNoNativeClaim, unittest.TestCase):
             _, args, _, _ = outline_of(self, i)
             code, page = rs.run_json(*args)
             self.assertEqual(code, 0, page["message"])
+            self.assert_outline_no_native_claim(page, rs.OUTLINE_ARTIFACTS[i][1])
             largest = max(largest, len(json.dumps(page["outline"], indent=2)))
         self.assertEqual(largest, 22614)
 
