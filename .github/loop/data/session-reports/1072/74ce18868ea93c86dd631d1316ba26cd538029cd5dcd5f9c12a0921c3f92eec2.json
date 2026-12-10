@@ -1,0 +1,10 @@
+{
+ "report": {
+  "body": "<!-- session-report -->\n```yaml\nbranch: task/1072\niteration: 244\nrunner: Linux\ncause: terminal_reason=completed\nturns: 17\npeak_context: 39179\ntokens_in: 30\ntokens_out: 10212\ncache_read: 408422\ncache_write: 39177\nmodels: {\"claude-sonnet-5-5\":{\"cache_read\":408422,\"cache_write\":39177,\"in\":30,\"out\":10212}}\nprovider: claude\nmodel: claude-sonnet-5-5\neffort: medium\nagent_s: 73\nlimit_snapshots: [{\"ended_at\":\"2026-12-10T02:56:09Z\",\"five_hour\":{\"resets_at\":\"2026-12-10T07:50:00Z\",\"used_pct\":6},\"measured\":true,\"seven_day\":{\"resets_at\":\"2026-12-15T19:00:00Z\",\"used_pct\":39}}]\ntotal_s: 128\ncommit: e7c425d5\nverification: pass\ncheck: pass\nverdict: accepted\nimproved: true\ndetail: routine change outside gate.owner_paths; `check` passed, accepted without the owner\nmerged: true\nstatus: done\n```\nCorrected the WP2 entry for review #1068 (F1-F6, F8); only `wp2-entry-0242.md` and `.json` changed.\n\n- `## Corrections 0244` table in the md: one row each for F1-F6, F8, all CORRECTED (F4 as an implementation follow-up).\n- F1: new Apply item 9 re-pins `tests/test_wp1_controls.py:153-154` (hash derived in the dry run) and adds `python3 -B -m unittest discover -s tests -t .` to the checks.\n- F2: items 1h/1i extend `method.json:87` and `:140` to WP2. F3: items 1j-1n cover `:794`, `:854`, `:860`, `:861`, `:863`. Item 1m is conditional on a WP2 licence notice.\n- F4: item 10 maps the stale anchors (+236, or +237 from line 837) for cli.py, family.py, xmltext.py and cli.md.\n- F5: JSON `oracle.provenance` corrected. F6: edit 4c now cites 7cde3452 (#1043) reviewed by #1044. F8: note to re-derive the lineage case hash.\n- Verification command passed; no `__pycache__`; no other file changed.\n- Not run: the new edits, the anchor shifts and the final method.json hash are unmeasured (the next dry run measures them). No LabVIEW was run.\n",
+  "comment": 7573366269,
+  "issue": 1072,
+  "snapshot": "a24889d82f5f59cb658c9ffa28695eae4c3e984e67d4b1d96778c2b7a0ea5c63",
+  "source": "https://github.com/Kucze3205/ConnectWithLabview/issues/1072#issuecomment-7573366269"
+ },
+ "schema_version": 1
+}
