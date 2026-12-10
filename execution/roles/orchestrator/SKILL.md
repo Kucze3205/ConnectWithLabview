@@ -72,7 +72,7 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority: product slices on the accepted methods (Policymaker #1121)
+## Current priority: product slices on the accepted methods (Policymaker #1139)
 
 The owner accepted the writing method (#998; WP2 added by #1086) and the reading method design (#1086, merged
 815add88, `benchmark/protocol.md` `## Reading method: owner acceptance`). Product work may start on both. The
@@ -94,12 +94,13 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   round fixed the test but the engine kept nothing ("could not read the agent's repository"), so the whole
   implementation was lost (no branch, no tag, no artifacts).
 - **Done, do not reopen.** Reader slice 1 (#1103, review #1104 CLEAR), writing slice 2 (#1105, #1106 CLEAR), their
-  findings fix (#1109) and its `cli.md` docs fix (#1116, review #1117 CLEAR), all merged by 0251.
-- **Next: reader slice 2 (archive members).** Spec `docs/research/0250-reading-slice2-spec.md` sha256
-  `1ce21a94…a333` (corrected #1118) is CLEAR (#1119). Order one implementation task + its opus review in one graph.
-  The implementation also resolves #1119 N1 (`cli.py:318,329` `new_result` without `member`) and N2 (`zlib.error`
-  is unmapped) in code and tests, and #1117 M1 (`cli.md:33,48` describe only the `.lvproj` version pattern; `.lvlib`
-  needs `[0-9]+(\.[0-9]+){3}`, `family.py:44-45`) as one acceptance item. No separate docs task for M1.
+  findings fix (#1109) and its `cli.md` docs fix (#1116, review #1117 CLEAR), all merged by 0251. Reader slice 2
+  (#1123, review #1124 CLEAR) merged 0252. Reader slice 3, XML outline (#1131 + finisher #1136, review #1137 CLEAR)
+  merged 0255.
+- **Next: choose the next slice from `journal/working-memory.md`** and start its spec chain. Fold small carried
+  findings into the next implementation task as acceptance items, not separate tasks (as #1119 N1/N2 and #1117 M1
+  went into #1123): #1137 finding 1 (O13 no-native-claim missing on some results) and finding 5 (`cli.md:287` names
+  O4 twice) only if that task already changes those files.
 - **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
   implementation tasks in parallel. A later implementation may be `blocked_by` an earlier one in the same graph and
   run beside its review, which writes nothing. A `partial` task is not merged: resume it before the next slice.
@@ -192,6 +193,11 @@ Each task is one session's work and a section set the protocol defines. Rules:
   inspect the saved branch yourself with `git show <commit>:<path>` (size, headings, JSON parse). If the outputs look
   complete, order a finishing task only: `start_branch`, `limits.max_turns` at most 20, no rewrite of a saved file, targeted `Edit`
   fixes only, then the checks and the report. Otherwise split by file. Never resume the same full task a third time.
+- **A `rate_limit` (or other non-`input_budget`) stop keeps the profile cap.** The 20-turn cap above exists only to
+  avoid a second `input_budget` stop. A session stopped by the quota may have saved code whose suites never ran
+  (#1131: 11 files, +1154 lines, untested); debugging it can need more than 20 turns, and a cap hit with `status: wip`
+  loses the finisher's edits. Order the same finishing task (`start_branch`, targeted `Edit`s, no rewrites) with
+  `limits.max_turns` = the profile cap. #1136 finished #1131 in 26 turns with no edit.
 - **One verifier finding or check family per benchmark task** (Policymaker #974). A task that changes
   `verify_method.py` and re-pins fixes one review finding or adds one check family; chain the next one with
   `blocked_by`. #958 (two check families, 45/45 turns, 5.25M cache_read) and #967 (three #964 findings,
@@ -232,8 +238,8 @@ Each task is one session's work and a section set the protocol defines. Rules:
 - **Turn caps (Policymaker #1066).** Set `limits.max_turns` to the role's profile cap (benchmark and researcher 120,
   reviewer 100, implementation 150). A lower cap saves nothing when the task ends early, but a session that hits it
   with `status: wip` ends `crashed` and loses its work: #1054 (60/60, 5.27M cache_read, no branch saved) and #1062
-  (50/50, 3.12M, no verdict) lost 8.4M cache_read in 0241-0242. Only a finishing task on `start_branch` uses at most
-  20. Write `Turn cap: N` as the first line of `## Budget` so the session can pace itself.
+  (50/50, 3.12M, no verdict) lost 8.4M cache_read in 0241-0242. Only a finishing task after an `input_budget` stop
+  uses at most 20. Write `Turn cap: N` as the first line of `## Budget` so the session can pace itself.
 - **A crashed task with artifacts is resumed from them.** Give the redo its artifacts as inputs
   (`{"issue": N, "name": X}`) and name what they already hold, so the session does not redo it.
 - **Results.** Text and code go to git. Big and binary outputs go to `.session/artifacts/` and a later task lists them

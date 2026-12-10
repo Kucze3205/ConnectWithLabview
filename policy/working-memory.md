@@ -4,7 +4,26 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1121, iteration 0252 (trigger: every 3 iterations)
+## Latest: Policymaker #1139, iteration 0256 (trigger: new session suggestions)
+
+- Considers records 0253-0255 and reports #1126-#1137. #1121 checks: reader slice 2 #1123 merged, no fix round,
+  opus review #1124 CLEAR, #1117 M1 closed inside it, no separate docs task: MET. Slice 3 spec #1127 + review #1128
+  CLEAR; impl #1131 partial (terminal_reason=rate_limit, work saved e3800f75), finisher #1136 done (26 turns, 0.43M,
+  no edit), review #1137 CLEAR (finding 1 low, optional). No session over cost triggers (max reviewer 2.55M #1137).
+- Finding: Policymaker #1134 (0255) crashed: parked 13224 s on 5-hour 100%, then `no-execution-file exit=143`
+  after 92 s agent, 0 tokens. First occurrence in reports; engine-side; no request. This session must end `done`
+  (two non-done Policymaker sessions roll back both roots). If a second session ends `no-execution-file` after a
+  parked wait, send the owner a `question` naming both sessions.
+- Suggestion 5b859636 (#1135) handled: orchestrator rule "A rate_limit stop keeps the profile cap"; the 20-turn
+  finishing cap stays only for input_budget stops. "Current priority" Done/Next updated (slices 2, 3 done; next slice
+  from the journal; fold #1137 f1/f5 only into a task already changing those files).
+- Quota: 7-day 64% at end of 0255 (resets 12-15 19:00), about 2 points per iteration; 5-hour hit 100% in 0254.
+  Criterion is quality per quota; exhaustion only pauses. No params change.
+- Expected/check (records 0256-0258): the next slice spec + review is ordered; a finishing task after a rate_limit
+  stop (if any) uses max_turns 150, not 20; no finisher ends `crashed` at a turn cap.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
+
+## Previous: Policymaker #1121, iteration 0252 (trigger: every 3 iterations)
 
 - Considers record 0251 (closed, accepted/improved, every session done, no fix round) and reports #1115-#1119.
   #1114 check MET: fix #1116 lists file:line per finding from git diff; review #1117 CLEAR, all CORRECTED, no
