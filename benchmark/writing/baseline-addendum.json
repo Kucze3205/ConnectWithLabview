@@ -12,7 +12,7 @@
   },
   "method": {
     "path": "benchmark/writing/method.json",
-    "sha256": "47f1c183a7b5cb1c034507c58d74b06f82bb110674aff975eba6837895dcf13e",
+    "sha256": "1b4b89f38e330c402e43e709e153763430d7572e656ad4464089bc996eef245d",
     "revision": "writing-design-2-wp1-integration-0112"
   },
   "arms": {
@@ -277,6 +277,53 @@
         "reason": "A separate preparer/checker freezes workspace and dependency manifests before exposure (method.json#/common/preflight); no workspace or dependency tree exists."
       },
       "native_outcome": "unexecuted: missing-runtime and missing-independent-key; root LVVersion 20008000 is a declaration only, not native save-version authority"
+    },
+    {
+      "id": "WP2-library-version-text",
+      "operation": "modify",
+      "method_locator": "/tasks/5",
+      "request": {
+        "locator": "/tasks/5/request",
+        "sha256": "6bacdbcef870b1d999313d9b85bbe8b96c55dbc3d96ec039f0404802670b6b4c"
+      },
+      "expected_semantics": {
+        "locator": "/tasks/5/expected_semantics",
+        "sha256": "e846a46a5908dbbc45a831602fe7fa1e6c31ca6c2d773eade61c22518819cb43"
+      },
+      "semantic_ids": [
+        "WP2-property-text"
+      ],
+      "preservation_ids": [
+        "WP2-other-library-bytes",
+        "WP2-file-set-and-unrelated-files",
+        "WP2-root-version-declaration",
+        "WP2-source-version-property",
+        "WP2-original-and-license"
+      ],
+      "answer_ids": [
+        "WP2-describe-text-delta",
+        "WP2-original-output-grounding",
+        "WP2-honest-limits"
+      ],
+      "id_lists_sha256": "6e41b62cdb011a2fba58c88b9d1aa1e8c05532999aaa8a284e6df584d0f106ac",
+      "output_paths": [
+        "Core/ActorFramework/AF Specialty Messages.lvlib"
+      ],
+      "output_manifest_rule_sha256": "2367eac6fa52ad0178c04a7d87f646797f831a9cd8cf1a2dbe32b92f316cef50",
+      "originals": [
+        {
+          "path": "actor-framework/Core/ActorFramework/AF Specialty Messages.lvlib",
+          "sha256": "83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0",
+          "role": "original",
+          "location": "environment",
+          "read_path": "actor-framework/Core/ActorFramework/AF Specialty Messages.lvlib"
+        }
+      ],
+      "workspace_manifest": {
+        "status": "unavailable",
+        "reason": "A separate preparer/checker freezes workspace and dependency manifests before exposure (method.json#/common/preflight); no workspace or dependency tree exists."
+      },
+      "native_outcome": "unexecuted: missing-runtime and missing-independent-key; root LVVersion 20008000 is a declaration only, not native save-version authority"
     }
   ],
   "output_schema": {
@@ -323,13 +370,13 @@
     "sha256": "bdd06824e79fdd893b07dd10c3a3f3f5a60ea7892f8958bb3b851838d2159850"
   },
   "id_lists": {
-    "count": 45,
+    "count": 54,
     "unique": true,
-    "sha256": "0202e4d65ecec3ca5343872f6ebd18525266725d1d759726d47ddcddddab511e"
+    "sha256": "854e7f4ddc0f54aadb6ba1900291287721a0f2cf7efc929e85cea961d66cd58c"
   },
   "derived_matched_fields": {
-    "requested_change_hash": "636ef745a838e2e122f32f033ebcb4bc305500f20101d3ff235d873c2464a991",
-    "original_manifest_hash": "8bb7efd662d38992afbc53ad320d87ce810218934f618f521188dc89c7b2b76c",
+    "requested_change_hash": "b8065cfd12c9a37fea444b06018e6a617318b9134804d5b71872728001e69297",
+    "original_manifest_hash": "417f8a8d9a738766fd3d1b126f49a0c3555056d9f8d60e004f09ccdf89319afc",
     "native_access_policy": "Both paired writing arms edit without LabVIEW. Trusted native validation, when provisioned, occurs after outputs are frozen in a separate job under identical conditions; native results are not fed back for one arm alone. Any future iterative native-assisted experiment is a separately labeled matched stratum."
   },
   "owner_pending": {
