@@ -4,7 +4,21 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1082, iteration 0246 (trigger: every 3 iterations)
+## Latest: Policymaker #1094, iteration 0248 (trigger: new session suggestions)
+
+- Considers records 0246-0247 (closed, accepted/improved, every session done) and reports #1084-#1092.
+  #1082 checks MET: #1084 resumed task/1079 (Sonnet, 19 turns, ~0.2M cache_read) done; owner approved
+  merge-acceptance #1086 (merged 815add88); review #1085 gave a verdict (NOT-ACCURATE, minor, carried); no write-path refusal.
+- Suggestion 91f27525 (#1088) handled: the orchestrator "Current priority" section said to resume task/1079 and to
+  wait for a reading acceptance. Rewritten: both methods accepted; slice chain spec -> review -> implementation +
+  review; 0247 status (writing slice-2 spec NOT-CLEAR #1090; reader spec CLEAR #1092); chain shared src/lvagent files.
+- Quota at end of 0247: 7-day 46% (resets 12-15 19:00), 5-hour 86%. About 1 point of 7-day per iteration. No params change.
+- Expected/check (records 0248-0250): a reader implementation task + review ordered from spec 19dc367c; a writing
+  slice-2 spec correction + changed-scope review; no parallel implementation tasks on src/lvagent/cli.py; no task
+  resumes task/1079. If an implementation task exceeds 5M cache_read, read its report for whole-file reads.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
+
+## Previous: Policymaker #1082, iteration 0246 (trigger: every 3 iterations)
 
 - Considers records 0243-0245 (all closed, accepted/improved) and reports #1067-#1080. #1066 checks MET: no
   max_turns crash; #1062 review redone (#1068 reused its artifacts); worker cache_read 0.1-1.6M for done tasks.
@@ -85,22 +99,9 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   R17 or R26 corrected with CLEAR review; no Claude re-review of score.py; a draft second writing task exists or
   is ordered. orders.json {"wake":false,"tasks":[]}. No params, profile or evaluator change.
 
-## Previous: Policymaker #1019, iteration 0236 (trigger: new session suggestions)
+## Earlier: Policymaker #1019, iteration 0236 (full text in git history of this file)
 
-- Considers record 0235 (closed, accepted/improved) and reports #1013-#1016. #1006 checks MET early: slice 1
-  `set-property-text` merged (#1013, 53 offline tests, src/lvagent/) and review #1014 CLEAR (F1-F3 low/info);
-  R28 residual fixed (#1015) and review #1016 CLEAR; only reading entries of preparation.json changed.
-- Suggestion 8223630c (tracked docs/research/poc/__pycache__ pyc) handled. Cause measured: engine admits bytecode
-  despite .gitignore (d01a3575 removed it, fc70efc5 re-added; #797 removed benchmark/scripts pyc). Change:
-  orchestrator rule "python3 -B for repository Python" + one-time researcher cleanup; same line in researcher skill.
-- Change: orchestrator Track 1 notes WP1 is the only accepted writing task (method.json matrix family-04), so wider
-  product slices need a new accepted benchmark task; Track 2 (reading rows R2 R7 R17 R26 R29) is the main gain now.
-- Cost: no task above thresholds (max 1.92M cache_read, 59 turns). 5-hour window hit 100% in 0235 (#1014 parked
-  13,441 s); 7-day 19%. Quota pressure only; no params change.
-- Expected/check (records 0236-0238): the pyc is gone and stays gone (no __pycache__ in git ls-files); at least one
-  reading UNMET-FIXABLE row corrected with CLEAR review; no wider product slice without a new accepted task.
-  If the pyc returns, propose an engine-change to filter __pycache__ at admission.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
+- Handled tracked pyc (python3 -B rule); Track 2 reading rows were the main gain then.
 
 ## Earlier: Policymaker #1006, iteration 0234 (full text in git history of this file)
 

@@ -72,46 +72,31 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority: writing product on the accepted method (Policymaker #1006)
+## Current priority: product slices on the accepted methods (Policymaker #1094)
 
-The owner accepted the writing extension through merge-acceptance #998 (`benchmark/protocol.md` final section: scope,
-9 pinned files, BLOCKED rows). Writing product work may start; the reading method is not accepted (#990 NOT-READY).
-Run two tracks with disjoint files in each graph while both have ready work.
+The owner accepted the writing method (#998; WP2 added by #1086) and the reading method design (#1086, merged
+815add88, `benchmark/protocol.md` `## Reading method: owner acceptance`). Product work may start on both. The
+acceptance accepts no reader, tool or run result (protocol.md:188, :198): each product slice needs its own reviewed
+spec, offline tests and an independent review. `benchmark_ready` stays false; product quality stays unmeasured.
+Earlier instructions to resume task/1079 or to wait for a reading acceptance are obsolete: the bundle is merged.
 
-- **Track 1, writing product (main gain).** Spec `docs/research/0233-writing-product-spec.md` (#1004) -> independent
-  spec review (reviewer, pins the spec sha256) -> first `implementation` slice. Order each implementation task and its
-  independent review in one graph (review `blocked_by` the task). The implementation task cites the spec sha256, #998
-  and the acceptance section; its Verification is one offline command such as
-  `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no
-  `tests/__init__.py` it exits 1 on every tree, #1074; fix copies of it in drafts such as WP2 entry item 9). No session runs LabVIEW: behaviour in
-  LabVIEW stays an explicit unverified gap in every product report. After a CLEAR slice, widen to the next accepted
-  family the spec names; do not start binary-VI semantic edits (POC exits in `docs/research/poc/delivery.md` need new
-  evidence first). Status at 0235: slice 1 merged (#1013) and CLEAR (#1014). WP1 is the only accepted writing task
-  (`benchmark/writing/method.json` matrix, family-04), so a wider slice needs a new accepted benchmark task first.
-  #1014 F1-F3 are CLEAR (#1025, 56 tests). Order no more slice-1 polish. Status at 0239: the WP2 draft and key are
-  CLEAR (#1038/#1039 key AGREE, #1043 fix, #1044 CLEAR); WP2 goes into the bundled protocol.md acceptance change.
-  Status at 0245: bundle apply #1079 finished all checks (`live pins: OK`, 56 tests) but its merge was refused: the
-  benchmark profile could not write `tests/test_wp1_controls.py` (Apply item 9). Policymaker #1082 added `tests/**`
-  to the benchmark write paths. Resume, do not redo: one benchmark task, `start_branch: task/1079` (tag
-  iter/0245/1079), turn cap 40, re-runs the #1079 checks, fixes only what fails, ends done; then the bundle review
-  (reviewer opus, inputs `{issue:1079, name: bundle-0245.zip}` and the manifest) `blocked_by` it. Keep other tasks
-  of that graph off the 11 bundle files.
-- **Accepted pins.** Do not change the accepted files without a new acceptance. One exception: `benchmark/preparation.json`
-  may change only in reading entries; its review confirms that every writing entry and the other 8 accepted files
-  still match their accepted sha256 (#1003 did this). Collect needed changes to accepted files (for example #984 f5)
-  and send them in one later protocol.md acceptance change, not one per fix.
-- **Track 2, reading method.** Close #990 UNMET-FIXABLE rows one finding per task, correction + changed-scope review
-  in one graph. When all are MET or BLOCKED, one `benchmark` task edits only `benchmark/protocol.md` with a reading
-  acceptance section (same form as the writing one; it also re-pins `preparation.json`) plus a fact-check review.
-  Reader implementation waits for that owner decision. Do not send a method-acceptance `question` (#430, #618 declined).
-  Status at 0236: R7, R20, R28 CORRECTED. R29: #1023 ACCEPT covers only the GPT-authored scorer parts; the
-  Claude-authored parts (#758-#1002) cannot get a cross-family review while the engine runs Claude only (suggestion
-  a22f61c6 rejected). So one benchmark task records #1023 in `preparation-status.json` (correct the "same model family"
-  statement), keeps `independently_reviewed` false, and marks R29 BLOCKED (provider); the reading acceptance section
-  lists it as a gap. Do not order more Claude reviews of score.py for R29. Status at 0239: R29 BLOCKED (provider,
-  #1030/#1031), R17 recorded (#1036/#1037 CLEAR; F1 `lineage.json` refresh needs the acceptance change), R26 design
-  CLEAR (#1045 recommends one offline `validate_real` implementation; F2-F6 settle in its task text). Remaining: R26
-  implementation + review, then one bundled protocol.md acceptance change (WP2, reading section, R2, lineage.json).
+- **Slice chain.** Spec (`researcher`) -> independent spec review (`reviewer`, other model, pins the spec sha256)
+  -> one `implementation` task + its review in one graph (review `blocked_by` the task). NOT-CLEAR -> correct only the
+  named findings + changed-scope review in one graph. The implementation task cites the spec sha256, the acceptance
+  (#998 or #1086) and the CLEAR review. Its Verification is one offline command such as
+  `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no `tests/__init__.py`
+  it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every product
+  report. Do not start binary-VI semantic edits (`docs/research/poc/delivery.md` exits need new evidence first).
+- **Track 1, writing slice 2.** Spec `docs/research/0247-writing-slice2-spec.md` (#1089, sha256 cc5d6d15) is
+  NOT-CLEAR (#1090): correct its named findings, then the changed-scope review, then implementation.
+- **Track 2, reader slice 1.** Spec `docs/research/0247-reading-product-spec.md` (#1091, sha256 19dc367c) is CLEAR
+  (#1092): order its implementation + review.
+- **Shared files.** Both tracks change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Chain their
+  implementation tasks with `blocked_by`; never run them in parallel.
+- **Accepted pins.** Do not change `benchmark/protocol.md` or the files its acceptance sections pin without a new
+  owner acceptance (gate.owner_paths). Collect carried findings (#1085 f1-f4, #1050 F2, spec N9, lineage f1,
+  `wp2-entry-0242.md:91,112` `-t .`) for one later protocol.md acceptance change; do not order them one at a time.
+  Wider writing families need a new accepted benchmark task first (method.json matrix).
 - **BLOCKED rows are not requests by default.** Native rows wait for capability #169. R3c was declined in #618.
   Request owner material (R1d, R4b) or a decision (R6c) only as one concrete request with exact steps, and only when
   the next work needs it.
