@@ -66,7 +66,7 @@ def score_record(record, score, run_record, load_bytes=None, validated=False):
 
 
 def score_submitted(submitted, record, fixture, inventory, control, score, load_bytes, validated=False):
-    if validated and record.get('mode') == 'real':
+    if validated and 'mode' in record:
         raise ValueError('validated=True refused for a mode: real record')
     f = {k: v['value'] for k, v in record['fields'].items()}
     ran = f['outcome'] == 'complete' and not f['truncated']
@@ -171,6 +171,13 @@ def check():
             raise AssertionError('validated=True accepted for a mode: real record')
         except ValueError as exc:
             assert str(exc) == 'validated=True refused for a mode: real record', str(exc)
+    # Any other `mode` value (here 'Real') is refused for validated=True as well.
+    stray = dict(deepcopy(moded), mode='Real')
+    try:
+        score_submitted(real_record.score_answer_real(moded), stray, fixture, inventory, control, score, nothing, True)
+        raise AssertionError('validated=True accepted for mode: Real')
+    except ValueError as exc:
+        assert str(exc) == 'validated=True refused for a mode: real record', str(exc)
     print(json.dumps({'status': 'pass', 'synthetic_record': record['fields']['record_id']['value'],
                       'baseline_A0001': {d: base['per_id'][d]['A0001'] for d in base['per_id']},
                       'altered_A0001': {d: changed['per_id'][d]['A0001'] for d in changed['per_id']},
