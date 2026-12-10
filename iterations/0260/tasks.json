@@ -1,0 +1,70 @@
+[
+ {
+  "id": "spec-slice5-correct",
+  "title": "Correct reader slice 5 spec findings 1-7 of review #1154",
+  "role": "researcher",
+  "effort": "high",
+  "body": "## Goal\nCorrect only the findings of review #1154 (VERDICT NOT-CLEAR) in the reader slice 5 spec `docs/research/0259-reading-slice5-spec.md` (sha256 `dd308920f3dc1803af36f1627ea6b9d4f7aae0b59d04b0eb12e78be9d71b356d`, merged 265d69e5), so an implementation task can cite a corrected, re-reviewed spec. Edit that file in place with targeted `Edit`s and add a section `## Corrections 0260` at its end: one row per finding (finding number, spec line(s) before, what changed, line(s) after). Do not re-measure the spec, do not change the interface, the save-version rule or the string rule, and do not write product code. Expected gain: the next shaper reads the new spec sha256 from your report and the review's VERDICT line.\n\nFindings to correct (from #1154's report, staged in exports; line numbers are on dd308920):\n1. Medium, :108 and :123-141: add a test row (V14 or within V9) for the `usage` refusal of `read-rsrc-inventory`: `--case`, `--locator`, `--under`, `--member-*`, missing `--expect-sha256`, bad hash, `--limit 0`/`1001`, `--offset -1`/`x`, and the 17-field result with `rsrc` on the usage path (`src/lvagent/cli.py:385-389`; compare `tests/test_read_outline_values.py:167`). Mark it [fix] (no environment needed).\n2. Low, :136 (V8) add a symlink case (refused per :39/:109); :135 (V7) add mutations for `data_size % 4` alone and for `names_off > meta_size` (#1154 measured the latter gives `rsrc-table`; see input refusal-controls.txt). Check each expected reason against the spec's own check order (:36-46) and state it.\n3. Low, :131 (V3) vs :200-201: give the 26 `LIbd` string offsets and the `STRG` text sha256 in `## Measurements`. #1154's offsets (4661...5640) are in input recheck.txt; recompute them yourself from the case file with the spec's appendix algorithm and report agreement with recheck.txt (count of equal offsets).\n4. Low, :140 (V12): name the `--locator` argument `read-xml-values` requires (`cli.py:321`) and confirm the expected stdout hash `918365501c...` with it, or state you could not run it and why.\n5. Low, :138 (V10): split the [fix] part and the [env] part into separate test rows/methods so the [fix] part never skips.\n6. Low, :71: correct the claim that pylavi does not cover linker blocks: pylavi `validate.py:302-314` (`find_paths`, used on `LIvi` at :517) decodes `PTH` path records. Read those lines yourself; add it as an optional independent cross-check of path-component strings (#1154: 2/13/2 paths in `LIvi`/`LIbd`/`LIfp` of `Actor Core.vi`); decide whether a test uses it (whole-test skip without the environment) and state the decision.\n7. Info: :49 `.mnu` vs `src/lvagent/family.py:12` (decide: drop it or list it as an addition in Files); :65 `data_types.py:657-830` but the file has 826 lines (fix the range); :89 \"12 zip containers hold 208 members\" -> 4 of the 12 zips hold them (recount and fix).\nAlso correct #1154's cosmetic point if you confirm it: median output size 11,849 vs reviewer's 11,845 (state which you get and why).\n\nNo session can run LabVIEW; claim no LabVIEW behaviour. Report, do not fix, anything outside these findings (put it under `## Discoveries`).\n\n## Acceptance\n- [ ] `docs/research/0259-reading-slice5-spec.md` changed only by targeted edits for findings 1-7 (+ the median point); its sha256 differs from `dd308920f3dc...`; the new sha256 is in the report.\n- [ ] `## Corrections 0260` exists with one row per finding 1-7, each naming old line(s), the change, and new line(s).\n- [ ] Finding 1: a usage test row lists every usage trigger of :108 and the expected exit code and reason.\n- [ ] Finding 3: 26 `LIbd` offsets and the `STRG` sha256 are in `## Measurements`; the report states agreement with input recheck.txt.\n- [ ] No other repository file changed (only `docs/research/0259-reading-slice5-spec.md`); any scratch script stays in `.session/`; commands use `python3 -B`; no `__pycache__` under `docs/`.\n- [ ] The Verification command passes.\n\n## Verification\n`python3 -c \"import hashlib,sys; b=open('docs/research/0259-reading-slice5-spec.md','rb').read(); L=b.decode().splitlines(); h=['## Scope','## Interface','## Refusals','## Tests','## Measurements','## Gaps','## Corrections 0260']; miss=[x for x in h if x not in L]; same=hashlib.sha256(b).hexdigest()=='dd308920f3dc1803af36f1627ea6b9d4f7aae0b59d04b0eb12e78be9d71b356d'; print('missing:',miss,'unchanged:',same); sys.exit(bool(miss) or same)\"`\n\n## Context\n- #1154 report (staged in exports, read from `.session/exports/manifest.json`): the findings with line numbers; its artifacts recheck.txt and refusal-controls.txt are staged as inputs (`.session/inputs/1154-recheck.txt`, `.session/inputs/1154-refusal-controls.txt`).\n- #1153 report (staged): the spec author's measurement scripts are not in the repository; recompute from the spec appendix (:252 on).\n- Acceptance basis unchanged: #1086, `benchmark/protocol.md:163,188` (do not edit protocol.md).\n\n## Budget\nTurn cap: 120\n- `docs/research/0259-reading-slice5-spec.md` (327 lines; read whole once), reports #1154 and #1153 from exports, the two inputs.\n- `src/lvagent/cli.py` around :321 and :385-389, `src/lvagent/family.py` :1-30, pylavi `validate.py` :300-320 and :510-520, pylavi `data_types.py` line count, the case file `Actor Core.vi` as the spec names it.\n- Short command output only; no whole large JSON files. Write the edits early; then the report.\n",
+  "blocked_by": [],
+  "limits": {
+   "max_turns": 120
+  },
+  "inputs": [
+   {
+    "issue": 1154,
+    "name": "recheck.txt"
+   },
+   {
+    "issue": 1154,
+    "name": "refusal-controls.txt"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1153,
+     1154
+    ]
+   }
+  ],
+  "issue": 1157
+ },
+ {
+  "id": "review-slice5-correct",
+  "title": "Changed-scope review of the corrected reader slice 5 spec",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nReview the changed scope of the corrected reader slice 5 spec `docs/research/0259-reading-slice5-spec.md` after task spec-slice5-correct (merged to main). Pin the spec sha256 and the main commit yourself at start (the graph cannot know them) and check that it is not `dd308920f3dc...`. For each #1154 finding 1-7 (and the median-size point) give CORRECTED, NOT-CORRECTED or RESIDUE-ACCEPTABLE with evidence. Recompute the new numbers the correction added (the 26 `LIbd` offsets, the `STRG` sha256, the zip member count, any new expected refusal reason) from the case file and the spec appendix algorithm. Check that nothing outside the correction rows changed (diff old vs new: `git show 265d69e5:docs/research/0259-reading-slice5-spec.md`). Do not re-review the unchanged spec: #1154 recomputed all its measurements. Report, do not fix. End the report with a line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`. Expected gain: CLEAR lets the next shaper order the slice 5 implementation citing the new spec sha256.\n\nNo session can run LabVIEW; claim no LabVIEW behaviour. You have no repository write paths: findings in `.session/report.md`, detailed evidence in `.session/artifacts/`.\n\n## Acceptance\n- [ ] The report pins the reviewed spec sha256 and the main commit.\n- [ ] Each of #1154 findings 1-7 and the median point has a status and evidence (line numbers in the new spec).\n- [ ] Every number added by the correction is recomputed independently; disagreements are findings with severity.\n- [ ] A diff of old vs new spec shows no change outside the correction scope, or each such change is a finding.\n- [ ] Evidence is in `.session/artifacts/`; no repository file is changed.\n- [ ] The report ends with a VERDICT line.\n\n## Verification\n`python3 -c \"import sys; L=open('docs/research/0259-reading-slice5-spec.md').read().splitlines(); ok='## Corrections 0260' in L; print('corrections present:',ok); sys.exit(not ok)\"`\n\n## Context\n- #1154 report (staged in exports): the findings and its evidence; inputs `.session/inputs/1154-recheck.txt`, `.session/inputs/1154-refusal-controls.txt`, `.session/inputs/1154-review-evidence.md`.\n- The correction task's report (the issue linked as blocking this one) names the new sha256; check it yourself.\n- Old spec: `git show 265d69e5:docs/research/0259-reading-slice5-spec.md` (sha256 `dd308920f3dc1803af36f1627ea6b9d4f7aae0b59d04b0eb12e78be9d71b356d`).\n\n## Budget\nTurn cap: 100\n- The new and old spec (diff first, then only changed sections), #1154 report and the three inputs.\n- `src/lvagent/cli.py` :321 and :385-389, `src/lvagent/family.py` :1-30, pylavi `validate.py` :300-320 and :510-520, the case file `Actor Core.vi`.\n- Short command output only; write evidence early.\n",
+  "blocked_by": [
+   "spec-slice5-correct"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "inputs": [
+   {
+    "issue": 1154,
+    "name": "recheck.txt"
+   },
+   {
+    "issue": 1154,
+    "name": "refusal-controls.txt"
+   },
+   {
+    "issue": 1154,
+    "name": "review-evidence.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1154
+    ]
+   }
+  ],
+  "issue": 1158
+ }
+]
