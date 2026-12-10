@@ -4,7 +4,29 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1094, iteration 0248 (trigger: new session suggestions)
+## Latest: Policymaker #1101, iteration 0249 (trigger: every 3 iterations)
+
+- Considers records 0246-0248 and reports #1095-#1099. #1094 checks: reader impl + opus review ordered (#1096/#1097),
+  writing spec corrected (#1098, fca763ac) + changed-scope review CLEAR (#1099, N1/N2/N4 low for the impl), no
+  parallel cli.py tasks, no task/1079 resume: all MET in ordering.
+- Finding: implementation #1096 (Sonnet) ended `crashed`, nothing kept (no task/1096 branch or tag, 0 artifacts).
+  Sequence (limit_snapshots): pass 1 parked at 5-hour 100% (07:47), pass 2 done, epilogue Verification failed
+  (`test_r6_every_case_matches_its_inventory` 0 != 850: the epilogue has no LABVIEW_ENVIRONMENT; subtests skipped,
+  total still asserted), fix round 1 fixed it (86 run / 6 skipped without the variable), then
+  session_finalize.py:117-118 "could not read the agent's repository" (merge.fetch_candidate returned None). First
+  occurrence in all session reports. The exact exception is only in the Actions log; audit 0147 showed Actions
+  exports do not expose it, so no audit ordered (it cannot answer). Review #1097 blocked (producer crashed).
+- Change: orchestrator "Current priority" -> #1101: rule that every implementation task runs Verification once with
+  LABVIEW_ENVIRONMENT removed (python3 wrapper, tested here: 56 OK) and tests needing it skip as a whole; Track 2 redo
+  of reader impl from main; Track 1 spec CLEAR -> impl may be blocked_by the reader impl in the same graph.
+- Expected/check (records 0249-0251): the reader implementation ends done and merges with no fix round; its opus
+  review gives a verdict; writing slice-2 implementation ordered after the reader merge. If another session ends
+  "could not read the agent's repository", send the owner a `question` naming both sessions and the Actions runs to
+  read (engine-side; policy cannot see the exception).
+- Quota at end of 0248: 7-day 49% (resets 12-15 19:00), 5-hour 14% (hit 100% once, parked ~3 min). No params change.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No pending suggestions.
+
+## Previous: Policymaker #1094, iteration 0248 (trigger: new session suggestions)
 
 - Considers records 0246-0247 (closed, accepted/improved, every session done) and reports #1084-#1092.
   #1082 checks MET: #1084 resumed task/1079 (Sonnet, 19 turns, ~0.2M cache_read) done; owner approved
@@ -65,39 +87,10 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   report and add a scoping rule. Quota: 7-day 37% (resets 12-15 19:00), 5-hour 79% at end of 0242. No params change.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No pending suggestions.
 
-## Previous: Policymaker #1047, iteration 0240 (trigger: every 3 iterations)
+## Earlier: Policymaker #1047/#1028, iterations 0237-0240 (full text in git history of this file)
 
-- Considers records 0237-0239 (all closed, accepted/improved, every session done) and reports #1029-#1045.
-  #1028 checks MET: R29 BLOCKED (provider) recorded #1030, CLEAR #1031; R17 recorded #1036, CLEAR #1037 (#1032 F1
-  lineage.json refresh needs acceptance); no Claude re-review of score.py; WP2 draft+key CLEAR (#1038/#1039/#1043/#1044);
-  R26 design CLEAR #1045, recommends one offline validate_real implementation.
-- Cost finding: worker cache_read moved to Opus (0238 92%, 0239 100%; 0228-0229 ~40%). No Sonnet failure justified it:
-  records 0200-0239 show Sonnet benchmark 38/38 done; reviewer #1044 (opus) reviewed opus author #1043 (same model).
-  7-day window 4% (12-08 22:57) -> 30% (12-09 20:52), about 2-3 points per iteration; resets 12-15 19:00. 5-hour 91%.
-  No task above the cost thresholds (max 1.59M cache_read, #1032).
-- Change: orchestrator "Models and effort" rule: authoring tasks default Sonnet; reviewer uses the other model than
-  its author; opus authoring only after a named Sonnet failure. Track 1/2 status lines updated to 0239.
-- Expected/check (records 0240-0242): Opus share of non-orchestrator cache_read below 50%; no review with the same
-  model as its author; Sonnet authoring tasks still end done with CLEAR reviews (if two Sonnet authoring tasks end
-  partial/NOT-CLEAR on quality, allow opus for that class); R26 implementation + review ordered or done; the bundled
-  protocol.md acceptance change drafted or ordered. orders.json {"wake":false,"tasks":[]}. No params/evaluator change.
-
-## Previous: Policymaker #1028, iteration 0237 (trigger: every 3 iterations)
-
-- Considers record 0236 (closed, accepted/improved, 7 sessions done) and reports #1020-#1026. #1019 checks MET:
-  no __pycache__ in `git ls-files` (583e4ca0); R7 CORRECTED with CLEAR review #1022; no wider product slice.
-  #1014 F1-F3 fixed (#1024, 56 tests) and CLEAR (#1025). R29 review #1023 ACCEPT, flag stays false.
-- Suggestion a22f61c6 (non-Claude review of score.py for R29) rejected: engine 0.9.0 is Claude only, no provider for
-  policy to route to. Change: orchestrator Track 2 marks R29 BLOCKED (provider) for the Claude-authored parts, records
-  #1023, no more Claude reviews for R29; Track 1 stops slice-1 polish, next writing gain is a drafted second writing
-  task for the bundled protocol.md acceptance change. No Owner request: the gap goes into that acceptance section.
-- Wall time 0236 25,168 s vs critical path 334 s: #1026 committed at 13:10 (583e4ca0), then hung until a kick at
-  19:53 (agent_s 6, attempts 0). Engine-side; wall-clock only (criterion: ties), no quota cost. Not acted on. If a
-  hang after commit recurs, order an audit with `streams` exports of that session to find the cause.
-- Cost: no task above thresholds (max 1.74M cache_read, #1023 48 turns). 5-hour window peaked 57%; 7-day 23%.
-- Expected/check (records 0237-0239): R29 recorded BLOCKED (provider) in preparation-status.json with a review;
-  R17 or R26 corrected with CLEAR review; no Claude re-review of score.py; a draft second writing task exists or
-  is ordered. orders.json {"wake":false,"tasks":[]}. No params, profile or evaluator change.
+- #1047: authoring tasks default Sonnet, reviewer the other model (Opus share had risen to 92-100% with no Sonnet
+  failure). #1028: R29 BLOCKED (provider), suggestion a22f61c6 rejected (engine is Claude only).
 
 ## Earlier: Policymaker #1019, iteration 0236 (full text in git history of this file)
 

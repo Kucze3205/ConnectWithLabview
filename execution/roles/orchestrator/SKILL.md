@@ -72,13 +72,12 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority: product slices on the accepted methods (Policymaker #1094)
+## Current priority: product slices on the accepted methods (Policymaker #1101)
 
 The owner accepted the writing method (#998; WP2 added by #1086) and the reading method design (#1086, merged
 815add88, `benchmark/protocol.md` `## Reading method: owner acceptance`). Product work may start on both. The
 acceptance accepts no reader, tool or run result (protocol.md:188, :198): each product slice needs its own reviewed
 spec, offline tests and an independent review. `benchmark_ready` stays false; product quality stays unmeasured.
-Earlier instructions to resume task/1079 or to wait for a reading acceptance are obsolete: the bundle is merged.
 
 - **Slice chain.** Spec (`researcher`) -> independent spec review (`reviewer`, other model, pins the spec sha256)
   -> one `implementation` task + its review in one graph (review `blocked_by` the task). NOT-CLEAR -> correct only the
@@ -87,12 +86,25 @@ Earlier instructions to resume task/1079 or to wait for a reading acceptance are
   `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no `tests/__init__.py`
   it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every product
   report. Do not start binary-VI semantic edits (`docs/research/poc/delivery.md` exits need new evidence first).
-- **Track 1, writing slice 2.** Spec `docs/research/0247-writing-slice2-spec.md` (#1089, sha256 cc5d6d15) is
-  NOT-CLEAR (#1090): correct its named findings, then the changed-scope review, then implementation.
+- **The epilogue runs Verification without `LABVIEW_ENVIRONMENT` (#1096).** Sessions have it; the epilogue does not.
+  A test that needs it must skip as a whole (`self.skipTest`), never skip subtests and then assert a total. Put this
+  acceptance item in every implementation task: "run the Verification command once with `LABVIEW_ENVIRONMENT` removed
+  (`python3 -c "import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))" python3 -B -m unittest discover -s tests`)
+  and once with it; report run/skip counts of both". A failed epilogue Verification starts a fix round; #1096's fix
+  round fixed the test but the engine kept nothing ("could not read the agent's repository"), so the whole
+  implementation was lost (no branch, no tag, no artifacts).
 - **Track 2, reader slice 1.** Spec `docs/research/0247-reading-product-spec.md` (#1091, sha256 19dc367c) is CLEAR
-  (#1092): order its implementation + review.
-- **Shared files.** Both tracks change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Chain their
-  implementation tasks with `blocked_by`; never run them in parallel.
+  (#1092). Implementation #1096 crashed and saved nothing; review #1097 never ran. Order the implementation again from
+  main with the same scope (#1092 F1-F3 decisions, N-table F4-F7) + the `LABVIEW_ENVIRONMENT` item above, and its
+  opus review. #1096's report names the one bug to avoid: `test_r6_every_case_matches_its_inventory` gave `0 != 850`
+  without the variable.
+- **Track 1, writing slice 2.** Spec `docs/research/0247-writing-slice2-spec.md` (sha256 fca763ac, corrected #1098)
+  is CLEAR (#1099). Its implementation resolves #1099 N1, N2 and N4 in code and tests (no other spec pass).
+- **Shared files.** Both tracks change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run their
+  implementation tasks in parallel. In one graph the writing implementation may be `blocked_by` the reader
+  implementation (it then starts from main with the reader merged) and run beside the reader review, which writes nothing.
+  A `partial` reader is not merged: then the writing task starts without it, and the reader resume must follow the
+  writing merge. Choose this chaining only when the reader task is well scoped to end `done`.
 - **Accepted pins.** Do not change `benchmark/protocol.md` or the files its acceptance sections pin without a new
   owner acceptance (gate.owner_paths). Collect carried findings (#1085 f1-f4, #1050 F2, spec N9, lineage f1,
   `wp2-entry-0242.md:91,112` `-t .`) for one later protocol.md acceptance change; do not order them one at a time.
