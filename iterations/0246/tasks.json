@@ -1,0 +1,63 @@
+[
+ {
+  "id": "bundle-finish-0246",
+  "title": "Finish the 0245 acceptance bundle on task/1079 now that tests/** is writable",
+  "role": "benchmark",
+  "effort": "medium",
+  "body": "## Goal\nFinish the owner-gated acceptance bundle that #1079 applied on `task/1079` (tag iter/0245/1079). Its checks all passed (live pins OK, verify_method exit 0, build_addendum --check exit 0, 56 tests OK, lineage.py --check exit 0), but the engine refused the merge because the benchmark profile could not write `tests/test_wp1_controls.py` (Apply item 9). Policymaker #1082 has since added `tests/**` to the benchmark write paths. Resume, do not redo: the 11 files are already written. Re-run the checks, fix only what fails, re-publish the bundle artifacts, end `done`. Expected gain: the bundle merges into the owner gate (benchmark/protocol.md is an owner path, so the engine opens the merge-acceptance) and the reviewer gets current artifacts. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854). Run repository Python as `python3 -I -B` (or `python3 -B`). Do not use `git status` to check changes; hash the files.\n\n## Acceptance\n- [ ] The 11 files of the staged manifest (`.session/inputs/1079-bundle-0245-manifest.json`) have their `new` sha256 on disk, or each difference is named in the report with its reason.\n- [ ] `python3 -I -B benchmark/writing/verify_method.py`, `python3 -I -B benchmark/writing/build_addendum.py --check`, `python3 -B -m unittest discover -s tests` (never `-t .`) and the Verification command exit 0; outputs recorded in the report. `lineage.py --check` also exits 0 if LABVIEW_ENVIRONMENT is set, else that is stated.\n- [ ] Only a failing check is fixed; no file outside the 11 bundle paths is changed (item 10 product anchors stay out). No `__pycache__` under benchmark/, tests/ or docs/.\n- [ ] `.session/artifacts/bundle-0246.zip` holds the bundle files at their final bytes and `.session/artifacts/bundle-0246-manifest.json` maps each path to its old (main) and new sha256, same format as the 0245 manifest.\n- [ ] The report lists every changed file (old -> new sha256 prefix) and ends `status: done`.\n\n## Verification\n`python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"`\n\n## Context\n- #1079 report (staged in exports): changed-file table, deviations (protocol.md:145 carries no preparation.json hash; N2 recorded as gap; F8 re-derived method.json 1b4b89f3).\n- #1082 (Policymaker): tests/** write path added for benchmark.\n\n## Budget\nTurn cap: 40\n- `.session/exports/manifest.json`, then the #1079 report; the staged 0245 manifest.\n- Large JSON only by python; short command output. Do not re-read the drafts or re-apply WP2.\n",
+  "start_branch": "task/1079",
+  "limits": {
+   "timeout_minutes": 120,
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1079,
+    "name": "bundle-0245-manifest.json"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1079
+    ]
+   }
+  ],
+  "issue": 1084
+ },
+ {
+  "id": "bundle-review-0246",
+  "title": "Fact-check the owner-gated acceptance bundle (0246)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nIndependently fact-check the owner-gated acceptance bundle produced by `bundle-finish-0246` (it waits for the owner, so it is not on main: use the staged `.session/inputs/*bundle-0246.zip` and manifest; if missing, report `blocked` naming them). Report, do not fix. Expected gain: the owner reads an acceptance request whose claims a second session checked; the next shaper reads `VERDICT: ACCURATE` or `VERDICT: NOT-ACCURATE` with findings. No session can run LabVIEW; claim no LabVIEW behaviour. If a tool call is refused with a native-tool message, that is a tool refusal, not a broker failure (#854): continue with Read/Grep/python3. Run repository Python as `python3 -I -B` (or `python3 -B`). Do not use `git status`; hash the files.\n\n## Acceptance\n- [ ] Extract the zip into a copy of the current tree under /tmp. Every manifest `old` hash equals main; every `new` hash equals the zip bytes; no changed file outside the manifest.\n- [ ] On the applied copy: `python3 -I -B benchmark/writing/verify_method.py`, `python3 -I -B benchmark/writing/build_addendum.py --check`, `python3 -B -m unittest discover -s tests` and the live-pins command (the Verification command) run; exit codes recorded.\n- [ ] Every sha256 stated in the new/changed `benchmark/protocol.md` text equals the applied file; the writing pinned-file list and the preparation.json note (line 145 carries no preparation.json hash, pinned in input-pins/current-pins) are consistent with the applied tree.\n- [ ] WP2: the applied `method.json` WP2 entry matches `benchmark/writing/wp2-entry-0242.json` (main) and #1074's conditions N1, F8, N2 are met or recorded as gaps.\n- [ ] Reading section: each status row claim (MET / BLOCKED / gap) matches its cited source line; R26 and R29 are not called MET; #1050 F2 and N9 are listed as open; nothing claims thresholds, `benchmark_ready` true, product quality or LabVIEW behaviour.\n- [ ] Verdict `VERDICT: ACCURATE` or `VERDICT: NOT-ACCURATE` with numbered findings (file:line) in `.session/report.md`; details in `.session/artifacts/bundle-review-0246.md`. No repository writes.\n\n## Verification\n`python3 -c \"import json,hashlib;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));exit(bool(m))\"`\n\n## Context\n- Author reports #1079 and the finishing task (staged #1079 in exports): changed files, deviations and gaps; the zip is the evidence.\n- WP2 Apply list `benchmark/writing/wp2-entry-0242.md` and its review #1074 (CLEAR, N1-N3); reading draft `docs/research/0241-reading-acceptance-draft.md`; plan `docs/research/0240-acceptance-bundle-plan.md`.\n- The owner accepted the writing method in #998 (`benchmark/protocol.md:132-158` on main).\n\n## Budget\nTurn cap: 100\n- Staged zip + manifest; main's `benchmark/protocol.md`, the WP2 entry json/md, the reading draft (by line range). Large JSON only by python.\n- Write the artifact incrementally; record the verdict before deep optional checks.\n",
+  "blocked_by": [
+   "bundle-finish-0246"
+  ],
+  "limits": {
+   "timeout_minutes": 120,
+   "max_turns": 100
+  },
+  "inputs": [
+   {
+    "from": "bundle-finish-0246",
+    "name": "bundle-0246.zip"
+   },
+   {
+    "from": "bundle-finish-0246",
+    "name": "bundle-0246-manifest.json"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1079
+    ]
+   }
+  ],
+  "issue": 1085
+ }
+]
