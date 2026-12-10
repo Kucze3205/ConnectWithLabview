@@ -1,0 +1,104 @@
+[
+ {
+  "id": "fix-0249-findings",
+  "title": "Correct the 0249 product review findings (#1104 S1-S3/T1/T2, #1106 S1-S3)",
+  "role": "implementation",
+  "effort": "medium",
+  "body": "## Goal\nCorrect the non-blocking findings of the two CLEAR product reviews of iteration 0249, in code, tests and docs only. No new feature, no new spec.\nReader slice 1 (review #1104, spec `docs/research/0247-reading-product-spec.md` sha256 19dc367c, acceptance #1086):\n- S1 (Medium): `src/lvagent/xmlread.py` declared-encoding check (around :28 and :185-190) is anchored on raw bytes, so a UTF-8 BOM before an ISO-8859-1 declaration, or a UTF-16 file, reads with exit 0 instead of `encoding-unsupported`. Strip a UTF-8 BOM before matching; refuse UTF-16/UTF-32 BOMs or NUL bytes in the prolog with `encoding-unsupported`. Add both cases to the R3 refusal tests (`tests/test_read_refusals.py`).\n- S2 (Low): `tests/read_support.py:90` docstring says utf8-sha256 leaves are hashed there; it compares to the inventory hex. Either recompute the sha256 independently for the utf8-sha256 leaves of class-actor and class-stop-msg, or correct the docstring. Say which.\n- S3 (Low): apply the R5 no-native assertion to R2 results (`tests/test_read_keys.py:25`) and the R4/value tests (`tests/test_read_values.py:67,77`).\n- T1: `src/lvagent/family.py:56` `READ_EXTENSIONS ={` spacing. T2: help text at `src/lvagent/cli.py:268` omits `locator.scheme`.\n- Discovery #1105: `src/lvagent/xmlread.py:197` cites `method.json:863` for `limitation-unknown-save-version`; the row is now at `benchmark/writing/method.json:1100` (check it yourself before you edit the citation).\nWriting slice 2 (review #1106, spec `docs/research/0247-writing-slice2-spec.md` sha256 fca763ac, acceptance #998/#1086):\n- S1 (Low): `src/lvagent/cli.py:79,169-170` an `.lvlib` `original-hash` refusal keeps the `.lvproj` `coverage` text and lacks the `.lvlib` `limits` sentence. Set the family texts before the hash check; add a test.\n- S2 (Low): `docs/product/cli.md:1,44,46,105` still describe the tool as `.lvproj`-only (title \"writing slice 1\", check steps 5 and 7 say Project/Int, :105 says only WP1 maps to an accepted task). Update them for WP2.\n- S3 (Info): `docs/product/cli.md:204` says the hash check was at `cli.py:143-145` before slice 2; on `689a6219` it was at :146. Correct the citation.\nExpected gain: both product slices without known open findings; the next shaper reads the review VERDICT of the review task of this graph.\n\n## Acceptance\n- [ ] Each finding above is fixed, or reported in `.session/report.md` with the reason it was left; the report lists finding -> file:line after the change.\n- [ ] New R3 tests for a BOM + ISO-8859-1 declaration and for a UTF-16 file exist and pass; a new test covers the `.lvlib` `original-hash` coverage/limits text.\n- [ ] No existing test is deleted or weakened; nothing under `benchmark/`, `docs/research/`, `goal/` or `tests/fixtures/` changes.\n- [ ] Run the Verification command once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it; report run/skip counts of both. A test that needs the variable skips as a whole (`self.skipTest`), never skips subtests and then asserts a total.\n- [ ] No `__pycache__` under `src/` or `tests/` (use `python3 -B`).\n- [ ] The report states that no LabVIEW behaviour was checked.\n\n## Verification\n`python3 -B -m unittest discover -s tests`\n\n## Context\n- #1104 report and artifact `iter-0249/1104-review-evidence.md`, `1104-probes.txt` (staged as inputs): exact reproduction of S1.\n- #1106 report and artifact `iter-0249/1106-review-1106-evidence.md` (staged): S1-S3 of writing slice 2.\n- #1105 report: the xmlread.py:197 discovery.\n- Never use `-t .` with unittest: there is no `tests/__init__.py` (#1074). Do not check changes with `git status`; read or hash files. Do not run `git commit`.\n- No session runs LabVIEW.\n\n## Budget\nTurn cap: 150\n- `src/lvagent/xmlread.py`, `src/lvagent/cli.py`, `src/lvagent/family.py`, `docs/product/cli.md`\n- `tests/read_support.py`, `tests/test_read_refusals.py`, `tests/test_read_keys.py`, `tests/test_read_values.py`, `tests/test_wp2_edit.py`\n- `.session/exports/manifest.json`, `.session/reports/1104.json`, `1105.json`, `1106.json`; `.session/inputs/1104-*`, `.session/inputs/1106-review-1106-evidence.md`\n- Read only the lines named above plus their functions; short command output; write the report early and update it.\n",
+  "blocked_by": [],
+  "limits": {
+   "max_turns": 150
+  },
+  "inputs": [
+   {
+    "issue": 1104,
+    "name": "review-evidence.md"
+   },
+   {
+    "issue": 1104,
+    "name": "probes.txt"
+   },
+   {
+    "issue": 1106,
+    "name": "review-1106-evidence.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1104,
+     1105,
+     1106
+    ]
+   }
+  ],
+  "issue": 1109
+ },
+ {
+  "id": "fix-0249-review",
+  "title": "Changed-scope review of the 0249 findings fix",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nReview the findings-fix task of this graph (`fix-0249-findings`) against the findings it was asked to correct: #1104 S1-S3, T1, T2 (reader slice 1, spec `docs/research/0247-reading-product-spec.md` sha256 19dc367c) and #1106 S1-S3 (writing slice 2, spec `docs/research/0247-writing-slice2-spec.md` sha256 fca763ac), plus the `xmlread.py:197` anchor. Changed scope only: do not re-review the slices as a whole. Report, do not fix.\nExpected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line in `.session/report.md` that the next shaper reads.\n\n## Acceptance\n- [ ] The report pins main HEAD, the fix commit and the sha256 of every changed file (measured), and re-measures both spec hashes.\n- [ ] For each finding: CORRECTED, LEFT (with the fixer's reason judged), or NOT-CORRECTED with file:line evidence. S1 is checked by your own probe (UTF-8 BOM + ISO-8859-1 declaration; UTF-16 file) on the CLI, not only by reading the tests.\n- [ ] Any new finding is listed with severity and file:line; a regression of a previously passing test is a blocking finding.\n- [ ] Unit suite run with and without `LABVIEW_ENVIRONMENT` (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`); run/skip counts of both in the report.\n- [ ] Findings in `.session/report.md`, details in `.session/artifacts/`; no repository file written. Last line before artifacts: `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n- [ ] No claim of LabVIEW behaviour.\n\n## Verification\n`python3 -B -m unittest discover -s tests`\n\n## Context\n- #1104, #1106 reports (staged): the findings and their evidence; #1105 report (staged): xmlread.py:197.\n- Fix task report (staged when this session starts, if the engine has it): its finding -> file:line list.\n- Never `-t .` (#1074). No session runs LabVIEW.\n\n## Budget\nTurn cap: 100\n- `.session/exports/manifest.json`; `.session/reports/1104.json`, `1105.json`, `1106.json`\n- the diff of the fix commit (`git show --stat`, then per file), `src/lvagent/xmlread.py`, `src/lvagent/cli.py`, `docs/product/cli.md` and the touched tests\n- Short command output; write the report early.\n",
+  "blocked_by": [
+   "fix-0249-findings"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "inputs": [
+   {
+    "issue": 1104,
+    "name": "review-evidence.md"
+   },
+   {
+    "issue": 1104,
+    "name": "probes.txt"
+   },
+   {
+    "issue": 1106,
+    "name": "review-1106-evidence.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1104,
+     1105,
+     1106
+    ]
+   }
+  ],
+  "issue": 1110
+ },
+ {
+  "id": "reader-slice2-spec",
+  "title": "Spec reader slice 2: XML values from archive members",
+  "role": "researcher",
+  "effort": "medium",
+  "body": "## Goal\nWrite the product spec for reader slice 2: reading XML values from archive members (zip containers) by locator, so the two archive dev cases (`benchmark/cases/dev/project-archive-ppl.json`, `benchmark/cases/dev/class-archive-another-actor.json`; `PPL Test.zip` member 2 and `Test Harness Master.zip` member 45, about 203 claims, `benchmark/cases/dev/README.md:33`) can be read instead of refused with `case-mismatch`. Slice 1 spec `docs/research/0247-reading-product-spec.md` (sha256 19dc367c, #1092 CLEAR) lists this as a gap at :132 and as a later spec at :139. Reading method design accepted by #1086 (`benchmark/protocol.md` `## Reading method: owner acceptance`); that acceptance accepts no reader or result.\nWrite `docs/research/0250-reading-slice2-spec.md` only. Research and spec; no product code. Measure what the spec claims (member hashes, claim counts, resolver agreement on the archive members via the unchanged `benchmark/scripts/check_xml_keys.py` resolve logic or an equivalent test-side check) and report the numbers you measured, with the command.\nExpected gain: a spec the next iteration's reviewer can pin by sha256; the next shaper reads its `## Tests` and `## Gaps` headings and the measured counts.\n\n## Acceptance\n- [ ] `docs/research/0250-reading-slice2-spec.md` exists with headings `## Scope`, `## Interface`, `## Refusals`, `## Tests`, `## Gaps`, and cites the slice 1 spec by sha256.\n- [ ] `## Interface` defines how a member is addressed (CLI flag or locator form), how the container and member sha256 are checked before reading (the case records pin both), and that extraction is in memory or to a temporary directory: nothing is ever written under `benchmark/`.\n- [ ] `## Refusals` covers: container hash mismatch, member missing, member hash mismatch, nested or non-XML member, unsafe member path; each with the exit code, kept consistent with slice 1 (`locator-invalid` stays error/exit 1, #1092 F1).\n- [ ] `## Tests` lists numbered tests with expected counts measured in this session (per case, not only a total), and which tests need `LABVIEW_ENVIRONMENT` (they skip as a whole without it).\n- [ ] `## Files` (or a section of `## Interface`) names every file the implementation may change; product files are only in `src/lvagent/`, `tests/`, `docs/product/`. Cite functions by name, not line numbers, for `src/lvagent/` and `tests/`: a parallel task in this iteration changes them.\n- [ ] No `__pycache__` under `docs/` (use `python3 -B`). No file outside `docs/research/0250-reading-slice2-spec.md` changes.\n- [ ] The spec states that no LabVIEW behaviour is checked and that reading fidelity against a native reference stays unverified.\n\n## Verification\n`python3 -c \"import pathlib,sys; t=pathlib.Path('docs/research/0250-reading-slice2-spec.md').read_text(); h=('## Scope','## Interface','## Refusals','## Tests','## Gaps','19dc367c'); m=[x for x in h if x not in t]; print('spec: OK' if not m else 'missing: '+' '.join(m)); sys.exit(bool(m) or bool(list(pathlib.Path('docs').rglob('__pycache__'))))\"`\n\n## Context\n- `docs/research/0247-reading-product-spec.md`: the template (structure, R1-R10, refusal table at :60, gaps :123-139).\n- `benchmark/cases/dev/README.md:25,33`: archive members are pinned by container and member hashes and paths in the case records.\n- `src/lvagent/xmlread.py`: the slice 1 reader (`load_case` and the `case-mismatch` refusal for member chains).\n- `benchmark/scripts/check_xml_keys.py`: independent resolver used by slice 1 tests R2/R6.\n- Do not edit anything under `benchmark/` (accepted pins, owner-gated). No session runs LabVIEW.\n\n## Budget\nTurn cap: 120\n- `docs/research/0247-reading-product-spec.md`, `benchmark/cases/dev/README.md`, `src/lvagent/xmlread.py`, `benchmark/scripts/check_xml_keys.py`\n- the two archive case files: read their header fields with a short python3 -B command; never print the whole JSON\n- Short command output; write the spec file early and refine it.\n",
+  "blocked_by": [],
+  "limits": {
+   "max_turns": 120
+  },
+  "issue": 1111
+ },
+ {
+  "id": "reader-slice2-spec-review",
+  "title": "Independent review of the reader slice 2 spec",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nIndependently review the reader slice 2 spec `docs/research/0250-reading-slice2-spec.md` written by task `reader-slice2-spec` of this graph, against the slice 1 spec `docs/research/0247-reading-product-spec.md` (sha256 19dc367c), the accepted reading method (#1086, `benchmark/protocol.md` `## Reading method: owner acceptance`) and the archive dev cases. Report, do not fix.\nExpected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line with the spec sha256 pinned, which the next shaper reads before ordering the implementation.\n\n## Acceptance\n- [ ] The report pins main HEAD and the measured sha256 of `docs/research/0250-reading-slice2-spec.md`.\n- [ ] You re-measure the container and member hashes and the per-case claim counts the spec states, with your own command, and report agreement or disagreement per number.\n- [ ] You check that the interface never writes under `benchmark/`, that the refusal list covers hash mismatch, missing member, unsafe path and non-XML member, and that exit codes agree with slice 1 (#1092 F1).\n- [ ] You check every file the spec lets the implementation change is in `src/lvagent/`, `tests/` or `docs/product/`, and that tests needing `LABVIEW_ENVIRONMENT` skip as a whole.\n- [ ] Findings with severity and spec line in `.session/report.md`; details in `.session/artifacts/`; no repository file written. Last line before artifacts: `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n- [ ] No claim of LabVIEW behaviour.\n\n## Verification\n`python3 -c \"import hashlib; print(hashlib.sha256(open('docs/research/0250-reading-slice2-spec.md','rb').read()).hexdigest())\"`\n\n## Context\n- `docs/research/0250-reading-slice2-spec.md`: the reviewed spec (merged before you start).\n- `docs/research/0247-reading-product-spec.md` and `benchmark/cases/dev/README.md:33`: slice 1 and the archive case pins.\n- The author was Sonnet; you are the other model. No session runs LabVIEW.\n\n## Budget\nTurn cap: 100\n- `docs/research/0250-reading-slice2-spec.md`, `docs/research/0247-reading-product-spec.md`, `benchmark/cases/dev/README.md`, `src/lvagent/xmlread.py`\n- the two archive case files by short python3 -B commands only; never print whole JSON\n- Short command output; write the report early.\n",
+  "blocked_by": [
+   "reader-slice2-spec"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "issue": 1112
+ }
+]
