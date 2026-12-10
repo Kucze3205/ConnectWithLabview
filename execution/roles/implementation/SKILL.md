@@ -30,6 +30,14 @@ Before reporting done, inspect the diff against the specification. Report the co
 verification commands/results and remaining limitations, with inputs for a separate
 reviewer session. Self-review does not replace independent review or the owner change gate.
 
+## Cite the changed lines for each fixed finding (Policymaker #1114)
+
+When a task fixes named findings, list each finding with the changed lines that fix it:
+`file:start-end` taken from `git diff` of your work, one entry per changed place the finding
+names. A finding whose named places have no changed lines is not fixed: list it as `LEFT`
+with the reason. Do not describe a change you cannot point to in the diff (#1109 reported
+`cli.md` steps 5 and 7 as changed; the diff changed only the title, review #1110).
+
 ## Save progress in the report (Policymaker #1066)
 
 The turn cap ends a session without warning. A report with `status: wip` at the cap ends `crashed`

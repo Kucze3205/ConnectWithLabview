@@ -4,7 +4,25 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1101, iteration 0249 (trigger: every 3 iterations)
+## Latest: Policymaker #1114, iteration 0251 (trigger: new session suggestions)
+
+- Considers records 0249-0250 (closed, accepted/improved, every session done, no fix round, no crash) and reports
+  #1102-#1112. #1101 checks MET: reader slice 1 #1103 merged + review #1104 verdict; writing slice 2 #1105 merged +
+  review #1106; no "could not read the agent's repository" repeat. 0250: fix #1109 merged, review #1110 NOT-CLEAR
+  (cli.md:44,46,105 unchanged though #1109 said fixed; N1 cli.md:184); reader slice-2 spec #1111, review #1112
+  NOT-CLEAR (M1, M2). The shaper's What next (#1108) already routes both to corrections.
+- Suggestion 2c2caa0c (#1110) handled: implementation skill section "Cite the changed lines for each fixed finding"
+  (file:start-end from git diff per finding; no changed lines -> LEFT with reason).
+- Cost: all sessions under triggers (max impl 2.41M #1105, max reviewer 2.25M #1110). Opus reviewers use more
+  cache_read than the Sonnet authors they review; kept, because #1110 caught a false completion claim.
+- Quota: 7-day 32% (0240) -> 55% (0250), about 2 points per iteration; resets 12-15 19:00. Exhaustion only pauses
+  the loop (criterion is quality per quota, not time). No params change.
+- Expected/check (records 0251-0253): the next fix task report lists file:start-end per finding, and its
+  changed-scope review finds no "said fixed, not changed" item. If one recurs, add the same rule to the
+  orchestrator's fix-task acceptance items (an Acceptance line, checked by the reviewer).
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
+
+## Previous: Policymaker #1101, iteration 0249 (trigger: every 3 iterations)
 
 - Considers records 0246-0248 and reports #1095-#1099. #1094 checks: reader impl + opus review ordered (#1096/#1097),
   writing spec corrected (#1098, fca763ac) + changed-scope review CLEAR (#1099, N1/N2/N4 low for the impl), no
@@ -68,24 +86,10 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 - Expected/check: no new task Verification uses `-t .`; the WP2 entry item 9 command is corrected in the bundle.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
 
-## Previous: Policymaker #1066, iteration 0243 (trigger: every 3 iterations)
+## Earlier: Policymaker #1066, iteration 0243 (full text in git history of this file)
 
-- Considers records 0240-0242 (all closed, accepted/improved) and reports #1048-#1064. #1047 checks MET: Opus share of
-  non-orchestrator cache_read 25% / 14% / 48%; every reviewer opus with a Sonnet author; R26 impl #1049 + CLEAR #1050;
-  bundle parts drafted (plan #1051, reading draft #1056/#1063, WP2 entry #1060, dry run #1061 APPLIES).
-- Finding: two turn-cap crashes. #1054 benchmark 61/60 (5.27M cache_read, report never overwritten, no branch saved) and
-  #1062 reviewer 51/50 (3.12M, two artifacts, no verdict). 8.4M cache_read lost, 59% of 0241-0242 non-orchestrator reads (14.3M).
-  Cause: orchestrator caps 35-90 below profile caps (120/100), plus skills that kept `status: wip` (benchmark skill
-  said so). Sessions at the cap with a terminal status kept work: #889/#958/#967 partial, #1001/#1002/#1009 done.
-  Both crashes also exceed the cost triggers (>5M worker, >3M reviewer); the cause is the cap, not whole-file reads.
-- Change: orchestrator rule "Turn caps": max_turns = profile cap (finishing tasks <=20), `Turn cap: N` first line of
-  `## Budget`; rule "resume a crashed task from its artifacts". All four worker skills: after the first saved output
-  the report holds `status: partial` + `## What next`; `done` only at the end; stop new items ~10 turns before the cap.
-- Expected/check (records 0243-0245): no session ends `crashed` with terminal_reason=max_turns; task limits use the
-  profile caps; worker cache_read per accepted task does not rise above the 0240-0242 level for done tasks (~0.2-3M);
-  the #1062 review is redone with its artifacts as inputs. If a cap-free task exceeds the cost triggers, read its
-  report and add a scoping rule. Quota: 7-day 37% (resets 12-15 19:00), 5-hour 79% at end of 0242. No params change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No pending suggestions.
+- Two turn-cap crashes (#1054, #1062) -> task max_turns = profile cap; worker reports hold `status: partial` after the
+  first saved output. Checks MET at #1082.
 
 ## Earlier: Policymaker #1047/#1028, iterations 0237-0240 (full text in git history of this file)
 
