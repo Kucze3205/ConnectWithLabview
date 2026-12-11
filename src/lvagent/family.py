@@ -90,3 +90,31 @@ def detect_read(path, head):
     if ext in READ_EXTENSIONS:
         return {"family": READ_EXTENSIONS[ext], "supported": True, "gap": None}
     return fam
+
+
+RSRC_VI_EXTENSIONS = {".vi", ".vim", ".ctl"}
+RSRC_INVENTORY_GAP = (
+    "read-rsrc-inventory reads .vi, .vim and .ctl files only; those extensions were measured "
+    "(docs/research/0259-reading-slice5-spec.md). Other RSRC extensions (.vit, .ctt, .llb, "
+    ".gbl, .glb) and RSRC bytes under another extension are not read.")
+RSRC_XML_FAMILY_GAP = (
+    "read-rsrc-inventory reads binary RSRC .vi/.vim/.ctl files; this family is XML text: use "
+    "read-xml-values, read-xml-inventory or read-xml-outline.")
+RSRC_NOT_VI_GAP = (
+    "read-rsrc-inventory reads binary RSRC .vi/.vim/.ctl files; this file is not an RSRC VI "
+    "(compiled output or an unknown family).")
+
+
+def detect_rsrc_read(path, head):
+    """Family for `read-rsrc-inventory`: `.vi`, `.vim` and `.ctl` (any bytes) are supported.
+
+    A file that does not start with RSRC is refused later by the container check.
+    """
+    ext = os.path.splitext(path)[1].lower()
+    if ext in RSRC_VI_EXTENSIONS:
+        return {"family": "rsrc-binary", "supported": True, "gap": None}
+    if head.startswith(RSRC_MAGIC) or ext in RSRC_EXTENSIONS:
+        return {"family": "rsrc-binary", "supported": False, "gap": RSRC_INVENTORY_GAP}
+    fam = detect_read(path, head)
+    gap = RSRC_XML_FAMILY_GAP if fam["supported"] or fam["family"] == "lvclass" else RSRC_NOT_VI_GAP
+    return {"family": fam["family"], "supported": False, "gap": gap}

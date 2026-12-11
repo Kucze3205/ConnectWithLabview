@@ -14,13 +14,15 @@ import stat
 import sys
 import tempfile
 
-from lvagent import family, xmlmember, xmloutline, xmlread, xmltext
+from lvagent import family, rsrcread, xmlmember, xmloutline, xmlread, xmltext
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
                    "read-xml-member-outline")
 OUTLINE_COMMANDS = ("read-xml-outline", "read-xml-member-outline")
-READ_COMMANDS = ("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
+RSRC_COMMANDS = ("read-rsrc-inventory",)
+READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
+                 + RSRC_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -370,6 +372,18 @@ def build_parser():
     p.add_argument("--expect-member-sha256", required=True, type=_sha256_arg,
                    help="sha256 the member bytes must have")
     _add_paging(p)
+    p = sub.add_parser("read-rsrc-inventory",
+                       help="list the container blocks, declared save versions and clear-text "
+                            "strings of a binary .vi/.vim/.ctl file")
+    p.add_argument("file", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first string to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, rsrcread.MAX_LIMIT),
+                   default=rsrcread.DEFAULT_LIMIT,
+                   help=f"strings per page, 1 to {rsrcread.MAX_LIMIT} (default "
+                        f"{rsrcread.DEFAULT_LIMIT})")
     return parser
 
 
@@ -386,7 +400,8 @@ def main(argv=None):
         if argv and argv[0] in READ_COMMANDS:
             result, code = xmlread._finish(
                 xmlread.new_result(argv[0], member=argv[0] in MEMBER_COMMANDS,
-                                   outline=argv[0] in OUTLINE_COMMANDS), "usage", str(exc))
+                                   outline=argv[0] in OUTLINE_COMMANDS,
+                                   rsrc=argv[0] in RSRC_COMMANDS), "usage", str(exc))
         else:
             result, code = _finish(new_result(), "usage", str(exc))
         _emit(result)
@@ -394,7 +409,11 @@ def main(argv=None):
     if args.command in READ_COMMANDS:
         member = args.command in MEMBER_COMMANDS
         try:
-            if args.command == "read-xml-outline":
+            if args.command in RSRC_COMMANDS:
+                result, code = rsrcread.read_rsrc_inventory(args.command, args.file,
+                                                            args.expect_sha256, args.offset,
+                                                            args.limit)
+            elif args.command == "read-xml-outline":
                 result, code = xmloutline.read_outline(args.command, args.file,
                                                        args.expect_sha256, args.offset,
                                                        args.limit, args.under)
@@ -415,7 +434,8 @@ def main(argv=None):
         except Exception as exc:  # report, never a traceback in place of JSON
             result, code = xmlread._finish(
                 xmlread.new_result(args.command, args.file, member=member,
-                                   outline=args.command in OUTLINE_COMMANDS),
+                                   outline=args.command in OUTLINE_COMMANDS,
+                                   rsrc=args.command in RSRC_COMMANDS),
                 "internal", f"{type(exc).__name__}: {exc}")
         _emit(result)
         return code

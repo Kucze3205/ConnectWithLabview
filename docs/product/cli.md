@@ -309,3 +309,34 @@ The prefix is checked after slice 1's and slice 2's checks and the parse step, s
 ## Reading slice 4 limits and tests
 
 Choosing a prefix still needs a page of the full outline to learn locators; several subtrees need several calls. Tests: `tests/test_read_outline_under_cases.py` (U1-U7, U10, U12; skip as a whole without `LABVIEW_ENVIRONMENT`), `test_read_outline_under_values.py` (U3, U6, U7, U10-U12 on synthetic input), `test_read_outline_under_refusals.py` (U8, U9), `test_read_outline_under_cli.py` (U13, U15) and the added no-native-claim assertions of slice 3's tests (U14). Run `python3 -B -m unittest discover -s tests` (never `-t .`).
+
+## Reading slice 5: binary RSRC inventory
+
+Spec: `docs/research/0259-reading-slice5-spec.md` (sha256 `bce6e9a4eadf5c8876a32b32878af4622a18e4d486611f17394ce895838e79f3`). No LabVIEW was run: nothing here says what a block, a string or a version means in LabVIEW, and `native.*` stay `unexecuted`/`unverified`, `overall_reading` `unverified`.
+
+```
+PYTHONPATH=src python3 -B -m lvagent read-rsrc-inventory FILE --expect-sha256 HEX [--offset N] [--limit N]
+```
+
+`FILE` is a `.vi`, `.vim` or `.ctl` file (extension, case-insensitive). The file is opened for reading only, read once into memory, never written, no temporary file; the command makes no network call and imports no pylavi, pylabview or research parser. `--offset` (integer from 0, default 0) and `--limit` (1 to 1000, default 200) page the string list only. `--case`, `--locator`, `--under`, `--member-*` and any unknown option are `usage` (exit 1).
+
+Checks, in order (the first failing one decides): arguments (`usage`); `os.lstat` not a regular file (`path-not-regular-file`, symlinks refused); more than 16 MiB (`file-too-large`, `size` set, `sha256` `null`); family from `family.detect_rsrc_read` (`unsupported-family`, exit 3, with `gap`); `sha256` against `--expect-sha256` (`original-hash`); then the container (below).
+
+### Output
+
+The slice 1 object with a 17th field `rsrc`, `null` unless `status` is `read`; `values` is `[]`, `case` `null`, `version_declaration.attribute` `null`. `rsrc` has, in order:
+
+- `container`: `file_type`, `creator`, `format_version`, `data_offset`, `data_size`, `metadata_offset`, `metadata_size`, `trailing_bytes`, `type_count`, `block_count`.
+- `save_versions`: `declarations` (every `LVSR` and `vers` block with 4 or more bytes: `source`, `id`, `offset`, `raw_hex`, `decoded`), `distinct_raw_hex` and a `note`. The two sources may differ in one file (151 of 451 measured files) and none is chosen: there is no "the save version" and no agreement flag. `decoded` follows pylavi's nibble layout and is not an NI specification; `raw_hex` is what the file holds.
+- `blocks`: every block in table order with `type`, `id`, `offset` (first payload byte), `length` and `sha256` of the payload; at most 1024.
+- `strings`: the paged list of clear-text strings found by a **byte scan**: `total_entries`, `offset`, `limit`, `returned`, `next_offset`, `value_limit` (128), `preview_length` (40), `long_values`, `omitted` (`strg_unusable`, `non_ascii_candidates`) and `entries` (`block`, `id`, `offset`, `length`, `rule`, `text`; a text over 128 characters is `text: null` with `preview` and `utf8_sha256`). Rule `pascal-scan` (blocks `LIvi`, `LIbd`, `LIfp`, `LIBN`, `TITL`): a length byte of 4 or more followed by that many bytes in `0x20..0x7E`. Rule `u32-text` (`STRG`): a big-endian UInt32 length and that many strict UTF-8 bytes. A string is not a resolved dependency, a library or class membership or a call, and the list is not known to be complete.
+
+### Reasons
+
+New reasons, all exit 2 (`status` `refused`, `rsrc` `null`), in check order: `file-too-large`, `rsrc-truncated` (under 32 bytes), `rsrc-bad-magic` (not `RSRC 0D 0A`), `rsrc-unknown-version` (format version not 3), `rsrc-bounds` (header and metadata offsets, sizes or the header copy), `rsrc-table` (metadata header, type list or resource tables), `rsrc-block-range` (a block outside the data section), `rsrc-block-limit` (over 1024 blocks). `usage`, `path-not-regular-file`, `unsupported-family` and `original-hash` keep their slice 1 meaning. An unusual save version, an unknown `file_type`, duplicate `(type, id)`, trailing bytes and a short `LVSR`/`vers` are not refusals. The XML reasons do not occur.
+
+`family.detect_rsrc_read` is an addition: `detect`, `detect_read`, `RSRC_READ_GAP` and every `read-xml-*` refusal are unchanged.
+
+### Reading slice 5 limits and tests
+
+Archive and `.llb` member mode, other RSRC extensions (`.vit`, `.ctt`, `.llb`, `.gbl`, `.glb`), heap, diagram, connector pane and type decoding are not read. Unverified: what any string or version means in LabVIEW, completeness of the string list, strings shorter than 4 characters or with bytes of `0x80` and above (counted in `non_ascii_candidates`, not emitted), behaviour on corrupt but structurally valid files beyond the refusal controls. Tests: `tests/test_read_rsrc_cases.py` (V1, V2 on the owner VIs; V3-V6b, V10b skip as a whole without `LABVIEW_ENVIRONMENT` or pylavi in the cache), `test_read_rsrc_refusals.py` (V7, V8), `test_read_rsrc_cli.py` (V9-V14), helpers in `tests/rsrc_support.py`. Run `python3 -B -m unittest discover -s tests` (never `-t .`).

@@ -34,12 +34,22 @@ OUTLINE_LIMITS = (
     "nothing about which values matter or are correct.")
 
 
-def new_result(command, path=None, member=False, outline=False):
+RSRC_LIMITS = (
+    "No LabVIEW was run. The inventory lists container fields, block checksums, save-version "
+    "declarations and clear-text strings found by a byte scan. A string is not a resolved "
+    "dependency, a class or library membership, a connector, a type or behaviour; the list is "
+    "not known to be complete. The declared save versions LVSR and vers may differ and neither "
+    "is verified.")
+
+
+def new_result(command, path=None, member=False, outline=False, rsrc=False):
     """A result with every field present; native fields can only be unexecuted/unverified.
 
     `member=True` (the archive member commands) adds the key `member`, `None` until the
     member is read; `outline=True` (the outline commands) adds the key `outline`, `None`
-    until an outline is read. The slice 1 commands keep exactly the 16 original fields.
+    until an outline is read; `rsrc=True` (`read-rsrc-inventory`) adds the key `rsrc`, `None`
+    until a container is read, and has no XML version declaration. The slice 1 commands keep
+    exactly the 16 original fields.
     """
     result = {
         "status": None,
@@ -68,6 +78,11 @@ def new_result(command, path=None, member=False, outline=False):
     if outline:
         result["outline"] = None
         result["limits"] += OUTLINE_LIMITS
+    if rsrc:
+        result["rsrc"] = None
+        result["version_declaration"] = {"attribute": None, "value": None,
+                                         "authority": "declaration-only"}
+        result["limits"] = RSRC_LIMITS
     return result
 
 
