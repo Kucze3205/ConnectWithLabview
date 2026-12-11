@@ -96,21 +96,25 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
 - **Done, do not reopen.** Reader slice 1 (#1103, review #1104 CLEAR), writing slice 2 (#1105, #1106 CLEAR), their
   findings fix (#1109) and its `cli.md` docs fix (#1116, review #1117 CLEAR), all merged by 0251. Reader slice 2
   (#1123, review #1124 CLEAR) merged 0252. Reader slice 3, XML outline (#1131 + finisher #1136, review #1137 CLEAR)
-  merged 0255. Reader slice 4, `--under` (#1145, review #1146 CLEAR) merged 0257.
-- **Direction chosen (study #1150, 0258).** Reader slice 5 is the binary RSRC inventory reader
-  (`read-rsrc-inventory`), ranked first in `docs/research/0258-reading-direction.md:52,58`. Spec #1153 + correction
-  #1157: `docs/research/0259-reading-slice5-spec.md` sha256 `bce6e9a4eadf5c8876a32b32878af4622a18e4d486611f17394ce895838e79f3`,
-  changed-scope review #1158 VERDICT CLEAR (0260). Do not re-study the direction or re-measure the spec's numbers.
-- **Next: slice 5 implementation + opus review in one graph (Policymaker #1160).** The task cites the spec sha256,
-  #1086 and reviews #1154/#1158. Its acceptance includes the `LABVIEW_ENVIRONMENT`-removed run above. Fold #1158 info
-  points 1-3 (spec lines :258, :141, :234) into it only if the task already edits the spec; otherwise leave them.
-  Expected cost: about 4-6M cache_read for the implementation (slice 4 #1145: 4.14M). After slice 5 merges, choose the
-  next slice from the journal's candidates (resource-level compare of two VIs; zip/LLB member mode; XML reference
-  inventory) by the goal task it serves, as the study did.
+  merged 0255. Reader slice 4, `--under` (#1145, review #1146 CLEAR) merged 0257. Reader slice 5, binary RSRC
+  inventory `read-rsrc-inventory` (spec `docs/research/0259-reading-slice5-spec.md` sha256 `bce6e9a4…79f3`, #1162,
+  review #1163 VERDICT CLEAR, 311 tests) merged 0261 (64ec85e3).
+- **Next: choose slice 6 (Policymaker #1165).** Choose it from the journal's candidates (resource-level compare of two
+  VIs; zip/LLB member mode; XML reference inventory) by the goal task it serves, as study #1150 did. Do not re-study
+  the slice 5 direction. Then run the slice chain: spec -> review -> implementation + review.
+- **Slice 5 scan-work bound (suggestion 3595d98a, #1163).** The slice 5 spec bounds file size (16 MiB) and blocks
+  (1024), not scan and hash work: a spec-valid 1 MiB file whose 64 entries share one `LIbd` payload took 251 s
+  (#1163 artifact `cost-probes-output.txt`, C2; spec :254 calls this cost unmeasured). The slice 6 spec includes a
+  `## Slice 5 corrections` section that sets this bound (a total scanned/hashed byte limit, or a refusal of entries
+  that share or overlap a payload), measured on the 442 corpus files so no corpus file is refused. The slice 6
+  implementation then also fixes #1163 f1 (block limit checked in the loop before hashing, `rsrcread.py:79-92`),
+  f2 (V9 envelope on V4-V6/V6b and V14 usage fields) and f3 (V11 TMPDIR/input-hash on V1-V6/V10b), as acceptance
+  items with file:line. Member mode, archive input or any slice that feeds untrusted files to `rsrcread` must not
+  start before this bound is in a CLEAR spec. Do not order a separate correction chain for these alone.
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123): #1146 finding 1 (U13 no-native-claim check missing on
   three [env] results, `tests/test_read_outline_under_cases.py:204,227,251`) only if that task already changes that
-  file.
+  file. #1163 f4 (info, `RSRC_LIMITS` in `xmlread.py:37-42`) needs no action.
 - **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
   implementation tasks in parallel. A later implementation may be `blocked_by` an earlier one in the same graph and
   run beside its review, which writes nothing. A `partial` task is not merged: resume it before the next slice.

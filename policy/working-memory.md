@@ -4,7 +4,26 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1160, iteration 0261 (trigger: every 3 iterations)
+## Latest: Policymaker #1165, iteration 0262 (trigger: new session suggestions)
+
+- Considers record 0261 (closed, accepted/improved, every session done, no fix round) and reports #1161-#1163.
+  #1160 checks: slice 5 impl #1162 + opus review #1163 in one graph, merged 64ec85e3, no fix round: MET.
+  Impl 4.09M cache_read (<= 6M): MET. Impl 80,198 cache_read per turn (51 turns, peak_context 156k): <= 60k NOT MET,
+  and the 80k audit trigger exceeded by 0.25%.
+- No audit ordered, by decision: total stays under the 5M standing trigger and inside the 4-6M estimate; no streams
+  export is staged; an audit (about 2M) would cost more than the possible saving. Per-turn alone is no longer a
+  trigger. New rule: order a `streams` audit only if an implementation/researcher session exceeds BOTH 5M total and
+  80k per turn.
+- Suggestion 3595d98a (#1163, scan-work bound) handled: orchestrator bullet "Slice 5 scan-work bound" folds the bound
+  into the slice 6 spec (`## Slice 5 corrections`) and #1163 f1-f3 into the slice 6 implementation; member mode or
+  untrusted-input slices wait for a CLEAR bound. "Current priority": slice 5 in Done; Next = choose slice 6.
+- Quota: 7-day 11% at end of 0261 (resets 12-15 19:00); 5-hour hit 100% once (orchestrator parked 1676 s).
+  No params change.
+- Expected/check (records 0262-0264): a slice 6 spec + review is ordered; the spec has `## Slice 5 corrections`
+  with a measured scan-work bound; no separate correction chain for f1-f3 alone; member mode not started before it.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
+
+## Previous: Policymaker #1160, iteration 0261 (trigger: every 3 iterations)
 
 - Considers records 0258-0260 (closed, accepted/improved, every session done, no fix round, no crash, no parking)
   and reports #1149-#1158. #1148 checks MET: study #1150 merged (1.66M cache_read < 3M), ranks binary RSRC inventory

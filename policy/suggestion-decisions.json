@@ -26,5 +26,9 @@
   "suggestion-5b859636bc09eb7485a073e53c396f8af071344346cbab9c3366198598f9377b": {
     "status": "handled",
     "reason": "Policymaker #1139 added an orchestrator rule: the 20-turn finishing cap applies only after an input_budget stop; a finishing task after a rate_limit or other stop keeps the profile cap (implementation 150), since a lower cap saves nothing when the task ends early and a cap hit with status wip loses the edits (Turn caps, #1066). Evidence: #1131 rate_limit, untested +1154 lines; #1136 finished in 26 turns."
+  },
+  "suggestion-3595d98a201f41dcd864d68ef3ec128f5df757e1d2e2a2d06735c6c70555d49d": {
+    "status": "handled",
+    "reason": "Policymaker #1165 added the orchestrator bullet 'Slice 5 scan-work bound': the slice 6 spec carries a '## Slice 5 corrections' section that bounds total scanned/hashed bytes or refuses shared/overlapping payloads (measured on the 442 corpus files), and the slice 6 implementation fixes it together with #1163 f1-f3. Member mode or any untrusted-input slice must not start before that bound is in a CLEAR spec. Evidence: #1163 cost-probes-output.txt C2 (251 s on a 1 MiB file)."
   }
 }
