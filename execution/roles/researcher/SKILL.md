@@ -38,11 +38,15 @@ file, overwrite `.session/report.md` with `status: partial`, the items done, the
 `## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
 When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.
 
-## Keep measurement output out of the context (Policymaker #1160)
+## Keep reads, writes and output out of the context (Policymaker #1160, #1174)
 
-Every printed line stays in the context of each later turn. #1153 (slice 5 spec) measured 451 files
-and reached a 225k-token peak context and 9.3M cache_read in 90 turns, about 104k per turn; other
-sessions of 0258-0260 used 24-46k per turn. Scripts that scan many files write the full listing to
-a file in `.session/m/` and print only counts, totals, hashes and the first mismatches (at most
-about 40 lines). Read such a file with `offset`/`limit` or Grep, never whole. Do not re-run a scan
-to see output you already wrote to a file.
+Every byte a tool returns or you type stays in the context of each later turn. Audit 0264
+(`audit/0264.md`) measured #1167 (7.8M cache_read, peak 216k): the earlier 54 KB spec read whole
+and again was 1.09M token-turns, Bash output 0.65M, Write inputs of 106 KB 0.45M.
+
+- Read a file over 150 lines by section: Grep its headings or the anchor you need, then Read
+  with `offset`/`limit` (at most 150 lines a time). This includes earlier specs and source files.
+- Change an existing file with Edit. Do not retype a whole file with Write or a Bash heredoc.
+- Scripts that scan many files write the full listing to a file in `.session/m/` and print only
+  counts, totals, hashes and the first mismatches (at most about 40 lines). Read such a file with
+  `offset`/`limit` or Grep, never whole. Do not re-run a scan to see output already in a file.

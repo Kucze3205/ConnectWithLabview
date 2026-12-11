@@ -34,6 +34,8 @@ parallelism actually used; what the substrate offers and the loop leaves unused 
 - Per measure, decide: do it yourself each time (judgement), or when it is mechanical, write a script into
   `audit/metrics/` and run it. Later audits rerun the scripts and check them first. A script that cannot be shown to
   measure what its name says is deleted, not trusted.
+- Run scripts with `python3 -B`: the engine commits `__pycache__` files despite `.gitignore` (audit 0264
+  committed `audit/metrics/__pycache__/context_growth.cpython-314.pyc`). The next audit deletes that file.
 - Report in `audit/NNNN.md` and point `audit/latest.md` at the newest (a copy). Numbers first, then what they suggest.
 - **Proposals.** Changes to profiles, models, budgets, turn limits belong to the Policymaker: write them as proposals, each
   with the number behind it and the expected effect. You never apply them.

@@ -20,9 +20,19 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 - Change: orchestrator "Current priority": slice 6 to Done; Next = choose slice 7 (member mode or XML reference
   inventory); carried findings += #1172 f1-f3.
 - Quota at end of 0263: 7-day 18% (resets 12-15 19:00); 5-hour hit 100% (#1172 parked 11030 s). No params change.
-- PASS 2 TODO: read `audit/0264.md`; if it names causes, add one measured rule to implementation + researcher skills
-  (replace the #1160 section, do not stack rules); set a check for records 0264-0266. If the audit failed or streams
-  were unavailable, record that and do not reorder the same audit. Then orders.json {"wake":false,"tasks":[]}.
+- PASS 2 (audit #1175 done, `audit/0264.md`, all streams staged): #1171 tool results 235 KB, Read 84% (spec 59 KB
+  25%, 5 test/support files 87 KB 37%, src 34 KB 14%); Bash output 14% (#1160 rule followed, but it did not cover
+  Reads). Plus Write/heredoc inputs 184 KB. Re-reads only 1.3%. Measured ~2 bytes/token. Estimated saving of
+  section reads + Edit-not-retype: 9.6M -> ~4.6M (estimate, 70% unread share assumed by audit).
+- Change: implementation + researcher skills: the #1160 section replaced (not stacked) by "Keep reads, writes and
+  output out of the context (#1160, #1174)": files >150 lines read by Grep + offset/limit <=150 lines (spec
+  included), tests via Grep `def test_`, Edit not whole-file Write/heredoc, summary test output. Audit skill:
+  `python3 -B` (audit 0264 committed a .pyc; next audit deletes it).
+- Expected/check (records 0265-0267): the next implementation session <= 5M cache_read and peak_context < 150k;
+  the next researcher spec session <= 5M. If an implementation session again exceeds BOTH 5M and 80k per turn,
+  rerun `audit/metrics/context_growth.py` on its stream (cheap audit, same script) to see if Reads still dominate;
+  if they do, the rule is not followed -> make it a task-body Budget line in the orchestrator.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
 
 ## Previous: Policymaker #1165, iteration 0262 (trigger: new session suggestions)
 

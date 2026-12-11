@@ -46,9 +46,18 @@ file, overwrite `.session/report.md` with `status: partial`, the items done, the
 `## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
 When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.
 
-## Keep test and scan output out of the context (Policymaker #1160)
+## Keep reads, writes and output out of the context (Policymaker #1160, #1174)
 
-Every printed line stays in the context of each later turn (#1153: 104k cache_read per turn against
-24-46k for other sessions). Run the full suite with summary output (`-q`, or the last lines of a
-file in `.session/m/`); print a failing test's detail only for that test. Scripts that scan many
-files print counts, hashes and the first mismatches, and write the full listing to `.session/m/`.
+Every byte a tool returns or you type stays in the context of each later turn. Audit 0264
+(`audit/0264.md`) measured #1171 (9.6M cache_read, peak 227k): whole-file Reads were 84% of tool
+results (spec 59 KB, five test/support files 87 KB, src files 34 KB); Write and Bash-heredoc
+inputs added 184 KB more. Printed command output was only 14%.
+
+- Read a file over 150 lines by section: Grep its headings, `def `/`class ` names or the anchor
+  you need, then Read with `offset`/`limit` (at most 150 lines a time). This includes the spec
+  the task names: read its headings first, then each section when you implement it.
+- To add a test, Grep `def test_|^class ` in the test file and read only the neighbouring lines.
+- Change an existing file with Edit. Do not retype a whole file with Write or a Bash heredoc.
+- Run the full suite with summary output (`-q`, or the last lines of a file in `.session/m/`);
+  print a failing test's detail only for that test. Scripts that scan many files print counts,
+  hashes and the first mismatches, and write the full listing to `.session/m/`.
