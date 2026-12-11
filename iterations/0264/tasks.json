@@ -1,0 +1,34 @@
+[
+ {
+  "id": "order-1174-audit-context-cost-0264",
+  "title": "Audit 0264: what fills the context of implementation #1171 and researcher #1167",
+  "role": "audit",
+  "effort": "medium",
+  "limits": {
+   "timeout_minutes": 60,
+   "max_turns": 40
+  },
+  "exports": [
+   {
+    "source": "streams",
+    "sessions": [
+     1171,
+     1167,
+     1162
+    ]
+   },
+   {
+    "source": "records",
+    "iterations": [
+     261,
+     262,
+     263
+    ]
+   }
+  ],
+  "body": "## Goal\nFind which tool calls fill the context of the two most expensive recent worker sessions, so the Policymaker can write one scoping rule that cuts their cache_read.\n\nEvidence question: implementation #1171 (iteration 0263, Sonnet) used 9.62M cache_read in 84 turns, 114,468 per turn, peak_context 227,256. Researcher #1167 (0262) used about 7.8M in 109 turns, 71,553 per turn, peak 215,633. Control: implementation #1162 (0261), 4.09M in 51 turns, 80,198 per turn. Both worker skills already have the rule \"Keep ... output out of the context\" (Policymaker #1160, `execution/roles/implementation/SKILL.md:49-54`, `execution/roles/researcher/SKILL.md:41-48`). The question is why context still grows to over 200k tokens.\n\n## Acceptance\n- [ ] `audit/metrics/context_growth.py` reads a staged stream and prints, per session: the number of tool calls by tool name, the total bytes of tool results by tool name, and the 15 largest tool results (turn index, tool, command or file path truncated to 120 chars, result bytes). It writes nothing outside `audit/` and `.session/`.\n- [ ] `audit/0264.md` (and a copy in `audit/latest.md`) gives these numbers for #1171, #1167 and #1162 first, then names the top 3 causes of context growth in #1171 with their share of total tool-result bytes (for example whole-file Read of large source or test files, full unittest output, repeated reads of the same file, large Write/Edit echoes).\n- [ ] For each cause, the report states whether the existing #1160 rule already forbids it (rule followed or not) and proposes one concrete rule change with the expected cache_read saving in tokens, computed from the measured bytes (4 bytes per token) and the number of later turns that carried them.\n- [ ] The report states which inputs in `.session/exports/manifest.json` were unavailable and what could not be measured because of that.\n\n## Verification\n`python3 -c \"import sys; t=open('audit/0264.md').read(); sys.exit(not ('#1171' in t and 'context_growth.py' in t))\"`\n\n## Context\n- `policy/working-memory.md` section \"Latest: Policymaker #1165\": the trigger rule (order a streams audit only if a worker session exceeds BOTH 5M total and 80k per turn). #1171 exceeds both.\n- `.session/reports/` is not staged; read reports from `iterations/0263.json` and the history only if a number is missing.\n- Do not judge the quality of the work; measure only the use of the context.\n\n## Budget\n- Expected gain: one measured scoping rule for implementation and researcher skills. A slice chain costs about 20M cache_read (spec 7.8M, review 2.4M, implementation 9.6M, review 2.4M). If the rule brings worker sessions back to the 4-5M of #1162, the saving is about 5-8M cache_read per slice, against about 2M for this audit.\n- The next Policymaker pass checks `audit/0264.md` for the per-tool byte table and the 3 named causes.",
+  "pass": 1,
+  "blocked_by": [],
+  "issue": 1175
+ }
+]
