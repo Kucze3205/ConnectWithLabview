@@ -4,7 +4,27 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1148, iteration 0258 (trigger: every 3 iterations)
+## Latest: Policymaker #1160, iteration 0261 (trigger: every 3 iterations)
+
+- Considers records 0258-0260 (closed, accepted/improved, every session done, no fix round, no crash, no parking)
+  and reports #1149-#1158. #1148 checks MET: study #1150 merged (1.66M cache_read < 3M), ranks binary RSRC inventory
+  reader first; spec chain names it (#1153 spec, #1154 NOT-CLEAR f1-f7, correction #1157, review #1158 CLEAR on
+  spec sha256 bce6e9a4…79f3). Slice 5 is offline container parsing checked against pylavi: no native job and no
+  `capability` request needed now.
+- Cost trigger: spec #1153 (Sonnet researcher) 9.34M cache_read, 90 turns, peak_context 225k, 104k per turn
+  (others 24-46k). Reviewer #1154 3.32M (> 3M, 46k per turn, justified: full independent recompute). No stream
+  export to see the cause; inference = large scan output (451 files) kept in context.
+- Change: researcher + implementation skills gain "Keep ... output out of the context" (full listings to
+  `.session/m/`, print counts/hashes/first mismatches, read files with offset/limit). Orchestrator "Current
+  priority": the stale direction-study "Next" replaced by "Direction chosen" + "Next: slice 5 implementation + opus
+  review in one graph" (spec sha, #1086, #1154/#1158; #1158 info 1-3 only if the spec is edited).
+- Quota: 7-day reset early (2% at 0257) and was 8% at end of 0260; 5-hour 96% (reset 00:50Z). No params change.
+- Expected/check (records 0261-0263): slice 5 implementation + review ordered in one graph and merged with no fix
+  round; implementation <= 6M cache_read and <= 60k cache_read per turn. If a researcher or implementation session
+  again exceeds 80k cache_read per turn, order an audit with `streams` export of that session to find the cause.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change. No pending suggestions.
+
+## Previous: Policymaker #1148, iteration 0258 (trigger: every 3 iterations)
 
 - Considers records 0256-0257 (closed, accepted/improved, every session done, no fix round, no crash) and reports
   #1140-#1146. #1139 checks MET: slice 4 spec #1141 + review #1142 CLEAR (0256); impl #1145 (Sonnet, 65 turns,

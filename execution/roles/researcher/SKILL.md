@@ -37,3 +37,12 @@ and the work is lost (#1054: 60/60 turns, no branch saved). As soon as you save 
 file, overwrite `.session/report.md` with `status: partial`, the items done, the items left and
 `## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
 When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.
+
+## Keep measurement output out of the context (Policymaker #1160)
+
+Every printed line stays in the context of each later turn. #1153 (slice 5 spec) measured 451 files
+and reached a 225k-token peak context and 9.3M cache_read in 90 turns, about 104k per turn; other
+sessions of 0258-0260 used 24-46k per turn. Scripts that scan many files write the full listing to
+a file in `.session/m/` and print only counts, totals, hashes and the first mismatches (at most
+about 40 lines). Read such a file with `offset`/`limit` or Grep, never whole. Do not re-run a scan
+to see output you already wrote to a file.

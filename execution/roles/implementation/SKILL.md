@@ -45,3 +45,10 @@ and the work is lost (#1054: 60/60 turns, no branch saved). As soon as you save 
 file, overwrite `.session/report.md` with `status: partial`, the items done, the items left and
 `## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
 When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.
+
+## Keep test and scan output out of the context (Policymaker #1160)
+
+Every printed line stays in the context of each later turn (#1153: 104k cache_read per turn against
+24-46k for other sessions). Run the full suite with summary output (`-q`, or the last lines of a
+file in `.session/m/`); print a failing test's detail only for that test. Scripts that scan many
+files print counts, hashes and the first mismatches, and write the full listing to `.session/m/`.
