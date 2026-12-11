@@ -18,10 +18,10 @@ from lvagent import family, rsrccompare, rsrcread, xmlmember, xmloutline, xmlrea
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
-                   "read-xml-member-outline")
+                   "read-xml-member-outline", "read-rsrc-member-inventory")
 OUTLINE_COMMANDS = ("read-xml-outline", "read-xml-member-outline")
 COMPARE_COMMANDS = ("read-rsrc-compare",)
-RSRC_COMMANDS = ("read-rsrc-inventory",) + COMPARE_COMMANDS
+RSRC_COMMANDS = ("read-rsrc-inventory", "read-rsrc-member-inventory") + COMPARE_COMMANDS
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
                  + RSRC_COMMANDS)
 
@@ -385,6 +385,23 @@ def build_parser():
                    default=rsrcread.DEFAULT_LIMIT,
                    help=f"strings per page, 1 to {rsrcread.MAX_LIMIT} (default "
                         f"{rsrcread.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-rsrc-member-inventory",
+                       help="list the container blocks, declared save versions and clear-text "
+                            "strings of one binary .vi/.vim/.ctl member of a zip container")
+    p.add_argument("file", help="zip container path (opened read-only, never extracted)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the container must have")
+    p.add_argument("--member-index", required=True, type=int,
+                   help="zero-based position of the member in the zip's entry order")
+    p.add_argument("--member-path", required=True, help="name of the member at that index")
+    p.add_argument("--expect-member-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the member bytes must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first string to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, rsrcread.MAX_LIMIT),
+                   default=rsrcread.DEFAULT_LIMIT,
+                   help=f"strings per page, 1 to {rsrcread.MAX_LIMIT} (default "
+                        f"{rsrcread.DEFAULT_LIMIT})")
     p = sub.add_parser("read-rsrc-compare",
                        help="compare the resources of two binary .vi/.vim/.ctl files: which "
                             "bytes differ, not what a difference means")
@@ -436,6 +453,11 @@ def main(argv=None):
                 result, code = rsrccompare.read_rsrc_compare(
                     args.command, args.left, args.right, args.expect_left_sha256,
                     args.expect_right_sha256, args.offset, args.limit)
+            elif args.command == "read-rsrc-member-inventory":
+                result, code = xmlmember.read_member(
+                    args.command, args.file, args.expect_sha256, args.expect_member_sha256,
+                    args.member_index, args.member_path, rsrc=True, offset=args.offset,
+                    limit=args.limit)
             elif args.command in RSRC_COMMANDS:
                 result, code = rsrcread.read_rsrc_inventory(args.command, args.file,
                                                             args.expect_sha256, args.offset,

@@ -13,7 +13,7 @@ import stat
 import zipfile
 import zlib
 
-from lvagent import family, xmlread
+from lvagent import family, rsrcread, xmlread
 from lvagent.xmlread import _finish, new_result, read_xml_bytes
 
 MEMBER_LIMIT = 16 * 1024 * 1024
@@ -113,6 +113,13 @@ def _read_member_bytes(zf, info):
     return data
 
 
+def _detect(rsrc, name, head):
+    """Family of a member: the RSRC rule (name decides) for slice 7, the XML rule otherwise."""
+    if rsrc:
+        return family.detect_rsrc_read(name, head, member=True)
+    return family.detect_read(name, head)
+
+
 class _Refusal(Exception):
     def __init__(self, reason, message):
         super().__init__(message)
@@ -120,14 +127,20 @@ class _Refusal(Exception):
 
 
 def read_member(command, path, expect_sha256, expect_member_sha256, member_index=None,
-                member_path=None, locators=None, case_path=None, finish_read=None):
+                member_path=None, locators=None, case_path=None, finish_read=None,
+                rsrc=False, offset=0, limit=None):
     """Run `read-xml-member-values` (index, path, locators) or `read-xml-member-inventory`
     (case_path) on one member of the zip container `path`.
+
+    `rsrc=True` (`read-rsrc-member-inventory`, reading slice 7) reads a `.vi/.vim/.ctl` member
+    with the slice 5 RSRC parse and returns the `rsrc` object paged by `offset` and `limit`;
+    every check before the parse is the one below. With `rsrc=False` nothing changes.
 
     `finish_read(result, data)` (the outline commands) replaces the final `read_xml_bytes`
     call and makes the result carry the key `outline`; every check before it is unchanged.
     """
-    result = new_result(command, path, member=True, outline=finish_read is not None)
+    result = new_result(command, path, member=True, outline=finish_read is not None,
+                        rsrc=rsrc)
     try:
         st = os.lstat(path)
     except OSError as exc:
@@ -167,11 +180,11 @@ def read_member(command, path, expect_sha256, expect_member_sha256, member_index
                        f"container is not a readable zip: {type(exc).__name__}: {exc}")
     with zf:
         return _read_from_zip(result, zf, member_index, member_path, expect_member_sha256,
-                              requests, finish_read)
+                              requests, finish_read, rsrc, offset, limit)
 
 
 def _read_from_zip(result, zf, member_index, member_path, expect_member_sha256, requests,
-                   finish_read=None):
+                   finish_read=None, rsrc=False, offset=0, limit=None):
     infos = zf.infolist()
     if not 0 <= member_index < len(infos) or infos[member_index].filename != member_path:
         return _finish(result, "member-missing",
@@ -189,7 +202,7 @@ def _read_from_zip(result, zf, member_index, member_path, expect_member_sha256, 
         result["family"] = "archive"
         return _finish(result, "nested-archive",
                        "member is an archive; nested archives are not read")
-    fam = family.detect_read(info.filename, b"")
+    fam = _detect(rsrc, info.filename, b"")
     if not fam["supported"]:
         result["family"], result["gap"] = fam["family"], fam["gap"]
         return _finish(result, "unsupported-family", f"family {fam['family']!r} is not readable")
@@ -201,14 +214,14 @@ def _read_from_zip(result, zf, member_index, member_path, expect_member_sha256, 
     member_sha = hashlib.sha256(member).hexdigest()
     result["member"] = {"index": member_index, "path": info.filename, "size": len(member),
                         "sha256": member_sha, "compress_type": info.compress_type,
-                        "kind": "xml-text"}
+                        "kind": "rsrc-binary" if rsrc else "xml-text"}
     result["family"] = fam["family"]
     if member.startswith(ZIP_MAGIC):
         result["member"]["kind"] = "nested-archive"
         result["family"] = "archive"
         return _finish(result, "nested-archive",
                        "member bytes are a zip archive; nested archives are not read")
-    fam = family.detect_read(info.filename, member[:16])
+    fam = _detect(rsrc, info.filename, member[:16])
     if not fam["supported"]:
         result["member"]["kind"] = fam["family"]
         result["family"], result["gap"] = fam["family"], fam["gap"]
@@ -216,6 +229,15 @@ def _read_from_zip(result, zf, member_index, member_path, expect_member_sha256, 
     if member_sha != expect_member_sha256.lower():
         return _finish(result, "member-hash",
                        f"member sha256 {member_sha} != expected {expect_member_sha256}")
+    if rsrc:
+        try:
+            result["rsrc"] = rsrcread.inventory(
+                member, offset, rsrcread.DEFAULT_LIMIT if limit is None else limit)
+        except rsrcread.Refusal as refusal:
+            return _finish(result, refusal.reason, refusal.message)
+        result["status"] = "read"
+        result["message"] = "container inventory listed as stored; see limits"
+        return result, xmlread.EXIT_OK
     if finish_read is not None:
         return finish_read(result, member)
     return read_xml_bytes(result, member, requests)

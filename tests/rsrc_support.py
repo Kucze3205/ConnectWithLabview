@@ -14,6 +14,8 @@ import shutil
 import struct
 import sys
 import tempfile
+import warnings
+import zipfile
 from unittest import mock
 
 import read_support as rs
@@ -727,3 +729,98 @@ def late_bad_range_file():
     """1025 one-byte blocks whose last entry has a bad data offset: `rsrc-block-limit` first."""
     raw, lay = build([("TITL", i, b"x") for i in range(1025)], with_layout=True)
     return patched(raw, lay.meta_off + lay.tables["TITL"] + 20 * 1024 + 12, 0x00FFFF00)
+
+
+# ---- reader slice 7 (spec 0264): `read-rsrc-member-inventory` ----
+
+SPEC7 = REPO / "docs" / "research" / "0264-reading-slice7-spec.md"
+SPEC7_SHA256 = "2c5ef1043c52524ef134a3e2fdbfaee89f49225b851d26560d70df38d8692d95"
+MEMBER_COMMAND = "read-rsrc-member-inventory"
+RSRC_MEMBER_FIELDS = RSRC_FIELDS | {"member"}
+WRITE_MODE_CHARS = set("wax+")
+
+
+def build_member_zip(entries, stored=(), date_time=(1980, 1, 1, 0, 0, 0)):
+    """Zip bytes from `[(name, bytes)]` in that order; duplicates allowed.
+
+    A name listed in `stored` (or every name when `stored` is `True`) is `ZIP_STORED`, the others
+    deflate; every entry has the fixed `date_time`, so equal arguments give equal bytes.
+    (`read_support.build_zip` writes deflate only, #1178 finding 6.)
+    """
+    buf = io.BytesIO()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        with zipfile.ZipFile(buf, "w") as zf:
+            for name, data in entries:
+                info = zipfile.ZipInfo(name, date_time)
+                info.compress_type = (zipfile.ZIP_STORED if stored is True or name in stored
+                                      else zipfile.ZIP_DEFLATED)
+                zf.writestr(info, data)
+    return buf.getvalue()
+
+
+def member_argv(container, index, name, container_sha=None, member_sha=None, member=None,
+                *extra):
+    """The arguments of a `read-rsrc-member-inventory` call.
+
+    Each hash defaults to the container's sha256 (`WRONG` when it is not a file) and to the
+    sha256 of `member`, the bytes the test put in the zip (`WRONG` when none is given).
+    """
+    container = pathlib.Path(container)
+    if container_sha is None:
+        container_sha = sha256_bytes(container.read_bytes()) if container.is_file() else WRONG
+    if member_sha is None:
+        member_sha = sha256_bytes(member) if member is not None else WRONG
+    return [MEMBER_COMMAND, str(container), "--expect-sha256", container_sha,
+            "--member-index", str(index), "--member-path", name,
+            "--expect-member-sha256", member_sha, *extra]
+
+
+class MemberNoNativeClaim(NoNativeClaim):
+    """Mixin: `assert_rsrc_member_no_native_claim(result)` (M10) for every result."""
+
+    def assert_rsrc_member_no_native_claim(self, result):
+        self.assertEqual(set(result), RSRC_MEMBER_FIELDS)
+        self.assertEqual(len(result), 18)
+        self.assertEqual(list(result)[-2:], ["member", "rsrc"])
+        if result["member"] is not None:
+            self.assertEqual(list(result["member"]),
+                             ["index", "path", "size", "sha256", "compress_type", "kind"])
+            self.assertIn(result["member"]["kind"], ("rsrc-binary", "nested-archive"))
+        # the slice 5 checks cover the 17 other fields, `native`, `limits` and `rsrc`
+        self.assert_rsrc_no_native_claim({k: v for k, v in result.items() if k != "member"})
+        if result["status"] != "read":
+            self.assertIsNone(result["rsrc"])
+
+
+def run_member(test, argv, inputs=(), code=None, reason=None, status=None):
+    """`(exit code, result)` of `cli.main(argv)` in this process, with the slice 7 guarantees.
+
+    `TMPDIR` is a test-owned empty directory that must stay empty, the sha256 of every path in
+    `inputs` is the same before and after, no file is opened for writing (`OpenSpy` plus a spy on
+    `io.open`, which `pathlib` uses: a file created and deleted during the command shows here,
+    #1178 finding 5), and the result passes `assert_rsrc_member_no_native_claim`.
+    """
+    from lvagent import cli
+    io_opened = []
+    real_io_open = io.open
+
+    def spy_io_open(file, mode="r", *a, **k):
+        io_opened.append((file, mode))
+        return real_io_open(file, mode, *a, **k)
+
+    before = {str(p): sha256_bytes(pathlib.Path(p).read_bytes()) for p in inputs}
+    out = io.StringIO()
+    with empty_tmpdir(), OpenSpy() as spy, mock.patch("io.open", spy_io_open), \
+            contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+        got = cli.main(list(argv))
+    test.assertEqual({str(p): sha256_bytes(pathlib.Path(p).read_bytes()) for p in inputs}, before)
+    for path, mode in spy.opened + io_opened:
+        test.assertFalse(bool(WRITE_MODE_CHARS & set(str(mode))) or mode == "os.open",
+                         f"the command opened {path!r} with {mode!r}")
+    result = json.loads(out.getvalue())
+    test.assert_rsrc_member_no_native_claim(result)
+    if code is not None:
+        test.assertEqual((got, result["reason"], result["status"]), (code, reason, status),
+                         result["message"])
+    return got, result

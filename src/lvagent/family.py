@@ -105,16 +105,34 @@ RSRC_NOT_VI_GAP = (
     "(compiled output or an unknown family).")
 
 
-def detect_rsrc_read(path, head):
+RSRC_MEMBER_GAP = (
+    "read-rsrc-member-inventory reads members named .vi, .vim or .ctl only; the member name "
+    "decides before its bytes are read. Other RSRC names (.vit, .ctt, .gbl, .glb, ...) and RSRC "
+    "bytes under another name are not read.")
+RSRC_MEMBER_XML_GAP = (
+    "this member is XML text: use read-xml-member-values, read-xml-member-inventory or "
+    "read-xml-member-outline.")
+RSRC_MEMBER_NOT_VI_GAP = (
+    "read-rsrc-member-inventory reads members named .vi, .vim or .ctl; this member name is "
+    "compiled output or an unknown family (its bytes are not read).")
+
+
+def detect_rsrc_read(path, head, member=False):
     """Family for `read-rsrc-inventory`: `.vi`, `.vim` and `.ctl` (any bytes) are supported.
 
     A file that does not start with RSRC is refused later by the container check.
+    `member=True` (`read-rsrc-member-inventory`) decides the same way but names the member
+    command in the three gap texts.
     """
     ext = os.path.splitext(path)[1].lower()
     if ext in RSRC_VI_EXTENSIONS:
         return {"family": "rsrc-binary", "supported": True, "gap": None}
     if head.startswith(RSRC_MAGIC) or ext in RSRC_EXTENSIONS:
-        return {"family": "rsrc-binary", "supported": False, "gap": RSRC_INVENTORY_GAP}
+        gap = RSRC_MEMBER_GAP if member else RSRC_INVENTORY_GAP
+        return {"family": "rsrc-binary", "supported": False, "gap": gap}
     fam = detect_read(path, head)
-    gap = RSRC_XML_FAMILY_GAP if fam["supported"] or fam["family"] == "lvclass" else RSRC_NOT_VI_GAP
+    if fam["supported"] or fam["family"] == "lvclass":
+        gap = RSRC_MEMBER_XML_GAP if member else RSRC_XML_FAMILY_GAP
+    else:
+        gap = RSRC_MEMBER_NOT_VI_GAP if member else RSRC_NOT_VI_GAP
     return {"family": fam["family"], "supported": False, "gap": gap}
