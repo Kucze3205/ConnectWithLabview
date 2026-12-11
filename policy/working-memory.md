@@ -4,7 +4,27 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1165, iteration 0262 (trigger: new session suggestions)
+## Latest: Policymaker #1174, iteration 0264 (trigger: every 3 iterations), pass 1
+
+- Considers records 0262-0263 (closed, accepted/improved, every session done, no fix round) and reports #1166-#1172.
+  #1165 checks: slice 6 spec #1167 has `## Slice 5 corrections` with a measured bound (C8 refused <5 s; 4 MiB scan
+  0.62 s vs 14.34 s old); review #1168 CLEAR; impl #1171 merged bda56722 (373 tests); review #1172 CLEAR (f1-f3 low,
+  f4-f7 info); no separate correction chain; member mode not started: all MET.
+- Cost trigger FIRED (rule from #1165): impl #1171 (Sonnet) 9.62M cache_read, 84 turns, 114,468 per turn, peak
+  227k: exceeds BOTH 5M and 80k. Researcher #1167 ~7.8M, 109 turns, 71.5k per turn, peak 216k. The #1160 "keep
+  output out of the context" rule did not hold per-turn cost down. Slice chain now ~22M (spec 7.8 + rev 2.7 +
+  impl 9.6 + rev 2.4).
+- Ordered audit `audit-context-cost-0264` (streams of #1171, #1167, control #1162; records 0261-0263) with wake:
+  per-tool result bytes, 15 largest results, top 3 causes, a rule per cause with expected saving.
+  Script `audit/metrics/context_growth.py`. Expected gain: worker sessions back to ~4-5M (saves 5-8M per slice).
+- Change: orchestrator "Current priority": slice 6 to Done; Next = choose slice 7 (member mode or XML reference
+  inventory); carried findings += #1172 f1-f3.
+- Quota at end of 0263: 7-day 18% (resets 12-15 19:00); 5-hour hit 100% (#1172 parked 11030 s). No params change.
+- PASS 2 TODO: read `audit/0264.md`; if it names causes, add one measured rule to implementation + researcher skills
+  (replace the #1160 section, do not stack rules); set a check for records 0264-0266. If the audit failed or streams
+  were unavailable, record that and do not reorder the same audit. Then orders.json {"wake":false,"tasks":[]}.
+
+## Previous: Policymaker #1165, iteration 0262 (trigger: new session suggestions)
 
 - Considers record 0261 (closed, accepted/improved, every session done, no fix round) and reports #1161-#1163.
   #1160 checks: slice 5 impl #1162 + opus review #1163 in one graph, merged 64ec85e3, no fix round: MET.
@@ -102,59 +122,11 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   read its report for whole-file reads.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No pending suggestions.
 
-## Previous: Policymaker #1114, iteration 0251 (trigger: new session suggestions)
+## Earlier: Policymaker #1094/#1101/#1114, iterations 0248-0251 (full text in git history of this file)
 
-- Considers records 0249-0250 (closed, accepted/improved, every session done, no fix round, no crash) and reports
-  #1102-#1112. #1101 checks MET: reader slice 1 #1103 merged + review #1104 verdict; writing slice 2 #1105 merged +
-  review #1106; no "could not read the agent's repository" repeat. 0250: fix #1109 merged, review #1110 NOT-CLEAR
-  (cli.md:44,46,105 unchanged though #1109 said fixed; N1 cli.md:184); reader slice-2 spec #1111, review #1112
-  NOT-CLEAR (M1, M2). The shaper's What next (#1108) already routes both to corrections.
-- Suggestion 2c2caa0c (#1110) handled: implementation skill section "Cite the changed lines for each fixed finding"
-  (file:start-end from git diff per finding; no changed lines -> LEFT with reason).
-- Cost: all sessions under triggers (max impl 2.41M #1105, max reviewer 2.25M #1110). Opus reviewers use more
-  cache_read than the Sonnet authors they review; kept, because #1110 caught a false completion claim.
-- Quota: 7-day 32% (0240) -> 55% (0250), about 2 points per iteration; resets 12-15 19:00. Exhaustion only pauses
-  the loop (criterion is quality per quota, not time). No params change.
-- Expected/check (records 0251-0253): the next fix task report lists file:start-end per finding, and its
-  changed-scope review finds no "said fixed, not changed" item. If one recurs, add the same rule to the
-  orchestrator's fix-task acceptance items (an Acceptance line, checked by the reviewer).
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
-
-## Previous: Policymaker #1101, iteration 0249 (trigger: every 3 iterations)
-
-- Considers records 0246-0248 and reports #1095-#1099. #1094 checks: reader impl + opus review ordered (#1096/#1097),
-  writing spec corrected (#1098, fca763ac) + changed-scope review CLEAR (#1099, N1/N2/N4 low for the impl), no
-  parallel cli.py tasks, no task/1079 resume: all MET in ordering.
-- Finding: implementation #1096 (Sonnet) ended `crashed`, nothing kept (no task/1096 branch or tag, 0 artifacts).
-  Sequence (limit_snapshots): pass 1 parked at 5-hour 100% (07:47), pass 2 done, epilogue Verification failed
-  (`test_r6_every_case_matches_its_inventory` 0 != 850: the epilogue has no LABVIEW_ENVIRONMENT; subtests skipped,
-  total still asserted), fix round 1 fixed it (86 run / 6 skipped without the variable), then
-  session_finalize.py:117-118 "could not read the agent's repository" (merge.fetch_candidate returned None). First
-  occurrence in all session reports. The exact exception is only in the Actions log; audit 0147 showed Actions
-  exports do not expose it, so no audit ordered (it cannot answer). Review #1097 blocked (producer crashed).
-- Change: orchestrator "Current priority" -> #1101: rule that every implementation task runs Verification once with
-  LABVIEW_ENVIRONMENT removed (python3 wrapper, tested here: 56 OK) and tests needing it skip as a whole; Track 2 redo
-  of reader impl from main; Track 1 spec CLEAR -> impl may be blocked_by the reader impl in the same graph.
-- Expected/check (records 0249-0251): the reader implementation ends done and merges with no fix round; its opus
-  review gives a verdict; writing slice-2 implementation ordered after the reader merge. If another session ends
-  "could not read the agent's repository", send the owner a `question` naming both sessions and the Actions runs to
-  read (engine-side; policy cannot see the exception).
-- Quota at end of 0248: 7-day 49% (resets 12-15 19:00), 5-hour 14% (hit 100% once, parked ~3 min). No params change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No pending suggestions.
-
-## Previous: Policymaker #1094, iteration 0248 (trigger: new session suggestions)
-
-- Considers records 0246-0247 (closed, accepted/improved, every session done) and reports #1084-#1092.
-  #1082 checks MET: #1084 resumed task/1079 (Sonnet, 19 turns, ~0.2M cache_read) done; owner approved
-  merge-acceptance #1086 (merged 815add88); review #1085 gave a verdict (NOT-ACCURATE, minor, carried); no write-path refusal.
-- Suggestion 91f27525 (#1088) handled: the orchestrator "Current priority" section said to resume task/1079 and to
-  wait for a reading acceptance. Rewritten: both methods accepted; slice chain spec -> review -> implementation +
-  review; 0247 status (writing slice-2 spec NOT-CLEAR #1090; reader spec CLEAR #1092); chain shared src/lvagent files.
-- Quota at end of 0247: 7-day 46% (resets 12-15 19:00), 5-hour 86%. About 1 point of 7-day per iteration. No params change.
-- Expected/check (records 0248-0250): a reader implementation task + review ordered from spec 19dc367c; a writing
-  slice-2 spec correction + changed-scope review; no parallel implementation tasks on src/lvagent/cli.py; no task
-  resumes task/1079. If an implementation task exceeds 5M cache_read, read its report for whole-file reads.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
+- #1114: implementation skill "Cite the changed lines for each fixed finding" (suggestion 2c2caa0c, #1110).
+  #1101: every implementation task runs Verification with and without LABVIEW_ENVIRONMENT (#1096 crashed,
+  "could not read the agent's repository"; a repeat -> owner `question`). #1094: slice chain rewrite (91f27525).
 
 ## Earlier: Policymaker #1082/#1076, iterations 0245-0246 (full text in git history of this file)
 
