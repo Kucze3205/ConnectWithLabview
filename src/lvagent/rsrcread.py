@@ -24,6 +24,9 @@ DEFAULT_LIMIT = xmloutline.DEFAULT_LIMIT
 MAX_LIMIT = xmloutline.MAX_LIMIT
 PASCAL_BLOCKS = ("LIvi", "LIbd", "LIfp", "LIBN", "TITL")
 VERSION_BLOCKS = ("LVSR", "vers")
+_NOT_PRINTABLE = bytes(0 if 0x20 <= x <= 0x7E else 1 for x in range(256))
+_CONTROL = bytes(1 if x < 0x20 or x == 0x7F else 0 for x in range(256))
+_HIGH = bytes(1 if x >= 0x80 else 0 for x in range(256))
 VERSION_NOTE = ("declarations as stored in the file; LVSR and vers may differ and neither is "
                 "verified as the version LabVIEW saved with")
 
@@ -76,7 +79,10 @@ def parse(raw):
         if table < list_end or table + entries * 20 > meta + msize:
             raise Refusal("rsrc-table", "a resource table lies outside the metadata section")
         types.append((t.decode("latin-1"), table, entries))
-    blocks = []
+    total = sum(entries for _, _, entries in types)
+    if total > MAX_BLOCKS:
+        raise Refusal("rsrc-block-limit", f"{total} blocks exceed {MAX_BLOCKS}")
+    spans = []
     for t, table, entries in types:
         for e in range(entries):
             rid, _, _, rel, _ = struct.unpack_from(">IIIII", raw, table + e * 20)
@@ -86,10 +92,16 @@ def parse(raw):
             length = struct.unpack_from(">I", raw, loc)[0]
             if loc + 4 + length > meta:
                 raise Refusal("rsrc-block-range", "a block payload ends after the data section")
-            blocks.append({"type": t, "id": rid, "offset": loc + 4, "length": length,
-                           "sha256": hashlib.sha256(raw[loc + 4:loc + 4 + length]).hexdigest()})
-    if len(blocks) > MAX_BLOCKS:
-        raise Refusal("rsrc-block-limit", f"{len(blocks)} blocks exceed {MAX_BLOCKS}")
+            spans.append((loc, loc + 4 + length, t, rid, length))
+    end = 0
+    for loc, stop, *_ in sorted(spans):
+        if loc < end:
+            raise Refusal("rsrc-block-overlap",
+                          "two table entries share or overlap bytes of the data section")
+        end = stop
+    blocks = [{"type": t, "id": rid, "offset": loc + 4, "length": length,
+               "sha256": hashlib.sha256(raw[loc + 4:stop]).hexdigest()}
+              for loc, stop, t, rid, length in spans]
     container = {"file_type": ftype.decode("latin-1"), "creator": creator.decode("latin-1"),
                  "format_version": fmt, "data_offset": start, "data_size": size,
                  "metadata_offset": meta, "metadata_size": msize,
@@ -119,29 +131,54 @@ def save_versions(raw, blocks):
             "note": VERSION_NOTE}
 
 
-def pascal_scan(payload):
-    """Rule `pascal-scan`: `[(index of the first text byte, text)]`; see the spec's string rule."""
-    out, i, size = [], 0, len(payload)
+def _next_flag(flags, start, size):
+    """Index of the first byte `1` in `flags` at or after `start`, or `size` when there is none."""
+    found = flags.find(b"\x01", start)
+    return size if found < 0 else found
+
+
+def pascal_spans(payload):
+    """Rule `pascal-scan`: `(index of the first text byte, length)` in increasing order.
+
+    Linear: the next byte outside `0x20..0x7E` is found once and reused while the scan moves on.
+    """
+    size = len(payload)
+    flags = payload.translate(_NOT_PRINTABLE)
+    bad, i = -1, 0
     while i < size:
         n = payload[i]
-        if n >= MIN_STRING and i + 1 + n <= size and all(
-                0x20 <= x <= 0x7E for x in payload[i + 1:i + 1 + n]):
-            out.append((i + 1, payload[i + 1:i + 1 + n].decode("ascii")))
-            i += 1 + n
-        else:
-            i += 1
-    return out
+        if n >= MIN_STRING and i + 1 + n <= size:
+            if bad < i + 1:
+                bad = _next_flag(flags, i + 1, size)
+            if bad >= i + 1 + n:
+                yield i + 1, n
+                i += 1 + n
+                continue
+        i += 1
+
+
+def pascal_scan(payload):
+    """Rule `pascal-scan`: `[(index of the first text byte, text)]`; see the spec's string rule."""
+    return [(i, payload[i:i + n].decode("ascii")) for i, n in pascal_spans(payload)]
 
 
 def non_ascii_candidates(payload):
     """Offsets a scan with another encoding might read: length byte, printable or high bytes."""
     count, size = 0, len(payload)
+    control = payload.translate(_CONTROL)
+    high = payload.translate(_HIGH)
+    no_control = no_high = -1
     for i in range(size):
         n = payload[i]
         if n < MIN_STRING or i + 1 + n > size:
             continue
-        body = payload[i + 1:i + 1 + n]
-        if all(x >= 0x20 and x != 0x7F for x in body) and any(x >= 0x80 for x in body):
+        if no_control < i + 1:
+            no_control = _next_flag(control, i + 1, size)
+        if no_control < i + 1 + n:
+            continue
+        if no_high < i + 1:
+            no_high = _next_flag(high, i + 1, size)
+        if no_high < i + 1 + n:
             count += 1
     return count
 
@@ -170,31 +207,42 @@ def _entry(block, offset, length, rule, text):
     return entry
 
 
-def scan_strings(raw, blocks):
-    """`(entries, omitted)` for every scanned block, in table order and increasing offset."""
-    entries = []
+def scan_strings(raw, blocks, offset=0, limit=DEFAULT_LIMIT):
+    """`(page, total, long_values, omitted)`: every string is counted, only the page is built.
+
+    Strings are in table order and increasing offset; `page` holds entries `offset` to
+    `offset + limit - 1` of that order.
+    """
+    page, total, long_values = [], 0, 0
     omitted = {"strg_unusable": 0, "non_ascii_candidates": 0}
     for b in blocks:
         payload = raw[b["offset"]:b["offset"] + b["length"]]
         if b["type"] in PASCAL_BLOCKS:
-            for index, text in pascal_scan(payload):
-                entries.append(_entry(b, b["offset"] + index, len(text), "pascal-scan", text))
+            for index, n in pascal_spans(payload):
+                if n > VALUE_LIMIT:
+                    long_values += 1
+                if offset <= total < offset + limit:
+                    page.append(_entry(b, b["offset"] + index, n, "pascal-scan",
+                                       payload[index:index + n].decode("ascii")))
+                total += 1
             omitted["non_ascii_candidates"] += non_ascii_candidates(payload)
         elif b["type"] == "STRG":
             text = u32_text(payload)
             if text is None:
                 omitted["strg_unusable"] += 1
-            else:
-                entries.append(_entry(b, b["offset"] + 4, len(text), "u32-text", text))
-    return entries, omitted
+                continue
+            if len(text) > VALUE_LIMIT:
+                long_values += 1
+            if offset <= total < offset + limit:
+                page.append(_entry(b, b["offset"] + 4, len(text), "u32-text", text))
+            total += 1
+    return page, total, long_values, omitted
 
 
 def inventory(raw, offset, limit):
     """The `rsrc` object of a successful read; raises `Refusal` for a refused container."""
     container, blocks = parse(raw)
-    entries, omitted = scan_strings(raw, blocks)
-    page = entries[offset:offset + limit]
-    total = len(entries)
+    page, total, long_values, omitted = scan_strings(raw, blocks, offset, limit)
     return {
         "container": container,
         "save_versions": save_versions(raw, blocks),
@@ -207,7 +255,7 @@ def inventory(raw, offset, limit):
             "next_offset": offset + len(page) if offset + len(page) < total else None,
             "value_limit": VALUE_LIMIT,
             "preview_length": PREVIEW_LENGTH,
-            "long_values": sum(1 for e in entries if e["text"] is None),
+            "long_values": long_values,
             "omitted": omitted,
             "entries": page,
         },

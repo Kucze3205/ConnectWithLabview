@@ -6,12 +6,19 @@ pylavi in the cache. Expected values are the spec's measured numbers and a test-
 (`rsrc_support.parse_blocks`), never the command's own output.
 """
 import collections
+import pathlib
+import random
 import re
 import struct
+import tempfile
+import time
+import tracemalloc
 import unittest
 
 import read_support as rs
 import rsrc_support as su
+
+from lvagent import rsrcread
 
 
 def declarations_of(raw):
@@ -191,7 +198,7 @@ PASCAL = ("LIvi", "LIbd", "LIfp", "LIBN", "TITL")
 NAME_SUFFIXES = (".vi", ".ctl", ".vim", ".lvclass", ".lvlib")
 
 
-class Corpus(unittest.TestCase):
+class Corpus(su.NoNativeClaim, unittest.TestCase):
     """V4-V6b [env]: every `.vi/.ctl/.vim` of `actor-framework/` and `pylavi/` in the cache."""
 
     @classmethod
@@ -211,7 +218,13 @@ class Corpus(unittest.TestCase):
 
     def corpus(self):
         rs.require_cache(self)
-        return self.results()
+        results = self.results()
+        if not hasattr(type(self), "_enveloped"):
+            for rows in results.values():
+                for _, _, result in rows:
+                    self.assert_rsrc_no_native_claim(result)
+            type(self)._enveloped = True
+        return results
 
     def test_v4_container_agrees_with_pylavi(self):
         pfile, _, _ = su.pylavi_modules(self)
@@ -364,6 +377,7 @@ class Corpus(unittest.TestCase):
         raw = path.read_bytes()
         code, result = su.read_inventory(path, case["artifact"]["sha256"])
         self.assertEqual(code, 0)
+        self.assert_rsrc_no_native_claim(result)
         _, blocks = su.parse_blocks(raw)
         paths = {}
         for t, rid, off, ln in blocks:
@@ -383,7 +397,7 @@ class Corpus(unittest.TestCase):
         self.assertEqual(dict(found), {"LIvi": 3, "LIbd": 16, "LIfp": 2})
 
 
-class RealPaging(unittest.TestCase):
+class RealPaging(su.NoNativeClaim, unittest.TestCase):
     """V10b [env]: paging on the file with the most strings."""
 
     def test_v10b_295_strings_in_two_pages(self):
@@ -396,6 +410,8 @@ class RealPaging(unittest.TestCase):
         _, first = su.read_inventory(path, sha)
         _, second = su.read_inventory(path, sha, "--offset", "200")
         _, whole = su.read_inventory(path, sha, "--limit", "1000")
+        for r in (first, second, whole):
+            self.assert_rsrc_no_native_claim(r)
         s1, s2, sw = (r["rsrc"]["strings"] for r in (first, second, whole))
         self.assertEqual((s1["returned"], s1["next_offset"], s1["total_entries"]), (200, 200, 295))
         self.assertEqual((s2["returned"], s2["next_offset"], s2["offset"]), (95, None, 200))
@@ -404,6 +420,160 @@ class RealPaging(unittest.TestCase):
         for r in (second, whole):
             for key in ("container", "save_versions", "blocks"):
                 self.assertEqual(r["rsrc"][key], first["rsrc"][key])
+
+
+# ---- slice 6 corrections (spec 0262 `## Slice 5 corrections`): the linear scan, V16-V17b ----
+
+def previous_pascal_scan(payload):
+    """The scan of the merged slice 5 code (`64ec85e3`), copied here as the reference."""
+    out, i, size = [], 0, len(payload)
+    while i < size:
+        n = payload[i]
+        if n >= 4 and i + 1 + n <= size and all(0x20 <= x <= 0x7E for x in payload[i + 1:i + 1 + n]):
+            out.append((i + 1, payload[i + 1:i + 1 + n].decode("ascii")))
+            i += 1 + n
+        else:
+            i += 1
+    return out
+
+
+def previous_non_ascii_candidates(payload):
+    count, size = 0, len(payload)
+    for i in range(size):
+        n = payload[i]
+        if n < 4 or i + 1 + n > size:
+            continue
+        body = payload[i + 1:i + 1 + n]
+        if all(x >= 0x20 and x != 0x7F for x in body) and any(x >= 0x80 for x in body):
+            count += 1
+    return count
+
+
+def random_payloads(count, seed=6):
+    """`count` payloads of 0-400 bytes in three alphabets: printable text with short length
+    bytes, text with control and high bytes, and uniform bytes."""
+    rng = random.Random(seed)
+    for k in range(count):
+        size = rng.randint(0, 400)
+        kind = k % 3
+        if kind == 0:
+            data = bytes(rng.choice(range(4, 13)) if rng.random() < 0.15 else rng.randint(0x20, 0x7E)
+                         for _ in range(size))
+        elif kind == 1:
+            data = bytes(rng.choice(range(4, 13)) if rng.random() < 0.1 else
+                         rng.choice((rng.randint(0, 0x1F), 0x7F, rng.randint(0x80, 0xFF),
+                                     rng.randint(0x20, 0x7E), rng.randint(0x20, 0x7E)))
+                         for _ in range(size))
+        else:
+            data = bytes(rng.randrange(256) for _ in range(size))
+        yield data
+
+
+def scans_agree(payload):
+    return (rsrcread.pascal_scan(payload) == previous_pascal_scan(payload)
+            and rsrcread.non_ascii_candidates(payload) == previous_non_ascii_candidates(payload))
+
+
+class LinearScan(su.RsrcWorkspace, unittest.TestCase):
+    """V16 [fix]."""
+
+    def setUp(self):
+        self.setUpWorkspace()
+
+    def test_v16_equals_the_previous_scan_on_3000_random_payloads(self):
+        payloads = list(random_payloads(3000))
+        found = sum(len(previous_pascal_scan(p)) for p in payloads)
+        candidates = sum(previous_non_ascii_candidates(p) for p in payloads)
+        self.assertGreater(found, 1000)
+        self.assertGreater(candidates, 100)
+        for index, payload in enumerate(payloads):
+            self.assertTrue(scans_agree(payload), (index, payload))
+
+    def test_v16_equals_the_previous_scan_on_every_block_of_the_nine_owner_files(self):
+        blocks = 0
+        for name in list(su.OWNER) + [su.CONTROL]:
+            raw = (su.FIXTURES / name).read_bytes()
+            _, parsed = su.parse_blocks(raw)
+            for t, rid, off, ln in parsed:
+                self.assertTrue(scans_agree(raw[off:off + ln]), (name, t, rid))
+                blocks += 1
+        self.assertEqual(blocks, 290)  # 266 in the eight owner VIs, 24 in the control
+
+    def test_v16_edge_payloads(self):
+        for payload in (b"", b"\x04", b"\x04abc", b"\x04abcd", b"\x04abcd\x04", b"\x05abcd\x80",
+                        b"\x04ab\x7fc", b"\x04abcdefgh", b"\xff" + b"a" * 254, b"\xff" + b"a" * 255,
+                        b"\x04\x04abcd", b"\x04\x80\x80\x80\x80", b"\x04abc\x80\x04abcd"):
+            self.assertTrue(scans_agree(payload), payload)
+
+    def test_v16_adversarial_4_mib_block_finishes_in_under_5_seconds(self):
+        """Finding 3 of #1168: 4 MiB, so that the previous scan (14.3 s here, about 3.6 s per
+        MiB) would fail the bound; the linear scan takes well under a second."""
+        payload = (b"\x7e" * 126 + b"\x00") * (4 * 1024 * 1024 // 127 + 1)
+        payload = payload[:4 * 1024 * 1024]
+        raw = su.build([("LVSR", 0, su.version_payload(0x20008000)), ("LIbd", 0, payload)])
+        path = self.write("adversarial.vi", raw)
+        start = time.perf_counter()
+        result = self.run_rsrc(path, None, code=0, reason=None, status="read")
+        self.assertLess(time.perf_counter() - start, 5)
+        self.assertEqual(result["rsrc"]["strings"]["total_entries"], 0)
+        start = time.perf_counter()
+        self.assertEqual((rsrcread.pascal_scan(payload), rsrcread.non_ascii_candidates(payload)),
+                         ([], 0))
+        self.assertLess(time.perf_counter() - start, 5)
+
+
+class CorpusScan(unittest.TestCase):
+    """V17 [env]."""
+
+    PASCAL_TYPES = ("LIvi", "LIbd", "LIfp", "LIBN", "TITL")
+
+    def test_v17_equals_the_previous_scan_on_the_1724_corpus_blocks(self):
+        rs.require_cache(self)
+        blocks = size = 0
+        files = su.cache_vi_files()
+        self.assertEqual(sum(len(v) for v in files.values()), 442)
+        for repo, paths in files.items():
+            for path in paths:
+                raw = path.read_bytes()
+                _, parsed = su.parse_blocks(raw)
+                for t, rid, off, ln in parsed:
+                    if t in self.PASCAL_TYPES:
+                        payload = raw[off:off + ln]
+                        self.assertTrue(scans_agree(payload), (path, t, rid))
+                        blocks += 1
+                        size += ln
+        # 1751 scanned blocks include the 27 of the nine owner files (324 bytes): not these
+        self.assertEqual((blocks, size), (1724, 366802))
+
+
+class PageOnlyStrings(unittest.TestCase):
+    """V17b [fix]: the memory of the string list is bounded by the page, not by the strings."""
+
+    # measured in the session of the implementation (python3 -B, tracemalloc, 4 MiB of 5-byte
+    # strings, `read_rsrc_inventory` with the default page): see the report; the threshold has
+    # more than 2x margin above the new code and lies below the previous code
+    THRESHOLD = 64 * 1024 * 1024
+
+    def test_v17b_tracemalloc_peak_of_4_mib_of_five_byte_strings(self):
+        payload = b"\x05abcde" * (4 * 1024 * 1024 // 6)
+        raw = su.build([("LIbd", 0, payload)])
+        with tempfile.TemporaryDirectory() as directory:
+            path = pathlib.Path(directory) / "strings.vi"
+            path.write_bytes(raw)
+            sha = su.sha256_bytes(raw)
+            tracemalloc.start()
+            try:
+                result, code = rsrcread.read_rsrc_inventory(su.COMMAND, str(path), sha)
+                _, peak = tracemalloc.get_traced_memory()
+            finally:
+                tracemalloc.stop()
+        self.assertEqual((code, result["status"]), (0, "read"))
+        strings = result["rsrc"]["strings"]
+        self.assertEqual((strings["total_entries"], strings["returned"], strings["next_offset"]),
+                         (len(payload) // 6, 200, 200))
+        self.assertEqual(strings["entries"][0]["text"], "abcde")
+        self.assertEqual(strings["entries"][199]["offset"], strings["entries"][0]["offset"] + 199 * 6)
+        self.assertLess(peak, self.THRESHOLD, f"peak {peak / 2**20:.1f} MiB")
 
 
 if __name__ == "__main__":

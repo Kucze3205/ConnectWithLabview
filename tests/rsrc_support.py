@@ -4,7 +4,9 @@ Expected values come from the spec's `## Measurements`, from `pins.json` and fro
 parser and builder below (written from the spec's table of the container, not from
 `lvagent.rsrcread`). pylavi is imported only from the prepared cache, only inside tests.
 """
+import contextlib
 import hashlib
+import io
 import json
 import os
 import pathlib
@@ -12,6 +14,7 @@ import shutil
 import struct
 import sys
 import tempfile
+from unittest import mock
 
 import read_support as rs
 
@@ -266,17 +269,17 @@ class RsrcWorkspace(NoNativeClaim):
 
 
 def read_inventory(path, sha=None, *extra):
-    """`(exit code, result)` through `cli.main` in this process (no subprocess)."""
-    import contextlib
-    import io
-    from lvagent import cli
+    """`(exit code, result)` through `cli.main` in this process (no subprocess).
+
+    The call carries the V11 guarantees (#1163 f3): `TMPDIR` is a test-owned empty directory
+    that must stay empty (`empty_tmpdir` resets the `tempfile` cache) and the input file's
+    sha256 is the same before and after.
+    """
     path = pathlib.Path(path)
     if sha is None:
         sha = sha256_bytes(path.read_bytes())
-    out = io.StringIO()
-    with contextlib.redirect_stdout(out):
-        code = cli.main([COMMAND, str(path), "--expect-sha256", sha, *extra])
-    return code, json.loads(out.getvalue())
+    code, out, _ = run_main_checked([COMMAND, str(path), "--expect-sha256", sha, *extra], [path])
+    return code, json.loads(out)
 
 
 def pylavi_modules(test):
@@ -309,3 +312,418 @@ def cache_vi_files():
                       if n.lower().endswith((".vi", ".ctl", ".vim"))]
         found[repo] = files
     return found
+
+
+# ---- reader slice 6 (spec 0262): the compare command and the slice 5 corrections ----
+
+SPEC6 = REPO / "docs" / "research" / "0262-reading-slice6-spec.md"
+SPEC6_SHA256 = "57b8c89a46fa13fa2a8bbc7eec66973800c9c56480f9de6328f369e6e471fd59"
+COMPARE = "read-rsrc-compare"
+PAIR_DIR = REPO / "docs" / "research" / "poc" / "pair"
+COMPARE_KEYS = ["left", "right", "same_file", "whole_file", "summary", "note", "resources"]
+SIDE_KEYS = ["path", "size", "sha256", "container", "save_versions"]
+WHOLE_KEYS = ["identical", "first_difference", "differing_bytes"]
+SUMMARY_KEYS = ["left_blocks", "right_blocks", "both", "equal", "different", "left_only",
+                "right_only", "changed", "changed_types"]
+RESOURCES_KEYS = ["total_entries", "offset", "limit", "returned", "next_offset", "entries"]
+ENTRY_KEYS = ["type", "id", "occurrence", "state", "left", "right", "first_difference",
+              "differing_bytes"]
+SPAN_KEYS = ["offset", "length", "sha256"]
+COMPARE_WORDS = ("No LabVIEW was run", "which bytes differ", "not what a difference means",
+                 "may differ")
+FORBIDDEN_KEYS = {"save_version", "selected", "meaning", "agree", "verdict", "correct"}
+WRONG = "0" * 64
+
+LOGIC = ("BDHb BDPW BFAL GCDI HIST LVSR MUID NUID SUID VICD".split(),
+         "BDHb BDPW HIST LVSR".split(), "BDHb BDPW DFDS HIST LVSR RTSG".split(),
+         "BDHb BDPW HIST LVSR RTSG".split())
+_ADD = ("BDPW BFAL BNID CCST CPC2 CPMp DFDS DLDR DTHP FPHb FPTD GCDI GCPR HIST LIds LVSR NUID "
+        "SCSR SUID TM80 VCTP VICD VITS vers").split()
+SAVE_TYPES = (_ADD, sorted(_ADD + ["BDHb", "MUID"]), sorted(_ADD + ["CNST"]),
+              sorted(_ADD + ["CNST"]))
+
+# The eight owner pairs: (left, right, sizes, blocks, equal/different/left_only/right_only,
+# changed types, whole-file differing bytes, row digest, pair JSON sha256); spec 0262 `## Tests`
+# C1, C2 and `## Measurements`.
+PAIRS = [
+    ("add-normal", "subtract-normal", (6334, 6335), (42, 42), (32, 10, 0, 0), LOGIC[0], 4419,
+     "4380e7025375cbd28f52f7f7797040a835c2c257664469c9c265529df18992f0",
+     "b448884b87a4c665de3da386953b993db0b502a05635f805ef14b5df02830925"),
+    ("add-separate", "subtract-separate", (4128, 4129), (24, 24), (20, 4, 0, 0), LOGIC[1], 1337,
+     "f4369c4b1c98240ba1d7d29924e1d95ced34efc7c2844dbdfcb257966ae472f9",
+     "86b3d8db49fea48fa706fbff0107617122332b3862f941d1ab2e5f0eef964836"),
+    ("constant-1-normal", "constant-2-normal", (5937, 5941), (43, 43), (37, 6, 0, 0), LOGIC[2],
+     1885, "3efd8772f88535440aada7b671a22765e28f52cfd3134ff414ef57c40645aaeb",
+     "16fd8ed26f84896d5c28df3cd8d470953435d8b333a60e908be5dd6476bf71df"),
+    ("constant-1-separate", "constant-2-separate", (3919, 3923), (24, 24), (19, 5, 0, 0),
+     LOGIC[3], 1315, "4eb1bf02421c4444deab535cc6fb1aadfcec0059ea42a3a090ca811227c70e83",
+     "7a3c747f181208800bfe6920702da1e536545960841a4229db2c2d7655e81d62"),
+    ("add-normal", "add-separate", (6334, 4128), (42, 24), (16, 7, 19, 1), SAVE_TYPES[0], 6018,
+     "322e60af26b124ef1de87e762832afb5e3dc60c406aefc45c70e4dbe62cd2dfa",
+     "8b588997da12295ebacbf487ccaa9895828afdc30abb369287961e7fb22dbe71"),
+    ("subtract-normal", "subtract-separate", (6335, 4129), (42, 24), (14, 9, 19, 1),
+     SAVE_TYPES[1], 6059, "864780ffd58dafe17d7ab1bab26d3b4fac27311f1179be9ae02aa599863a6e05",
+     "359893960145ff1bc665b2fa5d3d90d6ba65e34520030ceb1778ca7c110d89f0"),
+    ("constant-1-normal", "constant-1-separate", (5937, 3919), (43, 24), (16, 7, 20, 1),
+     SAVE_TYPES[2], 5517, "61125075836ecba99238f1643b6019fb27e5d6dcb216def6d8b9437586685503",
+     "757417316390d8ca7206fc4f82e2e2517ef03443c52d1aba9a885661896f40fd"),
+    ("constant-2-normal", "constant-2-separate", (5941, 3923), (43, 24), (16, 7, 20, 1),
+     SAVE_TYPES[3], 5576, "c1a3dc86be43f76a359a69c51ac0077e031df2f13713bf2ebbdca0dfe196cf77",
+     "4efa1e2a8ad9fabdc7bf35faa9b7982f3b80c09542b01596912baeeb99189928"),
+]
+
+
+def pair_json_path(left, right):
+    return PAIR_DIR / f"{left}--{right}.json"
+
+
+def pair_state(row):
+    """The state a committed pair-JSON resource row gives (test side, from `pair_diff.py`)."""
+    one = row["present_in_one_only"]
+    if one:
+        return one + "_only"
+    return "different" if row["raw"]["different"] else "equal"
+
+
+def row_digest(rows):
+    """sha256 of `type id occurrence state left_length left_sha256 right_length right_sha256\\n`
+    over `rows` sorted by (type, id, occurrence); `- -` stands for an absent side."""
+    def side(s):
+        return "- -" if s is None else f"{s[0]} {s[1]}"
+    text = ""
+    for t, rid, occ, state, left, right in sorted(rows, key=lambda r: r[:3]):
+        text += f"{t} {rid} {occ} {state} {side(left)} {side(right)}\n"
+    return sha256_bytes(text.encode("ascii"))
+
+
+def entry_row(entry):
+    """A command resource entry as a `row_digest` row."""
+    def side(s):
+        return None if s is None else (s["length"], s["sha256"])
+    return (entry["type"], entry["id"], entry["occurrence"], entry["state"], side(entry["left"]),
+            side(entry["right"]))
+
+
+# ---- builder variants: a repeated (type, id), shared or overlapping data offsets ----
+
+def _block(payload):
+    return struct.pack(">I", len(payload)) + payload + b"\0" * (-len(payload) % 4)
+
+
+def assemble(types, data, file_type=b"LVIN", creator=b"LBVW"):
+    """A valid RSRC file from `types` `[(type, [(id, data offset)])]` and the data section."""
+    assert len(data) % 4 == 0
+    count = sum(len(entries) for _, entries in types)
+    meta_off = 32 + len(data)
+    meta_size = 56 + 12 * len(types) + 20 * count
+    header = struct.pack(">4s2sH4s4sIIII", b"RSRC", b"\r\n", 3, file_type, creator, meta_off,
+                         meta_size, 32, len(data))
+    meta = bytearray(header)
+    meta += struct.pack(">5I", 0, 0, 32, 52, meta_size)
+    meta += struct.pack(">I", len(types) - 1)
+    offset = 4 + 12 * len(types)
+    for t, entries in types:
+        meta += struct.pack(">4sII", t.encode("latin-1"), len(entries) - 1, offset)
+        offset += 20 * len(entries)
+    for _, entries in types:
+        for rid, rel in entries:
+            meta += struct.pack(">5I", rid, 0xFFFFFFFF, 0, rel, 0)
+    return header + bytes(data) + bytes(meta)
+
+
+def build_entries(blocks, rels=None):
+    """`build` for blocks whose `(type, id)` may repeat; `rels` `{table index: data offset}`
+    replaces the data offset of the entry at that table position (shared or overlapping data).
+
+    The table order is `grouped(blocks)` (types by first use); `data_offsets(blocks)` gives the
+    offsets the blocks have without an override.
+    """
+    rels = rels or {}
+    data, types = bytearray(), []
+    for index, (t, rid, payload) in enumerate(grouped(blocks)):
+        rel = rels.get(index, len(data))
+        data += _block(payload)
+        if not types or types[-1][0] != t:
+            types.append((t, []))
+        types[-1][1].append((rid, rel))
+    return assemble(types, data)
+
+
+def data_offsets(blocks):
+    """Data offset of every block of `grouped(blocks)`, in table order, as `build_entries` lays out."""
+    out, size = [], 0
+    for _, _, payload in grouped(blocks):
+        out.append(size)
+        size += len(_block(payload))
+    return out
+
+
+def build_sharing(first, shared_type, ids, payload):
+    """A file with the blocks `first` (distinct types) and one `shared_type` entry per id in
+    `ids`, all pointing at the same data offset (one `payload` stored once)."""
+    data, types = bytearray(), []
+    for t, rid, p in first:
+        types.append((t, [(rid, len(data))]))
+        data += _block(p)
+    types.append((shared_type, [(rid, len(data)) for rid in ids]))
+    data += _block(payload)
+    return assemble(types, data)
+
+
+def patched(raw, pos, value, fmt=">I"):
+    return raw[:pos] + struct.pack(fmt, value) + raw[pos + struct.calcsize(fmt):]
+
+
+def u32_at(raw, pos):
+    return struct.unpack(">I", raw[pos:pos + 4])[0]
+
+
+def both_headers(raw, pos, value, fmt=">I"):
+    """Patch a header field in the file header and in its copy at the metadata offset."""
+    return patched(patched(raw, pos, value, fmt), u32_at(raw, 16) + pos, value, fmt)
+
+
+def refusal_mutations(raw, lay):
+    """`[(name, bytes, reason)]`: the refusal controls of slice 5 (V7) applied to `raw`."""
+    out = [("first-31-bytes", raw[:31], "rsrc-truncated"), ("empty", b"", "rsrc-truncated"),
+           ("rsrx", b"RSRX" + raw[4:], "rsrc-bad-magic"),
+           ("bytes-4-5", raw[:4] + b"\x0d\x0d" + raw[6:], "rsrc-bad-magic"),
+           ("version-2", patched(raw, 6, 2, ">H"), "rsrc-unknown-version"),
+           ("version-4", patched(raw, 6, 4, ">H"), "rsrc-unknown-version"),
+           ("data-off-36", both_headers(raw, 24, 36), "rsrc-bounds"),
+           ("data-size-plus-1", both_headers(raw, 28, u32_at(raw, 28) + 1), "rsrc-bounds"),
+           ("meta-off-plus-4", patched(raw, 16, u32_at(raw, 16) + 4), "rsrc-bounds"),
+           ("one-byte-short", raw[:-1], "rsrc-bounds"),
+           ("meta-size-60", both_headers(raw, 20, 60), "rsrc-bounds")]
+    copy = bytearray(raw)
+    copy[lay.meta_off + 12] ^= 0x01
+    out.append(("second-header-differs", bytes(copy), "rsrc-bounds"))
+    for pad in (1, 2, 3):
+        out.append((f"data-size-mod4-{pad}", build(CONTROL_BLOCKS, data_pad=pad), "rsrc-bounds"))
+    meta_size = u32_at(raw, 20)
+    out += [("file-header-size-33", patched(raw, lay.meta_off + 40, 33), "rsrc-table"),
+            ("type-count-100000", patched(raw, lay.base, 100000), "rsrc-table"),
+            ("offsets-not-increasing",
+             patched(raw, lay.type_entry(1) + 8, u32_at(raw, lay.type_entry(0) + 8)),
+             "rsrc-table"),
+            ("table-starts-at-meta-size", patched(raw, lay.type_entry(0) + 8, meta_size - 52),
+             "rsrc-table"),
+            ("table-before-type-list", patched(raw, lay.type_entry(0) + 8, 0), "rsrc-table"),
+            ("names-off-beyond", patched(raw, lay.meta_off + 48, meta_size + 1), "rsrc-table")]
+    entry = lay.meta_off + lay.tables[lay.types[0]] + 12
+    out += [("data-offset-far", patched(raw, entry, 0x00FFFF00), "rsrc-block-range"),
+            ("length-word-huge", patched(raw, 32, 0x7FFFFFF0), "rsrc-block-range"),
+            ("1025-blocks", build([("TITL", i, b"x") for i in range(1025)]), "rsrc-block-limit")]
+    return out
+
+
+# ---- the TMPDIR check that works in process, the open spy and the compare helpers ----
+
+@contextlib.contextmanager
+def empty_tmpdir():
+    """A test-owned empty directory as the temporary directory; yields it, then asserts it is empty.
+
+    `tempfile` caches the directory it first found (`tempfile.tempdir`), so setting `TMPDIR`
+    alone checks nothing for a process that already used `tempfile`: the cache is reset on
+    entry and restored on exit.
+    """
+    scratch = pathlib.Path(tempfile.mkdtemp(prefix="lvagent-scratch-"))
+    saved_env, saved_cache = os.environ.get("TMPDIR"), tempfile.tempdir
+    os.environ["TMPDIR"] = str(scratch)
+    tempfile.tempdir = None
+    try:
+        yield scratch
+        left = os.listdir(scratch)
+        if left:
+            raise AssertionError(f"the command created a temporary file: {left}")
+    finally:
+        tempfile.tempdir = saved_cache
+        if saved_env is None:
+            os.environ.pop("TMPDIR", None)
+        else:
+            os.environ["TMPDIR"] = saved_env
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+class OpenSpy:
+    """Records every path passed to `open`, `os.open`, `os.lstat` and `os.stat` while active."""
+
+    def __enter__(self):
+        self.opened, self.statted = [], []
+        real_open, real_os_open = open, os.open
+        real_lstat, real_stat = os.lstat, os.stat
+
+        def spy_open(file, mode="r", *a, **k):
+            self.opened.append((os.fspath(file) if not isinstance(file, int) else file, mode))
+            return real_open(file, mode, *a, **k)
+
+        def spy_os_open(path, *a, **k):
+            self.opened.append((os.fspath(path), "os.open"))
+            return real_os_open(path, *a, **k)
+
+        def spy_lstat(path, *a, **k):
+            self.statted.append(os.fspath(path))
+            return real_lstat(path, *a, **k)
+
+        def spy_stat(path, *a, **k):
+            self.statted.append(os.fspath(path))
+            return real_stat(path, *a, **k)
+
+        self.patches = [mock.patch("builtins.open", spy_open), mock.patch("os.open", spy_os_open),
+                        mock.patch("os.lstat", spy_lstat), mock.patch("os.stat", spy_stat)]
+        for p in self.patches:
+            p.start()
+        return self
+
+    def __exit__(self, *exc):
+        for p in reversed(self.patches):
+            p.stop()
+
+    def touched(self, path):
+        """Whether `path` was opened or stat-ed."""
+        path = os.fspath(path)
+        return any(p == path for p, _ in self.opened) or path in self.statted
+
+
+def run_main_checked(argv, inputs=()):
+    """`(exit code, stdout text, OpenSpy)` of `lvagent.cli.main(argv)` in this process.
+
+    The call runs with an empty test-owned `TMPDIR` (that stays empty) and the sha256 of every
+    path in `inputs` is the same before and after.
+    """
+    from lvagent import cli
+    before = {str(p): sha256_bytes(pathlib.Path(p).read_bytes()) for p in inputs}
+    out = io.StringIO()
+    with empty_tmpdir(), OpenSpy() as spy, contextlib.redirect_stdout(out), \
+            contextlib.redirect_stderr(io.StringIO()):
+        code = cli.main(list(argv))
+    after = {str(p): sha256_bytes(pathlib.Path(p).read_bytes()) for p in inputs}
+    if before != after:
+        raise AssertionError("an input file changed")
+    return code, out.getvalue(), spy
+
+
+def compare_argv(left, right, lsha=None, rsha=None, *extra):
+    """The arguments of a compare call; each hash defaults to the file's sha256."""
+    left, right = pathlib.Path(left), pathlib.Path(right)
+    lsha = (sha256_bytes(left.read_bytes()) if left.is_file() else WRONG) if lsha is None else lsha
+    rsha = (sha256_bytes(right.read_bytes()) if right.is_file() else WRONG) if rsha is None else rsha
+    return [COMPARE, str(left), str(right), "--expect-left-sha256", lsha,
+            "--expect-right-sha256", rsha, *extra]
+
+
+class CompareNoNativeClaim:
+    """Mixin: `assert_compare_no_native_claim(result)` (C11) for every compare result."""
+
+    def assert_compare_no_native_claim(self, result):
+        self.assertEqual(set(result), RSRC_FIELDS)
+        self.assertEqual(len(result), 17)
+        self.assertEqual(result["command"], COMPARE)
+        self.assertEqual(result["values"], [])
+        self.assertIsNone(result["case"])
+        self.assertIsNone(result["root"])
+        self.assertEqual(result["version_declaration"],
+                         {"attribute": None, "value": None, "authority": "declaration-only"})
+        for name in rs.NATIVE_FIELDS:
+            self.assertEqual(result["native"][name], "unexecuted")
+        self.assertEqual(result["native"]["save_version"], "unverified")
+        self.assertEqual(result["overall_reading"], "unverified")
+        for words in COMPARE_WORDS:
+            self.assertIn(words, result["limits"])
+        if result["status"] == "read":
+            self.assertEqual(list(result["rsrc"]), ["compare"])
+            compare = result["rsrc"]["compare"]
+            self.assertEqual(list(compare), COMPARE_KEYS)
+            for side in ("left", "right"):
+                self.assertEqual(list(compare[side]), SIDE_KEYS)
+                self.assertEqual(list(compare[side]["container"]), CONTAINER_KEYS)
+                self.assertEqual(set(compare[side]["save_versions"]),
+                                 {"declarations", "distinct_raw_hex", "note"})
+            self.assertEqual(list(compare["whole_file"]), WHOLE_KEYS)
+            self.assertEqual(list(compare["summary"]), SUMMARY_KEYS)
+            self.assertEqual(list(compare["resources"]), RESOURCES_KEYS)
+            for entry in compare["resources"]["entries"]:
+                self.assertEqual(list(entry), ENTRY_KEYS)
+                for side in ("left", "right"):
+                    if entry[side] is not None:
+                        self.assertEqual(list(entry[side]), SPAN_KEYS)
+        else:
+            self.assertIsNone(result["rsrc"])
+
+        def walk(obj, in_rsrc=False):
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    if in_rsrc:
+                        self.assertNotIn(k, FORBIDDEN_KEYS)
+                    yield from walk(v, in_rsrc or k == "rsrc")
+            elif isinstance(obj, list):
+                for v in obj:
+                    yield from walk(v, in_rsrc)
+            else:
+                yield obj
+        for s in walk(result):
+            self.assertNotIn(s, ("correct", "MET"))
+            self.assertNotIsInstance(s, float)
+
+
+class CompareWorkspace(CompareNoNativeClaim, RsrcWorkspace):
+    """A temporary workspace and `run_compare`: the CLI as a subprocess with an empty `TMPDIR`."""
+
+    def run_compare(self, left, right, lsha=None, rsha=None, *extra, code=None, reason=None,
+                    status=None):
+        """Run the command on `left` and `right` and check the read-only invariants (C11, C12)."""
+        args = compare_argv(left, right, lsha, rsha, *extra)
+        inputs = [p for p in (pathlib.Path(left), pathlib.Path(right)) if p.is_file()]
+        before_work = rs.listing(self.work)
+        before_fixtures = rs.listing(FIXTURES)
+        before_hash = {p: rs.sha256_file(p) for p in self.work.iterdir() if p.is_file()}
+        before_inputs = [rs.sha256_file(p) for p in inputs]
+        got, result = rs.run_json(*args, env_extra={"TMPDIR": str(self.scratch)})
+        self.assertEqual(os.listdir(self.scratch), [], "the command created a temporary file")
+        self.assertEqual(rs.listing(self.work), before_work)
+        self.assertEqual(rs.listing(FIXTURES), before_fixtures)
+        self.assertEqual({p: rs.sha256_file(p) for p in self.work.iterdir() if p.is_file()},
+                         before_hash)
+        self.assertEqual([rs.sha256_file(p) for p in inputs], before_inputs)
+        self.assert_compare_no_native_claim(result)
+        if code is not None:
+            self.assertEqual((got, result["reason"], result["status"]), (code, reason, status),
+                             result["message"])
+        return result
+
+
+# ---- bound controls shared by the slice 5 (V15) and slice 6 (C7, C8) tests ----
+
+OVERLAP_BLOCKS = [("LVSR", 0, version_payload(0x20008000)), ("TITL", 0, b"\0\0\0\0abcd"),
+                  ("TITL", 1, b"efgh")]
+C8_PAYLOAD = (b"\x7e" * 126 + b"\x00") * 8224
+
+
+def overlap_controls():
+    """`[(name, bytes, reason or None)]`: the `rsrc-block-overlap` controls (spec 0262, C7).
+
+    The second `TITL` entry is moved onto the first block (`shared-offset`), to 4 bytes inside
+    it where the length word it finds is the zero word of the first payload
+    (`inside-previous-block`), or to the first byte after the first block (`touching`, read).
+    """
+    offsets = data_offsets(OVERLAP_BLOCKS)
+    first_end = offsets[1] + len(_block(OVERLAP_BLOCKS[1][2]))
+    return [("control", build_entries(OVERLAP_BLOCKS), None),
+            ("shared-offset", build_entries(OVERLAP_BLOCKS, {2: offsets[1]}),
+             "rsrc-block-overlap"),
+            ("inside-previous-block", build_entries(OVERLAP_BLOCKS, {2: offsets[1] + 4}),
+             "rsrc-block-overlap"),
+            ("touching", build_entries(OVERLAP_BLOCKS, {2: first_end}), None)]
+
+
+def c8_file():
+    """Review #1163 case C2: a `LVSR` block and 64 `LIbd` entries (ids 0-63) sharing one
+    1,044,448-byte payload (126 x 0x7E then 0x00, repeated)."""
+    assert len(C8_PAYLOAD) == 1044448
+    return build_sharing([("LVSR", 0, version_payload(0x20008000))], "LIbd", range(64), C8_PAYLOAD)
+
+
+def late_bad_range_file():
+    """1025 one-byte blocks whose last entry has a bad data offset: `rsrc-block-limit` first."""
+    raw, lay = build([("TITL", i, b"x") for i in range(1025)], with_layout=True)
+    return patched(raw, lay.meta_off + lay.tables["TITL"] + 20 * 1024 + 12, 0x00FFFF00)

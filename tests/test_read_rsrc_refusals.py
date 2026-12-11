@@ -3,12 +3,20 @@
 [fix] tests on synthetic bytes built by `rsrc_support.build`; nothing here needs the cache,
 and none skips except the symlink method where `os.symlink` is unsupported.
 """
+import contextlib
+import hashlib
+import io
+import json
 import os
 import struct
+import time
 import unittest
+from unittest import mock
 
 import rsrc_support as su
 import read_support as rs
+
+from lvagent import cli
 
 WRONG = "0" * 64
 
@@ -200,6 +208,56 @@ class CheckOrder(su.RsrcWorkspace, unittest.TestCase):
         with open(path, "wb") as f:
             f.truncate(16777217)
         self.run_rsrc(path, WRONG, code=2, reason="file-too-large", status="refused")
+
+
+class BoundControls(su.RsrcWorkspace, unittest.TestCase):
+    """V15 [fix] (spec 0262 `## Slice 5 corrections`): the block limit first and the overlap bound."""
+
+    def setUp(self):
+        self.setUpWorkspace()
+
+    def test_v15_overlap_controls(self):
+        for name, data, reason in su.overlap_controls():
+            with self.subTest(name):
+                path = self.write(name + ".vi", data)
+                if reason is None:
+                    self.run_rsrc(path, code=0, reason=None, status="read")
+                else:
+                    result = self.run_rsrc(path, code=2, reason=reason, status="refused")
+                    self.assertIsNone(result["rsrc"])
+                    self.assertEqual(result["family"], "rsrc-binary")
+
+    def test_v15_the_overlap_check_comes_after_the_range_check(self):
+        raw, lay = su.build(su.OVERLAP_BLOCKS, with_layout=True)
+        entry = lay.meta_off + lay.tables["TITL"] + 12
+        shared = su.patched(raw, entry + 20, su.u32_at(raw, entry))
+        self.run_rsrc(self.write("shared.vi", shared), code=2, reason="rsrc-block-overlap",
+                      status="refused")
+        both = su.patched(shared, entry + 20, 0x00FFFF00)
+        self.run_rsrc(self.write("range.vi", both), code=2, reason="rsrc-block-range",
+                      status="refused")
+
+    def test_v15_1025_blocks_with_a_later_bad_range_are_a_block_limit(self):
+        result = self.run_rsrc(self.write("late.vi", su.late_bad_range_file()), code=2,
+                               reason="rsrc-block-limit", status="refused")
+        self.assertIn("1025", result["message"])
+
+    def test_v15_a_file_with_shared_entries_is_refused_fast_and_no_payload_is_hashed(self):
+        raw = su.c8_file()
+        path = self.write("shared.vi", raw)
+        sha = su.sha256_bytes(raw)
+        out = io.StringIO()
+        with su.empty_tmpdir(), mock.patch.object(hashlib, "sha256", wraps=hashlib.sha256) as spy, \
+                contextlib.redirect_stdout(out):
+            start = time.perf_counter()
+            code = cli.main([su.COMMAND, str(path), "--expect-sha256", sha])
+            elapsed = time.perf_counter() - start
+        result = json.loads(out.getvalue())
+        self.assertEqual((code, result["reason"], result["status"]),
+                         (2, "rsrc-block-overlap", "refused"), result["message"])
+        self.assertLess(elapsed, 5)
+        self.assertEqual(spy.call_count, 1, "only the whole-file hash occurs")
+        self.assertIsNone(result["rsrc"])
 
 
 if __name__ == "__main__":

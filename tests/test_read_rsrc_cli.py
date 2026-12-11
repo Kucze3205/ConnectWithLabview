@@ -267,6 +267,25 @@ class Usage(unittest.TestCase):
         self.assertEqual((result["rsrc"], result["values"], result["sha256"], result["size"]),
                          (None, [], None, None))
         self.assertEqual(result["overall_reading"], "unverified")
+        self.assertIsNone(result["case"])
+        self.assertIsNone(result["root"])
+        self.assertEqual(result["version_declaration"],
+                         {"attribute": None, "value": None, "authority": "declaration-only"})
+        scalars = []
+
+        def walk(obj):
+            if isinstance(obj, dict):
+                for v in obj.values():
+                    walk(v)
+            elif isinstance(obj, list):
+                for v in obj:
+                    walk(v)
+            else:
+                scalars.append(obj)
+        walk(result)
+        for scalar in scalars:
+            self.assertNotIn(scalar, ("correct", "MET"))
+            self.assertNotIsInstance(scalar, float)
         self.assertTrue(all(v == "unexecuted" for k, v in result["native"].items()
                             if k != "save_version"))
         self.assertEqual(result["native"]["save_version"], "unverified")

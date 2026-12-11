@@ -333,10 +333,39 @@ The slice 1 object with a 17th field `rsrc`, `null` unless `status` is `read`; `
 
 ### Reasons
 
-New reasons, all exit 2 (`status` `refused`, `rsrc` `null`), in check order: `file-too-large`, `rsrc-truncated` (under 32 bytes), `rsrc-bad-magic` (not `RSRC 0D 0A`), `rsrc-unknown-version` (format version not 3), `rsrc-bounds` (header and metadata offsets, sizes or the header copy), `rsrc-table` (metadata header, type list or resource tables), `rsrc-block-range` (a block outside the data section), `rsrc-block-limit` (over 1024 blocks). `usage`, `path-not-regular-file`, `unsupported-family` and `original-hash` keep their slice 1 meaning. An unusual save version, an unknown `file_type`, duplicate `(type, id)`, trailing bytes and a short `LVSR`/`vers` are not refusals. The XML reasons do not occur.
+New reasons, all exit 2 (`status` `refused`, `rsrc` `null`), in check order: `file-too-large`, `rsrc-truncated` (under 32 bytes), `rsrc-bad-magic` (not `RSRC 0D 0A`), `rsrc-unknown-version` (format version not 3), `rsrc-bounds` (header and metadata offsets, sizes or the header copy), `rsrc-table` (metadata header, type list or resource tables), `rsrc-block-range` (a block outside the data section), `rsrc-block-limit` (over 1024 blocks in all type tables, checked before any block entry is read), `rsrc-block-overlap` (the byte ranges `[loc, loc + 4 + length)` of two table entries share or overlap bytes; checked after every entry passed `rsrc-block-range` and before any payload is hashed; correction of slice 6, spec `0262-reading-slice6-spec.md`). `usage`, `path-not-regular-file`, `unsupported-family` and `original-hash` keep their slice 1 meaning. An unusual save version, an unknown `file_type`, duplicate `(type, id)`, trailing bytes and a short `LVSR`/`vers` are not refusals. The XML reasons do not occur.
 
 `family.detect_rsrc_read` is an addition: `detect`, `detect_read`, `RSRC_READ_GAP` and every `read-xml-*` refusal are unchanged.
 
 ### Reading slice 5 limits and tests
 
-Archive and `.llb` member mode, other RSRC extensions (`.vit`, `.ctt`, `.llb`, `.gbl`, `.glb`), heap, diagram, connector pane and type decoding are not read. Unverified: what any string or version means in LabVIEW, completeness of the string list, strings shorter than 4 characters or with bytes of `0x80` and above (counted in `non_ascii_candidates`, not emitted), behaviour on corrupt but structurally valid files beyond the refusal controls. Tests: `tests/test_read_rsrc_cases.py` (V1, V2 on the owner VIs; V3-V6b, V10b skip as a whole without `LABVIEW_ENVIRONMENT` or pylavi in the cache), `test_read_rsrc_refusals.py` (V7, V8), `test_read_rsrc_cli.py` (V9-V14), helpers in `tests/rsrc_support.py`. Run `python3 -B -m unittest discover -s tests` (never `-t .`).
+Archive and `.llb` member mode, other RSRC extensions (`.vit`, `.ctt`, `.llb`, `.gbl`, `.glb`), heap, diagram, connector pane and type decoding are not read. Unverified: what any string or version means in LabVIEW, completeness of the string list, strings shorter than 4 characters or with bytes of `0x80` and above (counted in `non_ascii_candidates`, not emitted), behaviour on corrupt but structurally valid files beyond the refusal controls. Work is bounded by the file: no byte is hashed or scanned twice, the string scan is linear in the block size and only the requested page of strings is built (slice 6 corrections). Tests: `tests/test_read_rsrc_cases.py` (V1, V2 on the owner VIs; V3-V6b, V10b skip as a whole without `LABVIEW_ENVIRONMENT` or pylavi in the cache), `test_read_rsrc_refusals.py` (V7, V8), `test_read_rsrc_cli.py` (V9-V14), helpers in `tests/rsrc_support.py`. Run `python3 -B -m unittest discover -s tests` (never `-t .`).
+
+## Reading slice 6: binary RSRC compare
+
+Spec: `docs/research/0262-reading-slice6-spec.md` (sha256 `57b8c89a46fa13fa2a8bbc7eec66973800c9c56480f9de6328f369e6e471fd59`). No LabVIEW was run: the command says which resources and bytes of two files differ, **not what a difference means**; a difference is not known to be a diagram change, and saving alone may change bytes. `native.*` stay `unexecuted`/`unverified`, `overall_reading` `unverified`.
+
+```
+PYTHONPATH=src python3 -B -m lvagent read-rsrc-compare LEFT RIGHT --expect-left-sha256 HEX --expect-right-sha256 HEX [--offset N] [--limit N]
+```
+
+`LEFT` and `RIGHT` are `.vi`, `.vim` or `.ctl` files, each opened for reading only and read once into memory (at most 16 MiB each), never written, no temporary file, no network call. `--offset` (from 0, default 0) and `--limit` (1 to 1000, default 200) page the resource list only; the sides, `whole_file` and `summary` are complete on every page. `--expect-sha256`, `--case`, `--locator`, `--under`, `--member-*` and any unknown option are `usage` (exit 1).
+
+Checks, in order: arguments (`usage`); each side in turn, LEFT first, the slice 5 steps (`path-not-regular-file`, `file-too-large`, `unsupported-family`, `original-hash`); when LEFT is refused RIGHT is not touched; only when both sides passed, so after **both** expected hashes, the container of LEFT and then of RIGHT (`rsrc-*` reasons of slice 5 including `rsrc-block-overlap`). A refusal keeps the slice 5 reason and exit code, prefixes the message with `left: ` or `right: ` and sets the top-level `path`, `family`, `sha256`, `size` and `gap` to the refused side. The comparison itself has no refusal: the same path twice, identical files, files of different `file_type` or save version, a repeated `(type, id)` and trailing bytes are all compared. Exit 0 whatever the comparison says.
+
+### Output
+
+The slice 5 17-field object; `path`, `sha256` and `size` are `null` on success (each side's are in `rsrc.compare`), `rsrc` is `{"compare": {...}}` with, in order:
+
+- `left`, `right`: `path`, `size`, `sha256`, `container` and `save_versions` as in slice 5 (no side is "the" save version).
+- `same_file`: the two paths are the same file (`os.path.samestat`).
+- `whole_file`: `identical`, `first_difference` (zero-based file offset, `null` when identical), `differing_bytes` (positional count, the length difference counted).
+- `summary`: `left_blocks`, `right_blocks`, `both`, `equal`, `different`, `left_only`, `right_only`, `changed`, `changed_types`.
+- `note`: `differing_bytes` is a positional count, not a count of edits (shifted data counts as many bytes).
+- `resources`: `total_entries`, `offset`, `limit`, `returned`, `next_offset` and `entries`, sorted by `(type, id, occurrence)`; `occurrence` is the position among the blocks of the same `(type, id)` in the file's own table order. Each entry has `type`, `id`, `occurrence`, `state` (`equal`, `different`, `left_only`, `right_only`), `left` and `right` (`null` or `offset`, `length`, `sha256` of the payload) and, for `different`, `first_difference` and `differing_bytes` relative to the payload.
+
+Not compared: heap content (no decompression), resource names and the container metadata, strings. A change only in a name or the metadata looks like no difference at resource level (`whole_file` shows it).
+
+### Reading slice 6 limits and tests
+
+Unverified: what any difference means in LabVIEW, whether serialization churn (`BDPW`, `HIST`, `LVSR` change in every logic pair) is separated from an edit, occurrence matching on real data (no repeated `(type, id)` exists in the 451 measured files), member and archive mode. Tests: `tests/test_read_rsrc_compare_cases.py` (C1-C3, C9, C10, C16 on the owner pairs and synthetic bytes; C4, C5 skip as a whole without `LABVIEW_ENVIRONMENT` or pylavi in the cache), `test_read_rsrc_compare_refusals.py` (C6-C8), `test_read_rsrc_compare_cli.py` (C11-C15), helpers in `tests/rsrc_support.py`. Run `python3 -B -m unittest discover -s tests` (never `-t .`).

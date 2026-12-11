@@ -14,13 +14,14 @@ import stat
 import sys
 import tempfile
 
-from lvagent import family, rsrcread, xmlmember, xmloutline, xmlread, xmltext
+from lvagent import family, rsrccompare, rsrcread, xmlmember, xmloutline, xmlread, xmltext
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
                    "read-xml-member-outline")
 OUTLINE_COMMANDS = ("read-xml-outline", "read-xml-member-outline")
-RSRC_COMMANDS = ("read-rsrc-inventory",)
+COMPARE_COMMANDS = ("read-rsrc-compare",)
+RSRC_COMMANDS = ("read-rsrc-inventory",) + COMPARE_COMMANDS
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
                  + RSRC_COMMANDS)
 
@@ -384,7 +385,29 @@ def build_parser():
                    default=rsrcread.DEFAULT_LIMIT,
                    help=f"strings per page, 1 to {rsrcread.MAX_LIMIT} (default "
                         f"{rsrcread.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-rsrc-compare",
+                       help="compare the resources of two binary .vi/.vim/.ctl files: which "
+                            "bytes differ, not what a difference means")
+    p.add_argument("left", metavar="LEFT", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("right", metavar="RIGHT", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--expect-left-sha256", required=True, type=_sha256_arg,
+                   help="sha256 LEFT must have")
+    p.add_argument("--expect-right-sha256", required=True, type=_sha256_arg,
+                   help="sha256 RIGHT must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first resource to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, rsrccompare.MAX_LIMIT),
+                   default=rsrccompare.DEFAULT_LIMIT,
+                   help=f"resources per page, 1 to {rsrccompare.MAX_LIMIT} (default "
+                        f"{rsrccompare.DEFAULT_LIMIT})")
     return parser
+
+
+def _new_read_result(command, path=None, **kinds):
+    """A read result; the compare commands carry their own limits text."""
+    if command in COMPARE_COMMANDS:
+        return rsrccompare.new_compare_result(command, path)
+    return xmlread.new_result(command, path, **kinds)
 
 
 def _emit(result):
@@ -399,9 +422,9 @@ def main(argv=None):
     except _UsageError as exc:
         if argv and argv[0] in READ_COMMANDS:
             result, code = xmlread._finish(
-                xmlread.new_result(argv[0], member=argv[0] in MEMBER_COMMANDS,
-                                   outline=argv[0] in OUTLINE_COMMANDS,
-                                   rsrc=argv[0] in RSRC_COMMANDS), "usage", str(exc))
+                _new_read_result(argv[0], member=argv[0] in MEMBER_COMMANDS,
+                                 outline=argv[0] in OUTLINE_COMMANDS,
+                                 rsrc=argv[0] in RSRC_COMMANDS), "usage", str(exc))
         else:
             result, code = _finish(new_result(), "usage", str(exc))
         _emit(result)
@@ -409,7 +432,11 @@ def main(argv=None):
     if args.command in READ_COMMANDS:
         member = args.command in MEMBER_COMMANDS
         try:
-            if args.command in RSRC_COMMANDS:
+            if args.command in COMPARE_COMMANDS:
+                result, code = rsrccompare.read_rsrc_compare(
+                    args.command, args.left, args.right, args.expect_left_sha256,
+                    args.expect_right_sha256, args.offset, args.limit)
+            elif args.command in RSRC_COMMANDS:
                 result, code = rsrcread.read_rsrc_inventory(args.command, args.file,
                                                             args.expect_sha256, args.offset,
                                                             args.limit)
@@ -433,9 +460,9 @@ def main(argv=None):
                                                 getattr(args, "case", None))
         except Exception as exc:  # report, never a traceback in place of JSON
             result, code = xmlread._finish(
-                xmlread.new_result(args.command, args.file, member=member,
-                                   outline=args.command in OUTLINE_COMMANDS,
-                                   rsrc=args.command in RSRC_COMMANDS),
+                _new_read_result(args.command, getattr(args, "file", None), member=member,
+                                 outline=args.command in OUTLINE_COMMANDS,
+                                 rsrc=args.command in RSRC_COMMANDS),
                 "internal", f"{type(exc).__name__}: {exc}")
         _emit(result)
         return code
