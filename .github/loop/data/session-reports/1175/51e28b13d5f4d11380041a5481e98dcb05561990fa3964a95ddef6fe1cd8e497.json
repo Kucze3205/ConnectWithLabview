@@ -1,0 +1,10 @@
+{
+ "report": {
+  "body": "<!-- session-report -->\n```yaml\nbranch: task/1175\niteration: 264\nrunner: Linux\ncause: terminal_reason=completed\nturns: 18\npeak_context: 34793\ntokens_in: 34\ntokens_out: 11427\ncache_read: 330588\ncache_write: 34791\nmodels: {\"claude-sonnet-5-5\":{\"cache_read\":330588,\"cache_write\":34791,\"in\":34,\"out\":11427}}\nprovider: claude\nmodel: claude-sonnet-5-5\neffort: medium\nagent_s: 86\nlimit_snapshots: [{\"ended_at\":\"2026-12-11T06:11:39Z\",\"five_hour\":{\"resets_at\":\"2026-12-11T10:50:00Z\",\"used_pct\":20},\"measured\":true,\"seven_day\":{\"resets_at\":\"2026-12-15T19:00:00Z\",\"used_pct\":18}}]\ntotal_s: 150\ncommit: 24a340e3\nverification: pass\nmerged: true\nstatus: done\n```\nAudit 0264 written: `audit/0264.md` (copy `audit/latest.md`), script `audit/metrics/context_growth.py`. In #1171 76% of tool-result bytes are whole-file Reads (tests 36.8%, spec 25.3%, src 14.3%); Bash output only 14.4%, so #1160 was followed but does not cover Read or Write inputs (184 KB typed Write/heredoc). One rule proposed (section Reads, Edit not retype); expected saving 2.6M at 4 B/token, about 5M at the measured 2 B/token. All inputs were available.\n",
+  "comment": 7611871989,
+  "issue": 1175,
+  "snapshot": "70562265cfe452d86aeb4e4bbbacee801dd6dbfd61f61fced13574b5f8b33be1",
+  "source": "https://github.com/Kucze3205/ConnectWithLabview/issues/1175#issuecomment-7611871989"
+ },
+ "schema_version": 1
+}
