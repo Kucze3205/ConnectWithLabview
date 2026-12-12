@@ -1,0 +1,34 @@
+[
+ {
+  "id": "order-1190-audit-researcher-cost-0268",
+  "title": "Audit 0268: why researcher spec sessions still use about 7M cache_read",
+  "role": "audit",
+  "effort": "medium",
+  "limits": {
+   "timeout_minutes": 45,
+   "max_turns": 30
+  },
+  "exports": [
+   {
+    "source": "streams",
+    "sessions": [
+     1185,
+     1177,
+     1181
+    ]
+   },
+   {
+    "source": "records",
+    "iterations": [
+     264,
+     265,
+     266
+    ]
+   }
+  ],
+  "body": "## Goal\nFind what fills the context of the two latest researcher spec sessions, so the Policymaker can change one rule that brings a spec session from about 7M to 5M cache_read or less.\n\nEvidence question: Policymaker #1174 (iteration 0264) added the rule \"Keep reads, writes and output out of the context\" to the implementation and researcher skills (`execution/roles/researcher/SKILL.md:41-55`). Implementation #1181 (0265) then met the target: 4.42M cache_read, 54 turns, peak_context 149,239. The researchers did not: #1177 (0264, slice 7 spec) 6.58M, 95 turns, peak 187,882; #1185 (0266, slice 8 spec) 7.01M, 95 turns, peak 182,085. The slice 8 spec `docs/research/0266-reading-slice8-spec.md` is 66,267 bytes; 23,614 bytes of it are an appendix of prototype scripts.\n\n## Acceptance\n- [ ] Run `python3 -B audit/metrics/context_growth.py` on the staged streams of #1185, #1177 and the control #1181. `audit/0268.md` (and a copy in `audit/latest.md`) gives first the same tables as `audit/0264.md` sections 1-2 for these three sessions.\n- [ ] The report names the top 3 causes of context growth in #1185 and #1177, each with its share of tool traffic bytes (results plus inputs) and its token-turns (bytes / 4 x later turns that carried them). It says if the cause is spec text typed with Write, prototype scripts typed or run, Bash output, or Reads.\n- [ ] For each cause, the report says if the current rule (SKILL.md:41-55) forbids it and if the session followed it, with the turn index and the path or command as evidence.\n- [ ] The report proposes at most 2 rule changes, each with the expected cache_read saving in tokens from the measured bytes, and says which part of a spec is necessary for the implementation (so a rule does not remove needed content).\n- [ ] Delete the tracked file `audit/metrics/__pycache__/context_growth.cpython-314.pyc` (audit skill line 37-38).\n- [ ] The report states which inputs in `.session/exports/manifest.json` were unavailable and what could not be measured because of that.\n\n## Verification\n`python3 -c \"import sys; t=open('audit/0268.md').read(); sys.exit(not ('#1185' in t and '#1177' in t and 'context_growth.py' in t))\"`\n\n## Context\n- `audit/0264.md`: the earlier measurement and the method. Use the same script; change it only if it fails on these streams.\n- `policy/working-memory.md` section \"Latest\": the target (researcher spec session <= 5M) and why.\n- Measure only the use of the context. Do not judge the quality of the specs.\n\n## Budget\n- Expected gain: a slice chain has one researcher spec session. Bringing it from about 7M to 5M saves about 2M cache_read per slice, and a shorter spec also lowers what the reviewer and implementation read. Audit 0264 cost 0.33M.\n- The Policymaker pass 2 of this iteration reads `audit/0268.md` for the tables and the named causes and changes the researcher skill from them.",
+  "blocked_by": [],
+  "pass": 1,
+  "issue": 1191
+ }
+]
