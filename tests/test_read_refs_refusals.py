@@ -153,6 +153,34 @@ class Refusals(rf.RefsWorkspace, unittest.TestCase):
             with self.subTest(name):
                 self.invalid(data)
 
+    def test_r10_a_repeated_key_at_any_object_level_is_manifest_invalid(self):
+        """Carried correction S1 (#1197): `json.loads` kept the last of two `"files"` keys and
+        dropped the files of the first silently. The texts are written here, as a duplicate key
+        cannot be produced by `json.dumps` of a dict."""
+        good = json.dumps(rf.entry_of(self.lib))
+        other = json.dumps(rf.entry_of(self.lib, ))
+        h = rf.LIB_SHA256
+        p = json.dumps(str(self.lib))
+        texts = {
+            "files-twice": '{"files": [%s], "files": [%s]}' % (good, other),
+            "files-twice-empty-first": '{"files": [], "files": [%s]}' % good,
+            "path-twice": '{"files": [{"path": %s, "path": %s, "sha256": "%s"}]}' % (p, p, h),
+            "sha256-twice": '{"files": [{"path": %s, "sha256": "%s", "sha256": "%s"}]}' % (p, h, h),
+            "second-entry": '{"files": [%s, {"path": "x", "path": "y", "sha256": "%s"}]}' % (
+                good, h),
+        }
+        for name, text in texts.items():
+            with self.subTest(name):
+                result = self.invalid(text.encode())
+                self.assertIn("repeats the key", result["message"])
+        with self.subTest("the key is named"):
+            self.assertIn('"files"', self.invalid(texts["files-twice"].encode())["message"])
+            self.assertIn('"sha256"', self.invalid(texts["sha256-twice"].encode())["message"])
+        with self.subTest("a valid manifest still reads"):
+            path = self.raw_manifest(rf.manifest_bytes([rf.entry_of(self.lib)]), "valid.json")
+            rf.run_index(self, rf.index_argv("Foo.lvclass", path), [self.lib], None, 0, None,
+                         "read")
+
     def test_r10_a_manifest_over_4_mib_is_manifest_invalid(self):
         path = self.tmp / "big.json"
         with open(path, "wb") as f:

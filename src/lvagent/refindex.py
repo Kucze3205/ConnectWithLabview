@@ -150,6 +150,20 @@ def _rsrc_entry(index, path, hit):
             "text": text}
 
 
+class _RepeatedKey(ValueError):
+    pass
+
+
+def _no_repeated_keys(pairs):
+    """`object_pairs_hook`: a key repeated in one object is refused, not silently overwritten."""
+    seen = set()
+    for key, _ in pairs:
+        if key in seen:
+            raise _RepeatedKey(key)
+        seen.add(key)
+    return dict(pairs)
+
+
 def _load_manifest(result):
     """`(entries, manifest_info)`, or `(None, (result, exit_code))` for a refusal."""
     path = result["path"]
@@ -171,7 +185,9 @@ def _load_manifest(result):
         return None, _finish(result, "manifest-invalid", message)
 
     try:
-        doc = json.loads(data.decode("utf-8-sig"))
+        doc = json.loads(data.decode("utf-8-sig"), object_pairs_hook=_no_repeated_keys)
+    except _RepeatedKey as exc:
+        return bad(f"manifest repeats the key {json.dumps(exc.args[0])} in one object")
     except (UnicodeDecodeError, ValueError, RecursionError) as exc:
         return bad(f"manifest is not UTF-8 JSON: {type(exc).__name__}")
     if not isinstance(doc, dict) or set(doc) != {"files"}:

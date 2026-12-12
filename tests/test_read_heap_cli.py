@@ -17,6 +17,7 @@ import rsrc_support as rsrc
 SRC = hs.REPO / "src" / "lvagent"
 GOOD = hs.fixture(hs.ADD)
 GOOD_SHA = rs.sha256_file(GOOD)
+SPEC9_SHA256 = "aefd2309f7168d0cfeaecfcfc91057ddbae1a0b0252e59550e77fbc96dab923b"
 
 
 def run(argv, inputs=(), watch=None):
@@ -55,6 +56,27 @@ class Envelope(hs.HeapWorkspace, unittest.TestCase):
                 _, _, _, big = run(base(path, heap_name, sha) + ["--limit", "1000"], [path])
                 self.assertLess(len(default), 150000, (name, heap_name))
                 self.assertLess(len(big), 650000, (name, heap_name))
+
+    def test_h9_env_output_sizes_of_the_largest_heap_and_the_worst_pages(self):
+        """[env]: `Add Actor.vi` `BDHb` (14,591 entries) and the two worst pages of the spec's
+        `## Measurements` "Bounds"; the bounds are the spec's 150,000 / 650,000."""
+        rs.require_cache(self)
+        root = rs.cache_root()
+        add_actor = root / "Providers" / "AddActor" / "Support" / "Add Actor.vi"
+        registry = root / "Core" / "ActorFramework" / "tracing" / "Support" / "Actor Registry.vi"
+        for path in (add_actor, registry):
+            if not path.is_file():
+                self.skipTest("%s is not in the prepared cache" % path.name)
+        self.assertEqual(len(hs.second_parse(hs.heap_of(add_actor.read_bytes()))), 14591)
+        cases = [(add_actor, [], 150000), (add_actor, ["--offset", "2427"], 150000),
+                 (add_actor, ["--limit", "1000"], 650000),
+                 (registry, ["--offset", "2646", "--limit", "1000"], 650000)]
+        for path, extra, bound in cases:
+            with self.subTest(file=path.name, extra=extra):
+                code, result, _, out = run(base(path, "BDHb", rs.sha256_file(path)) + extra, [path])
+                self.assertEqual(code, 0, result["message"])
+                self.assert_heap_envelope(result)
+                self.assertLess(len(out.encode("utf-8")), bound)
 
     def test_h9_names_are_labels_not_numbers(self):
         _, result, _, _ = run(base(), [GOOD])
@@ -115,6 +137,21 @@ class ReadOnly(hs.HeapWorkspace, unittest.TestCase):
                      for n in ast.walk(tree) if isinstance(n, ast.Call)}
             self.assertEqual(calls & {"compress", "compressobj", "write", "write_text",
                                       "write_bytes", "writelines", "dump"}, set(), name)
+
+    def test_h14_cli_md_has_a_slice_9_section(self):
+        text = (hs.REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
+        self.assertLess(text.index("## Reading slice 8"), text.index("## Reading slice 9"))
+        section = text[text.index("## Reading slice 9"):]
+        spec = hs.REPO / "docs" / "research" / "0270-reading-slice9-spec.md"
+        self.assertEqual(rsrc.sha256_bytes(spec.read_bytes()), SPEC9_SHA256)
+        for word in (hs.COMMAND, "--heap", "--offset", "--limit", "--expect-sha256",
+                     "0270-reading-slice9-spec.md", SPEC9_SHA256, "offset convention",
+                     "heap-block-missing", "heap-block-ambiguous", "heap-decompression",
+                     "heap-too-large", "heap-length-prefix", "heap-reserved-scope",
+                     "heap-sizespec-5", "heap-truncated", "heap-unbalanced", "heap-entry-limit",
+                     *hs.LIMIT_WORDS):
+            self.assertIn(word, section)
+        self.assertIn("including its 4-byte length prefix", section)
 
     def test_help_names_the_command_and_its_options(self):
         proc = rs.run_cli("read-heap-tree", "--help")

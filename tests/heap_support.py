@@ -398,3 +398,170 @@ def upstream_class_name(tag, value):
     node.tagEn = ns["tagIdToEnum"](tag, None)
     en = ns["classIdToEnum"](value, node)
     return None if isinstance(en, ns["UNRECOGNIZED_CLASS"]) else en.name
+
+
+# ---- the corpus [env]: H3, H3b, H6, H9 (a pass compares the command with the upstream reader) ----
+
+SCOPES = {0: "open", 1: "leaf", 2: "close"}
+CORPUS_SUFFIXES = (".vi", ".ctl", ".vim")
+
+
+def corpus_paths():
+    """Sorted `.vi/.ctl/.vim` of `actor-framework/` then `pylavi/` of the cache (`.git` skipped)
+    and the nine owner fixtures, in that order."""
+    found = rsrc.cache_vi_files()
+    return found["actor-framework"] + found["pylavi"] + [fixture(n) for n in sorted(OWNER_HEAPS)]
+
+
+def lvsr_of(raw):
+    """First `LVSR` block's first four bytes as hex, by the test parser (None without one)."""
+    for t, _, off, ln in rsrc.parse_blocks(raw)[1]:
+        if t == "LVSR":
+            return raw[off:off + 4].hex()
+    return None
+
+
+def zip_members(workdir):
+    """Write the `.vi/.ctl/.vim` members of the `.vip`/`.zip` files of the checkout (sorted walk,
+    `zipfile`) into `workdir`; return the paths in order."""
+    import os
+    import zipfile
+    root = pathlib.Path(os.environ["LABVIEW_ENVIRONMENT"]) / "actor-framework"
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = sorted(d for d in dirnames if d != ".git")
+        for name in sorted(filenames):
+            path = pathlib.Path(dirpath) / name
+            if not name.lower().endswith((".vip", ".zip")) or not zipfile.is_zipfile(path):
+                continue
+            with zipfile.ZipFile(path) as zf:
+                for info in zf.infolist():
+                    if info.filename.lower().endswith(CORPUS_SUFFIXES):
+                        base = pathlib.PurePosixPath(info.filename).name
+                        target = pathlib.Path(workdir) / ("%03d-%s" % (len(out), base))
+                        target.write_bytes(zf.read(info))
+                        out.append(target)
+    return out
+
+
+def command_heap(path, heap_name):
+    """`(heap object of the first page, every entry)` of a heap through `--limit 1000` pages."""
+    entries, offset, first = [], 0, None
+    while offset is not None:
+        code, result = read_tree(path, heap_name, None, "--offset", str(offset), "--limit", "1000")
+        assert code == 0, (str(path), heap_name, result["message"])
+        first = first or result["heap"]
+        page = result["heap"]["entries"]
+        entries += page["entries"]
+        offset = page["next_offset"]
+    return first, entries
+
+
+class CorpusPass:
+    """Aggregates over files: the command against the upstream reader (H3) and against the
+    upstream name resolver (H6). Headers, starts and ends come from the test side only."""
+
+    def __init__(self):
+        import collections
+        self.files = self.heaps = self.entries = self.agree_heaps = self.agree_entries = 0
+        self.repeated_ids = self.extended = 0
+        self.pairs = collections.Counter()
+        self.heap_entries = collections.Counter()
+        self.size_specs = {"BDHb": collections.Counter(), "FPHb": collections.Counter()}
+        self.bodies = self.bodies_40 = self.bodies_128 = 0
+        self.lvsr = collections.Counter()
+        self.name_compared = self.name_mismatches = 0
+        self.null_names = collections.Counter()
+        self.null_files = set()
+        self.null_tag_files = collections.defaultdict(set)
+        self.null_tags = collections.Counter()
+        self.mismatches = []
+
+    def bad(self, *what):
+        if len(self.mismatches) < 10:
+            self.mismatches.append(what)
+
+    def heap(self, path, heap_name, raw):
+        """Compare one heap with the upstream reader and the upstream resolver."""
+        h = heap_of(raw, heap_name)
+        walk = upstream_walk(h)
+        names = upstream_names(second_parse(h))
+        first, got = command_heap(path, heap_name)
+        self.heaps += 1
+        self.entries += len(walk)
+        self.heap_entries[heap_name] += len(walk)
+        framing, ok, stack, depth_max, pairs = first["framing"], True, [], 0, 0
+        if (framing["entries"], framing["heap_bytes"], framing["end_offset"],
+                framing["heap_sha256"], len(got), first["compression"]["declared_size"]) != (
+                len(walk), len(h), walk[-1][1], hashlib.sha256(h).hexdigest(), len(walk), len(h)):
+            self.bad(str(path), heap_name, "framing", framing["entries"], len(walk))
+            ok = False
+        counts = self.size_specs[heap_name]
+        local = {}
+        for i, ((start, end, attribs, content), e) in enumerate(zip(walk, got)):
+            w = struct.unpack_from(">H", h, start)[0]
+            size_spec, scope, tag = w >> 13, w >> 10 & 3, (w & 1023) - 31
+            if w & 1023 == 1023:
+                tag = struct.unpack_from(">i", h, start + 2)[0]
+                self.extended += 1
+            if scope == 2:
+                stack.pop()
+            depth = len(stack)
+            if scope == 0:
+                stack.append(tag)
+            depth_max = max(depth_max, depth)
+            counts[size_spec] += 1
+            local[size_spec] = local.get(size_spec, 0) + 1
+            ids = [a["id"] for a in e["attributes"]]
+            pairs += len(ids)
+            self.repeated_ids += len(ids) - len(set(ids))
+            same = ((e["index"], e["offset"], e["end"], e["tag"], e["depth"], e["scope"],
+                     e["size_spec"]) == (i, start, end, tag, depth, SCOPES[scope], size_spec)
+                    and {a["id"]: a["value"] for a in e["attributes"]} == attribs)
+            body = e["body"]
+            if size_spec in (0, 7):
+                same = same and body is None and e["inline_bool"] is content \
+                    and isinstance(content, bool) and content == (size_spec == 7)
+            elif content is None:
+                same = same and e["inline_bool"] is None and size_spec == 6 and \
+                    body == {"offset": end, "length": 0, "hex": ""}
+            else:
+                self.bodies += 1
+                self.bodies_40 += len(content) > 40
+                self.bodies_128 += len(content) > 128
+                same = same and e["inline_bool"] is None and body["offset"] == end - len(content) \
+                    and body["length"] == len(content) and h[end - len(content):end] == content
+                if len(content) <= 128:
+                    same = same and body["hex"] == content.hex()
+                else:
+                    same = same and body["hex"] is None \
+                        and body["preview_hex"] == content[:40].hex() \
+                        and body["sha256"] == hashlib.sha256(content).hexdigest()
+            if not same:
+                ok = False
+                self.bad(str(path), heap_name, i, "entry")
+            self.name_compared += 1
+            if e["name"] != names[i]:
+                self.name_mismatches += 1
+                self.bad(str(path), heap_name, i, "name", e["name"], names[i])
+            if names[i] is None:
+                self.null_names[heap_name] += 1
+                self.null_files.add((str(path), heap_name))
+                self.null_tag_files[tag].add(str(path))
+        if (framing["max_depth"], framing["attribute_pairs"], framing["size_spec_counts"],
+                first["names"]["unnamed_entries"]) != (
+                depth_max, pairs, {str(k): v for k, v in sorted(local.items())},
+                sum(n is None for n in names)):
+            ok = False
+            self.bad(str(path), heap_name, "framing summary", framing["size_spec_counts"], local)
+        self.pairs[heap_name] += pairs
+        self.agree_heaps += ok
+        self.agree_entries += len(walk) if ok else 0
+
+    def file(self, path):
+        raw = pathlib.Path(path).read_bytes()
+        self.files += 1
+        self.lvsr[lvsr_of(raw)] += 1
+        for heap_name in ("BDHb", "FPHb"):
+            self.heap(path, heap_name, raw)
+        return self
