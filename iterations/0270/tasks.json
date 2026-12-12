@@ -1,0 +1,33 @@
+[
+ {
+  "id": "order-1199-audit-impl-cost-0270",
+  "title": "Audit 0270: why implementation #1196 used 8.0M cache_read with a Budget line in its task",
+  "role": "audit",
+  "effort": "medium",
+  "limits": {
+   "timeout_minutes": 45,
+   "max_turns": 30
+  },
+  "exports": [
+   {
+    "source": "streams",
+    "sessions": [
+     1196,
+     1197,
+     1181
+    ]
+   },
+   {
+    "source": "records",
+    "iterations": [
+     265,
+     269
+    ]
+   }
+  ],
+  "blocked_by": [],
+  "body": "## Goal\nFind what filled the context of implementation #1196 (reader slice 8), so the Policymaker can change one or two rules that bring an implementation session from about 8M to 5M cache_read or less.\n\nEvidence question: the implementation skill has the rule \"Keep reads, writes and output out of the context\" (`execution/roles/implementation/SKILL.md:49-63`), and the #1196 task body had a `## Budget` (spec lines 1-193 once, appendix by range, src/tests by Grep and line ranges, short output). Control #1181 (slice 7, 0265) met the target: 4.42M, 54 turns, peak 149,239. #1196 did not: 8.03M cache_read, 86 turns, 93,421 per turn, peak 190,571, 57 new tests, 11 files changed, suite run twice (~85 s each). Reviewer #1197 used 3.17M (56 turns), over the 3M reviewer threshold.\n\n## Acceptance\n- [ ] Run `python3 -B audit/metrics/context_growth.py` and `python3 -B audit/metrics/traffic_causes.py` on the staged streams of #1196, #1197 and control #1181. `audit/0270.md` (and a copy in `audit/latest.md`) gives first the same two tables as `audit/0268.md` section 1 for these three sessions.\n- [ ] The report names the top 3 causes of context growth in #1196, each with its share of tool traffic bytes (results plus inputs) and its token-turns. It says if the cause is Reads (which files), typed Write/heredoc inputs (new test files), Bash output (test runs, excerpts), or the number of turns itself.\n- [ ] For each cause, the report says if the skill rule or the task `## Budget` forbids it and if the session followed it, with the turn index and the path or command as evidence.\n- [ ] The report estimates, from the measured per-turn context, the cache_read of the same work done as two sequential implementation sessions (for example code + refusal tests, then corpus tests + docs) against one session, and says if splitting would save more than 1M.\n- [ ] The report proposes at most 2 rule changes, each with the expected cache_read saving in tokens from measured bytes. For #1197 it says in one line if a whole-file read or a long output caused the extra cost.\n- [ ] The report states which inputs in `.session/exports/manifest.json` were unavailable and what could not be measured because of that.\n\n## Verification\n`python3 -c \"import sys; t=open('audit/0270.md').read(); sys.exit(not ('#1196' in t and '#1181' in t and 'traffic_causes.py' in t))\"`\n\n## Context\n- `audit/0268.md` and `audit/0264.md`: the earlier measurements and the method. Use the same scripts; change them only if they fail on these streams. Run Python with `-B`.\n- `policy/working-memory.md` section \"Latest\": the target (implementation session <= 5M) and why.\n- Measure only the use of the context. Do not judge the quality of the code or the review.\n\n## Budget\n- Expected gain: every product slice has one implementation session. Bringing it from about 8M to 5M saves about 3M cache_read per slice. Audit 0268 cost 0.51M; this audit should cost less than 1M.\n- The Policymaker pass 2 of this iteration reads `audit/0270.md` for the tables, the named causes and the split estimate, and changes the implementation skill or the orchestrator slice chain from them.",
+  "pass": 1,
+  "issue": 1200
+ }
+]
