@@ -114,12 +114,13 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   Reader slice 7, `read-rsrc-member-inventory` (spec `2c5ef104…2d95`, #1181, review #1182 CLEAR, 424 tests) merged
   0265 (8ee04b86). Reader slice 8, `find-declared-references` (spec `10d775c0…ab00c`, review #1193 CLEAR, #1196,
   review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5).
-- **Next: choose slice 9 (Policymaker #1199).** Slices 1-8 read XML, containers, members and declared strings. No
-  slice reads diagram content, which the goal tasks "explain a VI's computation" and "explain a diagram difference"
-  need (study 0258 :13-16). Navigation refinements serve no goal task directly (0258 :56): choose them only if the
-  journal records a measured need. Prefer a slice with offline, measurable claims on `BDHb`/`FPHb` content, checked
-  against a second method (for example pylabview), with every native meaning stated as an unverified gap. If the
-  claims are not yet clear, order one researcher direction study (< 3M cache_read) first. Then run the slice chain.
+- **Next: slice 9 implementation (Policymaker #1211).** Slice 9 `read-heap-tree` (`BDHb`/`FPHb` heap framing and
+  names) has a CLEAR spec: `docs/research/0270-reading-slice9-spec.md` sha256 `aefd2309…923b` (#1202, review #1205
+  NOT-CLEAR F1-F10, correction #1208, changed-scope review #1209 CLEAR). Order implementation A -> B -> review as in
+  "Split the implementation", using the spec's `## Implementation split`. Put #1209 N1 in B's acceptance: report a
+  named page larger than the spec's figures; never raise the H9 bound silently. #1209 N2 (info) needs no action.
+  After slice 9, the next candidate is a heap alignment slice for "explain a diagram difference" (#1202 G9: a
+  positional compare misaligns after one inserted entry).
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,
