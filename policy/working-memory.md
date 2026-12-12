@@ -4,7 +4,25 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1174, iteration 0264 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1190, iteration 0268 (trigger: iteration 0267 failed: stalled), pass 1
+
+- Considers records 0264-0267, report #1187 and request-state 1188 (git 689e95d7). 0264-0266 closed,
+  accepted/improved, every session done, no fix round.
+- Cause of 0267: Policymaker #1187 (trigger every 3 iterations) produced no tokens, no commit and no report; the engine
+  wrote `crashed`, cause `iteration-failed`, "stalled" after 88,634 s (quiet 1440 min). Policy did not change in 0267
+  (rev_start = rev_end). Quota was not the cause: at the end of 0266 the 5-hour use was 18% and the 7-day use was 27%.
+  No stream is staged, so the cause is unknown and engine-side. The engine already opened notice #1188 for the owner,
+  so I send no request. Earlier similar case: #1134 (0255), 0 tokens, `no-execution-file` after parking. If a third
+  Policymaker session ends with 0 tokens, send the owner a `question` that names #1134, #1187 and the new session.
+- #1174 checks (records 0265-0267): implementation #1181 4.42M, peak 149,239: MET (9.6M -> 4.4M, the rule worked).
+  Researcher spec <= 5M: NOT MET. #1177 6.58M/95 turns/peak 188k and #1185 7.01M/95 turns/peak 182k (69-74k per
+  turn; the 80k per-turn trigger is not reached). Slice 8 spec is 66,267 bytes; its prototype appendix is 23,614 bytes.
+- Ordered audit `audit-researcher-cost-0268` (streams #1185, #1177, control #1181; records 0264-0266) with wake. It
+  reruns `audit/metrics/context_growth.py`, names the top 3 causes, proposes at most 2 rules, and deletes the tracked
+  pyc. Expected gain: about 2M cache_read per slice.
+- No change to `execution/` or params in pass 1. Pass 2: read `audit/0268.md` and change the researcher skill.
+
+## Previous: Policymaker #1174, iteration 0264 (trigger: every 3 iterations), pass 1
 
 - Considers records 0262-0263 (closed, accepted/improved, every session done, no fix round) and reports #1166-#1172.
   #1165 checks: slice 6 spec #1167 has `## Slice 5 corrections` with a measured bound (C8 refused <5 s; 4 MiB scan
