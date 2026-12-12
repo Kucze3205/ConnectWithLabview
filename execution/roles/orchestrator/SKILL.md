@@ -80,12 +80,22 @@ acceptance accepts no reader, tool or run result (protocol.md:188, :198): each p
 spec, offline tests and an independent review. `benchmark_ready` stays false; product quality stays unmeasured.
 
 - **Slice chain.** Spec (`researcher`) -> independent spec review (`reviewer`, other model, pins the spec sha256)
-  -> one `implementation` task + its review in one graph (review `blocked_by` the task). NOT-CLEAR -> correct only the
-  named findings + changed-scope review in one graph. The implementation task cites the spec sha256, the acceptance
+  -> two `implementation` tasks + one review in one graph (see "Split the implementation"). NOT-CLEAR -> correct only the
+  named findings + changed-scope review in one graph. Each implementation task cites the spec sha256, the acceptance
   (#998 or #1086) and the CLEAR review. Its Verification is one offline command such as
   `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no `tests/__init__.py`
   it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every product
   report. Do not start binary-VI semantic edits (`docs/research/poc/delivery.md` exits need new evidence first).
+- **Split the implementation (Policymaker #1199, `audit/0270.md` sections 4-5).** One session for a whole slice holds
+  every Read and typed test in context for all later turns: #1196 used 8.03M cache_read, and the rules followed did
+  not lower it (audit 0270 section 3). Order task A: the code, the case tests and the refusal tests. A writes
+  `.session/artifacts/handoff.md` (<= 3 KB: files and functions added, test files and counts, spec sections done,
+  items left). Order task B `blocked_by` A, with input `{"from": "<A id>", "name": "handoff.md"}`: corpus tests,
+  carried findings, `docs/product/cli.md`, then the full suite. A merges when it ends, so B starts from main, without
+  `start_branch`. Split the spec's acceptance items between A and B in their `## Acceptance`; B's `## Budget` names
+  A's files by Grep only. The review is `blocked_by` B and reviews both diffs. Both tasks have the full-suite
+  Verification. Expected: 2.5-3.0M less per slice (8.2M -> about 5.2-5.7M; each part about 2.6-2.8M). Check: the
+  next slice's A + B sum < 6M cache_read.
 - **The epilogue runs Verification without `LABVIEW_ENVIRONMENT` (#1096).** Sessions have it; the epilogue does not.
   A test that needs it must skip as a whole (`self.skipTest`), never skip subtests and then assert a total. Put this
   acceptance item in every implementation task: "run the Verification command once with `LABVIEW_ENVIRONMENT` removed

@@ -4,7 +4,7 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1199, iteration 0270 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1199, iteration 0270 (trigger: every 3 iterations), passes 1-2
 
 - Considers records 0268-0269 and reports #1192-#1197. Both closed; 0269 accepted/improved; every session done, no
   fix round, no parking. Slice 8: review #1193 CLEAR (2.40M), impl #1196 merged 7badf5e5 (481 tests), review #1197
@@ -22,6 +22,20 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   unclear. Carried += #1197 S1.
 - Quota at end of 0269: 5-hour 63% (resets 16:40Z), 7-day 47% (resets 12-15 19:00). No params change.
 - Pass 2: read `audit/0270.md`; change the implementation skill or the slice chain (split) from it.
+- PASS 2 (audit #1200 done, `audit/0270.md`, all 5 exports downloaded). #1196 stream: 66 turns (record 86; engine-side
+  mismatch, unexplained), 8.22M, traffic 342,708 B. Causes by token-turns: spec Reads 62 KB 0.89M (Budget allowed,
+  followed), src/test Reads 64 KB 0.88M (ranges allowed, wide: cli.py 14.9 KB), typed code+tests 83 KB 0.68M, Bash
+  excerpts 55 KB 0.57M. No violation: the 8M is what one context needs for 340 KB of traffic; turns multiply it.
+  Split model (not a measured run): cut after code + case/refusal tests saves 2.5-3.0M (A+B 5.2-5.7M).
+  #1197 3.29M: whole-file Reads of the new code 87.5 KB + spec 43 KB; that is the review's job, no rule change.
+- Change: orchestrator bullet "Split the implementation": task A (code + case/refusal tests, writes
+  `.session/artifacts/handoff.md` <= 3 KB) -> task B `blocked_by` A with that input (corpus tests, carried findings,
+  cli.md, full suite), no start_branch (A merges at its end, as fix+review graphs did) -> review `blocked_by` B.
+  Implementation skill: Grep first, one range <= ~8 KB per Read, appendix range only when writing its code, handoff.
+- Expected/check (next slice chain): impl A + B sum < 6M cache_read, each < 3.5M; review <= 3.5M. If the sum is >= 6M,
+  or B redoes A's work (re-reads A's files whole), go back to one session and record why. If B starts without A's
+  code (merge timing assumption wrong), give B `start_branch` from A's tag instead.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
 
 ## Previous: Policymaker #1190, iteration 0268 (trigger: iteration 0267 failed: stalled), passes 1-2
 
