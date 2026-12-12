@@ -136,3 +136,24 @@ def detect_rsrc_read(path, head, member=False):
     else:
         gap = RSRC_MEMBER_NOT_VI_GAP if member else RSRC_NOT_VI_GAP
     return {"family": fam["family"], "supported": False, "gap": gap}
+
+
+INDEX_GAP = (
+    "find-declared-references reads .vi, .vim, .ctl, .lvproj, .lvlib and .lvclass files only. "
+    "Zip members, .llb, .lvlibp, .vit, .ctt and other RSRC extensions are not read.")
+
+
+def detect_index(path, head):
+    """Family for `find-declared-references`: the six extensions of the index are supported.
+
+    `.vi/.vim/.ctl` are `rsrc-binary` (any bytes; a non-RSRC file is refused later by the
+    container check). `.lvproj/.lvlib/.lvclass` are that family unless the bytes start with
+    RSRC (refused as `detect_read` does). Anything else is unsupported with `INDEX_GAP`.
+    """
+    ext = os.path.splitext(path)[1].lower()
+    if ext in RSRC_VI_EXTENSIONS:
+        return {"family": "rsrc-binary", "supported": True, "gap": None}
+    fam = detect_read(path, head)
+    if ext in READ_EXTENSIONS:
+        return fam
+    return {"family": fam["family"], "supported": False, "gap": INDEX_GAP}

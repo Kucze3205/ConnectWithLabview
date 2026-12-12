@@ -61,8 +61,12 @@ def pins():
     return json.loads((FIXTURES / "pins.json").read_text(encoding="utf-8"))["files"]
 
 
+_SHA256 = hashlib.sha256  # bound at import: a test that patches `hashlib.sha256` to count the
+# command's calls does not count the helper's own hashing (#1182 finding 2)
+
+
 def sha256_bytes(data):
-    return hashlib.sha256(data).hexdigest()
+    return _SHA256(data).hexdigest()
 
 
 def blocks_digest(blocks):
@@ -587,14 +591,16 @@ class OpenSpy:
         return any(p == path for p, _ in self.opened) or path in self.statted
 
 
-def run_main_checked(argv, inputs=()):
+def run_main_checked(argv, inputs=(), watch=None):
     """`(exit code, stdout text, OpenSpy)` of `lvagent.cli.main(argv)` in this process.
 
-    The call runs with an empty test-owned `TMPDIR` (that stays empty) and the sha256 of every
-    path in `inputs` is the same before and after.
+    The call runs with an empty test-owned `TMPDIR` (that stays empty), the sha256 of every
+    path in `inputs` is the same before and after, and so is the listing of every directory in
+    `watch` (default: none; #1172 finding 2).
     """
     from lvagent import cli
     before = {str(p): sha256_bytes(pathlib.Path(p).read_bytes()) for p in inputs}
+    listed = {str(d): rs.listing(d) for d in watch or ()}
     out = io.StringIO()
     with empty_tmpdir(), OpenSpy() as spy, contextlib.redirect_stdout(out), \
             contextlib.redirect_stderr(io.StringIO()):
@@ -602,6 +608,8 @@ def run_main_checked(argv, inputs=()):
     after = {str(p): sha256_bytes(pathlib.Path(p).read_bytes()) for p in inputs}
     if before != after:
         raise AssertionError("an input file changed")
+    if {str(d): rs.listing(d) for d in watch or ()} != listed:
+        raise AssertionError("a watched directory changed")
     return code, out.getvalue(), spy
 
 
@@ -793,13 +801,15 @@ class MemberNoNativeClaim(NoNativeClaim):
             self.assertIsNone(result["rsrc"])
 
 
-def run_member(test, argv, inputs=(), code=None, reason=None, status=None):
-    """`(exit code, result)` of `cli.main(argv)` in this process, with the slice 7 guarantees.
+def run_checked(test, argv, inputs=(), watch=None):
+    """`(exit code, stdout text)` of `cli.main(argv)` in this process, with the guarantees of #1178.
 
     `TMPDIR` is a test-owned empty directory that must stay empty, the sha256 of every path in
     `inputs` is the same before and after, no file is opened for writing (`OpenSpy` plus a spy on
     `io.open`, which `pathlib` uses: a file created and deleted during the command shows here,
-    #1178 finding 5), and the result passes `assert_rsrc_member_no_native_claim`.
+    #1178 finding 5) and the listing of every directory in `watch` (default: the parent
+    directories of `inputs`) is the same before and after, so a directory created or renamed by
+    the command is seen (#1182 finding 1).
     """
     from lvagent import cli
     io_opened = []
@@ -809,16 +819,30 @@ def run_member(test, argv, inputs=(), code=None, reason=None, status=None):
         io_opened.append((file, mode))
         return real_io_open(file, mode, *a, **k)
 
+    if watch is None:
+        watch = {pathlib.Path(p).parent for p in inputs}
     before = {str(p): sha256_bytes(pathlib.Path(p).read_bytes()) for p in inputs}
+    listed = {str(d): rs.listing(d) for d in watch}
     out = io.StringIO()
     with empty_tmpdir(), OpenSpy() as spy, mock.patch("io.open", spy_io_open), \
             contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
         got = cli.main(list(argv))
     test.assertEqual({str(p): sha256_bytes(pathlib.Path(p).read_bytes()) for p in inputs}, before)
+    test.assertEqual({str(d): rs.listing(d) for d in watch}, listed,
+                     "a watched directory changed")
     for path, mode in spy.opened + io_opened:
         test.assertFalse(bool(WRITE_MODE_CHARS & set(str(mode))) or mode == "os.open",
                          f"the command opened {path!r} with {mode!r}")
-    result = json.loads(out.getvalue())
+    return got, out.getvalue(), spy
+
+
+def run_member(test, argv, inputs=(), code=None, reason=None, status=None, watch=None):
+    """`(exit code, result)` of `cli.main(argv)` in this process, with the slice 7 guarantees.
+
+    The guarantees of `run_checked`, and the result passes `assert_rsrc_member_no_native_claim`.
+    """
+    got, out, _ = run_checked(test, argv, inputs, watch)
+    result = json.loads(out)
     test.assert_rsrc_member_no_native_claim(result)
     if code is not None:
         test.assertEqual((got, result["reason"], result["status"]), (code, reason, status),

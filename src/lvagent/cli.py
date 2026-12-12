@@ -14,7 +14,8 @@ import stat
 import sys
 import tempfile
 
-from lvagent import family, rsrccompare, rsrcread, xmlmember, xmloutline, xmlread, xmltext
+from lvagent import (family, refindex, rsrccompare, rsrcread, xmlmember, xmloutline, xmlread,
+                     xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
@@ -22,8 +23,9 @@ MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
 OUTLINE_COMMANDS = ("read-xml-outline", "read-xml-member-outline")
 COMPARE_COMMANDS = ("read-rsrc-compare",)
 RSRC_COMMANDS = ("read-rsrc-inventory", "read-rsrc-member-inventory") + COMPARE_COMMANDS
+INDEX_COMMANDS = ("find-declared-references",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
-                 + RSRC_COMMANDS)
+                 + RSRC_COMMANDS + INDEX_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -274,6 +276,14 @@ def _sha256_arg(value):
     return value
 
 
+def _name_arg(value):
+    if not 1 <= len(value) <= refindex.NAME_MAX:
+        raise argparse.ArgumentTypeError(f"expected 1 to {refindex.NAME_MAX} characters")
+    if any(ord(c) < 0x20 or ord(c) == 0x7F or c in "/\\" for c in value):
+        raise argparse.ArgumentTypeError("expected no slash, backslash or control character")
+    return value
+
+
 def _paging_arg(low, high=None):
     def parse(value):
         try:
@@ -417,13 +427,32 @@ def build_parser():
                    default=rsrccompare.DEFAULT_LIMIT,
                    help=f"resources per page, 1 to {rsrccompare.MAX_LIMIT} (default "
                         f"{rsrccompare.DEFAULT_LIMIT})")
+    p = sub.add_parser("find-declared-references",
+                       help="list the files of a manifest that declare a string equal to NAME "
+                            "(declared strings, not resolved dependencies)")
+    p.add_argument("name", metavar="NAME", type=_name_arg,
+                   help="the string to find: 1 to 128 characters, no slash, backslash or "
+                        "control character")
+    p.add_argument("--manifest", required=True, metavar="PATH",
+                   help='JSON file {"files": [{"path": ..., "sha256": ...}, ...]}, 1 to 2000 '
+                        "files")
+    p.add_argument("--ignore-case", action="store_true",
+                   help="fold ASCII A-Z on both sides (default: case-sensitive)")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first hit to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, refindex.MAX_LIMIT),
+                   default=refindex.DEFAULT_LIMIT,
+                   help=f"hits per page, 1 to {refindex.MAX_LIMIT} (default "
+                        f"{refindex.DEFAULT_LIMIT})")
     return parser
 
 
 def _new_read_result(command, path=None, **kinds):
-    """A read result; the compare commands carry their own limits text."""
+    """A read result; the compare and index commands carry their own limits text."""
     if command in COMPARE_COMMANDS:
         return rsrccompare.new_compare_result(command, path)
+    if command in INDEX_COMMANDS:
+        return refindex.new_index_result(command, path)
     return xmlread.new_result(command, path, **kinds)
 
 
@@ -449,7 +478,11 @@ def main(argv=None):
     if args.command in READ_COMMANDS:
         member = args.command in MEMBER_COMMANDS
         try:
-            if args.command in COMPARE_COMMANDS:
+            if args.command in INDEX_COMMANDS:
+                result, code = refindex.find_declared_references(
+                    args.command, args.name, args.manifest, args.ignore_case, args.offset,
+                    args.limit)
+            elif args.command in COMPARE_COMMANDS:
                 result, code = rsrccompare.read_rsrc_compare(
                     args.command, args.left, args.right, args.expect_left_sha256,
                     args.expect_right_sha256, args.offset, args.limit)
@@ -482,7 +515,8 @@ def main(argv=None):
                                                 getattr(args, "case", None))
         except Exception as exc:  # report, never a traceback in place of JSON
             result, code = xmlread._finish(
-                _new_read_result(args.command, getattr(args, "file", None), member=member,
+                _new_read_result(args.command, getattr(args, "file", None)
+                                 or getattr(args, "manifest", None), member=member,
                                  outline=args.command in OUTLINE_COMMANDS,
                                  rsrc=args.command in RSRC_COMMANDS),
                 "internal", f"{type(exc).__name__}: {exc}")

@@ -9,6 +9,7 @@ import hashlib
 import io
 import json
 import os
+import pathlib
 import time
 import unittest
 from unittest import mock
@@ -32,12 +33,16 @@ class Compare(su.CompareWorkspace, unittest.TestCase):
     def call(self, left, right, lsha=None, rsha=None, *extra):
         left, right = str(left), str(right)
         if lsha is None:
-            lsha = su.sha256_bytes(open(left, "rb").read()) if os.path.isfile(left) else WRONG
+            lsha = (su.sha256_bytes(pathlib.Path(left).read_bytes()) if os.path.isfile(left)
+                    else WRONG)
         if rsha is None:
-            rsha = su.sha256_bytes(open(right, "rb").read()) if os.path.isfile(right) else WRONG
+            rsha = (su.sha256_bytes(pathlib.Path(right).read_bytes()) if os.path.isfile(right)
+                    else WRONG)
         argv = [su.COMPARE, left, right, "--expect-left-sha256", lsha,
                 "--expect-right-sha256", rsha, *extra]
-        code, out, spy = su.run_main_checked(argv, [p for p in (left, right) if os.path.isfile(p)])
+        # the sentinel and the listings of the workspace and the fixtures stay unchanged (C6)
+        inputs = [p for p in (left, right, self.sentinel) if os.path.isfile(p)]
+        code, out, spy = su.run_main_checked(argv, inputs, watch=[self.work, su.FIXTURES])
         result = json.loads(out)
         self.assert_compare_no_native_claim(result)
         return code, result, spy
@@ -228,6 +233,7 @@ class Compare(su.CompareWorkspace, unittest.TestCase):
             code = cli.main(su.compare_argv(self.good, big))
             elapsed = time.perf_counter() - start
         result = json.loads(out.getvalue())
+        self.assert_compare_no_native_claim(result)
         self.assertEqual((code, result["reason"], result["path"]),
                          (2, "rsrc-block-overlap", str(big)))
         self.assertTrue(result["message"].startswith("right: "))
@@ -253,6 +259,10 @@ class Compare(su.CompareWorkspace, unittest.TestCase):
                 result = json.loads(out.getvalue())
                 self.assertEqual((code, result["reason"], result["status"]),
                                  (2, "rsrc-block-overlap", "refused"), result["message"])
+                if name == "compare":
+                    self.assert_compare_no_native_claim(result)
+                else:
+                    self.assert_rsrc_no_native_claim(result)
                 self.assertLess(elapsed, 5)
                 self.assertEqual(spy.call_count, count, "only the whole-file hashes occur")
                 self.assertIsNone(result["rsrc"])

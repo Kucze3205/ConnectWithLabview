@@ -261,13 +261,50 @@ class RsrcRefusals(Base):
         argv = su.member_argv(path, 0, "c8.vi", member=raw)
         with mock.patch.object(hashlib, "sha256", wraps=hashlib.sha256) as spy:
             start = time.perf_counter()
-            _, result = su.run_member(self, argv, [], 2, "rsrc-block-overlap", "refused")
+            _, result = su.run_member(self, argv, [path], 2, "rsrc-block-overlap", "refused")
             elapsed = time.perf_counter() - start
         self.assertLess(elapsed, 5)
         # container and member hash only (#1178 finding 2): no block payload is hashed
         self.assertEqual(spy.call_count, 2)
         self.assertIsNone(result["rsrc"])
         self.assertEqual(result["member"]["size"], len(raw))
+
+    def test_m10_an_exception_inside_the_command_is_internal(self):
+        """C3 (#1182 f3): the handler of `cli.main` reports `internal`, 18 fields, no traceback."""
+        path = self.zip([("a.vi", VI)])
+        argv = su.member_argv(path, 0, "a.vi", member=VI)
+        with mock.patch("lvagent.rsrcread.inventory", side_effect=RuntimeError("boom")):
+            _, result = su.run_member(self, argv, [path], 1, "internal", "error")
+        self.assertEqual(len(result), 18)
+        self.assertEqual(result["path"], str(path))
+        self.assertEqual(result["message"], "RuntimeError: boom")
+        self.assertIsNone(result["rsrc"])
+
+    def test_c1_a_directory_created_by_the_command_fails_the_run_helper(self):
+        """C1 (#1182 f1): `run_member` compares the listing of the watched directories."""
+        path = self.zip([("a.vi", VI)])
+        argv = su.member_argv(path, 0, "a.vi", member=VI)
+
+        def make_directory(*args, **kwargs):
+            os.mkdir(self.tmp / "created")
+            raise RuntimeError("after mkdir")
+
+        with mock.patch("lvagent.xmlmember.read_member", side_effect=make_directory):
+            with self.assertRaises(AssertionError) as caught:
+                su.run_member(self, argv, [path])
+        self.assertIn("watched directory changed", str(caught.exception))
+        # an explicit `watch` replaces the default (the parents of the inputs)
+        os.rmdir(self.tmp / "created")
+        other = self.tmp / "elsewhere"
+        other.mkdir()
+
+        def make_other(*args, **kwargs):
+            os.mkdir(other / "created")
+            raise RuntimeError("after mkdir")
+
+        with mock.patch("lvagent.xmlmember.read_member", side_effect=make_other):
+            with self.assertRaises(AssertionError):
+                su.run_member(self, argv, [path], watch=[other])
 
 
 if __name__ == "__main__":
