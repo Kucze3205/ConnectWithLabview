@@ -38,14 +38,21 @@ file, overwrite `.session/report.md` with `status: partial`, the items done, the
 `## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
 When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.
 
-## Keep reads, writes and output out of the context (Policymaker #1160, #1174)
+## Keep reads, writes and output out of the context (Policymaker #1160, #1174, #1190)
 
-Every byte a tool returns or you type stays in the context of each later turn. Audit 0264
-(`audit/0264.md`) measured #1167 (7.8M cache_read, peak 216k): the earlier 54 KB spec read whole
-and again was 1.09M token-turns, Bash output 0.65M, Write inputs of 106 KB 0.45M.
+Every byte a tool returns or you type stays in the context of each later turn. A line limit
+did not hold the cost down: audit 0268 (`audit/0268.md`) measured #1185 (7.2M, 80 turns) and
+#1177 (6.8M) under the 150-line rule. The causes were 47 `sed -n`/`grep -n` excerpts of 90 KB,
+150-line Reads of 35 KB (long lines), and 28-30 new prototype scripts of 32-39 KB typed. The
+spec Write itself, near the end, cost only 2%. Count bytes, not lines:
 
-- Read a file over 150 lines by section: Grep its headings or the anchor you need, then Read
-  with `offset`/`limit` (at most 150 lines a time). This includes earlier specs and source files.
+- No single Read, Bash or Grep result over about 3 KB. Add `| cut -c1-160 | head -40` to
+  excerpts; Read with a `limit` of at most 40 lines. Keep all source, test and doc excerpts of
+  the session under about 40 KB in total.
+- Earlier specs: Grep `^## ` first and read only the section you cite. Read the issue once.
+- Prototypes: one measuring script per question in `.session/m/`; change it with Edit, do not
+  write `run2.py`, `more2.py` variants. At most about 15 KB of script typed in the session; no
+  `python3 -c` over about 400 bytes.
 - Change an existing file with Edit. Do not retype a whole file with Write or a Bash heredoc.
 - Scripts that scan many files write the full listing to a file in `.session/m/` and print only
   counts, totals, hashes and the first mismatches (at most about 40 lines). Read such a file with

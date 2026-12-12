@@ -4,7 +4,7 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1190, iteration 0268 (trigger: iteration 0267 failed: stalled), pass 1
+## Latest: Policymaker #1190, iteration 0268 (trigger: iteration 0267 failed: stalled), passes 1-2
 
 - Considers records 0264-0267, report #1187 and request-state 1188 (git 689e95d7). 0264-0266 closed,
   accepted/improved, every session done, no fix round.
@@ -21,6 +21,23 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   reruns `audit/metrics/context_growth.py`, names the top 3 causes, proposes at most 2 rules, and deletes the tracked
   pyc. Expected gain: about 2M cache_read per slice.
 - No change to `execution/` or params in pass 1. Pass 2: read `audit/0268.md` and change the researcher skill.
+- PASS 2 (audit #1191 done, `audit/0268.md`, all 4 streams + records downloaded; pyc deleted; new script
+  `audit/metrics/traffic_causes.py`). The #1174 rule was followed in the letter and did not bind where the cost is.
+  #1185: Bash `sed -n`/`grep -n` excerpts 90.5 KB (35.6%, 1.18M token-turns at 4 B/token), 28 new prototype scripts +
+  30 inline `python3 -c` 51 KB (0.41M), Reads 39 KB. #1177: 150-line spec Read = 35 KB (long lines), spec/doc Reads
+  69 KB (1.00M), src/test Reads 66 KB (0.77M), scripts 45 KB. Spec Write itself ~2% (typed at the end): NOT a cause.
+  #1185 has two attempts (43 turns 3.06M + 80 turns 7.19M by stream sum); first attempt not analysed.
+- Change: researcher skill section replaced (not stacked) by byte budgets: result <= ~3 KB per Read/Bash/Grep
+  (`cut -c1-160 | head -40`, Read limit <= 40 lines), excerpts <= ~40 KB per session, earlier specs by `^## `
+  section only, one prototype script per question changed by Edit, <= ~15 KB script typed, no `python3 -c` > 400 B.
+  Implementation skill NOT changed (#1181 met 4.42M; it read the slice 7 spec twice, 50 KB, 0.56M: option later).
+  Not done: move the spec's prototype appendix to a separate file (saves ~0.27M per implementation read only;
+  complicates spec sha pins).
+- Expected/check (records 0268-0271): the next researcher spec session <= 5M cache_read (audit estimate 5.3M for
+  #1185-like, 3.9M for #1177-like, at 2 B/token; estimates, not measured). If it again exceeds 6M, order a cheap audit
+  (`audit/metrics/traffic_causes.py` on its stream) to see if the budgets were followed; if not followed, move them
+  into the orchestrator task-body `## Budget` line.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
 
 ## Previous: Policymaker #1174, iteration 0264 (trigger: every 3 iterations), pass 1
 
