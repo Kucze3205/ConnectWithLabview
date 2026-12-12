@@ -1,0 +1,10 @@
+{
+ "report": {
+  "body": "<!-- session-report -->\n```yaml\nbranch: task/1200\niteration: 270\nrunner: Linux\ncause: terminal_reason=completed\nturns: 21\npeak_context: 52896\ntokens_in: 38\ntokens_out: 17352\ncache_read: 587848\ncache_write: 52894\nmodels: {\"claude-sonnet-5-5\":{\"cache_read\":587848,\"cache_write\":52894,\"in\":38,\"out\":17352}}\nprovider: claude\nmodel: claude-sonnet-5-5\neffort: medium\nagent_s: 123\nlimit_snapshots: [{\"ended_at\":\"2026-12-12T12:55:21Z\",\"five_hour\":{\"resets_at\":\"2026-12-12T16:40:00Z\",\"used_pct\":72},\"measured\":true,\"seven_day\":{\"resets_at\":\"2026-12-15T19:00:00Z\",\"used_pct\":48}}]\ntotal_s: 181\ncommit: 48264cb0\nverification: pass\nmerged: true\nstatus: done\n```\nWrote `audit/0270.md` (copy in `audit/latest.md`); scripts unchanged, rerun on #1196, #1197, #1181.\n\n- Tables and causes for #1196: 8.22M summed context over 66 stream turns (record: 86 turns, 8.03M). Top causes by token-turns: spec Reads 18.1% of traffic bytes / 0.89M, src and tests Reads 18.7% / 0.88M, typed code and test Writes 24.3% / 0.68M, Bash excerpts 16.0% / 0.57M. Test-run output is not a cause (0.06M).\n- No skill rule or Budget item was violated in the letter; one near-miss: spec appendix 194-343 read at turn 5 before code.\n- Split estimate (model from measured per-turn context): two sequential sessions save 2.5-3.0M, well over 1M.\n- Proposals: (1) split implementation in the slice chain after code and first tests (-2.5-3.0M); (2) per-Read 8 KB cap, Grep first (-0.3M).\n- #1197: whole-file Reads of 5 src/test files (87.5 KB) caused the cost, not long output.\n- Inputs: all downloaded; unmeasurable: the 86 vs 66 turn mismatch, thinking tokens, a real split outcome.\n",
+  "comment": 7651964056,
+  "issue": 1200,
+  "snapshot": "37b3593495e47e039a0b5a090120ca71823b5b83c9ef583492ba11147a435bd6",
+  "source": "https://github.com/Kucze3205/ConnectWithLabview/issues/1200#issuecomment-7651964056"
+ },
+ "schema_version": 1
+}
