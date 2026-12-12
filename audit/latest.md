@@ -1,111 +1,96 @@
-# Audit 0268: why researcher spec sessions still use about 7M cache_read
+# Audit 0270: what filled the context of implementation #1196 (8.03M cache_read)
 
-Scripts (both run with `python3 -B`): `audit/metrics/context_growth.py STREAM_DIR...` (existing, unchanged; tool results)
-and the new `audit/metrics/traffic_causes.py STREAM_DIR...` (results plus tool inputs per cause, token-turns, sum of
-per-turn context). A turn is one distinct assistant message id. token-turns = bytes / 4 x later turns.
-Streams: #1185 final attempt `stream-0266-1185-16515865561` (80 turns, the one matching the issue's 7.01M), #1177
-`stream-0264-1177-16493508772`, control #1181 `stream-0265-1181-16494689396`. #1185 also has an earlier attempt
-`stream-0266-1185-16496729308` (43 turns, 3.06M); it is listed but not counted in the 7.01M (see section 5).
+Scripts, run with `python3 -B`, unchanged: `audit/metrics/context_growth.py` (tool results) and
+`audit/metrics/traffic_causes.py` (results plus tool inputs, token-turns = bytes/4 x later turns). A turn is one distinct assistant
+message id. Rerun both on the three stream dirs to reproduce.
+Streams: #1196 `stream-0269-1196-16616538552`, #1197 `stream-0269-1197-16616868786`, control #1181 `stream-0265-1181-16494689396`.
 
-## 1. Tables (same form as audit 0264 sections 1-2)
+## 1. Tables (same form as audit 0268 section 1)
 
 | session | turns (stream) | sum of per-turn context | peak ctx tokens | tool calls | result bytes | Read | Bash | other |
 |---|---|---|---|---|---|---|---|---|
-| #1185 research (0266) | 80 | 7.19M | 182,085 | 94 | 156,186 | 37,787 (24.2%, 9) | 113,444 (72.6%, 64) | Write 2,699, Grep 1,508, Edit 748 |
-| #1177 research (0264) | 67 | 6.77M | 187,882 | 94 | 203,470 | 136,276 (67.0%, 21) | 41,805 (20.5%, 37) | Grep 20,665 (15), Write 2,918, Glob 966, Edit 840 |
+| #1196 impl (0269) | 66 | 8.22M | 190,571 | 85 | 202,760 | 136,076 (67.1%, 19) | 63,231 (31.2%, 46) | Write 1,662, Edit 1,155, Grep 636 |
+| #1197 review (0269) | 44 | 3.29M | 131,395 | 55 | 201,994 | 133,045 (65.9%, 8) | 59,175 (29.3%, 30) | Grep 8,137, Write 1,313, Edit 324 |
 | #1181 impl, control (0265) | 49 | 4.56M | 149,239 | 53 | 182,661 | 62,519 (34.2%, 5) | 118,761 (65.0%, 40) | Write 1,137, Edit 244 |
-
-Tool inputs (what the model typed; carried by every later turn) and totals:
 
 | session | Write inputs | Bash inputs | Edit inputs | result bytes | traffic bytes (in+out) |
 |---|---|---|---|---|---|
-| #1185 | 75,160 (spec md 43,015 + scripts 32,145) | 23,676 | 638 | 156,186 | 254,447 |
-| #1177 | 87,538 (spec md 48,641 + scripts 38,897) | 11,293 | 858 | 203,470 | 305,560 |
-| #1181 | 56,667 (tests) + 4,991 scripts | 37,357 | 4,891 | 182,661 | 281,040 |
+| #1196 | 98,296 (code+tests 83,367 + scripts 14,929) | 35,519 | 4,922 | 202,760 | 342,708 |
+| #1197 | 22,933 (13,585 + 9,348) | 7,806 | 256 | 201,994 | 233,921 |
+| #1181 | 56,667 (tests 51,676 + scripts 4,991) | 37,357 | 4,891 | 182,661 | 281,040 |
 
-Top results, #1185 (turn, bytes, later turns): issue.md Read 10,994 (t1, 79); `grep -n "^#\|^| " docs/product/cli.md` 9,986
-(t20, 60); `sed -n 313,372p docs/product/cli.md` 8,060 (t21, 59); rsrcread.py Read(113,+170) 7,333 (t11, 69); `sed -n 400,500p
-src/lvagent/cli.py` 6,973 (t19, 61); report json `print(d['body'][:6000])` 5,873 (t7); `sed -n 40,63p
-docs/research/0258-reading-direction.md` 5,681 (t9); xmlread.py Read 5,441 (t11). Top results, #1177: spec 0259 Read(1,+150) 35,312
-(t11, 56); spec 0262 Read(175,+70) 13,553 (t12); xmlmember.py whole Read 10,991 (t5); issue.md 9,598 (t1); cli.py Read(404,+74)
-9,078 (t9). Full lists: run the scripts.
+Record vs stream: the record says #1196 had 86 turns at 93,421/turn = 8.03M; the stream has 66 distinct message ids and a summed
+context of 8.22M (cache read + creation + input). The exports do not explain the 20-turn difference; this audit uses the stream for
+every per-turn figure. Turn 1 holds 10.7k tokens, so 0.71M of the 8.22M is base (10.7k x 66).
 
-Context is not only tool traffic: turn 1 holds 10.7k tokens; sum of context 7.19M = 0.86M base (10.7k x 80) + growth. Tool
-traffic explains 2.62M token-turns at 4 B/token (#1177: 2.68M of 6.77M, #1181: 1.51M of 4.56M); the rest is density (audit
-0264 measured about 2 B/token) and assistant output (the stream holds only 3-4 KB of assistant text, no thinking).
+## 2. Top causes of context growth in #1196 (traffic 342,708 B = 3.67M token-turns at 4 B/token, 45% of 8.22M)
 
-## 2. Top 3 causes (share of traffic bytes in+out; token-turns at 4 B/token, double for 2 B/token)
-
-#1185 (traffic 254,447 B, 2.62M token-turns):
-
-| # | cause | bytes | share | token-turns | kind |
+| # | cause | bytes | share of traffic | token-turns | kind |
 |---|---|---|---|---|---|
-| 1 | `sed -n`/`grep -n`/`diff` excerpts of src, tests, docs through **Bash** (47 calls, 90,542 B; 28 of them on cli.md, cli.py, xmlread.py, rsrcread.py, family.py) | 90,542 | 35.6% | 1.18M | Bash output (file excerpts) |
-| 2 | Prototype/measurement scripts typed: 28 Writes in `.session/m/` 32,145 B + 30 inline `python3 -c`/heredoc Bash commands 18,972 B | 51,117 | 20.1% | 0.41M | prototype scripts typed |
-| 3 | Reads: issue.md 10,994 + SKILL 3,686 (t1), src 13,033, tests 11,023 (10 Reads, all with offset/limit except the t1 pair) | 38,931 | 15.3% | 0.58M | Reads |
+| 1 | Reads of the spec `0266-reading-slice8-spec.md`: t3 (1-100) 19,331, t4 (101-193) 23,984, t5 (194-343) 6,634, t16 (610-752) 6,995, t43 (343-452) 5,032 | 61,976 | 18.1% | 0.89M | Reads (spec) |
+| 2 | Reads of src and tests (24 Reads): cli.py 14,879 (t7, lines 260-499), rsrcread.py 7,157 (t9), xmlread/family/xmloutline (t9-10), tests/rsrc_support.py three ranges about 15.7k (t18) | 63,939 | 18.7% | 0.88M | Reads (src/tests) |
+| 3 | Typed Write inputs of new code and tests (10 Writes): refindex.py 14,796 (t13), refs_support.py (t32), test_read_refs_cases.py 21,774 (t35), test_read_refs_refusals.py 25,452 (t40), test_read_refs_corpus.py (t44) | 83,367 | 24.3% | 0.68M | typed Write inputs |
+| 4 | Bash file excerpts (26 calls): `cat .session/inputs/1193-findings.md` 6,218 (t5), `grep -n "^def"` listing 6,273 (t8), `sed -n` on cli.md and tests | 54,668 | 16.0% | 0.57M | Bash output |
 
-Not a cause: the spec text itself. The spec was typed in one Write of 42,815 B at turn 74 of 80 (16.9% of bytes but 0.06M
-token-turns, 2% of the session); its 23.6 KB appendix was appended by script (`app.py`, t76), not retyped, and run output of the
-prototypes (Bash script/other) is 22,902 B (9.0%, 0.29M), written to `.session/m/*.out` as the rule asks.
+Ranked by token-turns. Causes 1 and 2 are Reads: 125.9 KB, 36.8% of bytes, 1.77M token-turns. Not causes: test-run output
+(Bash script/other 8,563 B in 20 calls, 0.06M; every suite run is piped through `tail -N`) and Edit (6 KB). The two ~85 s suite runs cost
+wall time, not context. The turn count acts as the multiplier: the code and test Writes at t13-t44 stay in context for 22-53
+later turns, and context grows 2.7k tokens per turn on average (10.7k to 190.6k).
+#1196 vs control #1181: +17 turns, +61,668 B traffic (Write inputs +41.6k, Reads +73.6k, Bash excerpts -62k). The control read the spec
+once (50 KB, t4-t5) and used `sed` excerpts of tests; #1196 read the spec by range too, and added 64 KB of src/test Reads and 27k more typed tests.
 
-#1177 (traffic 305,560 B, 2.68M token-turns):
+## 3. Does the skill or `## Budget` forbid it, and was it followed?
 
-| # | cause | bytes | share | token-turns | kind |
+Budget (`.session/history/sessions/1196/task.md:39-44`): spec lines 1-193 once, appendix by range only when writing the matching code;
+src and `tests/rsrc_support.py` by Grep and line ranges; no large test or corpus files whole; short output; write early. Skill
+`execution/roles/implementation/SKILL.md:49-63` as cited by the order.
+
+- **Cause 1 (spec): allowed and followed.** Lines 1-193 read once in two Reads (t3 offset 1 limit 100; t4 offset 101 limit 93). The 43,315 B
+  are the cost (225 B per line); the Budget permits them. Appendix ranges 194-343 (t5), 610-752 (t16), 343-452 (t43) are by range.
+  One near-miss: t5 read the appendix 194-343 (6,634 B, 0.10M) before any code was written, contrary to "only when writing the matching code".
+- **Cause 2 (src/tests Reads): allowed (line ranges) and followed**: all Reads carry offset/limit except t1 issue/SKILL. The ranges are wide:
+  cli.py 240 lines in one Read (t7), three rsrc_support.py ranges in one turn (t18). "Line range" has no byte cap, and the Budget does not require
+  Grep first. The `grep -n "^def"` listing of xmlread/rsrcread/family (t8, 6,273 B) is followed by Reads of the same files (t9-t10).
+- **Cause 3 (typed code and tests): not forbidden; the Budget says write early, and the session did** (first Write t13, tests t32-t44). No file was
+  typed twice; fixes used Edit or `python3 -` heredocs. 57 tests are about 62 KB typed; no rule removes that.
+- **Cause 4 (Bash excerpts): allowed**; `cat .session/inputs/1193-findings.md | head -80` (t5) is the staged input the Budget names.
+- Violation found: none in the letter. The 8M is what the Budget allows: a slice with a 193-line spec, 3 new test files and 11 changed files needs about 340 KB of traffic in one context.
+
+## 4. Split estimate: two sequential implementation sessions
+
+Method: per-turn context of #1196 from the stream. Session A = turns 1..N unchanged. Session B = turns N+1..66 with each turn's context
+lowered so that B starts at S tokens and keeps the measured per-turn growth. S = 35k means the 10.7k base plus a refreshed issue and spec
+section; S = 50k adds a re-read of the new files and about 20 KB of spec. This is a model, not a measured split run.
+
+| split after turn | what A holds | A | B (S=35k / 50k) | A+B | saving vs 8.22M |
 |---|---|---|---|---|---|
-| 1 | Reads of earlier specs/docs/issue: 0259 spec 35,312 (t11, `limit` 150), 0262 spec 13,553 (t12), cli.md 6,355, issue.md 9,598 (10 Reads) | 69,117 | 22.6% | 1.00M | Reads |
-| 2 | Reads of src (14) and tests (14): xmlmember.py whole 10,991, family.py whole 6,178, cli.py 9,078, tests 22,289 | 65,601 | 21.5% | 0.77M | Reads |
-| 3 | Scripts typed: 30 Writes in `.session/m/` 38,897 B + 9 inline 6,555 B (plus Grep output 20,665 B, 0.22M, 15 calls) | 45,452 | 14.9% | 0.30M | prototype scripts typed |
+| 14 | code only | 0.66M | 5.03M / 5.81M | 5.68M / 6.46M | 2.54M / 1.76M |
+| 31 | code + member/compare edits + helper | 2.42M | 2.79M / 3.31M | 5.21M / 5.74M | 3.01M / 2.49M |
+| 34 | + refs_support.py | 2.80M | 2.42M / 2.90M | 5.22M / 5.70M | 3.00M / 2.52M |
+| 42 | code + cases + refusals tests | 3.95M | 1.32M / 1.68M | 5.27M / 5.63M | 2.95M / 2.59M |
 
-The spec Write (48,641 B, t59 of 67) is 0.10M, 1.5%: again not a cause.
+Splitting saves more than 1M in every case: 2.5-3.0M when cut after the code and the first tests (turns 31-42). Peak context of part B
+falls to 97-119k tokens (A peaks 112-158k); each part is about 2.6-2.8M with the cut at turn 31-34. Costs not in the model: a second
+startup, one extra handoff, and handoff quality (unmeasured).
 
-## 3. Does the rule (SKILL.md:41-55) forbid it, and was it followed?
+## 5. Proposals (at most 2)
 
-Rule text: Read files over 150 lines by section with `offset`/`limit` of at most 150 lines; Edit instead of retyping a file;
-scan scripts write the listing to `.session/m/` and print at most about 40 lines.
+1. **Orchestrator slice chain: two implementation tasks per slice, cut after the code and the first test group.** Task A: code + case/refusal tests
+   (turns 1-about 34 here); task B: corpus tests, cli.md and full-suite runs, starting from A's branch with the issue sections and A's report
+   as handoff. Expected: 2.5-3.0M less cache_read for a slice like #1196 (8.22M to 5.2-5.7M total).
+2. **Implementation skill: Grep or header first, one range per file, at most about 8 KB per Read; no appendix range before the matching code is being written.**
+   Measured: cli.py t7 14,879 B to about 5k (0.15M), t5 appendix 6,634 B deferred (0.06M), the t8 listing then t9-t10 Reads of the same files about 6k (0.09M).
+   Expected about 0.3M: small; proposal 1 is the lever.
 
-- **Cause 1 of #1185 (Bash excerpts): not forbidden.** The rule limits Read, not `sed -n A,Bp`. Every call stays within about 150
-  lines (`sed -n 400,500p src/lvagent/cli.py` t19, `sed -n 313,372p docs/product/cli.md` t21, 8,060 B), so it follows the letter. 47 such calls
-  add up to 90 KB; no total or per-call byte limit exists. A line limit is not a byte limit: lines of cli.md reach 700 chars, hence the
-  `cut -c1-700` the session itself added.
-- **Cause 1 of #1177 (spec Reads): not forbidden, followed.** `Read docs/research/0259-reading-slice5-spec.md offset 1 limit 150` at t11
-  returned 35,312 B (150 lines of 235 B) and stayed in context for 56 turns. Section reading was done, and still 1.00M.
-- **Cause 2 of #1177 (src/tests Reads):** two whole-file Reads (xmlmember.py t5, family.py t6) violate "over 150 lines by section" if the file is over 150 lines (not checked line counts); later Reads use offset/limit and follow the rule.
-- **Cause 2 of #1185 / cause 3 of #1177 (scripts): not forbidden.** The Edit rule is about existing files; a new script per variant is a new file
-  (`more.py`, `more2.py`, `run.py`, `run2.py`, `synth.py`, `synth2.py`). 28 and 30 Writes. Their outputs followed the file-first rule
-  (`.session/m/run.out`, t39 prints 24 lines).
-- **Cause 3 of #1185 (t1 Reads):** issue.md and SKILL.md are required startup reads; not avoidable.
-- Violation found: none in the letter. The rule is followed and is not binding where the cost is.
+## 6. #1197 (reviewer, stream 3.29M, record 3.17M)
 
-## 4. Proposals (at most 2)
+Whole-file Reads caused the extra cost: refindex.py 16,012 B (t11), test_read_refs_cases.py 23,010 (t27), refs_support.py 10,593 (t25),
+test_read_refs_refusals.py 17,731 + 9,276 (t29-30), test_read_refs_corpus.py 10,924 (t31) = 87.5 KB of 233,921 B traffic (37%), plus a
+43,316 B spec read of lines 1-193. No long output: the largest Bash result is 13,661 B (`git diff` of cli.md, t16).
 
-What the implementation needs of a spec: Scope, Interface, Refusals, Tests, Carried corrections, Gaps (lines 1-193 of 0266,
-about 42.6 KB) and the pinned measurements it cites. The appendix of prototype scripts (23.6 KB, lines 194+) is evidence for
-a reviewer, not input for an implementer. #1181 (impl) read the slice 7 spec twice, 50 KB at turns 4-5, 0.56M token-turns of its
-4.56M (a cost outside the researcher session, noted for the Policymaker).
+## 7. Unavailable inputs and what could not be measured
 
-**Proposal 1: a byte budget on file excerpts, for Read, Bash and Grep.** Replace the line limit with: "No single Read/Bash/Grep
-result over 3 KB (add `| cut -c1-160 | head -40`; a Read with `limit` over 40 lines of long lines is too much). Total of
-source/test/doc excerpts per session at most 40 KB. Earlier specs: Grep `^## ` and read only the one section you cite."
-Expected saving, measured bytes: #1185 excerpts 90.5 KB to 40 KB removes 50.5 KB x 13.1 token-turns/byte (1.18M / 90.5 KB) = **0.66M at
-4 B/token, about 1.3M at the measured 2 B/token** (7.19M to about 5.9M). #1177 Reads 134.7 KB (spec/docs 69.1 + src/tests 65.6) to 40 KB removes 94.7 KB x
-about 13.2 = **1.25M at 4 B/token, about 2.5M at 2 B** (6.77M to about 4.3M).
-
-**Proposal 2: compact prototypes.** "Keep one measuring script per question in `.session/m/`, change it with Edit; at most 15 KB of
-script typed in total; no `python3 -c` over 400 B." Saving: #1185 51.1 KB to 15 KB removes 36 KB x 8.0 token-turns/byte
-(0.41M / 51.1 KB) = **0.29M at 4 B, about 0.6M at 2 B**; #1177 45.5 KB to 15 KB x 6.6 = **0.2M, about 0.4M at 2 B**.
-
-Together at 2 B/token: #1185 about 7.19M to 5.3M; #1177 about 6.77M to 3.9M. Proposal 1 alone does not bring #1185 under 5M; the
-two together approach it. These are estimates from carried bytes, not a measured changed session. A shorter-spec rule (move the
-appendix to `docs/research/NNNN-...-proto.md`, not read by implementation) saves the researcher almost nothing (the appendix was
-appended at turn 76 of 80) and about 0.27M at 4 B for each implementation spec read; it is outside the limit of two proposals.
-
-## 5. Could not measure; unavailable inputs
-
-- Manifest: all 4 stream artifacts and records 0264-0266 were **downloaded**; none unavailable, expired or failed. Streams of the
-  reviewers #1178/#1186 were not selected, so their reads were not measured.
-- #1185 has two stream artifacts (43 and 80 turns, 3.06M + 7.19M = 10.25M by the stream sum). The issue's 95 turns / 7.01M do not
-  match either count exactly (stream 80 / 7.19M); I treated the 80-turn stream as the measured one. The engine record has no
-  per-attempt cache_read, so this cannot be checked. The first attempt's cause is not analysed here.
-- Thinking tokens: the stream holds none (`thinking` bytes 0), so assistant output beyond 3-4 KB of text is unmeasured; the
-  bytes-to-tokens density (2 B/token) is carried over from audit 0264, not re-measured.
-- Quality effect of reading less: out of scope (use of context only).
+All five exports in `.session/exports/manifest.json` were `downloaded`; none was unavailable. Not measurable: the record/stream turn
+mismatch for #1196 (86 vs 66); assistant thinking and text (the streams hold none, so the 55% of context that is not tool traffic
+is not split between density and output); the real outcome and quality of a split (section 4 is a model); the full #1196 task body beyond
+the `## Budget` read from `.session/history/sessions/1196/task.md`.
