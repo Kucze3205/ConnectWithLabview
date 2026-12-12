@@ -42,14 +42,22 @@ RSRC_LIMITS = (
     "is verified.")
 
 
-def new_result(command, path=None, member=False, outline=False, rsrc=False):
+HEAP_LIMITS = (
+    "No LabVIEW was run. The tree lists framed heap entries: offsets, tag ids, attributes and "
+    "raw body bytes. Names are labels taken from pylabview 5f20e23d, not verified LabVIEW "
+    "names. No tag, class, attribute or body is interpreted: no primitive, wire, type or "
+    "behaviour is claimed, and a body is not decoded.")
+
+
+def new_result(command, path=None, member=False, outline=False, rsrc=False, heap=False):
     """A result with every field present; native fields can only be unexecuted/unverified.
 
     `member=True` (the archive member commands) adds the key `member`, `None` until the
     member is read; `outline=True` (the outline commands) adds the key `outline`, `None`
     until an outline is read; `rsrc=True` (`read-rsrc-inventory`) adds the key `rsrc`, `None`
     until a container is read, and has no XML version declaration. The slice 1 commands keep
-    exactly the 16 original fields.
+    exactly the 16 original fields. `heap=True` (`read-heap-tree`) adds the key `heap`,
+    `None` until a heap is read, with the version declaration of slice 5 and the slice 9 limits.
     """
     result = {
         "status": None,
@@ -83,6 +91,11 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False):
         result["version_declaration"] = {"attribute": None, "value": None,
                                          "authority": "declaration-only"}
         result["limits"] = RSRC_LIMITS
+    if heap:
+        result["heap"] = None
+        result["version_declaration"] = {"attribute": None, "value": None,
+                                         "authority": "declaration-only"}
+        result["limits"] = HEAP_LIMITS
     return result
 
 

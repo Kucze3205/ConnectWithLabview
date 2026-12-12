@@ -14,8 +14,8 @@ import stat
 import sys
 import tempfile
 
-from lvagent import (family, refindex, rsrccompare, rsrcread, xmlmember, xmloutline, xmlread,
-                     xmltext)
+from lvagent import (family, heapread, refindex, rsrccompare, rsrcread, xmlmember, xmloutline,
+                     xmlread, xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
@@ -24,8 +24,9 @@ OUTLINE_COMMANDS = ("read-xml-outline", "read-xml-member-outline")
 COMPARE_COMMANDS = ("read-rsrc-compare",)
 RSRC_COMMANDS = ("read-rsrc-inventory", "read-rsrc-member-inventory") + COMPARE_COMMANDS
 INDEX_COMMANDS = ("find-declared-references",)
+HEAP_COMMANDS = ("read-heap-tree",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
-                 + RSRC_COMMANDS + INDEX_COMMANDS)
+                 + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -427,6 +428,21 @@ def build_parser():
                    default=rsrccompare.DEFAULT_LIMIT,
                    help=f"resources per page, 1 to {rsrccompare.MAX_LIMIT} (default "
                         f"{rsrccompare.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-heap-tree",
+                       help="list the framed heap entries (offsets, tag ids, attributes, raw "
+                            "body bytes) of the block diagram or front panel heap of a binary "
+                            ".vi/.vim/.ctl file")
+    p.add_argument("file", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--heap", required=True, choices=heapread.HEAPS,
+                   help="heap block to read: BDHb or FPHb (exact)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first entry to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, heapread.MAX_LIMIT),
+                   default=heapread.DEFAULT_LIMIT,
+                   help=f"entries per page, 1 to {heapread.MAX_LIMIT} (default "
+                        f"{heapread.DEFAULT_LIMIT})")
     p = sub.add_parser("find-declared-references",
                        help="list the files of a manifest that declare a string equal to NAME "
                             "(declared strings, not resolved dependencies)")
@@ -470,7 +486,8 @@ def main(argv=None):
             result, code = xmlread._finish(
                 _new_read_result(argv[0], member=argv[0] in MEMBER_COMMANDS,
                                  outline=argv[0] in OUTLINE_COMMANDS,
-                                 rsrc=argv[0] in RSRC_COMMANDS), "usage", str(exc))
+                                 rsrc=argv[0] in RSRC_COMMANDS,
+                                 heap=argv[0] in HEAP_COMMANDS), "usage", str(exc))
         else:
             result, code = _finish(new_result(), "usage", str(exc))
         _emit(result)
@@ -481,6 +498,10 @@ def main(argv=None):
             if args.command in INDEX_COMMANDS:
                 result, code = refindex.find_declared_references(
                     args.command, args.name, args.manifest, args.ignore_case, args.offset,
+                    args.limit)
+            elif args.command in HEAP_COMMANDS:
+                result, code = heapread.read_heap_tree(
+                    args.command, args.file, args.heap, args.expect_sha256, args.offset,
                     args.limit)
             elif args.command in COMPARE_COMMANDS:
                 result, code = rsrccompare.read_rsrc_compare(
@@ -518,7 +539,8 @@ def main(argv=None):
                 _new_read_result(args.command, getattr(args, "file", None)
                                  or getattr(args, "manifest", None), member=member,
                                  outline=args.command in OUTLINE_COMMANDS,
-                                 rsrc=args.command in RSRC_COMMANDS),
+                                 rsrc=args.command in RSRC_COMMANDS,
+                                 heap=args.command in HEAP_COMMANDS),
                 "internal", f"{type(exc).__name__}: {exc}")
         _emit(result)
         return code

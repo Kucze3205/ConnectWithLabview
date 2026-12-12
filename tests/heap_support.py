@@ -1,0 +1,400 @@
+"""Support for the `read-heap-tree` tests (slice 9; spec docs/research/0270-reading-slice9-spec.md).
+
+Everything here is test-side: an entry encoder and heap builder, a container rebuild with a
+replaced block payload, a second framing parser written with `struct`, and the upstream reader
+(`LVheap.HeapNode.parseRSRCData` of the pinned pylabview source, extracted by AST as in
+`docs/research/poc/verify_poc.py`). Expected values never come from `src/`.
+"""
+import ast
+import hashlib
+import io
+import json
+import pathlib
+import struct
+import types
+import warnings
+import zlib
+
+import read_support as rs
+import rsrc_support as rsrc
+
+REPO = rs.REPO
+FIXTURES = rsrc.FIXTURES
+POC = REPO / "docs" / "research" / "poc"
+COMMAND = "read-heap-tree"
+HEAP_FIELDS = rs.FIELDS | {"heap"}
+HEAP_KEYS = ["selected", "block", "save_versions", "compression", "framing", "names", "entries"]
+ENTRY_KEYS = ["index", "offset", "end", "depth", "scope", "tag", "tag_form", "name", "name_source",
+              "size_spec", "attributes", "inline_bool", "body"]
+LIMIT_WORDS = ("raw body bytes", "not verified LabVIEW names", "no primitive")
+WRONG = "0" * 64
+ADD = "add-normal.vi"
+
+# Spec `## Measurements`, "Owner fixtures": file -> {heap: (entries, bytes, heap sha256, attribute
+# pairs, compressed length, max depth)}. The three-way "same as" cells are spelled out.
+_BD = {"add": "8fa30b0cdcf821a492b97f27ce3ae331e7aa9d8e099f98839b80dd8d7d7e9a1a",
+       "subtract": "590c529f70453f0bef8e1baa8e1c04aee5b97991ae0052cb1ba4d9317a91920c",
+       "subtract-separate": "edd4f2307b5f82c184ac20fcb1f649e433317be9ae1314e6773e4056940ba23b",
+       "constant-1": "87b927c23b82755f91789476d27eb0abe229c84664dc02db36fa9843a570643a",
+       "constant-2": "b8e21c53d8562fdac2eec9ee62780230059d74356f793947c270dcfc587b39f1"}
+_FP = {"add": "502591749f6ebb251619f046990f8264a0386a7a4f6b0b1d9ac3cdb2dc7a21b3",
+       "add-separate": "b9b8286147f5a9d206ad3f80d8c7c6a524360f18caff77f77b9b161235960c0b",
+       "constant-normal": "458153c412c55bb898683089830400fbd08fa4ccc4c110d4f37df20add02a56e",
+       "constant-separate": "2b9c9f4f8317237462eb92ac1a2e8f0d7bc8dcf86791535d7901eb9f49380188"}
+OWNER_HEAPS = {
+    "add-normal.vi": {"BDHb": (163, 857, _BD["add"], 65, 490, 8),
+                      "FPHb": (551, 2746, _FP["add"], 157, 921, 11)},
+    "add-separate.vi": {"BDHb": (163, 857, _BD["add"], 65, 490, 8),
+                        "FPHb": (550, 2743, _FP["add-separate"], 157, 912, 11)},
+    "subtract-normal.vi": {"BDHb": (163, 857, _BD["subtract"], 65, 491, 8),
+                           "FPHb": (551, 2746, _FP["add"], 157, 921, 11)},
+    "subtract-separate.vi": {"BDHb": (161, 849, _BD["subtract-separate"], 65, 485, 8),
+                             "FPHb": (550, 2743, _FP["add-separate"], 157, 912, 11)},
+    "constant-1-normal.vi": {"BDHb": (133, 674, _BD["constant-1"], 48, 485, 12),
+                             "FPHb": (252, 1274, _FP["constant-normal"], 75, 709, 11)},
+    "constant-1-separate-control.vi": {"BDHb": (133, 674, _BD["constant-1"], 48, 485, 12),
+                                       "FPHb": (252, 1274, _FP["constant-separate"], 75, 711, 11)},
+    "constant-1-separate.vi": {"BDHb": (133, 674, _BD["constant-1"], 48, 485, 12),
+                               "FPHb": (252, 1274, _FP["constant-separate"], 75, 711, 11)},
+    "constant-2-normal.vi": {"BDHb": (134, 678, _BD["constant-2"], 48, 489, 12),
+                             "FPHb": (252, 1274, _FP["constant-normal"], 75, 709, 11)},
+    "constant-2-separate.vi": {"BDHb": (134, 678, _BD["constant-2"], 48, 489, 12),
+                               "FPHb": (252, 1274, _FP["constant-separate"], 75, 711, 11)},
+}
+
+
+def fixture(name):
+    return FIXTURES / name
+
+
+def fixture_sha(name):
+    return rsrc.pins()[name] if name in rsrc.pins() else rs.sha256_file(fixture(name))
+
+
+# ---- container: read a heap out of a file and rebuild a file with another payload ----
+
+def block_payloads(raw):
+    """`[(type, id, payload)]` in table order from the test-side container parser."""
+    _, blocks = rsrc.parse_blocks(raw)
+    return [(t, rid, raw[off:off + ln]) for t, rid, off, ln in blocks]
+
+
+def heap_of(raw, heap="BDHb"):
+    """The decompressed heap of the unique `heap` block of `raw`, by zlib and the test parser."""
+    payloads = [p for t, _, p in block_payloads(raw) if t == heap]
+    assert len(payloads) == 1
+    return zlib.decompress(payloads[0][4:])
+
+
+def payload_of(h, declared=None):
+    """A block payload: the declared size (UInt32) and the zlib stream of `h`."""
+    return struct.pack(">I", len(h) if declared is None else declared) + zlib.compress(h)
+
+
+def rebuild(raw, replace=None, drop=(), extra=()):
+    """`raw` with block payloads replaced (`{(type, id): payload}`), blocks dropped or added."""
+    replace = replace or {}
+    blocks = [(t, rid, replace.get((t, rid), p)) for t, rid, p in block_payloads(raw)
+              if (t, rid) not in drop]
+    return rsrc.build(blocks + list(extra))
+
+
+def with_heap(raw, h, heap="BDHb", declared=None):
+    return rebuild(raw, {(heap, 0): payload_of(h, declared)})
+
+
+def fix_prefix(h):
+    return struct.pack(">I", len(h) - 4) + h[4:]
+
+
+# ---- entry encoder and heap builder (test-side; the spec's header grammar) ----
+
+def u124(v):
+    if v < 254:
+        return bytes([v])
+    return b"\xff" + struct.pack(">H", v) if v < 65536 else b"\xfe" + struct.pack(">I", v)
+
+
+def s124(v):
+    if -126 <= v <= 127:
+        return struct.pack(">b", v)
+    if -32768 <= v <= 32767:
+        return b"\x80" + struct.pack(">h", v)
+    return b"\x81" + struct.pack(">i", v)
+
+
+def s24(v):
+    return struct.pack(">h", v) if -32767 <= v <= 32767 else b"\x80\x00" + struct.pack(">i", v)
+
+
+OPEN, LEAF, CLOSE = 0, 1, 2
+
+
+def entry(scope, tag, size_spec=0, attrs=(), body=b"", extended=False):
+    """The bytes of one heap entry; `body` must fit `size_spec` (1-4 exact, 6 any length)."""
+    raw_tag = 1023 if extended else tag + 31
+    assert 0 <= raw_tag <= 1023
+    out = struct.pack(">H", size_spec << 13 | (1 if attrs else 0) << 12 | scope << 10 | raw_tag)
+    if extended:
+        out += struct.pack(">i", tag)
+    if attrs:
+        out += u124(len(attrs)) + b"".join(s124(i) + s24(v) for i, v in attrs)
+    if size_spec == 6:
+        out += u124(len(body))
+    elif 1 <= size_spec <= 4:
+        assert len(body) == size_spec
+    else:
+        assert not body
+    return out + body
+
+
+def heap(*entries):
+    """A decompressed heap: the inner length prefix and the entries."""
+    data = b"".join(entries)
+    return struct.pack(">I", len(data)) + data
+
+
+def run_repeat(count, tag=5):
+    """`[open, count leaves, close]` entries as one heap of `count + 2` entries."""
+    leaf = entry(LEAF, tag)
+    return heap(entry(OPEN, -7), leaf * count, entry(CLOSE, -7))
+
+
+# ---- the second framing parser: struct unpacking written here, for well-formed heaps ----
+
+def second_parse(h):
+    """Entries of a well-formed heap `h` as dicts: start, end, scope, tag, size_spec, attrs,
+    body_offset, body (bytes), depth. No name, no check of the heap beyond what reading needs."""
+    out, stack, p = [], [], 4
+
+    def u(fmt, at):
+        return struct.unpack_from(fmt, h, at)[0]
+
+    def var_u(at):
+        b = h[at]
+        if b == 255:
+            return u(">H", at + 1), at + 3
+        if b == 254:
+            return u(">I", at + 1), at + 5
+        return b, at + 1
+
+    while p < len(h):
+        start = p
+        w = u(">H", p)
+        p += 2
+        size_spec, scope, tag = w >> 13, w >> 10 & 3, (w & 1023) - 31
+        if w & 1023 == 1023:
+            tag, p = u(">i", p), p + 4
+        attrs = []
+        if w >> 12 & 1:
+            count, p = var_u(p)
+            for _ in range(count):
+                b = struct.unpack_from(">b", h, p)[0]
+                if b == -128:
+                    attr, p = u(">h", p + 1), p + 3
+                elif b == -127:
+                    attr, p = u(">i", p + 1), p + 5
+                else:
+                    attr, p = b, p + 1
+                v = u(">h", p)
+                if v == -0x8000:
+                    v, p = u(">i", p + 2), p + 6
+                else:
+                    p += 2
+                attrs.append((attr, v))
+        if size_spec == 6:
+            length, p = var_u(p)
+        else:
+            length = size_spec if 1 <= size_spec <= 4 else 0
+        body_offset, p = p, p + length
+        if scope == 2:
+            assert stack.pop() == tag
+        out.append({"start": start, "end": p, "scope": scope, "tag": tag, "size_spec": size_spec,
+                    "attrs": attrs, "body_offset": body_offset, "body": h[body_offset:p],
+                    "depth": len(stack)})
+        if scope == 0:
+            stack.append(tag)
+    assert not stack and p == len(h)
+    return out
+
+
+# ---- the upstream reader, extracted by AST from the pinned source ----
+
+def check_pinned():
+    """Assert that the pinned sources are the files `source-provenance.json` names."""
+    for record in json.loads((POC / "source-provenance.json").read_text()):
+        assert hashlib.sha256((POC / record["file"]).read_bytes()).hexdigest() == record["sha256"]
+
+
+def source_function(path, name, namespace):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)
+        module = ast.parse(pathlib.Path(path).read_text())
+        found = [n for n in ast.walk(module) if isinstance(n, ast.FunctionDef) and n.name == name]
+        assert len(found) == 1, name
+        exec(compile(ast.Module(body=found, type_ignores=[]), str(path), "exec"), namespace)
+    return namespace[name]
+
+
+_UPSTREAM = {}
+
+
+def upstream_parser():
+    """`parseRSRCData` of the pinned `LVheap.py`, with `LVmisc` from the pinned `LVmisc.py`."""
+    if "parse" not in _UPSTREAM:
+        check_pinned()
+        misc_ns = {}
+        misc = types.SimpleNamespace(**{
+            n: source_function(POC / "LVmisc-source.txt", n, misc_ns)
+            for n in ("readVariableSizeFieldU124", "readVariableSizeFieldS124",
+                      "readVariableSizeFieldS24")})
+        warnings_seen = []
+        namespace = {"LVmisc": misc, "attributeValueIntToIntOrEn": lambda key, val, obj: val,
+                     "eprint": lambda *args: warnings_seen.append(args)}
+        _UPSTREAM["parse"] = source_function(POC / "LVheap-source.txt", "parseRSRCData", namespace)
+        _UPSTREAM["warnings"] = warnings_seen
+    return _UPSTREAM["parse"]
+
+
+def upstream_walk(h):
+    """Walk heap `h` entry by entry with the upstream reader: `(start, end, attribs, content)`.
+
+    The 2-byte header, the extended tag id, `hasAttrList` and `sizeSpec` are decoded here with
+    `struct`; `parseRSRCData` starts after them and the next entry starts where upstream's
+    stream stopped. Nothing is taken from the command or from `second_parse`.
+    """
+    parse = upstream_parser()
+    stream, p, out = io.BytesIO(h), 4, []
+    while p < len(h):
+        w = struct.unpack_from(">H", h, p)[0]
+        stream.seek(p + 2 + (4 if w & 1023 == 1023 else 0))
+        obj = types.SimpleNamespace(po=types.SimpleNamespace(verbose=0),
+                                    parseRSRCContent=lambda: None)
+        parse(obj, stream, bool(w & 0x1000), w >> 13)
+        out.append((p, stream.tell(), obj.attribs, obj.content))
+        p = stream.tell()
+    return out
+
+
+# ---- running the command ----
+
+def read_tree(path, heap_name="BDHb", sha=None, *extra):
+    """`(exit code, result)` through `cli.main` in this process, with the checks of
+    `rsrc.run_main_checked` (empty `TMPDIR` that stays empty, input unchanged)."""
+    path = pathlib.Path(path)
+    if sha is None:
+        sha = rsrc.sha256_bytes(path.read_bytes())
+    argv = [COMMAND, str(path), "--heap", heap_name, "--expect-sha256", sha, *extra]
+    code, out, _ = rsrc.run_main_checked(argv, [path])
+    return code, json.loads(out)
+
+
+def all_entries(path, heap_name="BDHb"):
+    """Every entry of a heap through `--limit 1000` pages."""
+    entries, offset = [], 0
+    while offset is not None:
+        code, result = read_tree(path, heap_name, None, "--offset", str(offset), "--limit", "1000")
+        assert code == 0, result["message"]
+        page = result["heap"]["entries"]
+        entries += page["entries"]
+        offset = page["next_offset"]
+    return entries
+
+
+class HeapWorkspace:
+    """A temporary workspace and the slice 9 envelope check shared by the tests."""
+
+    def setUpWorkspace(self):
+        import shutil
+        import tempfile
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="lvagent-heap-"))
+        self.addCleanup(shutil.rmtree, self.tmp)
+        self.work = self.tmp / "work"
+        self.work.mkdir()
+
+    def write(self, name, data):
+        path = self.work / name
+        path.write_bytes(data)
+        return path
+
+    def assert_heap_envelope(self, result):
+        """H9 for one result: field set, no native claim, limits words, no forbidden heap key."""
+        self.assertEqual(set(result), HEAP_FIELDS)
+        self.assertEqual(result["values"], [])
+        self.assertIsNone(result["case"])
+        self.assertEqual(result["version_declaration"],
+                         {"attribute": None, "value": None, "authority": "declaration-only"})
+        for name in rs.NATIVE_FIELDS:
+            self.assertEqual(result["native"][name], "unexecuted")
+        self.assertEqual(result["native"]["save_version"], "unverified")
+        self.assertEqual(result["overall_reading"], "unverified")
+        self.assertIn("No LabVIEW was run", result["limits"])
+        for words in LIMIT_WORDS:
+            self.assertIn(words, result["limits"])
+        if result["heap"] is None:
+            self.assertNotEqual(result["status"], "read")
+            return
+        self.assertEqual(result["status"], "read")
+        self.assertEqual(list(result["heap"]), HEAP_KEYS)
+        self.assertTrue({"save_version", "selected_version", "meaning", "type", "primitive",
+                         "wire"}.isdisjoint(result["heap"]))
+        self.assertEqual(result["heap"]["names"]["source"], "pylabview 5f20e23d")
+        for e in result["heap"]["entries"]["entries"]:
+            self.assertEqual(list(e), ENTRY_KEYS)
+            self.assertFalse(isinstance(e["name"], (int, float)))
+
+
+# ---- the upstream name resolver (`tagIdToEnum` and friends), for the name tests ----
+
+def upstream_resolver():
+    """A namespace with the pinned enums and `tagIdToEnum`, `classIdToEnum`, `parentTopClassEn`,
+    `attributeValueIntToIntOrEn` exec'd from `LVheap-source.txt` (AST extraction)."""
+    if "names" not in _UPSTREAM:
+        import heapnames_gen
+        check_pinned()
+        namespace = heapnames_gen.load_namespace(POC / "LVheap-source.txt")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            module = ast.parse((POC / "LVheap-source.txt").read_text())
+        wanted = {"PHONY_ENUM", "UNRECOGNIZED_TAG", "UNRECOGNIZED_CLASS", "parentNodeTagMatches",
+                  "parentTopClassEn", "tagIdToEnum", "classIdToEnum",
+                  "attributeValueIntToIntOrEn"}
+        nodes = [n for n in module.body
+                 if isinstance(n, (ast.ClassDef, ast.FunctionDef)) and n.name in wanted]
+        assert {n.name for n in nodes} == wanted
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), "LVheap-source.txt", "exec"),
+             namespace)
+        _UPSTREAM["names"] = namespace
+    return _UPSTREAM["names"]
+
+
+def upstream_names(parsed):
+    """Per-entry names the upstream resolver gives the entries of `second_parse(h)`: the
+    identifier as written in the source, None for an unrecognized tag; the parent chain is built
+    from the entries and a close takes its open's name."""
+    ns = upstream_resolver()
+    out, stack = [], []
+    for e in parsed:
+        if e["scope"] == 2:
+            out.append(stack.pop().name)
+            continue
+        parent = stack[-1] if stack else None
+        node = types.SimpleNamespace(parent=parent, attribs={})
+        node.tagEn = ns["tagIdToEnum"](e["tag"], parent)
+        node.name = None if isinstance(node.tagEn, ns["UNRECOGNIZED_TAG"]) else node.tagEn.name
+        for attr_id, value in e["attrs"]:
+            node.attribs[attr_id] = ns["attributeValueIntToIntOrEn"](attr_id, value, node)
+        out.append(node.name)
+        if e["scope"] == 0:
+            stack.append(node)
+    return out
+
+
+def upstream_class_name(tag, value):
+    """The identifier of the class member upstream gives attribute -2 `value` on an entry with
+    tag `tag` (None when unrecognized)."""
+    ns = upstream_resolver()
+    node = types.SimpleNamespace(parent=None, attribs={})
+    node.tagEn = ns["tagIdToEnum"](tag, None)
+    en = ns["classIdToEnum"](value, node)
+    return None if isinstance(en, ns["UNRECOGNIZED_CLASS"]) else en.name
