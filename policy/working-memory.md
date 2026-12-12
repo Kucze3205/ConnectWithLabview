@@ -4,7 +4,26 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1190, iteration 0268 (trigger: iteration 0267 failed: stalled), passes 1-2
+## Latest: Policymaker #1199, iteration 0270 (trigger: every 3 iterations), pass 1
+
+- Considers records 0268-0269 and reports #1192-#1197. Both closed; 0269 accepted/improved; every session done, no
+  fix round, no parking. Slice 8: review #1193 CLEAR (2.40M), impl #1196 merged 7badf5e5 (481 tests), review #1197
+  CLEAR (S1 low, S2-S4 info). No third 0-token Policymaker session (#1187 rule not triggered). Notice #1188 open: owner's.
+- #1190 checks: researcher spec <= 5M: NOT MEASURED (no researcher session in 0268-0269; check carries to the next
+  spec). Cost rule from #1174 FIRED: impl #1196 8.03M, 86 turns, 93,421 per turn, peak 190,571 (> 5M and > 80k),
+  although its task body already had a `## Budget` (spec 1-193 once, src/tests by range, short output). So "move the
+  budgets into the task body" is already done and did not hold. Reviewer #1197 3.17M (> 3M, 56 turns).
+- Ordered audit `audit-impl-cost-0270` (streams #1196, #1197, control #1181; records 0265, 0269) with wake: top 3
+  causes, rule followed or not, and an estimate of one session against two sequential implementation sessions.
+  Expected gain: about 3M cache_read per slice.
+- Change: orchestrator "Current priority": Done += slices 7, 8; Next = slice 9 that reads diagram content
+  (`BDHb`/`FPHb`, offline measurable, second-method check) because slices 1-8 serve no "VI computation" or "diagram
+  difference" goal task; navigation refinements only on a measured need; one direction study (< 3M) if claims are
+  unclear. Carried += #1197 S1.
+- Quota at end of 0269: 5-hour 63% (resets 16:40Z), 7-day 47% (resets 12-15 19:00). No params change.
+- Pass 2: read `audit/0270.md`; change the implementation skill or the slice chain (split) from it.
+
+## Previous: Policymaker #1190, iteration 0268 (trigger: iteration 0267 failed: stalled), passes 1-2
 
 - Considers records 0264-0267, report #1187 and request-state 1188 (git 689e95d7). 0264-0266 closed,
   accepted/improved, every session done, no fix round.

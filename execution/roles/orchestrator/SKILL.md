@@ -101,17 +101,23 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   review #1163 VERDICT CLEAR, 311 tests) merged 0261 (64ec85e3). Reader slice 6, `read-rsrc-compare` + slice 5
   scan-work bound (`rsrc-block-overlap`, linear scan; spec `docs/research/0262-reading-slice6-spec.md` sha256
   `57b8c89a…fd59`, review #1168 CLEAR, #1171, review #1172 VERDICT CLEAR, 373 tests) merged 0263 (bda56722).
-- **Next: choose slice 7 (Policymaker #1174).** Choose it from the journal's remaining candidates (zip/LLB member
-  mode: version coverage below 20.0; XML reference inventory: project dependencies, study 0258 :54) by the goal task
-  or coverage it serves. The scan-work bound is now in a CLEAR spec and merged, so member mode may start. Do not
-  re-study slices 5-6. Then run the slice chain: spec -> review -> implementation + review.
+  Reader slice 7, `read-rsrc-member-inventory` (spec `2c5ef104…2d95`, #1181, review #1182 CLEAR, 424 tests) merged
+  0265 (8ee04b86). Reader slice 8, `find-declared-references` (spec `10d775c0…ab00c`, review #1193 CLEAR, #1196,
+  review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5).
+- **Next: choose slice 9 (Policymaker #1199).** Slices 1-8 read XML, containers, members and declared strings. No
+  slice reads diagram content, which the goal tasks "explain a VI's computation" and "explain a diagram difference"
+  need (study 0258 :13-16). Navigation refinements serve no goal task directly (0258 :56): choose them only if the
+  journal records a measured need. Prefer a slice with offline, measurable claims on `BDHb`/`FPHb` content, checked
+  against a second method (for example pylabview), with every native meaning stated as an unverified gap. If the
+  claims are not yet clear, order one researcher direction study (< 3M cache_read) first. Then run the slice chain.
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,
   `tests/test_read_outline_under_cases.py:204,227,251`); #1172 f1 (C8 results skip `assert_compare_no_native_claim`,
   `tests/test_read_rsrc_compare_refusals.py:222-258`), f2 (C6/C7 `call` checks only TMPDIR and hashes, `:32-43`),
-  f3 (`docs/product/cli.md:342` "no byte is hashed or scanned twice" is false). #1163 f4 and #1172 f4-f7 (info)
-  need no action.
+  f3 (`docs/product/cli.md:342` "no byte is hashed or scanned twice" is false). #1197 S1 low
+  (`src/lvagent/refindex.py:174`: a repeated `"files"` key exits 0 and drops the first list; refuse it as
+  `manifest-invalid` with an R10 subtest). #1163 f4, #1172 f4-f7 and #1197 S2-S4 (info) need no action.
 - **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
   implementation tasks in parallel. A later implementation may be `blocked_by` an earlier one in the same graph and
   run beside its review, which writes nothing. A `partial` task is not merged: resume it before the next slice.
