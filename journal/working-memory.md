@@ -3,23 +3,21 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
-- 0281 / #1250: record 0280 accepted, improved (5h 62%, 7d 72%). #1247 spec done, merged dbeab82c (109 turns, 5.51M
-  cache_read, Sonnet; <= 7M check met): spec 0280-reading-slice11-spec.md 22,407 B sha256 2627ffd8…d4d6, measurements
-  11,767 B sha256 b617a889…c57ec. #1248 spec review (opus, 47 turns, 2.00M) VERDICT CLEAR at 956cbc68; findings 1-9
-  low/info, each with one reading (T13 root is the definition; T7 separate heaps; new_refs_result+LIMITS; reuse
-  heap_support leaf/node/forest :230-248).
+- 0282 / #1255: record 0281 accepted, improved (5h 89%, 7d 74%). #1251 impl 7d159e3c + #1252 opus review VERDICT CLEAR
+  (623 tests; no-env 61 skipped). f1 low spec-side: tests/test_compare_heap_cli.py:143 command list not in spec ## Files;
+  f2/f3 info. Policymaker #1254: slice 12 = G5 body decoding (slice 11 spec :132, :135).
+- 0281 / #1250: #1247 spec done dbeab82c (109 turns, 5.51M); #1248 spec review CLEAR.
 - 0280 / #1246: #1243 finisher + #1244 review CLEAR; slice 10 CLOSED (584 tests).
-- 0279 / #1242: #1238 partial (rate_limit) at 4f75741a; finish + review in one graph (Policymaker #1241).
 
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec (researcher,
   <= 25 KB) -> opus spec review -> ONE impl (no A/B split, #1218) + opus review in one graph. benchmark_ready false.
-- OPEN reader slice 11 `read-heap-refs` (uid refs in one heap; goal "explain computation"). Spec CLEAR (#1248).
-  Impl + opus review ordered 0281 (#1244 f1/f2 are spec T16/T17). Next: review CLEAR -> close slice 11, pick slice 12;
-  NOT-CLEAR -> correction of named findings + changed-scope review in one graph; impl partial -> finisher start_branch.
-  Later candidate: pairs from two commits of one VI (slice 10 G5); selected body decoding.
-- CLOSED reader slices 1-10 (slice 10 `compare-heap-tree`: #1238+#1243, review #1244 CLEAR, 584 tests, 0279). Pins at c73a86c8.
-- Carried small findings (fold into a task only if it already changes the file): #1244 f1/f2 (slice 11 T16/T17); #1146 f1
+- OPEN reader slice 12 (decode selected bodies: constants' values, input terms; slice 11 G5). Spec + opus spec review
+  ordered 0282 (files docs/research/0282-reading-slice12-{spec,measurements}.md). Next: CLEAR -> one impl + opus review;
+  NOT-CLEAR -> correction of named findings + changed-scope review (turn cap 40 each); spec partial -> resume start_branch.
+  Later candidates: G4 both heaps in one call; G6 pairs of commits.
+- CLOSED reader slices 1-11 (slice 11 `read-heap-refs`: #1251 7d159e3c, review #1252 CLEAR, 623 tests, 0281).
+- Carried small findings (fold into a task only if it already changes the file): #1146 f1
   (tests/test_read_outline_under_cases.py:204,227,251); #1172 f1/f2 (tests/test_read_rsrc_compare_refusals.py:222-258,
   :32-43). #1172 f3 fixed. #1222 f1 spec-side R10 exit wording, no action.
 - Later reading candidates: member compare (slice 7 decision 6); container size bound xmlmember.py:138-139;
@@ -32,17 +30,17 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - BLOCKED: native rows (capability #169); single lineage (owner material R4b); write-task coverage (owner_paths).
 - Carried low (benchmark): #954 f3,f5-f7; #948 f2-f4; #964 f4; #942 f2; #920 f1; #916 f2-f4; #809 f2,f4; #763 f6.
 - No-environment limit: score.py needs LABVIEW_ENVIRONMENT; the epilogue runs Verification without it (#1096).
-- Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0279.
+- Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0282.
 
 ## This iteration
-0281: two tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). Nothing else ready: impl files shared.
-- impl-reader-slice11 (implementation/default/high, 150 turns): spec ## Files closed list, T1..T17, #1248 readings,
-  both suite runs (no-env/env), T13 time+memory. Verification: both spec pins + unittest discover -s tests.
-- review-reader-slice11 (reviewer/opus/high, 100, blocked_by): pins, own probes (input 1248-probe_refs.py), VERDICT.
-- Check next: impl done <= ~8M cache_read (slice 8 #1196 8.03M); review VERDICT <= 4M.
+0282: two tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). Impl files untouched this iteration.
+- spec-slice12 (researcher/default/high, 90 turns): body choice from LVheap.py + corpus, owner-fixture constants, interface,
+  coverage w/ second method, cost, T1..Tn, closed ## Files incl. every command-list test (#1252 f1). Verification: sizes+headings.
+- review-spec-slice12 (reviewer/opus/high, 100, blocked_by): pins, own decoding on 2 fixtures, VERDICT.
+- Check next: spec done <= 7M cache_read (Policymaker #1228); review VERDICT <= 4M.
 
 ## Tried, do not repeat
-- Slice 11 spec CLOSED (#1247, review #1248 CLEAR): do not re-spec or re-review the spec.
+- Slice 11 CLOSED (spec #1247/#1248, impl #1251, review #1252 CLEAR): do not re-implement or re-review.
 - Slice 10 CLOSED (spec #1235, impl #1238/#1243, review #1244 CLEAR): do not re-implement, re-measure or re-review.
 - Slice 9 impl A/B split cost 12.04M vs 8.03M single (#1214/#1215 vs #1196): do not split impl (#1218).
 - Slices 1-10 specs, impls and reviews CLEAR: do not re-implement or re-review; no direction study for chosen slices.
