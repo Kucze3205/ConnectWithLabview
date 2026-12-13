@@ -1,0 +1,51 @@
+[
+ {
+  "id": "correct-slice10-t14",
+  "title": "Correct reader slice 10 spec finding A (T14 size_spec) and B, C of review #1231",
+  "role": "researcher",
+  "effort": "medium",
+  "limits": {
+   "max_turns": 40
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1230,
+     1231
+    ]
+   }
+  ],
+  "body": "## Goal\nCorrect only finding A (medium) and, in the same lines, findings B (low) and C (info) of review #1231 (VERDICT NOT-CLEAR, opus) in `docs/research/0274-reading-slice10-spec.md` (sha256 `200f06573cca488f4e35378c2415cb859145bb1c5c9435e1515aee28a81439b8`, 24,408 B, corrected by your role in #1230). Report, do not fix anything else: #1226 and #1231 reproduced every other number and line; do not re-measure, re-run probes or rewrite other sections. No product code. Expected gain: the changed-scope review in this graph passes CLEAR, so the next shaper orders ONE slice 10 implementation session.\n\n## Acceptance\n- [ ] Finding A (medium) spec :104 (T14): \"size_spec differs; bodies 128 bytes and differing\" is impossible, because a body is carried only by size_spec 1-4 (body of exactly that length) or 6 (length prefix) (`tests/heap_support.py:142-147`, `src/lvagent/heapread.py:138-155`). Replace it with \"size_spec 6 on both sides\" and drop \"size_spec differs\". In the :83 worst-row text (if it says \"all five fields\"), say in one clause that the all-five-fields row is a conservative upper bound that no valid heap reaches (or name the four fields that can differ together); keep the 6,200 B bound.\n- [ ] Finding B (low) :83: the 6,000 B in the page formula is unmeasured. Do not measure it; state that the 85 B per-row slack covers an envelope up to 23,000 B (200 rows) / 91,000 B (1000 rows), and that T14 checks real stdout.\n- [ ] Finding C (info): :104 says `tag[k]` segments of 11 digits; -2147483648 is 10 digits plus a sign: say \"11 characters\". M§7 (measurements file around :240) cites session paths `.session/inputs/1226-probes.py` and `.session/artifacts/rowsize-0276.txt`: name them as release assets `iter-0275/1226-probes.py` and `iter-0276/1230-rowsize-0276.txt` instead.\n- [ ] The phrase `size_spec differs` no longer appears anywhere in the spec (check other lines; change only those carrying the same contradiction).\n- [ ] The spec stays <= 25,600 bytes with its headings; no file other than the spec and the measurements file changes.\n- [ ] Write `.session/artifacts/corrections-0277.md` (<= 2 KB): per finding the new line number and one sentence; the new sha256 of the spec and of the measurements file. Report both sha256 too.\n\n## Verification\n`python3 -c \"import hashlib,sys;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();SP='docs/research/0274-reading-slice10-spec.md';MS='docs/research/0274-reading-slice10-measurements.md';t=open(SP,encoding='utf-8').read();P={'src/lvagent/cli.py': '57549f3e', 'src/lvagent/heapread.py': 'ca20e0fa', 'docs/product/cli.md': '77206625', 'tests/heap_support.py': 'e95e6f89'};bad=[f for f,h in P.items() if not s(f).startswith(h)];e=[];e+=['spec unchanged'] if s(SP)=='200f06573cca488f4e35378c2415cb859145bb1c5c9435e1515aee28a81439b8' else [];e+=['spec too big'] if len(open(SP,'rb').read())>25600 else [];e+=['size_spec differs still in spec'] if 'size_spec differs' in t else [];e+=['changed product: '+' '.join(bad)] if bad else [];print('correction checks: OK' if not e else 'FAIL: '+'; '.join(e));sys.exit(bool(e))\"`\n\n## Context\n- Review #1231 report (staged in `.session/reports/`, check `.session/exports/manifest.json`): findings A, B, C and the recommendation that A is a one-clause fix.\n- #1230 report: the previous correction (sha `200f06573cca488f4e35378c2415cb859145bb1c5c9435e1515aee28a81439b8`, measurements `afc1388f18403dcb0bb5c66ed11ba725e2d258d22cf7ab862aef18b0da9432c9`).\n- Product files are pinned in the Verification only to prove no product change.\n\n## Budget\nTurn cap: 40\n- Read only spec lines 83 and 104 (and the lines a Grep for `size_spec differs` and `11 digits` finds), M§7 lines around :240, and `tests/heap_support.py:140-150`. Do not read the spec or the measurements file whole. Do not cat the issue or SKILL. No Glob `*`.\n- Report early; short command output.\n",
+  "issue": 1234
+ },
+ {
+  "id": "review-slice10-t14",
+  "title": "Review the slice 10 spec T14 correction (changed scope of #1231)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "blocked_by": [
+   "correct-slice10-t14"
+  ],
+  "inputs": [
+   {
+    "from": "correct-slice10-t14",
+    "name": "corrections-0277.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1231
+    ]
+   }
+  ],
+  "body": "## Goal\nReview only the changed scope of the correction task in this graph (it corrects #1231 findings A, B, C in `docs/research/0274-reading-slice10-spec.md`, previous sha256 `200f06573cca488f4e35378c2415cb859145bb1c5c9435e1515aee28a81439b8`). Report, do not fix: you write no repository file. Expected gain: a VERDICT line (CLEAR or NOT-CLEAR) on the corrected spec; CLEAR lets the next shaper order ONE slice 10 implementation session citing that spec sha256 and this review.\n\n## Acceptance\n- [ ] Pin the corrected spec and measurements file by sha256 and byte size on disk; compare with the staged `corrections-0277.md` in `.session/inputs/` (its name may carry the producer issue prefix).\n- [ ] `git diff 56a958cd -- docs/research/0274-reading-slice10-spec.md docs/research/0274-reading-slice10-measurements.md` (the tree you reviewed in #1231): every hunk belongs to findings A, B or C; nothing else changed. Save the diff to `.session/artifacts/diff-0277.txt`.\n- [ ] Finding A: T14 now gives a buildable construction (size_spec 6 on both sides, 128-byte differing bodies) consistent with `tests/heap_support.py:142-147` and `src/lvagent/heapread.py:138-155`; `size_spec differs` appears nowhere; the :83 worst-row statement is consistent with the 6,200 B bound.\n- [ ] Findings B and C: the slack statement is arithmetically right (85 B x 200 / x 1000 against the 6,000 B envelope term); \"11 characters\"; M§7 names release assets, not session paths.\n- [ ] Do not re-run probes or re-review unchanged lines: #1226 and #1231 closed them. Reproduce a number only if a changed line states a new one.\n- [ ] Findings in `.session/report.md` with severity and file:line; end with one line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`. Detailed evidence in `.session/artifacts/`. No session runs LabVIEW.\n\n## Verification\n`python3 -c \"import hashlib,sys;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();SP='docs/research/0274-reading-slice10-spec.md';h=s(SP);print('spec sha256',h);sys.exit(h=='200f06573cca488f4e35378c2415cb859145bb1c5c9435e1515aee28a81439b8')\"`\n\n## Context\n- Review #1231 report (staged in `.session/reports/`, check `.session/exports/manifest.json`): your findings A-C at 56a958cd.\n- staged `corrections-0277.md` (`.session/inputs/`): the corrector's line list and new sha256s.\n\n## Budget\nTurn cap: 40\n- Read only the diff, the changed lines and `tests/heap_support.py:140-150`, `src/lvagent/heapread.py:138-155`. Do not read the spec or measurements whole. Do not cat the issue or SKILL. No Glob `*`.\n- Short command output; report early.\n",
+  "issue": 1235
+ }
+]
