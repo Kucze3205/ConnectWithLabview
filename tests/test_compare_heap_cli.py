@@ -140,7 +140,7 @@ class CommandLine(unittest.TestCase):
         proc = rs.run_cli("no-such-command")
         message = json.loads(proc.stdout)["message"].replace("'", "")
         self.assertTrue(message.endswith("read-heap-tree, compare-heap-tree, "
-                                         "find-declared-references)"), message)
+                                         "read-heap-refs, find-declared-references)"), message)
 
     def test_t15_the_command_is_a_read_command_and_not_a_rsrc_compare(self):
         from lvagent import cli
@@ -299,7 +299,7 @@ class CorpusMutation(unittest.TestCase):
         self.assertEqual((heaps, runs), (884, 2652))
         self.assertEqual((bad, moved), (0, 0))
         self.assertEqual(difflib_agree, difflib_checked)
-        self.assertGreaterEqual(difflib_checked, 2400)
+        self.assertEqual(difflib_checked, 2445)
 
 
 # ---- T18: the cost guard -----------------------------------------------------------------

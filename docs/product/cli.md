@@ -492,7 +492,7 @@ The first failing check decides. 1. Arguments (`usage`). 2. Each side in turn, L
 
 ### Output
 
-The slice 1 object with a 17th field `heap_compare` (`null` unless `status` is `read`). `path`, `sha256` and `size` are `null` on `read` (per side below); `message` is "heap alignment listed as computed; see limits". `heap_compare`, in order: `selected`, `left` and `right` (`path`, `sha256`, `size`, `block`, `save_versions`, `compression`, `framing`, the last four as in slice 9), `names`, `identical` (equal `heap_sha256`), `alignment` (fixed strings `method`, `key`, `row_order`, `note`), `summary` (`left_entries`, `right_entries`, `rows` by state, `left_only_entries`, `right_only_entries`, `not_equal_entries` `{left,right}`, `rows_by_field`, `uid_only_rows`, `ordinal_rows`, `positional_entries_differing`) and `differences` (`total_rows`, `offset`, `limit`, `returned`, `next_offset`, `value_limit` 128, `preview_length` 40, `rows`).
+The slice 1 object with a 17th field `heap_compare` (`null` unless `status` is `read`). `path`, `sha256` and `size` are `null` on `read` (per side below); `message` is "heap alignment listed as computed; see limits". `heap_compare`, in order: `selected`, `left` and `right` (`path`, `sha256`, `size`, `block`, `save_versions`, `compression`, `framing`, the last four as in slice 9), `names` (as slice 9, but `unnamed_entries` is an object `{"left": N, "right": N}`, one count per side), `identical` (equal `heap_sha256`), `alignment` (fixed strings `method`, `key`, `row_order`, `note`), `summary` (`left_entries`, `right_entries`, `rows` by state, `left_only_entries`, `right_only_entries`, `not_equal_entries` `{left,right}`, `rows_by_field`, `uid_only_rows`, `ordinal_rows`, `positional_entries_differing`) and `differences` (`total_rows`, `offset`, `limit`, `returned`, `next_offset`, `value_limit` 128, `preview_length` 40, `rows`).
 
 A row has `row`, `state`, `match` (`uid` or `ordinal`; `null` on `left_only`/`right_only`), `path` (`tag[k]` segments from the root; more than 13 segments show `…/` plus the last 12), `depth`, `tag`, `name`, `scope`, `left`/`right` (`index`, `offset`, `end`, `entries`; `null` on the absent side; offsets are positions in the decompressed heap including its 4-byte prefix, as in slice 9), `fields` (`uid`, `attributes`, `size_spec`, `body`, `close`; `null` unless `changed`/`moved`) and `detail` (`{"left": {...}, "right": {...}}` for the listed fields, bodies as in slice 9). Pairing: children of paired nodes are paired by prefix/suffix, then by key and subtree digest, then by key, then by tag, scope and class (`ordinal`); a move is detected within one parent only. Rows are pre-order over the right list; between two stable siblings the `right_only` rows come before the `left_only` rows.
 
@@ -505,3 +505,44 @@ Slice 5, 6 and 9 reasons and exit codes, per side: `usage` and `internal` 1 (`er
 ### Reading slice 10 limits and tests
 
 Tests: `tests/test_compare_heap_cases.py` (T1-T11: `walk` equals the test parser and `frame`; the eight owner pairs by two heaps against M§2 and `difflib`; the constant pair rows; insertion, repeated siblings, move, row order, paging), `tests/test_compare_heap_refusals.py` (T12, T13) and `tests/test_compare_heap_cli.py` (T14-T18; T17 skips as a whole without `LABVIEW_ENVIRONMENT`). Measured by those tests: 9 of 16 owner heap pairs differ, the other 7 are byte-identical; the aligned not-equal counts equal `difflib` on 16 of 16; the corpus mutation (884 heaps, 2,652 single mutations, seed 274) gives the expected rows in 2,652 of 2,652, 0 `moved`, `difflib` agrees on 2,445 of 2,445; 200,000 entries per side with every body changed take about 2.6 s and a peak RSS of 511 MB through the command (a 100,000-deep chain: 1.8 s, 233 MB); the largest row measured by T14 is 5,807 bytes (bound 6,200), a default page at most 1,151,754 bytes and a page of 1000 at most 5,733,803 bytes (bounds 1,246,000 and 6,206,000). Unverified (spec `## Gaps`): G1 names and the meaning of a difference; G2 uid as an identity key and uid references not resolved; G3 `ordinal` pairing is a heuristic with no ground truth beyond the owner pairs and synthetic mutations; G4 moves across parents are `left_only` plus `right_only`, offsets, `tag_form`, names and other blocks are not compared; G5 pairs across save versions, `.ctl`/`.vim` pairs and pairs from a repository history are unmeasured; G6 cost measured on constructed pairs and the corpus, a crafted heap that collides dictionary keys is not measured; G7 memory above the measured 511 MB for other shapes is not measured.
+
+## Reading slice 11: heap uid references
+
+Spec: `docs/research/0280-reading-slice11-spec.md` (sha256 `2627ffd8d6d6f07452ad11f113bbffe1cf1a6f2f084cdf283b11b102ad0bb4d6`, review #1248 CLEAR), measurements `docs/research/0280-reading-slice11-measurements.md` (sha256 `b617a8891d1e0712f409d082505e64ae53a4e11cb59658eb8e4febc5d05c57ec`, cited M§n). No LabVIEW was run. The command lists the uid references of **one heap** of one file: each `leaf` entry that carries attribute -3 (`uid`) is resolved to the `open` entry of the same heap that carries the same -3 value. This is the parser's reading of attribute -3, a regularity of the corpus (M§3, M§4), not an upstream rule and not LabVIEW dataflow: no wire direction, execution order, data type or behaviour is claimed, and no body is decoded.
+
+```
+PYTHONPATH=src python3 -B -m lvagent read-heap-refs FILE --heap {BDHb,FPHb} --expect-sha256 HEX [--offset N] [--limit N]
+```
+
+`--heap` is required and exact (`bdhb` is `usage`). `--offset` (from 0, default 0) and `--limit` (1 to 1000, default 200) page `references.references` only; every other field is complete on every page. `--case`, `--locator`, `--under`, `--member-*`, `--expect-left-sha256`, a missing `--heap` or `--expect-sha256` and a malformed hash are `usage` (exit 1). The file is opened for reading, read once, never written; no temporary file, no network call; stdlib only (`array`, `hashlib`, `os`, `stat`), no pylavi, pylabview or `inspect_vi`. The command is in `READ_COMMANDS` (through `HEAP_REFS_COMMANDS`), not in `COMPARE_COMMANDS`.
+
+### Rule
+
+Over the entries of one heap in heap order: a **definition** is an `open` entry with an attribute pair of id -3 (the uid is the value of the last such pair); a **reference** is a `leaf` entry with such a pair (the tag is not used; a leaf with a body or other attributes is still a reference); a `close` entry never defines or refers, and an `open` or `leaf` without -3 takes no part. The **target** of a reference is the definition with the equal uid in the same heap, the lowest entry index when several (`definitions` counts them); no target is `unresolved`. A target may come after its reference. The **owner** of a reference is the innermost open entry around it; `path` lists the indexes of the enclosing open entries from the outermost, the last 64 only.
+
+### Output
+
+The slice 1 object with a 17th field `heap_refs` (`null` unless `status` is `read`); `message` is "heap uid references listed as computed; see limits". `heap_refs`, in order: `selected`, `block`, `save_versions`, `compression` (as slice 9), `framing` (`heap_bytes`, `heap_sha256`, `entries`, `end_offset`, `max_depth`, `balanced`, equal to the same keys of `read-heap-tree`), `names` (`source`, `source_file`, `source_sha256`, `note`), `rule` (four fixed strings), `summary` (`definitions`, `distinct_uids`, `duplicate_uids`, `references`, `resolved`, `unresolved`, `ambiguous`) and `references` (`total_references`, `offset`, `limit`, `returned`, `next_offset`, `path_limit` 64, `references`).
+
+| Row key | Meaning |
+|---|---|
+| `ref` | 0-based position among the references (the paging unit) |
+| `index`, `offset`, `depth` | entry number, heap offset of its header, number of enclosing open entries (slice 9) |
+| `tag`, `name` | as slice 9 (`name` `null` when unnamed) |
+| `uid` | the -3 value |
+| `state` | `resolved` or `unresolved` |
+| `target` | `null` when unresolved, else `index`, `offset`, `tag`, `name`, `class` (last -2 value or `null`), `class_name` (`null` when none), `definitions` |
+| `owner` | `null` at depth 0, else `index`, `tag`, `name`, `class`, `class_name` of the innermost open entry |
+| `path`, `path_depth`, `path_truncated` | enclosing open entries (at most 64), `depth`, `depth` > 64 |
+
+Output bound: 2,500 bytes per row; a default page at most 506,000 bytes, a page of 1000 at most 2,506,000.
+
+The `limits` words: "No LabVIEW was run. The references are the parser's reading of attribute -3: a leaf entry that carries a uid and the open entry of the same heap that carries the same uid, as bytes. A reference not found in this heap may be defined in the other heap or nowhere. No wire direction, execution order, data type or behaviour is claimed, and no body is decoded."
+
+### Exit codes and reasons
+
+Slice 5 and 9 reasons and exit codes, no new reason: `usage` and `internal` 1, `path-not-regular-file` 1, `unsupported-family` 3, `original-hash`, `file-too-large`, `rsrc-*`, `heap-block-missing`, `heap-block-ambiguous`, `heap-decompression`, `heap-too-large`, `heap-length-prefix`, `heap-reserved-scope`, `heap-sizespec-5`, `heap-truncated`, `heap-unbalanced` and `heap-entry-limit` (2,000,000 entries) 2. Framing is one pass; the first failing entry decides and a refusal carries no partial list. Not refused: unresolved or forward references, a duplicate uid, a leaf with -3 and a body, `--offset` past the end (0 rows, `next_offset` `null`), a heap without -3. The `usage` message of an unknown command lists `read-heap-refs` after `compare-heap-tree`.
+
+### Reading slice 11 limits and tests
+
+Tests: `tests/test_read_heap_refs_cases.py` (T2-T9, T15), `tests/test_read_heap_refs_refusals.py` (T10, T11) and `tests/test_read_heap_refs_cli.py` (T1, T12-T14, T17). Unverified (spec `## Gaps`): G1 the rule is a corpus regularity, not upstream's; G2 no direction, order, type or behaviour; G3 a uid is not an identity across saves; G4 the references of one heap to the other heap (1,712 of 1,735 unresolved `BDHb` references) need a second call and a join by uid value; G5 body values that may hold indexes are not examined; G6 pairs of commits; G7 coverage is the 451-file corpus (LVSR 20.0-26.0), duplicate uids and leaves with a body are tested on synthetic heaps only; G8 cost measured on a prototype, see the measurement of the product in the implementation report.

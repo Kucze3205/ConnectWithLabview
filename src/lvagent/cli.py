@@ -14,8 +14,8 @@ import stat
 import sys
 import tempfile
 
-from lvagent import (family, heapcompare, heapread, refindex, rsrccompare, rsrcread, xmlmember, xmloutline,
-                     xmlread, xmltext)
+from lvagent import (family, heapcompare, heaprefs, heapread, refindex, rsrccompare, rsrcread,
+                     xmlmember, xmloutline, xmlread, xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
@@ -26,8 +26,10 @@ RSRC_COMMANDS = ("read-rsrc-inventory", "read-rsrc-member-inventory") + COMPARE_
 INDEX_COMMANDS = ("find-declared-references",)
 HEAP_COMMANDS = ("read-heap-tree",)
 HEAP_COMPARE_COMMANDS = ("compare-heap-tree",)
+HEAP_REFS_COMMANDS = ("read-heap-refs",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
-                 + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS)
+                 + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
+                 + HEAP_REFS_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -462,6 +464,21 @@ def build_parser():
                    default=heapcompare.DEFAULT_LIMIT,
                    help=f"rows per page, 1 to {heapcompare.MAX_LIMIT} (default "
                         f"{heapcompare.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-heap-refs",
+                       help="list the uid references of one heap of a binary .vi/.vim/.ctl file "
+                            "(leaf entries with attribute -3 resolved to the open entry with "
+                            "the same uid), not LabVIEW dataflow")
+    p.add_argument("file", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--heap", required=True, choices=heaprefs.HEAPS,
+                   help="heap block to read: BDHb or FPHb (exact)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first reference to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, heaprefs.MAX_LIMIT),
+                   default=heaprefs.DEFAULT_LIMIT,
+                   help=f"references per page, 1 to {heaprefs.MAX_LIMIT} (default "
+                        f"{heaprefs.DEFAULT_LIMIT})")
     p = sub.add_parser("find-declared-references",
                        help="list the files of a manifest that declare a string equal to NAME "
                             "(declared strings, not resolved dependencies)")
@@ -488,6 +505,8 @@ def _new_read_result(command, path=None, **kinds):
         return rsrccompare.new_compare_result(command, path)
     if command in HEAP_COMPARE_COMMANDS:
         return heapcompare.new_compare_result(command, path)
+    if command in HEAP_REFS_COMMANDS:
+        return heaprefs.new_refs_result(command, path)
     if command in INDEX_COMMANDS:
         return refindex.new_index_result(command, path)
     return xmlread.new_result(command, path, **kinds)
@@ -522,6 +541,10 @@ def main(argv=None):
                     args.limit)
             elif args.command in HEAP_COMMANDS:
                 result, code = heapread.read_heap_tree(
+                    args.command, args.file, args.heap, args.expect_sha256, args.offset,
+                    args.limit)
+            elif args.command in HEAP_REFS_COMMANDS:
+                result, code = heaprefs.read_heap_refs(
                     args.command, args.file, args.heap, args.expect_sha256, args.offset,
                     args.limit)
             elif args.command in HEAP_COMPARE_COMMANDS:

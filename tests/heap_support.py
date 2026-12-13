@@ -642,3 +642,108 @@ class CorpusPass:
         for heap_name in ("BDHb", "FPHb"):
             self.heap(path, heap_name, raw)
         return self
+
+
+# ---- slice 11: `read-heap-refs` (spec docs/research/0280-reading-slice11-spec.md) ----
+
+REFS_COMMAND = "read-heap-refs"
+REFS_FIELDS = rs.FIELDS | {"heap_refs"}
+REFS_KEYS = ["selected", "block", "save_versions", "compression", "framing", "names", "rule",
+             "summary", "references"]
+REFS_FRAMING_KEYS = ["heap_bytes", "heap_sha256", "entries", "end_offset", "max_depth", "balanced"]
+REFS_SUMMARY_KEYS = ["definitions", "distinct_uids", "duplicate_uids", "references", "resolved",
+                     "unresolved", "ambiguous"]
+REFS_BLOCK_KEYS = ["total_references", "offset", "limit", "returned", "next_offset", "path_limit",
+                   "references"]
+REFS_ROW_KEYS = ["ref", "index", "offset", "depth", "tag", "name", "uid", "state", "target",
+                 "owner", "path", "path_depth", "path_truncated"]
+REFS_TARGET_KEYS = ["index", "offset", "tag", "name", "class", "class_name", "definitions"]
+REFS_OWNER_KEYS = ["index", "tag", "name", "class", "class_name"]
+REFS_LIMITS = (
+    "No LabVIEW was run. The references are the parser's reading of attribute -3: a leaf entry "
+    "that carries a uid and the open entry of the same heap that carries the same uid, as bytes. "
+    "A reference not found in this heap may be defined in the other heap or nowhere. No wire "
+    "direction, execution order, data type or behaviour is claimed, and no body is decoded.")
+REFS_WORDS = ("the parser's reading", "not found in this heap", "No wire direction")
+REFS_RULE = {"definition": "open entry with attribute -3",
+             "reference": "leaf entry with attribute -3",
+             "match": "same attribute -3 value in the same heap, lowest entry index",
+             "reading": "parser's reading, not LabVIEW dataflow"}
+REFS_NAMES = {"source": "pylabview 5f20e23d", "source_file": "LVheap.py",
+              "source_sha256": "379d6645839ade727257387be4529c47dcd6481cb7cf177ae11e782ec996a7f0",
+              "note": "labels as defined in the pinned source; not verified LabVIEW names"}
+
+
+def refs_argv(path, heap_name, sha=None, *extra):
+    """The arguments of a `read-heap-refs` call; the hash defaults to the file's sha256."""
+    path = pathlib.Path(path)
+    sha = rsrc.sha256_bytes(path.read_bytes()) if sha is None else sha
+    return [REFS_COMMAND, str(path), "--heap", heap_name, "--expect-sha256", sha, *extra]
+
+
+def read_refs(path, heap_name="BDHb", sha=None, *extra):
+    """`(exit code, result)` of `read-heap-refs` through `cli.main` in this process, with the
+    checks of `rsrc.run_main_checked` (empty `TMPDIR` that stays empty, input unchanged)."""
+    code, out, _ = rsrc.run_main_checked(refs_argv(path, heap_name, sha, *extra), [path])
+    return code, json.loads(out)
+
+
+def refs_stdout(path, heap_name="BDHb", *extra):
+    """`(exit code, stdout text)` of the same call, for the output bound."""
+    code, out, _ = rsrc.run_main_checked(refs_argv(path, heap_name, None, *extra), [path])
+    return code, out
+
+
+def refs_rows(path, heap_name="BDHb"):
+    """`(heap_refs object of the first page, every row)` through `--limit 1000` pages."""
+    rows, offset, first = [], 0, None
+    while offset is not None:
+        code, result = read_refs(path, heap_name, None, "--offset", str(offset), "--limit", "1000")
+        assert code == 0, (str(path), heap_name, result["message"])
+        first = first or result["heap_refs"]
+        page = result["heap_refs"]["references"]
+        rows += page["references"]
+        offset = page["next_offset"]
+    return first, rows
+
+
+def triples(rows):
+    """`(entry, uid, target index or None)` per row."""
+    return [(r["index"], r["uid"], None if r["target"] is None else r["target"]["index"])
+            for r in rows]
+
+
+def scan_refs(entries):
+    """The second method: `(summary, rows)` from the entry dictionaries of `read-heap-tree`
+    pages (`all_entries`). A row is `(index, uid, target, owner, path)`; the rule is the spec's
+    (last pair -3, open defines, leaf refers, lowest definition index), written independently."""
+    defs, refs, stack = {}, [], []
+    definitions = 0
+    for e in entries:
+        if e["scope"] == "close":
+            stack.pop()
+            continue
+        uids = [a["value"] for a in e["attributes"] if a["id"] == UID_ATTRIBUTE]
+        if uids and e["scope"] == "open":
+            definitions += 1
+            defs.setdefault(uids[-1], []).append(e["index"])
+        elif uids:
+            refs.append((e["index"], uids[-1], list(stack)))
+        if e["scope"] == "open":
+            stack.append(e["index"])
+    rows = [(i, uid, defs[uid][0] if uid in defs else None, p[-1] if p else None, p[-64:])
+            for i, uid, p in refs]
+    resolved = sum(r[2] is not None for r in rows)
+    summary = {"definitions": definitions, "distinct_uids": len(defs),
+               "duplicate_uids": sum(len(v) > 1 for v in defs.values()),
+               "references": len(rows), "resolved": resolved, "unresolved": len(rows) - resolved,
+               "ambiguous": sum(len(defs[r[1]]) > 1 for r in rows if r[2] is not None)}
+    return summary, rows
+
+
+def refs_of_bytes(workspace, h, heap_name="BDHb", *extra):
+    """`(exit code, result)` of `read-heap-refs` on a file made of the add fixture with the heap
+    block `heap_name` replaced by `h` (`workspace` is a `HeapWorkspace` test)."""
+    raw = fixture(ADD).read_bytes()
+    return read_refs(workspace.write("synthetic.vi", with_heap(raw, h, heap_name)), heap_name,
+                     None, *extra)
