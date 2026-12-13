@@ -49,7 +49,8 @@ HEAP_LIMITS = (
     "behaviour is claimed, and a body is not decoded.")
 
 
-def new_result(command, path=None, member=False, outline=False, rsrc=False, heap=False):
+def new_result(command, path=None, member=False, outline=False, rsrc=False, heap=False,
+               heap_compare=False):
     """A result with every field present; native fields can only be unexecuted/unverified.
 
     `member=True` (the archive member commands) adds the key `member`, `None` until the
@@ -58,6 +59,8 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
     until a container is read, and has no XML version declaration. The slice 1 commands keep
     exactly the 16 original fields. `heap=True` (`read-heap-tree`) adds the key `heap`,
     `None` until a heap is read, with the version declaration of slice 5 and the slice 9 limits.
+    `heap_compare=True` (`compare-heap-tree`) adds the key `heap_compare`, `None` until two
+    heaps are aligned, with the same version declaration; the command sets its own limits text.
     """
     result = {
         "status": None,
@@ -96,6 +99,10 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
         result["version_declaration"] = {"attribute": None, "value": None,
                                          "authority": "declaration-only"}
         result["limits"] = HEAP_LIMITS
+    if heap_compare:
+        result["heap_compare"] = None
+        result["version_declaration"] = {"attribute": None, "value": None,
+                                         "authority": "declaration-only"}
     return result
 
 
