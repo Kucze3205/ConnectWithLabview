@@ -1,0 +1,68 @@
+[
+ {
+  "id": "correct-slice10-spec",
+  "title": "Correct reader slice 10 spec findings 1-4 of review #1226",
+  "role": "researcher",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1226,
+    "name": "probes.py"
+   },
+   {
+    "issue": 1226,
+    "name": "probes-rowsize.txt"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1226
+    ]
+   }
+  ],
+  "body": "## Goal\nCorrect only findings 1-4 of review #1226 (VERDICT NOT-CLEAR, opus) in `docs/research/0274-reading-slice10-spec.md` (sha256 `96a04f975c3a911c4c8896cfac67d85fe4ac119d7d9bcf6af3d6f9cd1d8c0e93`, written by your role in #1223). Report, do not fix anything else: the review reproduced every owner-pair count, row, mutation and cost number, so do not re-measure or rewrite them. Change only the spec (and M§7 of `docs/research/0274-reading-slice10-measurements.md` if finding 1 needs it); no product code. Expected gain: a corrected spec the changed-scope review in this graph passes CLEAR, so the next shaper orders ONE slice 10 implementation session.\n\n## Acceptance\n- [ ] Finding 1 (medium) spec :83 and T14 (:104), M§7: the row bound 4,547 B is too low; #1226 built a row inside the caps that measures 6,115 B nested at `result.heap_compare.differences.rows` (`.session/inputs/1226-probes-rowsize.txt`). Run `python3 -B .session/inputs/1226-probes.py rowsize` (or your own nested measurement) once, then restate the worst-row, envelope, default-page and 1000-page bounds from the nested measurement with stated headroom, or tighten the caps; state T14's exact construction (path segments, pairs per side, value sizes of tag/uid/attribute ints, body length, label length, measured in stdout of the real command).\n- [ ] Finding 2 (low) :51/:65: state `match` and `detail` for `left_only`/`right_only` rows; whether `detail` covers only the names in `fields` or all four fields; where the descendant rows of a `moved` pair with a different digest go.\n- [ ] Finding 3 (low) :47-48: give `alignment.row_order` as a fixed string; say whether `rows_by_field` omits zero counts (T5 implies it does).\n- [ ] Finding 4 (low) T6 (:96): say the five leaves have distinct bodies (with identical bodies #1226 measured positional 3/2, left index 5).\n- [ ] Finding 5 (info) :83: if you touch that line, give the BDHb heap sha256 (`1d54e936…8267` per #1226) and the file sha256 labelled as such.\n- [ ] The spec stays <= 25,600 bytes with its headings; scripts in `.session/`, raw output in `.session/artifacts/`.\n- [ ] Write `.session/artifacts/corrections-0276.md` (<= 3 KB): per finding the new spec line numbers and one sentence of the change; the new sha256 of the spec and of the measurements file; the row-size command and its output. Report both sha256 too.\n\n## Verification\n`python3 -c \"import hashlib,os,sys;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();SP='docs/research/0274-reading-slice10-spec.md';MS='docs/research/0274-reading-slice10-measurements.md';O='96a04f975c3a911c4c8896cfac67d85fe4ac119d7d9bcf6af3d6f9cd1d8c0e93';t=open(SP).read().splitlines();h=['## Scope', '## Interface', '## Alignment', '## Refusals', '## Tests', '## Files', '## Gaps'];P={'src/lvagent/cli.py': '57549f3e46dfe1a3f9f16e237cc68e720b052412f953784c7e71a0679403534c', 'src/lvagent/heapread.py': 'ca20e0fa014b3b518f4d8d832cd2e3251ad1385c04304e4fdaf7e9bfb7da3f57', 'docs/product/cli.md': '77206625d338c69a333c3b1633c807127c5f8dee6531fcfeea40c8a8da402c97', 'tests/heap_support.py': 'e95e6f8907da83ff3ed26393ca8016b16fe1c410518435142343ebd9cdf47b2e'};bad=[f for f,v in P.items() if s(f)!=v];n=os.path.getsize(SP);ok=all(x in t for x in h) and not bad and s(SP)!=O and n<=25600 and os.path.exists(MS);print('spec headings, changed spec, size',n,'product pins:',ok,bad);sys.exit(not ok)\"`\n\n## Context\n- Report #1226 (staged; check `.session/exports/manifest.json`): findings 1-5 with line numbers and evidence.\n- Inputs staged flat in `.session/inputs/`: `1226-probes.py` (the reviewer's aligner and probes; subcommand `rowsize`), `1226-probes-rowsize.txt`.\n- Slice 9 page bound precedent: `docs/research/0270-reading-slice9-spec.md` H9 (Grep `H9`, one hit's lines only).\n- No session can run LabVIEW; names stay parser labels.\n\n## Budget\nTurn cap: 40\n- Spec by `offset`/`limit`: only :40-70, :81-84, :96, :104 and the `## Files`/`## Gaps` lines you change. Measurements file: only M§7 (Grep `^## 7`, then <= 15 lines).\n- Read `.session/inputs/1226-probes.py` only around its `rowsize` function (Grep `rowsize`). No Glob `*`. Do not cat the issue or SKILL.\n- Measure only what finding 1 needs; no other sweeps. Command output under 40 lines. Aim under 2M cache_read.\n",
+  "issue": 1230
+ },
+ {
+  "id": "review-slice10-correction",
+  "title": "Changed-scope review of the slice 10 spec correction",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "blocked_by": [
+   "correct-slice10-spec"
+  ],
+  "inputs": [
+   {
+    "from": "correct-slice10-spec",
+    "name": "corrections-0276.md"
+   },
+   {
+    "issue": 1226,
+    "name": "probes.py"
+   },
+   {
+    "issue": 1226,
+    "name": "probes-rowsize.txt"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1226
+    ]
+   }
+  ],
+  "body": "## Goal\nReview only the changed scope of the slice 10 spec correction (task `correct-slice10-spec` in this graph) against review #1226 findings 1-4 (and 5 if touched). Report, do not fix. The unchanged sections were reproduced by #1226 (owner pairs 16/16, 3,536 mutations, cost, T6-T9): do not re-review or re-measure them. Expected gain: a VERDICT line; CLEAR lets the next shaper order ONE slice 10 implementation session plus its review.\n\n## Acceptance\n- [ ] Pin first: compute and report the sha256 and byte size of `docs/research/0274-reading-slice10-spec.md` and `docs/research/0274-reading-slice10-measurements.md` on your checkout, and check they equal the ones in `.session/inputs/<issue>-corrections-0276.md` (the correction's artifact; find it with Glob `.session/inputs/*corrections-0276.md`).\n- [ ] Finding 1: run `python3 -B .session/inputs/1226-probes.py rowsize` (your probe from #1226) or an equivalent nested measurement of a largest-shape row as the new T14 construction states it; check the new worst-row and page bounds hold with that row and that T14 is writable without guessing value sizes or nesting.\n- [ ] Findings 2-4: check each changed line defines what #1226 named (left_only/right_only `match`/`detail`, `detail` scope, moved-descendant placement; fixed `row_order` string and `rows_by_field` zero rule; T6 distinct bodies) and agrees with the unchanged `## Alignment` text and T2-T9.\n- [ ] Check the diff touches nothing else: `git diff c7c9b0b8 -- docs/research/0274-reading-slice10-spec.md docs/research/0274-reading-slice10-measurements.md` only; list any change outside findings 1-5 as a finding.\n- [ ] Findings in `.session/report.md` with spec line numbers and severity; detailed evidence in `.session/artifacts/`; write no repository file. End the report with exactly one line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n\n## Verification\n`python3 -c \"import hashlib,os,sys;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();SP='docs/research/0274-reading-slice10-spec.md';MS='docs/research/0274-reading-slice10-measurements.md';O='96a04f975c3a911c4c8896cfac67d85fe4ac119d7d9bcf6af3d6f9cd1d8c0e93';t=open(SP).read().splitlines();h=['## Scope', '## Interface', '## Alignment', '## Refusals', '## Tests', '## Files', '## Gaps'];P={'src/lvagent/cli.py': '57549f3e46dfe1a3f9f16e237cc68e720b052412f953784c7e71a0679403534c', 'src/lvagent/heapread.py': 'ca20e0fa014b3b518f4d8d832cd2e3251ad1385c04304e4fdaf7e9bfb7da3f57', 'docs/product/cli.md': '77206625d338c69a333c3b1633c807127c5f8dee6531fcfeea40c8a8da402c97', 'tests/heap_support.py': 'e95e6f8907da83ff3ed26393ca8016b16fe1c410518435142343ebd9cdf47b2e'};bad=[f for f,v in P.items() if s(f)!=v];n=os.path.getsize(SP);ok=all(x in t for x in h) and not bad and s(SP)!=O and n<=25600 and os.path.exists(MS);print('spec headings, changed spec, size',n,'product pins:',ok,bad);sys.exit(not ok)\"`\n\n## Context\n- Report #1226 (staged; check `.session/exports/manifest.json`): your role's findings 1-5 on spec sha `96a04f97…0e93` at c7c9b0b8.\n- Inputs staged flat in `.session/inputs/`: `1226-probes.py`, `1226-probes-rowsize.txt`, and the correction's `corrections-0276.md`.\n- No session can run LabVIEW; say so in the report.\n\n## Budget\nTurn cap: 40\n- The git diff named above, then the changed spec lines by `offset`/`limit` only; M§7 only if changed.\n- `.session/inputs/1226-probes.py` only via its `rowsize` subcommand. No other probes, no Glob `*`. Do not cat the issue or SKILL.\n- Command output under 40 lines. Aim under 1.5M cache_read.\n",
+  "issue": 1231
+ }
+]
