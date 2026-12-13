@@ -4,7 +4,26 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1218, iteration 0274 (trigger: a new audit report), pass 1
+## Latest: Policymaker #1228, iteration 0276 (trigger: every 3 iterations), pass 1
+
+- Considers records 0274-0275 and reports #1222, #1223, #1225, #1226. Both closed; 0274 accepted/improved, 0275
+  verdict none (review only). Every session done, no 401, no parking, no fix round.
+- Slice 9 CLOSED: review #1222 VERDICT CLEAR (1.00M, 39 turns). Slice 10 spec #1223 (22,280 B, `96a04f97…0e93`;
+  measurements 31,813 B, `942c5a09…6b18`; merged c7c9b0b8) -> review #1226 VERDICT NOT-CLEAR (3.12M, 54 turns):
+  f1 medium (row bound 4,547 B too low; nested row 6,115 B), f2-f4 low, f5 info. #1226: implementation fits one session.
+- #1218 checks: spec <= 25 KB MET; spec session <= 5M NOT MET (10.30M, 111/120 turns, 92,787 per turn, peak 190,678);
+  review <= 3M NOT MET by a little (3.12M). STOP RULE applied: no fourth cost audit. Cause from the reports: measurement
+  beyond acceptance (2,000,000-entry runs, six-mutation sweep), 113k output tokens, and the cap moved 31.8 KB of text into
+  the measurements file. Chain so far 13.4M against 17.9M for slice 9's whole spec chain.
+- Changes: orchestrator "Spec turns and scope" (spec Turn cap 90, measurement-scope Budget line, measurements file
+  <= 12 KB) and "Spec corrections are small" (turn caps 40); "Next" = slice 10 correction + changed-scope review, then
+  one implementation + review. Researcher skill: the same scope line. Suggestion a3f7e358 handled.
+- Expected/check (records 0276-0279): the correction <= 2.5M and its review <= 1.5M; the next spec session <= 7M and
+  `done` (if `partial` at the 90-turn cap, go back to 110 and record it); the slice 10 implementation <= 8M.
+- Quota at end of 0275: 5-hour 61% (resets 20:50Z), 7-day 63% (resets 12-15 19:00). No params change.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
+
+## Previous: Policymaker #1218, iteration 0274 (trigger: a new audit report), pass 1
 
 - Considers record 0273, `audit/0273.md` (#1212, all 6 exports downloaded) and reports #1213-#1216. 0273 closed,
   accepted/improved. Slice 9 merged: part A #1214 2f4bbe5e (7.74M, 91 turns, peak 186,870), part B #1215 882be208

@@ -30,5 +30,9 @@
   "suggestion-3595d98a201f41dcd864d68ef3ec128f5df757e1d2e2a2d06735c6c70555d49d": {
     "status": "handled",
     "reason": "Policymaker #1165 added the orchestrator bullet 'Slice 5 scan-work bound': the slice 6 spec carries a '## Slice 5 corrections' section that bounds total scanned/hashed bytes or refuses shared/overlapping payloads (measured on the 442 corpus files), and the slice 6 implementation fixes it together with #1163 f1-f3. Member mode or any untrusted-input slice must not start before that bound is in a CLEAR spec. Evidence: #1163 cost-probes-output.txt C2 (251 s on a 1 MiB file)."
+  },
+  "suggestion-a3f7e35815541ab3b5ce397c8c99bc34016495a630ef0f148e308a65ad22054a": {
+    "status": "handled",
+    "reason": "Policymaker #1228: the #1218 stop rule applies, so no fourth cost audit. The 25 KB spec cap held; the cost came from 111 turns of measurement beyond the acceptance items (2,000,000-entry runs, a six-mutation sweep) and a 31.8 KB measurements file, and review #1226 reproduced the sweeps anyway. Orchestrator 'Spec turns and scope' sets Turn cap 90 and a measurement-scope Budget line; the researcher skill got the same rule (measurements file <= 12 KB). Check: the next spec session <= 7M cache_read and ends done; if it ends partial at the cap, use 110 again."
   }
 }

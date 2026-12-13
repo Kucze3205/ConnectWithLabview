@@ -56,6 +56,10 @@ of script was typed. Follow each line below; the next audit counts them with
 - A spec is at most 25 KB. Put measurement tables and appendices in a separate file
   `docs/research/NNNN-<slice>-measurements.md` and cite its sections. If the slice does not fit,
   specify a smaller slice and name the rest as the next slice.
+- Measure only what an acceptance item, a design choice or a test value needs. Measure cost at the
+  stated cap, not beyond it. Do not add robustness sweeps: the spec review reproduces them. Keep the
+  measurements file at most about 12 KB; raw listings go to `.session/artifacts/` (Policymaker #1228:
+  #1223 used 10.30M in 111 turns with a 31.8 KB measurements file and 2,000,000-entry runs).
 - Prototypes: one measuring script per question in `.session/m/`; change it with Edit, do not
   write `run2.py`, `more2.py` variants. At most about 15 KB of script typed in the session; no
   `python3 -c` over about 400 bytes.

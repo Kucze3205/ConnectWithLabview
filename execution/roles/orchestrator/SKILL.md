@@ -95,7 +95,18 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   The spec review pins the sha256 of both files. If the slice does not fit in 25 KB, specify a smaller slice and
   name the rest as the next slice. Put these lines in the researcher's `## Budget` after `Turn cap`: "Spec <= 25 KB;
   tables in the measurements file. Earlier specs: Grep `^## `, then one section. No Glob `*`. Do not cat the issue
-  or SKILL." Check: the next spec session <= 5M cache_read.
+  or SKILL."
+- **Spec turns and scope (Policymaker #1228).** The 25 KB cap held on slice 10 (22,280 B), but spec #1223 still
+  used 10.30M cache_read in 111 of 120 turns (92,787 per turn, peak 190,678). It measured beyond its acceptance
+  (2,000,000-entry runs, a six-mutation corpus sweep), and the 31.8 KB measurements file moved text out of the
+  spec. Spec review #1226 reproduced the sweeps itself. In each new spec task: `Turn cap: 90`; add the Budget
+  line "Measure only what an acceptance item, a design choice or a test value needs; cost at the cap, not
+  beyond. No extra sweeps: the review reproduces them. Measurements file <= 12 KB; raw output to
+  `.session/artifacts/`." Check: the next spec session <= 7M cache_read and ends `done`. If it ends `partial` at
+  the turn cap, use 110 again.
+- **Spec corrections are small.** A correction of named findings reads only the cited lines and the reviewer's
+  probe output, changes only those lines, and re-pins both sha256. Turn cap 40. Its changed-scope review runs
+  only the reviewer's named probe (for example `probes.py rowsize`) and checks the changed lines. Turn cap 40.
 - **The epilogue runs Verification without `LABVIEW_ENVIRONMENT` (#1096).** Sessions have it; the epilogue does not.
   A test that needs it must skip as a whole (`self.skipTest`), never skip subtests and then assert a total. Put this
   acceptance item in every implementation task: "run the Verification command once with `LABVIEW_ENVIRONMENT` removed
@@ -114,13 +125,15 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   Reader slice 7, `read-rsrc-member-inventory` (spec `2c5ef104…2d95`, #1181, review #1182 CLEAR, 424 tests) merged
   0265 (8ee04b86). Reader slice 8, `find-declared-references` (spec `10d775c0…ab00c`, review #1193 CLEAR, #1196,
   review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5).
-- **Next: finish the slice 9 review, then the slice 10 spec (Policymaker #1218).** Slice 9 `read-heap-tree` is
-  merged (part A #1214 2f4bbe5e, part B #1215 882be208, 551 tests; spec `aefd2309…923b`). Its review #1216 ended
-  `partial`: the provider returned 401 (a credential failure, not the quota) after 38 turns. Order one `reviewer`
-  (opus) that does only the checks #1216 left: probes (own framing, two H4 mutations, hash refusal, slice 1-8 byte
-  identity), both suite runs, #1209 N1. Stage #1216's report (`exports` source `reports`, session 1216); keep its
-  findings 1-2. Turn cap about 40. In the same graph, order the slice 10 spec: a heap alignment slice for "explain a
-  diagram difference" (#1202 G9: a positional compare misaligns after one inserted entry), under "Small specs".
+- **Next: correct the slice 10 spec, then implement it (Policymaker #1228).** Slice 9 `read-heap-tree` is CLOSED
+  (merged 2f4bbe5e + 882be208, 551 tests; review #1222 VERDICT CLEAR). Slice 10 `compare-heap-tree` spec #1223
+  (`docs/research/0274-reading-slice10-spec.md` `96a04f97…0e93`, measurements `942c5a09…6b18`, merged c7c9b0b8)
+  got review #1226 VERDICT NOT-CLEAR: finding 1 medium (row bound 4,547 B is too low; nested row measures
+  6,115 B; T14 construction), findings 2-4 low, 5 info. Order one correction (`researcher`) of findings 1-4 and
+  its changed-scope review (`reviewer`, opus) in one graph, under "Spec corrections are small". Stage report 1226
+  (`exports` source `reports`, session 1226) and inputs `{issue: 1226, name: probes.py}`, `{issue: 1226, name: probes-rowsize.txt}`. After
+  CLEAR: one implementation task (#1226: fits one session) + review in one graph. After slice 10, choose the next
+  slice by the goal task it serves (for example "explain VI computation": nodes and wires from the heap tree).
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,
