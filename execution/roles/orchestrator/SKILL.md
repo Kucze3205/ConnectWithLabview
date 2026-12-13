@@ -124,16 +124,16 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   `57b8c89a…fd59`, review #1168 CLEAR, #1171, review #1172 VERDICT CLEAR, 373 tests) merged 0263 (bda56722).
   Reader slice 7, `read-rsrc-member-inventory` (spec `2c5ef104…2d95`, #1181, review #1182 CLEAR, 424 tests) merged
   0265 (8ee04b86). Reader slice 8, `find-declared-references` (spec `10d775c0…ab00c`, review #1193 CLEAR, #1196,
-  review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5).
-- **Next: correct the slice 10 spec, then implement it (Policymaker #1228).** Slice 9 `read-heap-tree` is CLOSED
-  (merged 2f4bbe5e + 882be208, 551 tests; review #1222 VERDICT CLEAR). Slice 10 `compare-heap-tree` spec #1223
-  (`docs/research/0274-reading-slice10-spec.md` `96a04f97…0e93`, measurements `942c5a09…6b18`, merged c7c9b0b8)
-  got review #1226 VERDICT NOT-CLEAR: finding 1 medium (row bound 4,547 B is too low; nested row measures
-  6,115 B; T14 construction), findings 2-4 low, 5 info. Order one correction (`researcher`) of findings 1-4 and
-  its changed-scope review (`reviewer`, opus) in one graph, under "Spec corrections are small". Stage report 1226
-  (`exports` source `reports`, session 1226) and inputs `{issue: 1226, name: probes.py}`, `{issue: 1226, name: probes-rowsize.txt}`. After
-  CLEAR: one implementation task (#1226: fits one session) + review in one graph. After slice 10, choose the next
-  slice by the goal task it serves (for example "explain VI computation": nodes and wires from the heap tree).
+  review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5). Reader slice 9, `read-heap-tree` (merged 2f4bbe5e +
+  882be208, 551 tests, review #1222 CLEAR) 0274.
+- **Next: finish the slice 10 implementation, then review it (Policymaker #1241).** Slice 10 `compare-heap-tree`
+  spec `docs/research/0274-reading-slice10-spec.md` sha256 `59c79819…62bf` is CLEAR (#1235). Implementation #1238
+  stopped on the 5-hour quota (`rate_limit`) as `partial` at tag `iter/0278/1238` (4f75741a): code written
+  (`heapcompare.py`, `heapread.walk`, `xmlread`, `cli.py`, part of `tests/heap_support.py`); tests T1-T18, the
+  `tests/test_read_refs_cases.py` edit, the `cli.md` section, T18 and both suite runs are missing (#1238 `## What next`).
+  Order one finishing task (`start_branch: task/1238`, profile cap, rule "A `rate_limit` stop keeps the profile cap")
+  + the review of #1237's graph `blocked_by` it, in one graph. After CLEAR, choose the next slice by the goal task it
+  serves (for example "explain VI computation": nodes and wires from the heap tree; spec G5 :132).
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,
@@ -303,8 +303,12 @@ Each task is one session's work and a section set the protocol defines. Rules:
 
 ## Working memory
 
-`journal/working-memory.md` is the only journal file, rewritten by you each iteration and kept to about 150 lines.
-It is the input of the next orchestrator starting cold. An index, not a store: the gist and exact references
+`journal/working-memory.md` is the only journal file, rewritten by you each iteration and kept to at most 12 KB
+(check with `python3 -c "import os; print(os.path.getsize('journal/working-memory.md'))"`), lines of at most
+200 characters. Every orchestrator turn re-reads it: at 0278 it was 34 KB (159 lines of up to 1 KB), about 8.5k
+tokens in each of 20-29 turns (Policymaker #1241). `## Considered` keeps the last 3 iterations; `## State` keeps
+open threads and one line for all closed ones; `## Tried` keeps lessons a task body still needs. Older text stays
+in git history: write its commit, do not copy it. It is the input of the next orchestrator starting cold. An index, not a store: the gist and exact references
 (record, issue, file and line), never copied report text. Sections, in order:
 
 1. `## Considered`: which records and reports this version takes into account.

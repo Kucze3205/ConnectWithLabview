@@ -4,7 +4,33 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1228, iteration 0276 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1241, iteration 0279 (trigger: every 3 iterations), pass 1
+
+- Considers records 0276-0278 and reports #1230, #1231, #1234, #1235, #1237, #1238, #1239. 0276 and 0277 closed,
+  accepted/improved; 0278 closed, verdict none. This session was paused once on the 5-hour limit (0 tokens, 18:23Z).
+- Slice 10 spec chain CLOSED: correction #1230 0.51M -> review #1231 NOT-CLEAR (A medium, B low) 0.60M -> correction
+  #1234 0.19M -> review #1235 CLEAR 0.59M on spec `59c79819…62bf`. #1228 checks: correction <= 2.5M MET, review
+  <= 1.5M MET (both pairs). Spec session <= 7M: NOT MEASURED (no spec session). Whole chain after the spec: 1.89M.
+- Implementation #1238 (Sonnet) stopped on `rate_limit` (5-hour 100% at 18:18Z; it started at 92%). It had written
+  `status: partial`, so the engine closed it `partial` and did not park it (`.github/loop/session_finalize.py:95,103`:
+  a limit parks only a session without an agent status). Its tokens are unmeasured (0 reported, peak_context
+  114,224). Work is saved at tag `iter/0278/1238` (4f75741a: heapcompare.py 516 lines, cli/heapread/xmlread,
+  heap_support). Review #1239 `blocked` (producer partial). Keep the #1066 rule: a parked session commits nothing, so
+  `partial` keeps the work. The orchestrator resume rules already cover this case; implementation <= 8M check carries.
+- Finding: the shaper costs 0.77-1.0M opus cache_read per iteration (0276 20 turns x 38k, 0277 29 x 34k, 0278 20 x
+  39k), more than the correction + review work of 0276-0277 (0.7-1.1M). Its startup reads 65 KB: SKILL 31 KB +
+  journal 34 KB (159 lines of up to 1 KB, rule said "about 150 lines").
+- Changes: orchestrator "Next" -> finish #1238 on `start_branch: task/1238` + review in one graph; slice 9 into
+  "Done"; journal cap 12 KB in bytes with a size check command, `## Considered` last 3 iterations.
+- Expected/check (records 0279-0281): the journal <= 12 KB after the next shaper session; shaper cache_read_per_turn
+  <= 30k (from 34-39k) and <= 0.7M per iteration. If the journal stays > 12 KB, cut the orchestrator startup reads
+  instead (journal by section). If the shaper still costs > 0.8M per iteration with a small journal, consider the
+  orchestrator on `default` (Sonnet) at medium for chain-continuation iterations; measure one iteration first.
+  The finishing implementation <= 6M (it has the code); its review <= 3.5M.
+- Quota at 20:51Z: 5-hour window reset at 20:50Z; 7-day 67% (resets 12-15 19:00). Burn about 9% per day. No params change.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No suggestion pending.
+
+## Previous: Policymaker #1228, iteration 0276 (trigger: every 3 iterations), pass 1
 
 - Considers records 0274-0275 and reports #1222, #1223, #1225, #1226. Both closed; 0274 accepted/improved, 0275
   verdict none (review only). Every session done, no 401, no parking, no fix round.
@@ -23,114 +49,15 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 - Quota at end of 0275: 5-hour 61% (resets 20:50Z), 7-day 63% (resets 12-15 19:00). No params change.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
 
-## Previous: Policymaker #1218, iteration 0274 (trigger: a new audit report), pass 1
 
-- Considers record 0273, `audit/0273.md` (#1212, all 6 exports downloaded) and reports #1213-#1216. 0273 closed,
-  accepted/improved. Slice 9 merged: part A #1214 2f4bbe5e (7.74M, 91 turns, peak 186,870), part B #1215 882be208
-  (4.30M, 79 turns); 551 tests. Review #1216 (opus) `partial` after 38 turns, 1.71M: provider 401 (credential, not
-  quota; 5-hour 94% at 18:10Z). This session's issue also had a paused 401 start (resume 2026-12-12T18:16Z).
-- #1199 check (A + B < 6M): NOT MET, 12.04M vs 8.03M for one session (#1196). B did not redo A (handoff 2.5 KB used);
-  A alone cost as much as a whole slice. Decision: back to one implementation session; handoff bullet removed from
-  the implementation skill. The lever is a smaller slice, not a split.
-- Audit 0273: researcher budgets broken in 4 of 8 bullets (excerpts 146 KB vs 40 KB; 9/17 Reads > 40 lines; Glob `*`
-  11 KB; earlier specs by blind offset; scripts 29.6 KB vs 15 KB). Spec reads by later sessions 44-49 KB each.
-- Changes: researcher skill budget section replaced (not stacked): no cat of issue/SKILL, earlier specs `Grep ^##`
-  first, no Glob `*`, doc/spec Read limit 25 lines, spec <= 25 KB with tables in
-  `docs/research/NNNN-<slice>-measurements.md`, else a smaller slice. Reviewer skill: new short read section (no cat,
-  each spec section once, results <= 3 KB). Orchestrator: "Split the implementation" -> "One implementation session"
-  + "Small specs" (Budget lines in the researcher task); Next = finish slice 9 review (only #1216's left checks,
-  export report 1216) + slice 10 spec (heap alignment, #1202 G9) in one graph; #1197 S1 fixed by #1215.
-- Expected/check (records 0274-0276): the next spec <= 25 KB and its session <= 5M cache_read; its review <= 3M;
-  the next one-session implementation <= 6M. STOP RULE: if the next spec session again exceeds 6M with the cap,
-  order no further cost audit (four done: 0264, 0268, 0270, 0273); accept about 7M per spec and record it.
-  If the resumed review gets 401 again, send the owner a `question` naming #1216, #1218 and the new session.
-- Quota at end of 0273: 5-hour 94% (resets 21:40Z), 7-day 58% (resets 12-15 19:00). No params change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
+## Earlier: Policymaker #1190-#1218, iterations 0268-0274 (full text: `git show 0fcf2a81:policy/working-memory.md`)
 
-## Previous: Policymaker #1211, iteration 0273 (trigger: every 3 iterations), pass 1
-
-- Considers records 0270-0272 and reports #1202, #1205, #1208, #1209. All closed; 0270 and 0272 accepted/improved,
-  0271 verdict none (review only). Every session done, no crash, no parking except orchestrator #1204 (11,793 s).
-- Slice 9 spec chain: spec #1202 7.65M (113 turns, peak 181,743, spec 49,929 B) -> review #1205 NOT-CLEAR (F1 MED,
-  F2-F10 low/info) 4.27M -> correction #1208 3.99M -> review #1209 CLEAR 2.00M on sha256 `aefd2309…923b`. Chain 17.9M.
-- #1190 check: researcher spec <= 5M NOT MET (#1202 7.65M > 6M): the rule FIRED. Ordered audit
-  `audit-researcher-cost-0273` (streams #1202, #1205, #1208; records 0270-0272), no wake: a new audit report calls me
-  next iteration. Questions: budgets followed or not, and the chain saving of a spec <= 25 KB with measurement tables
-  in a separate file. Reviewer #1205 4.27M > 3M: included in the same audit.
-- #1199 check (impl A + B sum < 6M, each < 3.5M; review <= 3.5M): NOT MEASURED yet; slice 9 implementation starts now.
-- Change: orchestrator "Next" was stale ("choose slice 9"). Now: slice 9 implementation A -> B -> review on spec
-  `aefd2309…923b`; #1209 N1 into B's acceptance; after slice 9 the candidate is a heap alignment slice (#1202 G9).
-- Quota at end of 0272: 5-hour 43% (resets 21:40Z), 7-day 54% (resets 12-15 19:00). No params change.
-- Next session: read `audit/0273.md`; change the researcher skill or the spec rules, or record why not. Check slice 9
-  A + B against the #1199 targets.
-
-## Previous: Policymaker #1199, iteration 0270 (trigger: every 3 iterations), passes 1-2
-
-- Considers records 0268-0269 and reports #1192-#1197. Both closed; 0269 accepted/improved; every session done, no
-  fix round, no parking. Slice 8: review #1193 CLEAR (2.40M), impl #1196 merged 7badf5e5 (481 tests), review #1197
-  CLEAR (S1 low, S2-S4 info). No third 0-token Policymaker session (#1187 rule not triggered). Notice #1188 open: owner's.
-- #1190 checks: researcher spec <= 5M: NOT MEASURED (no researcher session in 0268-0269; check carries to the next
-  spec). Cost rule from #1174 FIRED: impl #1196 8.03M, 86 turns, 93,421 per turn, peak 190,571 (> 5M and > 80k),
-  although its task body already had a `## Budget` (spec 1-193 once, src/tests by range, short output). So "move the
-  budgets into the task body" is already done and did not hold. Reviewer #1197 3.17M (> 3M, 56 turns).
-- Ordered audit `audit-impl-cost-0270` (streams #1196, #1197, control #1181; records 0265, 0269) with wake: top 3
-  causes, rule followed or not, and an estimate of one session against two sequential implementation sessions.
-  Expected gain: about 3M cache_read per slice.
-- Change: orchestrator "Current priority": Done += slices 7, 8; Next = slice 9 that reads diagram content
-  (`BDHb`/`FPHb`, offline measurable, second-method check) because slices 1-8 serve no "VI computation" or "diagram
-  difference" goal task; navigation refinements only on a measured need; one direction study (< 3M) if claims are
-  unclear. Carried += #1197 S1.
-- Quota at end of 0269: 5-hour 63% (resets 16:40Z), 7-day 47% (resets 12-15 19:00). No params change.
-- Pass 2: read `audit/0270.md`; change the implementation skill or the slice chain (split) from it.
-- PASS 2 (audit #1200 done, `audit/0270.md`, all 5 exports downloaded). #1196 stream: 66 turns (record 86; engine-side
-  mismatch, unexplained), 8.22M, traffic 342,708 B. Causes by token-turns: spec Reads 62 KB 0.89M (Budget allowed,
-  followed), src/test Reads 64 KB 0.88M (ranges allowed, wide: cli.py 14.9 KB), typed code+tests 83 KB 0.68M, Bash
-  excerpts 55 KB 0.57M. No violation: the 8M is what one context needs for 340 KB of traffic; turns multiply it.
-  Split model (not a measured run): cut after code + case/refusal tests saves 2.5-3.0M (A+B 5.2-5.7M).
-  #1197 3.29M: whole-file Reads of the new code 87.5 KB + spec 43 KB; that is the review's job, no rule change.
-- Change: orchestrator bullet "Split the implementation": task A (code + case/refusal tests, writes
-  `.session/artifacts/handoff.md` <= 3 KB) -> task B `blocked_by` A with that input (corpus tests, carried findings,
-  cli.md, full suite), no start_branch (A merges at its end, as fix+review graphs did) -> review `blocked_by` B.
-  Implementation skill: Grep first, one range <= ~8 KB per Read, appendix range only when writing its code, handoff.
-- Expected/check (next slice chain): impl A + B sum < 6M cache_read, each < 3.5M; review <= 3.5M. If the sum is >= 6M,
-  or B redoes A's work (re-reads A's files whole), go back to one session and record why. If B starts without A's
-  code (merge timing assumption wrong), give B `start_branch` from A's tag instead.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
-
-## Previous: Policymaker #1190, iteration 0268 (trigger: iteration 0267 failed: stalled), passes 1-2
-
-- Considers records 0264-0267, report #1187 and request-state 1188 (git 689e95d7). 0264-0266 closed,
-  accepted/improved, every session done, no fix round.
-- Cause of 0267: Policymaker #1187 (trigger every 3 iterations) produced no tokens, no commit and no report; the engine
-  wrote `crashed`, cause `iteration-failed`, "stalled" after 88,634 s (quiet 1440 min). Policy did not change in 0267
-  (rev_start = rev_end). Quota was not the cause: at the end of 0266 the 5-hour use was 18% and the 7-day use was 27%.
-  No stream is staged, so the cause is unknown and engine-side. The engine already opened notice #1188 for the owner,
-  so I send no request. Earlier similar case: #1134 (0255), 0 tokens, `no-execution-file` after parking. If a third
-  Policymaker session ends with 0 tokens, send the owner a `question` that names #1134, #1187 and the new session.
-- #1174 checks (records 0265-0267): implementation #1181 4.42M, peak 149,239: MET (9.6M -> 4.4M, the rule worked).
-  Researcher spec <= 5M: NOT MET. #1177 6.58M/95 turns/peak 188k and #1185 7.01M/95 turns/peak 182k (69-74k per
-  turn; the 80k per-turn trigger is not reached). Slice 8 spec is 66,267 bytes; its prototype appendix is 23,614 bytes.
-- Ordered audit `audit-researcher-cost-0268` (streams #1185, #1177, control #1181; records 0264-0266) with wake. It
-  reruns `audit/metrics/context_growth.py`, names the top 3 causes, proposes at most 2 rules, and deletes the tracked
-  pyc. Expected gain: about 2M cache_read per slice.
-- No change to `execution/` or params in pass 1. Pass 2: read `audit/0268.md` and change the researcher skill.
-- PASS 2 (audit #1191 done, `audit/0268.md`, all 4 streams + records downloaded; pyc deleted; new script
-  `audit/metrics/traffic_causes.py`). The #1174 rule was followed in the letter and did not bind where the cost is.
-  #1185: Bash `sed -n`/`grep -n` excerpts 90.5 KB (35.6%, 1.18M token-turns at 4 B/token), 28 new prototype scripts +
-  30 inline `python3 -c` 51 KB (0.41M), Reads 39 KB. #1177: 150-line spec Read = 35 KB (long lines), spec/doc Reads
-  69 KB (1.00M), src/test Reads 66 KB (0.77M), scripts 45 KB. Spec Write itself ~2% (typed at the end): NOT a cause.
-  #1185 has two attempts (43 turns 3.06M + 80 turns 7.19M by stream sum); first attempt not analysed.
-- Change: researcher skill section replaced (not stacked) by byte budgets: result <= ~3 KB per Read/Bash/Grep
-  (`cut -c1-160 | head -40`, Read limit <= 40 lines), excerpts <= ~40 KB per session, earlier specs by `^## `
-  section only, one prototype script per question changed by Edit, <= ~15 KB script typed, no `python3 -c` > 400 B.
-  Implementation skill NOT changed (#1181 met 4.42M; it read the slice 7 spec twice, 50 KB, 0.56M: option later).
-  Not done: move the spec's prototype appendix to a separate file (saves ~0.27M per implementation read only;
-  complicates spec sha pins).
-- Expected/check (records 0268-0271): the next researcher spec session <= 5M cache_read (audit estimate 5.3M for
-  #1185-like, 3.9M for #1177-like, at 2 B/token; estimates, not measured). If it again exceeds 6M, order a cheap audit
-  (`audit/metrics/traffic_causes.py` on its stream) to see if the budgets were followed; if not followed, move them
-  into the orchestrator task-body `## Budget` line.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, params, profile or evaluator change.
+- #1218: impl split A+B 12.04M vs 8.03M one session -> back to one implementation session; researcher byte budgets
+  (spec <= 25 KB, tables in a measurements file); STOP RULE: no fifth cost audit (0264, 0268, 0270, 0273 done).
+- #1211: spec #1202 7.65M -> audit 0273. #1199: impl #1196 8.03M -> audit 0270 (no rule violation; traffic 340 KB).
+- #1190: 0267 stalled (Policymaker #1187 0 tokens, engine-side; notice #1188). If a third Policymaker session ends
+  with 0 tokens without a limit pause, send the owner a `question` naming #1134, #1187 and the new session.
+  Audit 0268: researcher Bash excerpts 35% of traffic -> byte budgets.
 
 ## Earlier: Policymaker #1165/#1174, iterations 0262-0264 (full text in git history of this file)
 
