@@ -218,6 +218,83 @@ def second_parse(h):
     return out
 
 
+# ---- slice 10 (spec 0274): synthetic forests, entry tuples and the compare command ----
+
+COMPARE_COMMAND = "compare-heap-tree"
+COMPARE_FIELDS = rs.FIELDS | {"heap_compare"}
+COMPARE_WORDS = ("No LabVIEW was run", "not what a difference means", "is a heuristic",
+                 "not verified LabVIEW names")
+UID_ATTRIBUTE = -3
+
+
+def leaf(tag=172, body=b"\x00\x00\x00\x00", uid=None, attrs=(), extended=False, size_spec=None):
+    """One leaf entry; `uid` becomes the last attribute -3; the size_spec follows the body
+    (1-4 bytes exact, longer 6, empty 0) unless given."""
+    pairs = list(attrs) + ([(UID_ATTRIBUTE, uid)] if uid is not None else [])
+    if size_spec is None:
+        size_spec = len(body) if 1 <= len(body) <= 4 else 6 if body else 0
+    return entry(LEAF, tag, size_spec, pairs, body, extended)
+
+
+def node(tag, *children, uid=None, attrs=(), extended=False):
+    """An open entry, the `children` (bytes of entries) and its close."""
+    pairs = list(attrs) + ([(UID_ATTRIBUTE, uid)] if uid is not None else [])
+    return (entry(OPEN, tag, 0, pairs, b"", extended) + b"".join(children)
+            + entry(CLOSE, tag, 0, (), b"", extended))
+
+
+def forest(*parts):
+    """A heap: the root open tag -7 at entry 0, the `parts` and its close."""
+    return heap(node(-7, *parts))
+
+
+def entry_tuples(h):
+    """`(scope, tag, size_spec, attributes, body, offset, end)` per entry of heap `h`, from the
+    test-side parser (`second_parse`), the input of `heapcompare.align`."""
+    return [(SCOPES[e["scope"]], e["tag"], e["size_spec"], tuple(e["attrs"]),
+             None if e["size_spec"] in (0, 7) else e["body"], e["start"], e["end"])
+            for e in second_parse(h)]
+
+
+def difflib_unmatched(left, right):
+    """`(left, right)` counts of entries `difflib.SequenceMatcher` leaves unmatched, comparing
+    (scope, tag, size_spec, attributes, body) of the entry tuples (the second method of M§2)."""
+    import difflib
+    a, b = [t[:5] for t in left], [t[:5] for t in right]
+    matched = sum(m.size for m in difflib.SequenceMatcher(None, a, b, autojunk=False)
+                  .get_matching_blocks())
+    return len(a) - matched, len(b) - matched
+
+
+def positional_differing(left, right):
+    """Entries compared by index on the first five tuple items, plus the length difference."""
+    return sum(a[:5] != b[:5] for a, b in zip(left, right)) + abs(len(left) - len(right))
+
+
+def compare_argv(left, right, heap_name, lsha=None, rsha=None, *extra):
+    """The arguments of a `compare-heap-tree` call; a hash defaults to the file's sha256."""
+    left, right = pathlib.Path(left), pathlib.Path(right)
+    lsha = rsrc.sha256_bytes(left.read_bytes()) if lsha is None else lsha
+    rsha = rsrc.sha256_bytes(right.read_bytes()) if rsha is None else rsha
+    return [COMPARE_COMMAND, str(left), str(right), "--heap", heap_name,
+            "--expect-left-sha256", lsha, "--expect-right-sha256", rsha, *extra]
+
+
+def compare_trees(left, right, heap_name="BDHb", lsha=None, rsha=None, *extra):
+    """`(exit code, result)` of `compare-heap-tree` through `cli.main` in this process, with the
+    checks of `rsrc.run_main_checked` (empty `TMPDIR`, both inputs unchanged)."""
+    code, out, _ = rsrc.run_main_checked(compare_argv(left, right, heap_name, lsha, rsha, *extra),
+                                         [left, right])
+    return code, json.loads(out)
+
+
+def compare_stdout(left, right, heap_name="BDHb", *extra):
+    """`(exit code, stdout text)` of the same call, for the output bound."""
+    code, out, _ = rsrc.run_main_checked(compare_argv(left, right, heap_name, None, None, *extra),
+                                         [left, right])
+    return code, out
+
+
 # ---- the upstream reader, extracted by AST from the pinned source ----
 
 def check_pinned():

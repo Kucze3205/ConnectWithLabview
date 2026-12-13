@@ -14,7 +14,7 @@ import stat
 import sys
 import tempfile
 
-from lvagent import (family, heapread, refindex, rsrccompare, rsrcread, xmlmember, xmloutline,
+from lvagent import (family, heapcompare, heapread, refindex, rsrccompare, rsrcread, xmlmember, xmloutline,
                      xmlread, xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
@@ -25,8 +25,9 @@ COMPARE_COMMANDS = ("read-rsrc-compare",)
 RSRC_COMMANDS = ("read-rsrc-inventory", "read-rsrc-member-inventory") + COMPARE_COMMANDS
 INDEX_COMMANDS = ("find-declared-references",)
 HEAP_COMMANDS = ("read-heap-tree",)
+HEAP_COMPARE_COMMANDS = ("compare-heap-tree",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
-                 + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS)
+                 + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -443,6 +444,24 @@ def build_parser():
                    default=heapread.DEFAULT_LIMIT,
                    help=f"entries per page, 1 to {heapread.MAX_LIMIT} (default "
                         f"{heapread.DEFAULT_LIMIT})")
+    p = sub.add_parser("compare-heap-tree",
+                       help="align the framed heap entries of two binary .vi/.vim/.ctl files "
+                            "as a tree: which nodes are changed, only on one side or moved, "
+                            "not what a difference means")
+    p.add_argument("left", metavar="LEFT", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("right", metavar="RIGHT", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--heap", required=True, choices=heapcompare.HEAPS,
+                   help="heap block to align: BDHb or FPHb (exact)")
+    p.add_argument("--expect-left-sha256", required=True, type=_sha256_arg,
+                   help="sha256 LEFT must have")
+    p.add_argument("--expect-right-sha256", required=True, type=_sha256_arg,
+                   help="sha256 RIGHT must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first row to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, heapcompare.MAX_LIMIT),
+                   default=heapcompare.DEFAULT_LIMIT,
+                   help=f"rows per page, 1 to {heapcompare.MAX_LIMIT} (default "
+                        f"{heapcompare.DEFAULT_LIMIT})")
     p = sub.add_parser("find-declared-references",
                        help="list the files of a manifest that declare a string equal to NAME "
                             "(declared strings, not resolved dependencies)")
@@ -467,6 +486,8 @@ def _new_read_result(command, path=None, **kinds):
     """A read result; the compare and index commands carry their own limits text."""
     if command in COMPARE_COMMANDS:
         return rsrccompare.new_compare_result(command, path)
+    if command in HEAP_COMPARE_COMMANDS:
+        return heapcompare.new_compare_result(command, path)
     if command in INDEX_COMMANDS:
         return refindex.new_index_result(command, path)
     return xmlread.new_result(command, path, **kinds)
@@ -503,6 +524,10 @@ def main(argv=None):
                 result, code = heapread.read_heap_tree(
                     args.command, args.file, args.heap, args.expect_sha256, args.offset,
                     args.limit)
+            elif args.command in HEAP_COMPARE_COMMANDS:
+                result, code = heapcompare.read_heap_compare(
+                    args.command, args.left, args.right, args.heap, args.expect_left_sha256,
+                    args.expect_right_sha256, args.offset, args.limit)
             elif args.command in COMPARE_COMMANDS:
                 result, code = rsrccompare.read_rsrc_compare(
                     args.command, args.left, args.right, args.expect_left_sha256,

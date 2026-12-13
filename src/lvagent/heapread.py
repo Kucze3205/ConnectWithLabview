@@ -98,25 +98,28 @@ def _attributes(tag, pairs):
     return out
 
 
-def frame(h, offset, limit):
-    """One pass over the decompressed heap `h`: `(framing counters, entries of the window)`.
+def walk(h, cap=None):
+    """Generator over the entries of the decompressed heap `h`, one tuple per entry.
 
-    Raises `Stop` at the first failing entry. Entry dictionaries are built only for the
-    entries `offset <= index < offset + limit`; memory is O(window + depth).
+    Yields `(index, offset, end, depth, scope, tag, tag_form, name, size_spec, attributes,
+    body)` with `scope` one of `SCOPES`, `attributes` a tuple of `(id, value)` pairs and `body`
+    the raw body bytes (`None` for size specification 0 and 7). Raises `Stop` at the first
+    failing entry and, once every entry is yielded, when the open entries are not all closed.
+    With `cap`, reaching entry number `cap + 1` raises `compare-entry-limit` instead of the
+    slice 9 `heap-entry-limit` bound; memory is O(depth).
     """
     n = len(h)
     if int.from_bytes(h[:4], "big") != n - 4:
         raise Stop("heap-length-prefix",
                    f"inner length prefix {int.from_bytes(h[:4], 'big')} is not heap bytes - 4 "
                    f"({n - 4})", 0)
-    p, count, depth_max, pair_count, extended, unnamed = 4, 0, 0, 0, 0, 0
-    sizes = [0] * 8
+    p, count = 4, 0
     stack = []  # (tag, name, class context before the entry, offset)
     context = heapnames.DEFAULT_CONTEXT
-    stop = offset + limit
-    page = []
     tag_name = heapnames.tag_name
     while p < n:
+        if cap is not None and count == cap:
+            raise Stop("compare-entry-limit", f"more than {cap} entries", p)
         if count == MAX_ENTRIES:
             raise Stop("heap-entry-limit", f"more than {MAX_ENTRIES} entries", p)
         start = p
@@ -130,7 +133,6 @@ def frame(h, offset, limit):
                 raise Stop("heap-truncated", "an extended tag id runs past the end", start)
             tag = int.from_bytes(h[p:p + 4], "big", signed=True)
             p += 4
-            extended += 1
         else:
             tag = raw_tag - 31
         if scope == 3:
@@ -148,7 +150,7 @@ def frame(h, offset, limit):
                 attr_id, p = _s124(h, p, n, start)
                 value, p = _s24(h, p, n, start)
                 pairs.append((attr_id, value))
-            pair_count += c
+            pairs = tuple(pairs)
         if size_spec == 6:
             length, p = _u124(h, p, n, start)
         else:
@@ -173,26 +175,46 @@ def frame(h, offset, limit):
                 for attr_id, value in pairs:  # the last attribute -2 decides, as upstream's dict
                     if attr_id == CLASS_ATTRIBUTE:
                         context = heapnames.class_context(tag, value)
-        if depth > depth_max:
-            depth_max = depth
-        if name is None:
-            unnamed += 1
-        sizes[size_spec] += 1
-        if offset <= count < stop:
-            page.append({
-                "index": count, "offset": start, "end": p, "depth": depth,
-                "scope": SCOPES[scope], "tag": tag,
-                "tag_form": "extended" if raw_tag == 1023 else "compact",
-                "name": name, "name_source": heapnames.SOURCE if name is not None else None,
-                "size_spec": size_spec, "attributes": _attributes(tag, pairs),
-                "inline_bool": False if size_spec == 0 else True if size_spec == 7 else None,
-                "body": None if size_spec in (0, 7) else _body(h, body_offset, length)})
+        yield (count, start, p, depth, SCOPES[scope], tag,
+               "extended" if raw_tag == 1023 else "compact", name, size_spec, pairs,
+               None if size_spec in (0, 7) else h[body_offset:p])
         count += 1
     if stack:
         tag, _, _, open_offset = stack[-1]
         raise Stop("heap-unbalanced", f"{len(stack)} open entries left at the end; the innermost "
                    f"is at offset {open_offset} with tag {tag}", n)
-    framing = {"entries": count, "end_offset": p, "max_depth": depth_max,
+
+
+def frame(h, offset, limit):
+    """One pass over the decompressed heap `h`: `(framing counters, entries of the window)`.
+
+    Raises `Stop` at the first failing entry. Entry dictionaries are built only for the
+    entries `offset <= index < offset + limit`; memory is O(window + depth).
+    """
+    count, depth_max, pair_count, extended, unnamed, end = 0, 0, 0, 0, 0, 4
+    sizes = [0] * 8
+    stop = offset + limit
+    page = []
+    for (index, start, end, depth, scope, tag, tag_form, name, size_spec, pairs,
+         body) in walk(h):
+        if depth > depth_max:
+            depth_max = depth
+        pair_count += len(pairs)
+        if tag_form == "extended":
+            extended += 1
+        if name is None:
+            unnamed += 1
+        sizes[size_spec] += 1
+        if offset <= index < stop:
+            page.append({
+                "index": index, "offset": start, "end": end, "depth": depth,
+                "scope": scope, "tag": tag, "tag_form": tag_form,
+                "name": name, "name_source": heapnames.SOURCE if name is not None else None,
+                "size_spec": size_spec, "attributes": _attributes(tag, pairs),
+                "inline_bool": False if size_spec == 0 else True if size_spec == 7 else None,
+                "body": None if body is None else _body(h, end - len(body), len(body))})
+        count = index + 1
+    framing = {"entries": count, "end_offset": end, "max_depth": depth_max,
                "attribute_pairs": pair_count, "extended_tag_entries": extended,
                "size_spec_counts": {str(i): c for i, c in enumerate(sizes) if c},
                "balanced": True}
@@ -224,16 +246,32 @@ def decompress(payload, heap):
     return data, declared
 
 
-def tree(raw, heap, offset, limit):
-    """The `heap` object of a successful read; raises `rsrcread.Refusal` for a refused file."""
-    _, blocks = rsrcread.parse(raw)
+def select_block(raw, blocks, heap):
+    """`(block, payload)` of the one `heap` block; raises `rsrcread.Refusal` otherwise."""
     chosen = [b for b in blocks if b["type"] == heap]
     if not chosen:
         raise rsrcread.Refusal("heap-block-missing", f"no {heap} block in the file")
     if len(chosen) > 1:
         raise rsrcread.Refusal("heap-block-ambiguous", f"{len(chosen)} {heap} blocks in the file")
     block = chosen[0]
-    payload = raw[block["offset"]:block["offset"] + block["length"]]
+    return block, raw[block["offset"]:block["offset"] + block["length"]]
+
+
+def framing_object(h, framing):
+    """The `framing` object of a heap from the counters of one pass."""
+    return {"heap_bytes": len(h), "heap_sha256": hashlib.sha256(h).hexdigest(),
+            "entries": framing["entries"], "end_offset": framing["end_offset"],
+            "max_depth": framing["max_depth"],
+            "attribute_pairs": framing["attribute_pairs"],
+            "extended_tag_entries": framing["extended_tag_entries"],
+            "size_spec_counts": framing["size_spec_counts"],
+            "balanced": framing["balanced"], "offset_convention": OFFSET_CONVENTION}
+
+
+def tree(raw, heap, offset, limit):
+    """The `heap` object of a successful read; raises `rsrcread.Refusal` for a refused file."""
+    _, blocks = rsrcread.parse(raw)
+    block, payload = select_block(raw, blocks, heap)
     try:
         h, declared = decompress(payload, heap)
         framing, unnamed, page = frame(h, offset, limit)
@@ -247,13 +285,7 @@ def tree(raw, heap, offset, limit):
         "save_versions": rsrcread.save_versions(raw, blocks),
         "compression": {"algorithm": "zlib", "declared_size": declared,
                         "compressed_length": block["length"] - 4},
-        "framing": {"heap_bytes": len(h), "heap_sha256": hashlib.sha256(h).hexdigest(),
-                    "entries": total, "end_offset": framing["end_offset"],
-                    "max_depth": framing["max_depth"],
-                    "attribute_pairs": framing["attribute_pairs"],
-                    "extended_tag_entries": framing["extended_tag_entries"],
-                    "size_spec_counts": framing["size_spec_counts"],
-                    "balanced": framing["balanced"], "offset_convention": OFFSET_CONVENTION},
+        "framing": framing_object(h, framing),
         "names": {"source": heapnames.SOURCE, "source_file": heapnames.SOURCE_FILE,
                   "source_sha256": heapnames.SOURCE_SHA256, "unnamed_entries": unnamed,
                   "note": NAMES_NOTE},
