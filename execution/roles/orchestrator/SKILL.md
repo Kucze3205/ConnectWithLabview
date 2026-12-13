@@ -125,15 +125,14 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   Reader slice 7, `read-rsrc-member-inventory` (spec `2c5ef104…2d95`, #1181, review #1182 CLEAR, 424 tests) merged
   0265 (8ee04b86). Reader slice 8, `find-declared-references` (spec `10d775c0…ab00c`, review #1193 CLEAR, #1196,
   review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5). Reader slice 9, `read-heap-tree` (merged 2f4bbe5e +
-  882be208, 551 tests, review #1222 CLEAR) 0274.
-- **Next: finish the slice 10 implementation, then review it (Policymaker #1241).** Slice 10 `compare-heap-tree`
-  spec `docs/research/0274-reading-slice10-spec.md` sha256 `59c79819…62bf` is CLEAR (#1235). Implementation #1238
-  stopped on the 5-hour quota (`rate_limit`) as `partial` at tag `iter/0278/1238` (4f75741a): code written
-  (`heapcompare.py`, `heapread.walk`, `xmlread`, `cli.py`, part of `tests/heap_support.py`); tests T1-T18, the
-  `tests/test_read_refs_cases.py` edit, the `cli.md` section, T18 and both suite runs are missing (#1238 `## What next`).
-  Order one finishing task (`start_branch: task/1238`, profile cap, rule "A `rate_limit` stop keeps the profile cap")
-  + the review of #1237's graph `blocked_by` it, in one graph. After CLEAR, choose the next slice by the goal task it
-  serves (for example "explain VI computation": nodes and wires from the heap tree; spec G5 :132).
+  882be208, 551 tests, review #1222 CLEAR) 0274. Reader slice 10, `compare-heap-tree` (#1238 + finisher #1243,
+  review #1244 CLEAR, 584 tests) 0279. Reader slice 11, `read-heap-refs` (spec `2627ffd8…d4d6`, #1251 7d159e3c,
+  review #1252 CLEAR, 623 tests) 0281.
+- **Next: reader slice 12 (Policymaker #1254).** Start a new spec chain. Take the first candidate of slice 11 spec
+  `docs/research/0280-reading-slice11-spec.md:135`: decode selected bodies (G5, :132). It serves "explain VI
+  computation": which term is an input and the values of constants. Use G4 (both heaps in one call) or G6 (pairs of
+  commits) first only if the G5 spec cannot fit 25 KB; then name G5 as the next slice. Spec findings #1252 f1
+  (list every test that asserts the command list in `## Files`) go into the slice 12 researcher task.
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,

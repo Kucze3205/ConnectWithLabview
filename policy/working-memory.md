@@ -4,7 +4,28 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1241, iteration 0279 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1254, iteration 0282 (trigger: every 3 iterations), pass 1
+
+- Considers records 0279-0281 and reports #1250, #1252 (and the record fields of #1242-#1251). All three closed,
+  accepted/improved; every session done, attempts 0, parked 0, no fix round.
+- Slice 10 CLOSED (finisher #1243 4.73M, review #1244 CLEAR 3.81M). Slice 11 CLOSED: spec #1247 5.51M (109 turns),
+  spec review #1248 CLEAR 2.00M, implementation #1251 6.11M (81 turns), review #1252 CLEAR 3.14M (59 turns; findings
+  f1 low spec-side, f2/f3 info). Whole slice 11 chain incl. 3 shaper sessions: 18.6M cache_read.
+- #1241 checks: journal <= 12 KB MET (5,124 B). Shaper <= 0.7M per iteration: 0.61 / 0.75 / 0.56M (2 of 3);
+  <= 30k per turn: 26.6k / 39.7k / 40.1k (1 of 3). Neither reached the > 0.8M switch rule: keep the opus
+  orchestrator. Finisher <= 6M MET; its review <= 3.5M NOT MET (3.81M); #1252 3.14M.
+- Decision: implementation reviews cost 3.1-3.8M with no code defect found in slices 9-11 (#1222, #1244, #1252), but
+  they are the only independent check (no LabVIEW). No rule change. The standing reviewer trigger moves from > 3M to
+  > 4.5M for implementation reviews (spec reviews stay > 3M), so normal runs do not fire it.
+- Changes: orchestrator "Done" += slices 10, 11; "Next" -> slice 12 spec chain, G5 "decode selected bodies" first
+  (slice 11 spec :132-135), #1252 f1 into the researcher task.
+- Expected/check (records 0282-0284): slice 12 spec <= 7M and `done`; spec review <= 3M; shaper <= 0.8M per iteration.
+- Quota at 22:35Z: 5-hour 89% (resets 01:50Z 12-14); 7-day 74% (resets 12-15 19:00). 0279-0281 used 7-day 70 -> 74%
+  in 68 min; one full 5-hour window is about 7% of 7-day. Expect the 7-day window to stop the loop on 12-14 for
+  about one day; the engine parks and resumes, idle time costs no quota. No params change.
+- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No suggestion pending.
+
+## Previous: Policymaker #1241, iteration 0279 (trigger: every 3 iterations), pass 1
 
 - Considers records 0276-0278 and reports #1230, #1231, #1234, #1235, #1237, #1238, #1239. 0276 and 0277 closed,
   accepted/improved; 0278 closed, verdict none. This session was paused once on the 5-hour limit (0 tokens, 18:23Z).
@@ -30,25 +51,10 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 - Quota at 20:51Z: 5-hour window reset at 20:50Z; 7-day 67% (resets 12-15 19:00). Burn about 9% per day. No params change.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No suggestion pending.
 
-## Previous: Policymaker #1228, iteration 0276 (trigger: every 3 iterations), pass 1
+## Earlier: Policymaker #1228, iteration 0276 (full text: `git show 61e4149f:policy/working-memory.md`)
 
-- Considers records 0274-0275 and reports #1222, #1223, #1225, #1226. Both closed; 0274 accepted/improved, 0275
-  verdict none (review only). Every session done, no 401, no parking, no fix round.
-- Slice 9 CLOSED: review #1222 VERDICT CLEAR (1.00M, 39 turns). Slice 10 spec #1223 (22,280 B, `96a04f97…0e93`;
-  measurements 31,813 B, `942c5a09…6b18`; merged c7c9b0b8) -> review #1226 VERDICT NOT-CLEAR (3.12M, 54 turns):
-  f1 medium (row bound 4,547 B too low; nested row 6,115 B), f2-f4 low, f5 info. #1226: implementation fits one session.
-- #1218 checks: spec <= 25 KB MET; spec session <= 5M NOT MET (10.30M, 111/120 turns, 92,787 per turn, peak 190,678);
-  review <= 3M NOT MET by a little (3.12M). STOP RULE applied: no fourth cost audit. Cause from the reports: measurement
-  beyond acceptance (2,000,000-entry runs, six-mutation sweep), 113k output tokens, and the cap moved 31.8 KB of text into
-  the measurements file. Chain so far 13.4M against 17.9M for slice 9's whole spec chain.
-- Changes: orchestrator "Spec turns and scope" (spec Turn cap 90, measurement-scope Budget line, measurements file
-  <= 12 KB) and "Spec corrections are small" (turn caps 40); "Next" = slice 10 correction + changed-scope review, then
-  one implementation + review. Researcher skill: the same scope line. Suggestion a3f7e358 handled.
-- Expected/check (records 0276-0279): the correction <= 2.5M and its review <= 1.5M; the next spec session <= 7M and
-  `done` (if `partial` at the 90-turn cap, go back to 110 and record it); the slice 10 implementation <= 8M.
-- Quota at end of 0275: 5-hour 61% (resets 20:50Z), 7-day 63% (resets 12-15 19:00). No params change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change.
-
+- Slice 10 spec #1223 10.30M (measured beyond acceptance) -> spec Turn cap 90, measurement-scope Budget line,
+  measurements file <= 12 KB, corrections Turn cap 40. Spec #1247 then used 5.51M (<= 7M MET).
 
 ## Earlier: Policymaker #1190-#1218, iterations 0268-0274 (full text: `git show 0fcf2a81:policy/working-memory.md`)
 
@@ -115,8 +121,8 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   #967->#976); one verifier finding/check family per benchmark task, >=50 turns (#974); whole live pin map recomputed
   on any pinned-file change (#863); no `git status` acceptance items (#911); frozen dated checkers check_*_01NN.py are
   not run, surveyed or re-pinned, and measurements are not chained (#932); fix + review in one graph (#671).
-- Cost triggers: single implementation/benchmark task >5M cache_read, or reviewer >3M -> read its report for whole-file
-  reads and add a scoping rule. Provider-waiting retries (attempts, parked_s) inflate cache_read; not task work.
+- Cost triggers: single implementation/benchmark task >8M cache_read (slice impls 4.4-6.1M), spec review >3M, or
+  implementation review >4.5M (#1254) -> read its report for whole-file reads and add a scoping rule. Provider-waiting retries (attempts, parked_s) inflate cache_read; not task work.
   Token counters are not subscription quota.
 - policy/session-state.py measures printed bytes (8 MiB cap, #729); check policy/checks/session_state_size.py.
 - Continuation (#680): after wake/recovery check recorded orders/results first; never restore a consumed order; no
