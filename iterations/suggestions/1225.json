@@ -1,0 +1,8 @@
+[
+ {
+  "kind": "policy-check",
+  "what": "Policymaker #1218 check 'next spec session <= 5M cache_read' failed: re-examine the researcher spec cost rule",
+  "why": "The 25 KB spec cap held (22,280 B) but the session still used 10.30M cache_read over 111 turns with 190,678 peak context, more than slice 9's spec (7.65M). The cost seems to come from prototype measurement work, not the spec size.",
+  "evidence": "#1223 report (.session/reports/1223.json): turns 111, cache_read 10299435, peak_context 190678; its Discoveries note a Glob * over-budget read; record 0274"
+ }
+]
