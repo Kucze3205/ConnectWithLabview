@@ -1,158 +1,63 @@
 # Execution working memory
 
+Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
+
 ## Considered
-- Iteration 0278 / #1237: record 0277 closed, accepted, improved (5h 87%, 7d 66% at end). #1234 correction done (Sonnet, 13 turns, 0.19M cache_read, merged 9a934199): spec 24,773 B sha256 59c79819739b3167cc7cf1f3846d9e6cc4860892d238117e8d2813e1682962bf, measurements 32,260 B 317b5d69eb8e33807a04dad7dbd3e1066df289a2e62f6feaadc9d93975e5063e (both verified on disk 0278). #1235 changed-scope review (opus, 30 turns, 0.59M) VERDICT CLEAR at 21463dda: 3 one-line hunks, A-C fixed; D info (:83 omits `close`; bound unaffected, no action). Spec chain CLOSED.
-- Iteration 0277 / #1233: record 0276 closed, accepted, improved (5h 78%, 7d 65% at end). #1230 correction done (Sonnet, 32 turns, 0.51M cache_read, merged 13fbf6a0): spec 24,408 B sha256 200f0657…39b8 (verified on disk 0277), measurements afc1388f…32c9; bound 6,200 B/row, pages 1,246,000 / 6,206,000 B; f2-f5 done. #1231 changed-scope review (opus, 26 turns, 0.60M) VERDICT NOT-CLEAR at 56a958cd: diff 7 hunks all in scope; rowsize 6,115 reproduced; A MED :104 T14 "size_spec differs; bodies 128 bytes" impossible (body only with size_spec 1-4 exact length or 6; heap_support.py:142-147, heapread.py:138-155) -> "size_spec 6 on both sides"; same in :83 worst row (harmless upper bound); B low :83 6,000 B envelope unmeasured (slack covers <= 23,000/91,000 B); C info :104 "11 digits" (10 + sign), M§7 :240 session paths. Reviewer: A is a one-clause fix. Both well under 0276 targets (2M/1.5M).
-- Iteration 0276 / #1229: record 0275 closed, not improved (no merge; 5h 61%, 7d 63% at end). #1226 slice 10 spec review (opus, 54 turns, 3.12M cache_read) VERDICT NOT-CLEAR at c7c9b0b8 (pins verified on disk 0276: spec 22,280 B 96a04f97…0e93, measurements 31,813 B 942c5a09…6b18). Cold step matched (2 and 21 rows); owner pairs 16/16 = difflib, 3,536/3,536 mutations incl. move, cost linear (200,000 entries 1.9 s 386 MB); one session suffices. f1 MED row bound 4,547 B too low: nested row 6,115 B (`probes.py rowsize`, :83, T14 :104, M§7); f2 low :51/:65 left_only/right_only match/detail, detail scope, moved-descendant order; f3 low :47-48 row_order string, rows_by_field zeros; f4 low T6 :96 needs distinct bodies; f5 info :83 sha is the file's, not BDHb's (1d54e936…8267). Artifacts iter-0275/1226-*.
-- Iteration 0275 / #1225: record 0274 closed, accepted, improved (5h 45%, 7d 62% at end). #1222 finishing review (opus, 39 turns, 1.00M cache_read) VERDICT CLEAR at 8d643358: 60/60 own-framed heaps equal, 9/9 mutations give spec reasons, hash refusal 0 parse calls, 15/15 slice 1-8 byte-identical, 551 run (0 skip env / 59 no-env), N1 pages reproduced; f1 low spec-side (R10 exit 1 not 2), f2 info -> slice 9 CLOSED. #1223 slice 10 spec done (Sonnet, 111 turns, 10.30M cache_read — over the 5M target of #1218, merged c7c9b0b8): spec 0274-reading-slice10-spec.md 22,280 B sha256 96a04f97…0e93, measurements 31,813 B sha256 942c5a09…6b18. `compare-heap-tree LEFT RIGHT --heap --expect-left/right-sha256 [--offset --limit]`, new reason `compare-entry-limit` (200,000/side), hierarchical alignment (prefix/suffix, key+digest, key, loose key), states changed/left_only/right_only/moved, T1..T18, G1..G7. Aligned = difflib on 16/16 owner heap pairs; constant 1->2 = 2 rows; Add->Subtract = 21 rows (11 uid-only); 2,652/2,652 single mutations; 6-mutation 4/884 spurious moved (G3); 14,591 entries 0.11 s; cap 1.1+1.2 s 564 MB. Report's "Next" proposes an impl split (contradicts #1218).
-- Iteration 0274 / #1221: record 0273 closed, accepted, improved (5h 94%, 7d 58% at end). #1214 part A done (Sonnet, 91 turns, 7.74M cache_read, merged 2f4bbe5e; 544 tests). #1215 part B done (Sonnet, 79 turns, 4.30M, merged 882be208; 551 tests, 0 skip env / 59 no-env; S1/R10 fixed at exit 1; H9 pages 103,703/109,404/503,251/524,135 B). A+B 12.04M > 6M target -> Policymaker #1218: one impl session per slice again, specs <= 25 KB. #1216 review (opus, 38 turns, 1.71M) partial on provider 401: pins OK at 46824e9a; finding 1 low spec-side (R10 spec says exit 2, code 1), finding 2 info (test_read_refs_cases.py:350 outside `## Files`); probes/suites not run. Artifacts iter-0273/1216-{probes,suites,pins}.py, probes.txt.
-- Iteration 0273 / #1213: record 0272 closed, accepted, improved (5h 43%, 7d 54% at end). #1208 correction done (Sonnet, 100 turns, 3.99M cache_read, merged 7ce2a5b9): spec sha256 now aefd2309f7168d0cfeaecfcfc91057ddbae1a0b0252e59550e77fbc96dab923b (verified on disk); F5 named pages 105,231 / 515,500 B -> H9 bounds 150,000 / 650,000; F7 128/129-level carrier differs from upstream (G10, H5). #1209 (opus, 54 turns, 2.00M) VERDICT CLEAR at 74beb4ff: F1-F10 CORRECTED; N1 info own worst pages 106,287 / 520,988 B (1 % above spec, within bounds; implementer reports, never raises H9); N2 info family.py:94-105 cite starts on a blank line. Artifacts iter-0272/1208-*, 1209-*. #1172 f3 (cli.md:342) already fixed (checked).
-- Iteration 0272 / #1207: record 0271 closed (5h 21%, 7d 52% at end). #1205 (opus, 87 turns, 4.27M cache_read) reviewed spec 55467a57 at 4f084f79: VERDICT NOT-CLEAR, no measurement discrepancy (cold framer 902/902 heaps per-heap identical; names 0 mismatches vs tagIdToEnum; 18 refusal/bomb controls as predicted). F1 MED H10 (:149) no-zlib clause fails: xmlmember.py:14 imports zlib. F2 low attribute_pairs column missing (:209-218); F3 low H3 upstream reader must decode headers itself (:140,:165); F4 low unclosed `heap-unbalanced` offset undefined (:127, 852 vs 855); F5 low names page size unmeasured (~513,098 B worst vs 500,000, :107/:148); F6 low H10 needs empty_tmpdir() (rsrc_support.py:529-546); F7-F10 info (128-level walk, G1 labels, 10 not 11 reasons + unreachable clause :123, H4 disjoint payloads). Artifacts iter-0271/1205-*. names-0270.json = totals + 6 samples; spec does not depend on it.
-- Iteration 0271 / #1204 (resumed after a 5h rate-limit pause): record 0270 closed, accepted, improved (5h 98%, 7d 50% at end). #1202 slice 9 spec done (Sonnet, 113 turns, 7.65M cache_read, merged f90c5559): docs/research/0270-reading-slice9-spec.md sha256 55467a57…f0a6; `read-heap-tree FILE --heap {BDHb,FPHb} --expect-sha256 [--offset --limit]`; framing probe 451 files/902 heaps/1,137,130 entries, 0 stopped, all agree with upstream parseRSRCData (artifact iter-0270/1202-framing-0270.json 0c11f98b…); 11 `heap-*` refusals; names table generated from LVheap-source.txt 379d6645 into src/lvagent/heapnames.py; tests H1-H14 + R10 (#1197 S1); Gaps G1-G11; `## Implementation split` A (:305-311) / B (:312-317). Discoveries: poc/heap-labels.json mislabels 2,057 entries (G11); positional pair diff misaligns -> alignment slice needed (G9). names-0270.json artifact is 828 bytes vs "≈32 KB table" in spec :89 (asked the reviewer).
-- Iteration 0270 / #1201: record 0269 closed, accepted, improved (5h 63%, 7d 47%). #1196 slice 8 impl done (Sonnet, 86 turns, 8.03M cache_read, merged 7badf5e5): refindex.py, 481 tests (0 skip env / 54 whole-test skips no-env), #1193 F1-F4 + C1-C7 done. #1197 (opus, 56 turns, 3.17M) VERDICT CLEAR at 2c27eb81: S1 low refindex.py:174 repeated `"files"` key exits 0 dropping the first list; S2-S4 info. Policymaker #1199: split impl into A/B (audit 0270), choose slice 9 on BDHb/FPHb. POC evidence read: docs/research/poc/README.md (heap framing 4 pylavi fixtures, upstream pylabview cross-check verification.json; snapshots LVheap-source.txt/LVmisc-source.txt). docs/**/__pycache__ already gone.
-- Iteration 0269 / #1195: record 0268 closed (no_progress 2; 5h quota 28%, 7d 44%). #1193 (opus, 61 turns, 2.40M cache_read) reviewed spec 10d775c0 at 0a7da4d2: VERDICT CLEAR, all R19 cold numbers reproduced, 12 pins unchanged (artifacts iter-0268/1193-*, findings.md). F1 low R11 2001 entries of one path = duplicate -> `manifest-invalid` (use distinct paths); F2 low :35 non-ASCII NAME can match STRG u32-text (rsrcread.py:186-196); F3 low D3 ASCII fold untested, prototype used casefold; F4 low R9 `touched` counts lstat -> use `opened` (rsrc_support.py:584-587). Info: NUL NAME untestable via argv, total-too-large vs stat-failure order, stale cites xmlmember.py:151-152 / cli.py:483-488, R16 argparse text Python-version-dependent, R11 slow mark unnamed. Owner notice #1188 (0267 stalled) still open.
-- Iteration 0262 / #1166: record 0261 closed, accepted, improved; 5h quota 27%, 7d 11% at end. #1162 slice 5 impl done (Sonnet, 51 turns, 4.09M cache_read, merged 64ec85e3): rsrcread.py 7954e9bd, family/xmlread/cli, 4 rsrc test files, cli.md; 311 tests, 0 skip env / 38 whole-test skips no-env. #1163 (opus, 43 turns) VERDICT CLEAR at a61ee343 (artifacts iter-0261/1163-*): f1 low block limit after hashing rsrcread.py:79-92 (10,000 entries 24.1 s); f2 low V9 envelope missing on V4-V6/V6b (test_read_rsrc_cases.py:198-210,360-383) and V14 usage fields (test_read_rsrc_cli.py:259-276); f3 low V11 TMPDIR/input-hash only on owner fixtures (rsrc_support.py:268-279, test_read_rsrc_cli.py:152-158); f4 info RSRC_LIMITS xmlread.py:37-42 (no action). Discovery C2: 1 MiB, 64 entries sharing one LIbd payload -> 251 s. Policymaker #1165: choose slice 6; slice 6 spec carries `## Slice 5 corrections`.
-- preparation-status.json (8f64e982) is generated by lineage.py (needs LABVIEW_ENVIRONMENT) and pinned in input-pins.json:43. lineage.py 1db0eb94, lineage.json 52f3d2ea (owner-accepted), lineage.md f3fc0534.
-- preparation-status.json `limitations`: score.py authored/reviewed by codex gpt-6.1-sol (#232/#241/#247, same family) -> a Claude review IS cross-family for R29. Lineage inventory "prepared, unreviewed" (R17).
-- Older considered entries (0229-0261, 0263-0264): see git history of this file. Entry 0262 above is kept for slice 5 pins only.
+- 0279 / #1242: record 0278 closed, not improved (5h 100%, 7d 67% at end). #1238 slice 10 impl `partial`, cause rate_limit,
+  commit 4f75741a (tag iter/0278/1238): `git diff --stat main...4f75741a` = cli.py, heapcompare.py (+516), heapread.py,
+  xmlread.py, tests/heap_support.py (+77), tests/test_read_refs_cases.py (2 lines). Missing: 3 test files, cli.md, T18,
+  suite runs. #1239 review never started (blocked). Policymaker #1241: finish + review in one graph, profile cap.
+- 0278 / #1237: record 0277 accepted. #1234 correction merged 9a934199; #1235 review CLEAR at 21463dda.
+  Spec 0274-reading-slice10-spec.md 24,773 B sha256 59c79819739b3167cc7cf1f3846d9e6cc4860892d238117e8d2813e1682962bf;
+  measurements 32,260 B sha256 317b5d69eb8e33807a04dad7dbd3e1066df289a2e62f6feaadc9d93975e5063e. Spec chain CLOSED.
+- 0277 / #1233: #1230 correction + #1231 review NOT-CLEAR (A MED T14 size_spec -> "size_spec 6 on both sides").
 
 ## State
-- OPEN method corrections from #938: UF-0, UF-A..UF-F CLOSED (#942, #948, #954, #964 CLEAR). #954 f1 closed by #963 + #964.
-  - #964 f1-f3 CLOSED (#967+#976, #977 CLEAR).
-  - UF-G (R13b) CLOSED (#980, #981 CLEAR). Any later verifier change makes verification.json stale again: re-run UF-G refresh after each verifier revision. #981 n1-n3 carried low unless the re-review calls them blocking.
-  - All #938 UF-0..UF-G corrections CLOSED. Whole-method re-review ordered 0230.
-  - Every correction re-pins `benchmark/writing/current-pins.json`; chain tasks touching it (blocked_by), never parallel.
-- Carried low: #954 f3, f5, f6, f7; #948 f2 (header_declaration control), f3, f4 (ledger outcome validation, per-dimension contradiction; quote protocol.md before adding a rule); #964 f4 and discovery (preparation.json registrations).
-- CLOSED owner acceptance of the writing method: #998 completed 2026-12-09. Accepted text = protocol.md final section (scope writing only; pinned tree method.json 47f1c183, README bc66c763, addendum d0782486, build_addendum bcd82f53, controls f477bcd1, verify_method 33f0150b, preparation.json 02c4740e, sources e3c53d98, lineage 52f3d2ea). benchmark_ready false; no thresholds; no fallback. Any later edit of these nine files makes the accepted pins stale: avoid; if unavoidable, a new merge-acceptance is needed.
-- OPEN writing product: spec 75db1b16 reviewed CLEAR (#1010). Slice 1 merged (#1013), CLEAR (#1014). F1-F3 CLEAR (#1025); F4/F5 and #1025 N1 carried low. WP2 draft (#1033) + key (#1038) unpinned; key AGREE (#1039); corrected #1043, CLEAR #1044 (N1-N3 low, F3 four claims unchecked). WP2 is ready: bundle WP2 (method.json entry) into the protocol.md acceptance change; product widening to .lvlib Str waits for that acceptance. Widening beyond WP1 needs a new accepted benchmark task first (method.json:830-838) -> a protocol.md acceptance change; do not write code for other families before. N1 (preparation.json accepted pin drift, reading entries) and N9 carried for the later protocol.md acceptance change. Binary-VI edits stay out (docs/research/poc/edit-readiness.md).
-- Still open before any paired run: f5 values (common_prompt_hash, allowed_inputs_hash, ordinary_editing_capabilities, `pending-preparer-freeze` in baseline-addendum.json, a pinned file -> new acceptance needed); f6, f8, #981 n2 carried low.
-- CLOSED product reader slice 1 (#1103 + #1104 CLEAR) and writing slice 2 (#1105 + #1106 CLEAR), 0249. Findings fix #1109 merged; docs fix #1116 + #1117 CLEAR (0251): chain closed. #1117 M1 folded into reader slice 2 impl; I1/I2 info not carried. #1104 S3 LEFT (Info) and N3 (line length) not carried.
-- CLOSED reader slice 2 (archive members): impl #1123 + review #1124 CLEAR (0252). #1124 F1 carried into slice 3 impl.
-- CLOSED reader slice 3 (locator discovery, `read-xml-outline`): spec 7cec3e6d (#1127, #1128 CLEAR), impl #1131 + finisher #1136 (merged 8a5f4c49), review #1137 CLEAR (0255). Carried: #1137 f1 (test-only) and f5 (cli.md:287) -> slice 4 impl acceptance; f4 -> slice 4 spec decides.
-- CLOSED reader slice 4 (`--under`): spec 649b9e7a (#1141, #1142 CLEAR), impl #1145 merged 911e2cf7, review #1146 CLEAR (0257). Carried: #1146 f1 (test-only, fold into next impl only if it changes tests/test_read_outline_under_cases.py).
-- CLOSED direction of slice 5 (Policymaker #1148): study #1150 (0258) ranked the binary RSRC inventory reader first (0258-reading-direction.md:52,58).
-- CLOSED reader slice 5 (`read-rsrc-inventory`): spec bce6e9a4 (#1153, #1157, #1158 CLEAR), impl #1162 merged 64ec85e3, review #1163 CLEAR (0261). #1163 f1-f3 + scan bound -> slice 6 spec `## Slice 5 corrections`, fixed by the slice 6 impl.
-- CLOSED reader slice 6 (`read-rsrc-compare` + slice 5 bound): spec 57b8c89a (#1167, #1168 CLEAR), impl #1171 merged bda56722, review #1172 CLEAR (0263). Carried: #1172 f3 (cli.md:342) -> slice 7 spec `## Carried corrections`; f1/f2 (compare test files) carried low, fold only into a task that changes tests/test_read_rsrc_compare_refusals.py.
-- CLOSED reader slice 7 (`read-rsrc-member-inventory`): spec 2c5ef104 (#1177, #1178 CLEAR), impl #1181 merged 8ee04b86, review #1182 CLEAR (0265). Carried: #1182 f1-f3, f5 + #1172 f1/f2 + compare_refusals:35,37 -> slice 8 spec `## Carried corrections` (impl items).
-- CLOSED reader slice 8 (`find-declared-references`): spec 10d775c0 (#1185, #1193 CLEAR), impl #1196 merged 7badf5e5, review #1197 CLEAR (0269). Carried: #1197 S1 -> slice 9 spec `## Carried corrections` (part B item).
-- OPEN reader slice 9 (diagram/front-panel heap tag tree, BDHb/FPHb; serves "explain computation" + "diagram difference"): chosen by the shaper 0270 from POC heap framing evidence (poc/README.md :5,:66-75) instead of a direction study, because the grammar and a second method (pinned pylabview snapshot) already exist; the open claim is corpus framing coverage, measured first inside the spec task. Spec #1202 done (sha 55467a57, 902/902 heaps framed). Review #1205 NOT-CLEAR (F1 MED, F2-F6 low, F7-F10 info; numbers all reproduced). Correction #1208 + review #1209 CLEAR (0272): spec aefd2309…923b closed. 0273: impl A #1214 + B #1215 merged (A+B 12.04M, split dropped). Review #1216 partial (401) -> #1222 CLEAR (0274): slice 9 CLOSED. #1222 f1 (spec-side R10 exit wording) needs no code fix; f2 info.
-- OPEN reader slice 10 (heap entry alignment, `compare-heap-tree`, for "explain a diagram difference"; slice 9 G9 spec :282): spec #1223 done 0274 (sha 96a04f97…0e93 + measurements 942c5a09…6b18; owner pairs docs/research/poc/pair/fixtures, reference findings-0105.md:34,40). Review #1226 NOT-CLEAR 0275 (f1 MED row bound, f2-f4 low). 0276: correction #1230 (spec 200f0657…39b8) + review #1231 NOT-CLEAR (A MED T14 size_spec contradiction, B low, C info). 0277: correction #1234 + review #1235 CLEAR (spec 59c79819…62bf, measurements 317b5d69…063e). 0278: ONE impl task + opus review ordered (no split, #1218). Next: review CLEAR -> slice 10 CLOSED, choose slice 11 (spec G5 :132 suggests: pairs from two commits of one VI in corpus checkouts, then uid references + selected body decoding; serves "explain computation"/"diagram difference"); NOT-CLEAR -> correct named findings on main + changed-scope review in one graph; impl `partial` -> resume on task/N, do not redo. Remaining later candidates: member compare (slice 7 decision 6); container size bound xmlmember.py:138-139 (only if slice 8 takes members); .mnu/.vit/.ctt/.gbl RSRC families (refused by name); .llb (none in corpus).
-- Later reading candidates after slice 4 (from 0253 ## Gaps, 0256 ## Gaps): structure listing `--depth` (choosing a prefix still needs a first full page, #1141), locator-length/file-size bound (P5 25015-char locator), unaddressable-name listing, tag filter (0256 decision 7: cuts little); binary RSRC structure reading only with measurable claims (needs evidence first); reader-model locator-selection probe blocked (no adapter, R26 G1-G3).
-- Writing widening beyond WP1/WP2 needs a new accepted benchmark task (method.json matrix) -> protocol.md acceptance change; not ready.
-- ACCEPTED reading method design (#1086, 2026-12-10); reader implementation needs a reviewed spec (0247). Carried for the next protocol.md acceptance change: #1085 f1-f4, #1050 F2, spec N9, lineage f1, wp2-entry :91,112 `-t .`. History: #990 NOT-READY. R20 CORRECTED (#1003), R28 CORRECTED (#1016), R7 CORRECTED (#1022). R29 BLOCKED-recorded (#1030, #1031 CLEAR). R17 RECORDED (#1036, #1037 CLEAR): F1 (lineage.json refresh) owner-gated -> bundle into the protocol.md acceptance change; F3-F8 + #1037 I3/L4 carried low. R26: offline validator DONE (#1049 real_record.py 6fa96c10, #1050 CLEAR); real_record.py registration + #1050 F2/N2 go into the bundle. Acceptance of real records stays BLOCKED G1-G3. R2 (protocol.md:3/43/75/90/128 stale) goes into the reading acceptance section with N1/N9. Reading section draft docs/research/0241-reading-acceptance-draft.md (#1056): #1057 F1-F5 CORRECTED by #1063/#1064; F6/N1/N2 CLOSED by #1069 (no separate review: apply task's fact-check review covers it). Reading draft READY for the bundle. WP2 exact entry + Apply list (#1060), dry run APPLIES (#1061/#1073); #1068 F1-F8 closed by #1072-#1074 CLEAR -> bundle apply 0245. #1050 F2 (audit validator param) and spec N9 carried as gaps (N9: spec sha 75db1b16 is cited by implementation; editing it needs a new spec pin). Chain pin-map tasks, never parallel.
-- Carried low: #942 f2 (verify_method.py:430, :476); #920 f1; #916 f2-f4; #809 f2, f4; #763 f6; #898; #873; plan-0189; pin-drift-0218 untraced.
-- CLOSED (policy #932) frozen dated checkers check_*_01NN.py and reviews-0128/check_integrity_0128.py: pin drift expected. Do not run, survey or re-pin.
-- OPEN write-task coverage: protocol.md has no write rows (owner_paths -> owner-gated); WC1/WB1 have no original.
-- OPEN single lineage (Actor Framework only): BLOCKED owner material (R4b).
-- OPEN other gaps (next-gap-0202): dependency/native keys; restricted split (#636); owner acceptance. benchmark_ready=false.
-- Reader attempts blocked: reader-integration-0212 blockers 1-4.
-- No-environment limit: score.py generation, --check, self-test need LABVIEW_ENVIRONMENT; score_record.py --check, verify_method.py, build_addendum.py --check do not.
-- Tool-disable message: native-tool refusal, not broker failure (#854); keep the pointer in task bodies.
-- Grep is literal-substring only. Bytecode: `python3 -B -I`; check with pathlib rglob('__pycache__').
-- POC unsuccessful bounded delivery accepted 0093, docs/research/poc/delivery.md. No session can run LabVIEW.
-- Owner #618 declined human C1; #532 approved; #430 declined; #533 source-blocked.
-
+- Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec (researcher,
+  <= 25 KB) -> opus spec review -> ONE impl (no A/B split, #1218) + opus review in one graph. benchmark_ready false.
+- OPEN reader slice 10 `compare-heap-tree` (for "explain a diagram difference"; slice 9 G9): impl partial on task/1238,
+  finishing ordered 0279. Next: review CLEAR -> slice 10 CLOSED, choose slice 11 by goal task (spec G5 :132: pairs from
+  two commits of one VI in corpus checkouts, then uid references + selected body decoding -> "explain computation").
+  NOT-CLEAR -> correct named findings on main + changed-scope review in one graph. Finisher partial again -> inspect
+  branch with git diff --stat, order finishing only the missing pieces.
+- CLOSED reader slices 1-9 (last: slice 9 `read-heap-tree`, review #1222 CLEAR, 551 tests, 0274). Pins and history at c73a86c8.
+- Carried small findings (fold into a task only if it already changes the file): #1146 f1
+  (tests/test_read_outline_under_cases.py:204,227,251); #1172 f1/f2 (tests/test_read_rsrc_compare_refusals.py:222-258,
+  :32-43). #1172 f3 fixed. #1222 f1 spec-side R10 exit wording, no action.
+- Later reading candidates: member compare (slice 7 decision 6); container size bound xmlmember.py:138-139;
+  .mnu/.vit/.ctt/.gbl RSRC families; structure `--depth`; locator-length bound. .llb: none in corpus.
+- OPEN writing product: WP1 slices merged; widening beyond WP1/WP2 needs a new accepted benchmark task (method.json
+  matrix) -> protocol.md acceptance change. Binary-VI edits stay out (docs/research/poc/edit-readiness.md).
+- Accepted pins: do not edit benchmark/protocol.md or its pinned files without a new owner acceptance. Carried for one
+  later protocol.md acceptance change: #1085 f1-f4, #1050 F2, spec N9, lineage f1, wp2-entry :91,112 `-t .`, N1, R2,
+  f5 values, #981 n2, WP2 bundle. Real records BLOCKED G1-G3 (R26).
+- BLOCKED: native rows (capability #169); single lineage (owner material R4b); write-task coverage (owner_paths).
+- Carried low (benchmark): #954 f3,f5-f7; #948 f2-f4; #964 f4; #942 f2; #920 f1; #916 f2-f4; #809 f2,f4; #763 f6.
+- No-environment limit: score.py needs LABVIEW_ENVIRONMENT; the epilogue runs Verification without it (#1096).
+- Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0279.
 
 ## This iteration
-
-0278: two tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). Nothing else ready (shared files: never two impl tasks in parallel).
-- impl-reader-slice10 (implementation/default/high, 150 turns; exports reports 1226, 1235): whole slice per spec `## Files` :110-122, T1-T18, T17 [env] whole-skip, T18 time + peak memory reported, env/no-env runs. No carried findings fold in (none touch these files; #1235 D info no action). Verification: both spec pins + `python3 -B -m unittest discover -s tests`.
-- review-reader-slice10 (reviewer/opus/high, 100 turns, blocked_by impl; exports 1226, 1235): tree pins, rules + T1-T18 vs code, own probes (owner pairs 2 / 21 rows via own difflib, hash refusal 0 parses, limit/paging, slice 1-9 byte identity incl. read-heap-tree), both suite runs. Same Verification.
-- Check next: impl status + test counts, cache_read <= 8M (slice 8 single session 8.03M); review VERDICT, <= 3.5M.
-
-0277 (done, CLEAR): two tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). No other work is ready (impl waits for CLEAR).
-- correct-slice10-t14 (researcher/default/medium, 40 turns; exports reports 1230, 1231): #1231 A (T14 -> size_spec 6 both sides; :83 all-five-fields = conservative bound), B (state slack covers envelope, no measurement), C (11 characters; M§7 release asset names). Artifact corrections-0277.md. Verification: spec sha != 200f0657, <= 25,600 B, no `size_spec differs`, product pins unchanged.
-- review-slice10-t14 (reviewer/opus/high, 40 turns, blocked_by; input corrections-0277.md; exports report 1231): diff vs 56a958cd only in A-C, buildable T14, slack arithmetic. VERDICT line. Verification: spec sha != 200f0657.
-- Check next: VERDICT; each <= 0.8M cache_read. CLEAR -> ONE impl task (implementation/default, 150 turns; cite new spec sha + measurements sha, #1086, this review; env/no-env run acceptance item; Verification both pins + `python3 -B -m unittest discover -s tests`) + opus review in one graph. NOT-CLEAR on a one-clause issue again -> fold the exact fix verbatim into the impl task text (reviewer #1231 offered this) rather than a third correction round; record the reason.
-
-0276 (done, NOT-CLEAR): two tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). Both Verification: spec headings, spec sha != 96a04f97, spec <= 25,600 B, measurements exists, product files unchanged (cli.py 57549f3e, heapread.py ca20e0fa, cli.md 77206625, heap_support.py e95e6f89).
-- correct-slice10-spec (researcher/default/high, 40 turns; inputs 1226 probes.py + probes-rowsize.txt; exports report 1226): findings 1-4 only (f5 if touched); nested row measurement via `probes.py rowsize`, restate bounds + exact T14 construction; artifact corrections-0276.md with new sha256s.
-- review-slice10-correction (reviewer/opus/high, 40 turns, blocked_by the correction; input corrections-0276.md + 1226 probes): pins, rowsize probe, f2-f4 lines, diff vs c7c9b0b8 limited to findings. VERDICT line.
-- Check next: VERDICT; correction <= 2M and review <= 1.5M cache_read. CLEAR -> ONE impl task (implementation/default, 150 turns; cite new spec sha, #1086, review; env/no-env run acceptance item) + opus review in one graph. NOT-CLEAR -> correct only the named lines again.
-
-0275 (done, NOT-CLEAR): review #1226. 0274 (done): review #1222 CLEAR + spec #1223.
-
-0273 (done): impl A #1214 + B #1215 + review #1216 partial (split dropped, #1218).
-
-0272 (done): #1208 correction (spec aefd2309), #1209 changed-scope review CLEAR.
-0271 (done): #1205 review NOT-CLEAR. 0270 (done): #1202 slice 9 spec.
+0279: two tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). Nothing else ready (shared files).
+- finish-reader-slice10 (implementation/default/high, 150 turns, start_branch task/1238; exports reports 1226, 1235,
+  1238): names what is done, writes the 3 test files T1-T18, cli.md section, T18 time/memory, env/no-env runs; targeted
+  Edits only. Verification: both spec pins + `python3 -B -m unittest discover -s tests`.
+- review-reader-slice10 (reviewer/opus/high, 100 turns, blocked_by; same exports): tree pins, rules + T1-T18 vs code,
+  4 own probes (owner pairs 2/21 rows by own difflib, hash refusal 0 parses, limit/paging, slice 1-9 byte identity),
+  both suite runs. VERDICT line. Same Verification.
+- Check next: finisher status + test counts, cache_read <= 8M combined with #1238; review VERDICT, <= 3.5M.
 
 ## Tried, do not repeat
-- Slice 10 spec chain CLOSED by #1235 CLEAR (0277; spec 59c79819): do not re-correct or re-review the spec; #1235 D info needs no action.
-- Slice 10 correction #1230 + review #1231 (0276; rowsize 6,115 reproduced, f2-f5 lines checked, diff scope 7 hunks): do not re-measure row size or re-review f2-f5 lines; only #1231 A-C changed scope.
-- Slice 10 spec review #1226 (0275; cold rows, 16/16 owner pairs vs difflib, 3,536 mutations, cost to 200,000 entries, T6-T9): do not re-review or re-measure unchanged spec sections; only f1-f4 changed scope.
-- Slice 9 finishing review #1222 CLEAR (0274; own framing 60 heaps, 9 mutations, hash refusal, 15 older commands, both suites): do not re-review slice 9. Slice 10 spec #1223 (0274, 10.3M cache_read): do not re-author or re-measure spec 96a04f97 before its review.
-- Slice 9 impl A/B split (#1214 + #1215, 0273): 12.04M vs 8.03M single session (#1196); do not split impl again (Policymaker #1218). #1216 pins + full reads done: the finishing review does not re-read spec/tests whole.
-- Slice 9 spec correction #1208 + changed-scope review #1209 CLEAR (0272; F2 pairs on 9 fixtures, F5 named pages over 884 heaps, F7 upstream run): do not re-correct, re-measure or re-review spec aefd2309; N1/N2 info need no spec change.
-- Slice 9 spec review #1205 (0271; cold framer, per-heap compare 902/902, names vs upstream, 18 controls, bounds): do not re-review or re-measure unchanged sections of the spec; only F1-F10 changed scope.
-- Slice 9 spec #1202 (0270; 902/902 heaps framed and upstream-agreeing, names 1,137,130/1,137,130 vs tagIdToEnum): do not re-author or re-measure spec 55467a57 before its review; correct only named findings.
-- Slice 8 impl #1196 + review #1197 CLEAR (0269; own regex/map-walk probe 1/48/19, hash refusal 0 parse calls, 5 older commands byte-identical): do not re-implement or re-review slice 8; only S1 remains (slice 9 part B).
-- Slice 9 direction chosen by the shaper 0270 (heap tag tree): do not order a separate direction study unless the spec reports < half framing.
-- docs __pycache__ cleanup (Policymaker #1019): already done, no task needed.
-- Slice 8 spec #1185 (0266, 9,800/9,800 agreement, cost runs) + review #1193 CLEAR (0268, cold numbers, K1-K7 refusal controls, R16 baseline rebuilt): do not re-author, re-measure or re-review spec 10d775c0; F1-F4 are impl items, info points need no action.
-- Slice 7 impl #1181 + review #1182 CLEAR (0265; probes: 5 sub-20.0 members vs own parser + pylavi, member-hash refusal 0 parse calls, .mnu exit 3, 10 older commands byte-identical): do not re-implement or re-review slice 7; only f1-f3, f5 remain (slice 8 impl items).
-- Slice 8 direction chosen by the shaper in 0266 (declared-reference index): do not order a direction study.
-- Slice 7 spec #1177 + review #1178 CLEAR (0264; cold numbers, 208/208 recount, 16 controls + 24 mutations, appendix trial 373 tests): do not re-measure or re-review spec 2c5ef104; f1-f6 are impl test items.
-- Slice 6 impl #1171 + review #1172 CLEAR (0263; owner pairs, strace LEFT refusal, V16/V17b discrimination old vs new): do not re-implement or re-review slice 6; only f1-f3 remain.
-- Slice 7 direction chosen by the shaper in 0264 (zip member mode, version coverage): do not order a direction study.
-- Slice 6 spec #1167 + review #1168 CLEAR (0262; cold step, 989/989 pair checks, 451-file bound, C2 288 s merged): do not re-measure or re-review spec 57b8c89a; f1-f4 are impl test items, f5-f10 wording/info.
-- Slice 5 impl #1162 + review #1163 CLEAR (0261, 8 probes, 442-file envelope check, cost probes): do not re-implement or re-review slice 5; only f1-f3 + the scan bound remain (in the slice 6 chain).
-- Slice 6 direction chosen by the shaper in 0262 from study 0258 + journal candidates: do not order another direction study.
-- Slice 5 spec correction #1157 + changed-scope review #1158 CLEAR (0260, every number recomputed): do not re-review or re-correct spec bce6e9a4; Info 1-3 are not findings to act on.
-- Slice 5 spec #1153 + review #1154 (0259, every number recomputed, 451/451 pylavi agreement): do not re-measure or re-review the unchanged spec; only f1-f7 changed scope.
-- Direction study #1150 (0258): do not re-study the slice 5 direction or re-probe the 442-file RSRC parse; navigation refinement ranked last.
-- Slice 4 impl #1145 + review #1146 CLEAR (0257): do not re-implement or re-review `--under`; only #1146 f1 (test-only) remains.
-- Slice 4 spec #1141 + review #1142 CLEAR (0256, every number recomputed): do not re-measure or re-review spec 649b9e7a; #1142 f1-f5 are impl items, not a spec correction.
-- Slice 3 impl #1131/#1136 + review #1137 CLEAR (0255): do not re-implement or re-review slice 3; only #1137 f1/f5 remain, folded into slice 4 impl.
-- #1131 slice 3 impl wrote code+tests+cli.md (e3800f75) before the 5h rate limit: do not re-implement; finish on task/1131. A partial report's "left" list can understate the commit: check `git diff --stat main...<commit>`.
-- Slice 3 spec #1127 + review #1128 CLEAR (0253, all numbers recomputed): do not re-measure or re-review spec 7cec3e6d; M1/L1-L3 are impl wording, not a spec correction.
-- Reader slice 2 impl #1123 + review #1124 CLEAR (0252): do not re-implement or re-review; only #1124 F1 (test-only) remains, folded into slice 3 impl.
-- #1116 docs fix + #1117 CLEAR, #1118 spec correction + #1119 CLEAR (0251): do not re-review cli.md S2/N1/N2 or spec 1ce21a94.
-- #1109 fix (merged 91511767) + #1110 review: code findings CORRECTED; do not re-fix code or re-review the slices; only cli.md S2/N1/N2 remain (0251). #1112 confirmed all slice 2 spec numbers: do not re-measure them.
-- Reader slice 1 (#1103/#1104 CLEAR) and writing slice 2 (#1105/#1106 CLEAR), 0249: do not re-implement or re-review the slices; only the findings fix of 0250 changes them.
-- #1098 writing spec correction + #1099 CLEAR (0248): do not re-review spec fca763ac; N1/N2/N4 belong to the implementation.
-- #1089/#1091 specs + #1090/#1092 reviews done (0247): do not re-review reader spec 19dc367c; writing spec only changed scope after correction.
-- #1084 finished and #1086 accepted the bundle (merged 815add88); #1085 fact-checked it post-merge. Do not re-apply, re-finish or re-review the bundle; only the carried minor findings remain.
-- #1079 bundle apply done in substance (all checks pass, artifacts bundle-0245.zip/manifest); #1078 prep merged. Do not re-apply WP2, the reading section or the lineage refresh; only finish on task/1079.
-- #1072 fix + #1073 dry run + #1074 re-review CLEAR: WP2 Apply list is final (use `-s tests` without `-t .`); do not re-review or re-dry-run WP2.
-- #1068 finished the WP2 review (cold step + dry-run reproduction done): do not re-review unchanged parts; only F1-F8 changed scope. #1069 closed reading F6/N1/N2: do not re-correct.
-- #1060 WP2 entry + #1061 dry run (APPLIES) done: do not re-author or re-dry-run. #1062 review crashed at 50-turn cap; own-edit list saved: do not redo the cold step. #1064 reviewed #1063's corrections (F1-F5 CORRECTED): do not re-review them.
-- #1054 authoring + dry run in one 60-turn session crashed at the cap with nothing saved: split authoring/dry-run, write files early. #1057 reviewed the 0241 reading draft (table/claims sound): do not re-review unchanged sections.
-- R26 offline validator #1049 + review #1050 CLEAR; bundle plan #1051. Do not re-review real_record.py or re-inventory the bundle without a change.
-- WP2 fix #1043 + review #1044 CLEAR; R26 design review #1045 CLEAR. Do not re-review WP2 or the R26 design without a change.
-- R17 record #1036 + review #1037 CLEAR; WP2 key #1038 + check #1039 (AGREE); R26 design #1040. Do not re-derive the WP2 key or re-review R17/lineage without a change.
-- R29 record #1030 + review #1031 CLEAR; R17 review #1032 REVISE; WP2 draft #1033. Do not re-review lineage without the 0238 change; do not redraft WP2.
-- R7 index #1021 + review #1022 CLEAR; R29 scorer review #1023 done (ACCEPT); slice-1 F1-F3 #1024 + #1025 CLEAR; pycache #1026 done. Do not redo; no more Claude reviews of score.py for R29.
-- Slice 1 impl #1013 + review #1014 CLEAR; R28 residual #1015 + review #1016 CLEAR: do not re-review. #1014 F4/F5 carried low.
-- Spec review #1010 CLEAR; do not re-review spec 75db1b16. R28 status-string fix #1008 + review #1009 done; residual checks must grep the meaning, not one literal (#1009).
-- R20 fixed (#1001) and reviewed CORRECTED (#1003); do not redo. Writing spec #1004 done; do not rewrite before its review.
-- Writing method acceptance chain 0231-0232 done (#988/#989/#994/#995/#996/#997; owner #998 completed). Do not re-review or re-request writing acceptance without a change to the pinned tree.
-- #988 owner-text correction (f3/f4/f5/f7) reviewed by #989: all four CORRECTED; only S1 left. Reading row review #990 done; do not re-review reading without changed evidence.
-- Verification commands in graph JSON: no backticks, `>`, `|`, `$` (bash in double quotes); use chr(96), `0<j`. Checked by .session/check_cmds.py in 0232.
-- #964 f1-f3 correction (#967, #976) reviewed CLEAR by #977; do not re-review.
-- 0227 shaper #971 crashed on provider unavailability (not a graph error); nothing to redo.
-- #958 partial (45 turns), finished by #963 on task/958 in 17 turns; do not redo.
-- UF-F (#957) and #954 f1 (#963) reviewed CLEAR by #964; do not re-review.
-- UF-C/D/E fixes (#951-#953) and review (#954 CLEAR) done; do not re-review.
-- UF-A/UF-B (#946, #947, #948 CLEAR); UF-0 (#941, #942 CLEAR) done.
-- Whole-method review #938 done (NOT-READY); re-review #984 done (READY-FOR-OWNER-ACCEPTANCE); do not re-review the whole writing method without changed evidence.
-- UF-G refresh (#980) reviewed CLEAR by #981; do not re-review.
-- verify_method.py repin (#934) and review (#935 CLEAR) done.
-- pin-drift-0218 classification done; protocol-link-0217 map done; rows-0216 done; next-gap-0202 done.
-- Scorer-intake thread closed (#920 CLEAR). reader-integration survey done (0212). Citation, XML key, positive-control threads closed.
-- Step 4 attempts #834, #838, #848, #852 stopped on the native-tool message; pointer in task body fixed it.
-- Pin corrections: verify the WHOLE live map against disk (#857 f4, #861 f1).
-- Finishing a partial on its branch with few turns worked (#889 -> #893; #958 -> #963).
-- Before re-ordering failed work, Glob its expected output on main first (#800).
-- Write the graph by ~10th call (0206-0226 at 8-11). Shaper #847 crashed at 21 turns.
-- 0223 shaper: a Write with empty text blanked this file; always put the content in `text`.
+- #1238 wrote slice 10 product code (4f75741a): do not re-implement; finish on task/1238 only.
+- Slice 10 spec chain CLOSED by #1235 (spec 59c79819): do not re-correct, re-measure or re-review the spec.
+- Slice 9 impl A/B split cost 12.04M vs 8.03M single (#1214/#1215 vs #1196): do not split impl (#1218).
+- Slices 1-9 specs, impls and reviews CLEAR: do not re-implement or re-review; no direction study for chosen slices.
+- A partial report's "left" list can understate the commit: check `git diff --stat main...<commit>` (#1131).
+- rate_limit stop keeps the profile cap; input_budget stop -> finishing task <= 20 turns, no rewrites.
+- Verification in graph JSON: build with json.dumps; no backticks, `>`, `|`, `$` in commands; `-s tests`, never `-t .`.
+- Do not check outputs with git status (worker dir not a repo); check by hash/read. Use `python3 -B`.
+- Frozen dated checkers (check_*_01NN.py): pin drift expected; do not run, survey or re-pin (#932).
+- Pin corrections verify the whole live map against disk (#857 f4, #861 f1).
+- Reviewers write report/artifacts only; stage required reports via exports.
+- Write the graph by ~10th call; Write with empty text blanks this file (0223).
 - #754: report `commit:` fields may name an empty commit; verify by hash.
-- Negative POC 0092/0093 delivered; no fabricated VI, corpus restart or owner wait.
-- Closed scopes #581 ... #964 stay closed. gap-0160, scorer-probe-0164, #739, #751: do not re-survey.
-- #743: long inline python one-liners stall; use file helpers.
-- 0150/0151 input_budget partials; files-only split worked; fix+review in one graph worked (0221-0225).
-- No evaluator, old builders or frozen checker edits. Parent commits.
-- Expectations before author applications (#567); not from score.py output (#763 f5).
-- evaluation.md is Polish; Read whole. Inputs stage flat; counts from bytes (#518).
-- Reviewers write report/artifacts only.
-- #617: read-back plus direct Python validation. Read report before Finish.
+- POC delivered unsuccessful bounded 0093; no fabricated VI, corpus restart or owner wait. No session runs LabVIEW.
