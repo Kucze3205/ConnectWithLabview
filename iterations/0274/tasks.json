@@ -1,0 +1,54 @@
+[
+ {
+  "id": "review-slice9-finish",
+  "title": "Finish the review of reader slice 9 (read-heap-tree) left by #1216",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nFinish the independent review of reader slice 9 (`read-heap-tree`) that #1216 began. #1216 (opus, 38 turns) stopped on a provider 401 after its pin check and full reads; it did not run its probes or suites. Report, do not fix.\nExpected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line in `.session/report.md`. CLEAR closes slice 9; NOT-CLEAR names the findings the next shaper orders corrected.\n\n## Acceptance\n- [ ] Read `.session/exports/manifest.json`, then #1216's staged report. Keep its findings 1 (low, spec-side: R10 exits 1 rather than 2) and 2 (info: `tests/test_read_refs_cases.py:350`) as they are. Do not re-read the spec or test files whole: #1216 already read them.\n- [ ] Pins: main commit, and sha256 of `docs/research/0270-reading-slice9-spec.md` = `aefd2309f7168d0cfeaecfcfc91057ddbae1a0b0252e59550e77fbc96dab923b`. Write them to `.session/artifacts/pins.txt`.\n- [ ] Probes, starting from the staged `1216-probes.py` (run with `python3 -I -B` and the path as an argument; fix it only when it is broken): (a) your own heap framing (struct header decode + zlib) on at least 20 corpus files compared with the command's `entries`/`max_depth`/heap sha256; (b) two H4 mutations of your own (for example a truncated compressed block and a wrong end tag), each giving the spec's named `heap-*` refusal and exit code; (c) a wrong `--expect-sha256` refuses with 0 heap parse calls; (d) slice 1-8 commands give byte-identical stdout at main and at the pre-slice-9 commit `7badf5e5` on at least 5 inputs.\n- [ ] Both suite runs of `python3 -B -m unittest discover -s tests`, once with `LABVIEW_ENVIRONMENT` and once without it (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`). Report run/skip/failure counts of both and compare them with #1215's 551/0 skipped and 551/59 skipped.\n- [ ] #1209 N1: the H9 page sizes in #1215's report (103,703 / 109,404 / 503,251 / 524,135 B) stay under 150,000 / 650,000. Reproduce at least one, and report the figure.\n- [ ] Findings with severity, file:line and evidence in `.session/report.md`; detailed output in `.session/artifacts/` (probes.txt, suites.txt). No repository file is written. The report states that no LabVIEW was run and that gaps G1-G11 stay unverified.\n- [ ] One `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line.\n\n## Verification\n`python3 -c \"import hashlib,sys; sys.exit(hashlib.sha256(open('docs/research/0270-reading-slice9-spec.md','rb').read()).hexdigest() != 'aefd2309f7168d0cfeaecfcfc91057ddbae1a0b0252e59550e77fbc96dab923b')\"`\n\n## Context\n- #1216 report (staged): pins checked, findings 1-2, \"Checks left\".\n- #1214/#1215 reports (staged): part A/B files, test names, corpus numbers, suite counts.\n- Spec `docs/research/0270-reading-slice9-spec.md` `## Interface` (:23), `## Refusals` (:109), `## Tests` (:132), `## Measurements` (:158). Read only the section a probe needs.\n- #1209 (spec review CLEAR) N1: own worst pages 106,287 / 520,988 B.\n\n## Budget\nTurn cap: 100\n- Staged #1216 artifacts: `1216-probes.py`, `1216-suites.py`, `1216-pins.py`, `1216-probes.txt` (50 KB: Grep it, do not read it whole).\n- `src/lvagent/heapread.py`, `src/lvagent/cli.py` by section (Grep `def `, then read the function).\n- Spec sections by line range only. No Glob `*`. Do not cat the issue or SKILL. Keep command output short (head/tail into artifacts).\n",
+  "limits": {
+   "max_turns": 100
+  },
+  "inputs": [
+   {
+    "issue": 1216,
+    "name": "probes.py"
+   },
+   {
+    "issue": 1216,
+    "name": "probes.txt"
+   },
+   {
+    "issue": 1216,
+    "name": "suites.py"
+   },
+   {
+    "issue": 1216,
+    "name": "pins.py"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1214,
+     1215,
+     1216,
+     1209
+    ]
+   }
+  ],
+  "issue": 1222
+ },
+ {
+  "id": "spec-slice10",
+  "title": "Reader slice 10 spec: heap entry alignment for diagram differences (G9)",
+  "role": "researcher",
+  "effort": "high",
+  "body": "## Goal\nWrite the reviewed-ready spec for reader slice 10: an alignment of two heap entry lists (`BDHb` or `FPHb`) from two VIs, so that an agent can \"explain a diagram difference\". Slice 9 spec gap G9 (`docs/research/0270-reading-slice9-spec.md:282`): a positional compare misaligns after one inserted entry (constant-1 vs constant-2). Measure first and report what you find; write no product code (`src/`, `tests/` stay untouched).\nExpected gain: `docs/research/0274-reading-slice10-spec.md` (at most 25 KB) plus `docs/research/0274-reading-slice10-measurements.md`. The next shaper orders their independent review, pinning both sha256.\n\n## Acceptance\n- [ ] Interface: one command (for example `compare-heap-tree LEFT RIGHT --heap {BDHb,FPHb} --expect-left-sha256 --expect-right-sha256 [--offset --limit]`), reusing slice 9's framing (`src/lvagent/heapread.py`) and slice 6's two-sided hash refusals. The output fields, the alignment key (for example tag path + attributes, UID where present) and the edit states (equal / changed / left_only / right_only / moved, or a justified subset) are defined exactly.\n- [ ] Measurement on the owner pairs of `docs/research/poc/pair/fixtures/` (pins `pins.json`; reference findings `docs/research/poc/pair/findings-0105.md`): for each pair that has a `BDHb`/`FPHb` difference, the positional diff count and your aligned diff count, and the aligned result checked against a second method (for example `difflib.SequenceMatcher` over entry keys, or hand-read entries for the smallest pair). Tables go to the measurements file. Name the pair, heap, counts and sha256.\n- [ ] Cost bound: the worst-case time and memory of the alignment on the largest heap in the corpus (slice 9 `## Measurements`: 14,591 entries) and a pathological synthetic pair, with the bound or refusal that keeps it linear or capped. The bound is measured, not estimated.\n- [ ] Refusals (new `heap-*` or `compare-*` reasons only where needed), tests named T1..Tn with [fix]/[env] marks and expected values from the measurements, `## Files` (closed list; it includes `tests/test_read_refs_cases.py` if argparse choices change, see #1214), `## Gaps` (no LabVIEW run; what alignment cannot claim).\n- [ ] The spec file is at most 25 KB. If the slice does not fit, specify a smaller slice and name the rest as the next slice in `## Gaps`.\n- [ ] Do not change `benchmark/protocol.md` or any file under `src/` or `tests/`. Prototype scripts stay out of git or go in an appendix of the measurements file.\n\n## Verification\n`python3 -c \"import os,sys; p='docs/research/0274-reading-slice10-spec.md'; m='docs/research/0274-reading-slice10-measurements.md'; t=open(p).read(); sys.exit(not (os.path.getsize(p) <= 25600 and os.path.exists(m) and all(h in t.splitlines() for h in ('## Interface','## Refusals','## Tests','## Files','## Gaps'))))\"`\n\n## Context\n- Slice 9 spec `docs/research/0270-reading-slice9-spec.md` (sha256 aefd2309…923b, 56.6 KB): `## Interface` :23, `## Refusals` :109, `## Gaps` :270 (G9 :282). It is too big to read whole: that is why this spec has a 25 KB cap (Policymaker #1218).\n- Slice 9 code merged (#1214 2f4bbe5e, #1215 882be208): `src/lvagent/heapread.py`, `src/lvagent/cli.py`, `docs/product/cli.md` `## Reading slice 9: binary heap tree`.\n- Slice 6 spec `docs/research/0262-reading-slice6-spec.md` (`read-rsrc-compare`): owner pair fixtures :13, positional-count exaggeration :29, two-sided interface and refusals.\n- No session runs LabVIEW: every behaviour claim about LabVIEW is a gap.\n\n## Budget\nTurn cap: 120\nSpec <= 25 KB; tables in the measurements file. Earlier specs: Grep `^## `, then one section. No Glob `*`. Do not cat the issue or SKILL.\n- Files: the three specs above by section; `src/lvagent/heapread.py` (Grep `def `, then the function); `docs/research/poc/pair/findings-0105.md`; `docs/research/poc/pair/fixtures/pins.json`.\n- Command output short: write prototype results to files under `.session/` and read their tail.\n",
+  "limits": {
+   "max_turns": 120
+  },
+  "issue": 1223
+ }
+]
