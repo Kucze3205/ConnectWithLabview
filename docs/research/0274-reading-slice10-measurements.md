@@ -237,7 +237,7 @@ body_flip rows 618 total KB 378 median 624 max 728 first200 bytes 125329 first10
 capped worst row bytes (indent=2) 4547
 ```
 
-Correction (#1230, finding 1 of review #1226): 4,547 was the row serialized flat (unnested). Serialized nested at `heap_compare.differences.rows` (`python3 -B .session/inputs/1226-probes.py rowsize`, output in `.session/artifacts/rowsize-0276.txt`):
+Correction (#1230, finding 1 of review #1226): 4,547 was the row serialized flat (unnested). Serialized nested at `heap_compare.differences.rows` (`python3 -B 1226-probes.py rowsize`, release asset `iter-0275/1226-probes.py`; output in release asset `iter-0276/1230-rowsize-0276.txt`):
 
 ```
 longest heapnames label 41; row bytes nested(utf8) 6112 nested(ascii-escaped) 6115 flat indent 4556; spec bound 4547
