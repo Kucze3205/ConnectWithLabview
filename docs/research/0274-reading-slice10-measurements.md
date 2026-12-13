@@ -237,6 +237,13 @@ body_flip rows 618 total KB 378 median 624 max 728 first200 bytes 125329 first10
 capped worst row bytes (indent=2) 4547
 ```
 
+Correction (#1230, finding 1 of review #1226): 4,547 was the row serialized flat (unnested). Serialized nested at `heap_compare.differences.rows` (`python3 -B .session/inputs/1226-probes.py rowsize`, output in `.session/artifacts/rowsize-0276.txt`):
+
+```
+longest heapnames label 41; row bytes nested(utf8) 6112 nested(ascii-escaped) 6115 flat indent 4556; spec bound 4547
+milder ints row bytes nested 5578
+```
+
 Close entries: 247,414 `close` entries in the 884 corpus heaps, 0 with a size_spec, attribute or body; 0 of 247,414 `open` entries has a body.
 
 ## Appendix A: reference aligner (prototype used for the measurements; not product code)
