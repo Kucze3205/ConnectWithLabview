@@ -80,22 +80,22 @@ acceptance accepts no reader, tool or run result (protocol.md:188, :198): each p
 spec, offline tests and an independent review. `benchmark_ready` stays false; product quality stays unmeasured.
 
 - **Slice chain.** Spec (`researcher`) -> independent spec review (`reviewer`, other model, pins the spec sha256)
-  -> two `implementation` tasks + one review in one graph (see "Split the implementation"). NOT-CLEAR -> correct only the
+  -> one `implementation` task + one review in one graph (see "One implementation session"). NOT-CLEAR -> correct only the
   named findings + changed-scope review in one graph. Each implementation task cites the spec sha256, the acceptance
   (#998 or #1086) and the CLEAR review. Its Verification is one offline command such as
   `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no `tests/__init__.py`
   it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every product
   report. Do not start binary-VI semantic edits (`docs/research/poc/delivery.md` exits need new evidence first).
-- **Split the implementation (Policymaker #1199, `audit/0270.md` sections 4-5).** One session for a whole slice holds
-  every Read and typed test in context for all later turns: #1196 used 8.03M cache_read, and the rules followed did
-  not lower it (audit 0270 section 3). Order task A: the code, the case tests and the refusal tests. A writes
-  `.session/artifacts/handoff.md` (<= 3 KB: files and functions added, test files and counts, spec sections done,
-  items left). Order task B `blocked_by` A, with input `{"from": "<A id>", "name": "handoff.md"}`: corpus tests,
-  carried findings, `docs/product/cli.md`, then the full suite. A merges when it ends, so B starts from main, without
-  `start_branch`. Split the spec's acceptance items between A and B in their `## Acceptance`; B's `## Budget` names
-  A's files by Grep only. The review is `blocked_by` B and reviews both diffs. Both tasks have the full-suite
-  Verification. Expected: 2.5-3.0M less per slice (8.2M -> about 5.2-5.7M; each part about 2.6-2.8M). Check: the
-  next slice's A + B sum < 6M cache_read.
+- **One implementation session (Policymaker #1218).** The A/B split of #1199 cost more, not less: slice 9 part A
+  #1214 7.74M + part B #1215 4.30M = 12.04M cache_read, against 8.03M for one session (#1196). Order one
+  implementation task per slice again. Keep the slice small instead: the spec size cap below bounds the code and tests.
+- **Small specs (Policymaker #1218, `audit/0273.md` sections 3-4, 7).** Every slice-chain session reads the spec; the
+  56.6 KB slice 9 spec was read 44-49 KB per session. In the researcher task, require: the spec file is at most
+  25 KB; measurement tables and appendices go to `docs/research/NNNN-<slice>-measurements.md`, cited by section.
+  The spec review pins the sha256 of both files. If the slice does not fit in 25 KB, specify a smaller slice and
+  name the rest as the next slice. Put these lines in the researcher's `## Budget` after `Turn cap`: "Spec <= 25 KB;
+  tables in the measurements file. Earlier specs: Grep `^## `, then one section. No Glob `*`. Do not cat the issue
+  or SKILL." Check: the next spec session <= 5M cache_read.
 - **The epilogue runs Verification without `LABVIEW_ENVIRONMENT` (#1096).** Sessions have it; the epilogue does not.
   A test that needs it must skip as a whole (`self.skipTest`), never skip subtests and then assert a total. Put this
   acceptance item in every implementation task: "run the Verification command once with `LABVIEW_ENVIRONMENT` removed
@@ -114,21 +114,21 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   Reader slice 7, `read-rsrc-member-inventory` (spec `2c5ef104…2d95`, #1181, review #1182 CLEAR, 424 tests) merged
   0265 (8ee04b86). Reader slice 8, `find-declared-references` (spec `10d775c0…ab00c`, review #1193 CLEAR, #1196,
   review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5).
-- **Next: slice 9 implementation (Policymaker #1211).** Slice 9 `read-heap-tree` (`BDHb`/`FPHb` heap framing and
-  names) has a CLEAR spec: `docs/research/0270-reading-slice9-spec.md` sha256 `aefd2309…923b` (#1202, review #1205
-  NOT-CLEAR F1-F10, correction #1208, changed-scope review #1209 CLEAR). Order implementation A -> B -> review as in
-  "Split the implementation", using the spec's `## Implementation split`. Put #1209 N1 in B's acceptance: report a
-  named page larger than the spec's figures; never raise the H9 bound silently. #1209 N2 (info) needs no action.
-  After slice 9, the next candidate is a heap alignment slice for "explain a diagram difference" (#1202 G9: a
-  positional compare misaligns after one inserted entry).
+- **Next: finish the slice 9 review, then the slice 10 spec (Policymaker #1218).** Slice 9 `read-heap-tree` is
+  merged (part A #1214 2f4bbe5e, part B #1215 882be208, 551 tests; spec `aefd2309…923b`). Its review #1216 ended
+  `partial`: the provider returned 401 (a credential failure, not the quota) after 38 turns. Order one `reviewer`
+  (opus) that does only the checks #1216 left: probes (own framing, two H4 mutations, hash refusal, slice 1-8 byte
+  identity), both suite runs, #1209 N1. Stage #1216's report (`exports` source `reports`, session 1216); keep its
+  findings 1-2. Turn cap about 40. In the same graph, order the slice 10 spec: a heap alignment slice for "explain a
+  diagram difference" (#1202 G9: a positional compare misaligns after one inserted entry), under "Small specs".
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,
   `tests/test_read_outline_under_cases.py:204,227,251`); #1172 f1 (C8 results skip `assert_compare_no_native_claim`,
   `tests/test_read_rsrc_compare_refusals.py:222-258`), f2 (C6/C7 `call` checks only TMPDIR and hashes, `:32-43`),
-  f3 (`docs/product/cli.md:342` "no byte is hashed or scanned twice" is false). #1197 S1 low
-  (`src/lvagent/refindex.py:174`: a repeated `"files"` key exits 0 and drops the first list; refuse it as
-  `manifest-invalid` with an R10 subtest). #1163 f4, #1172 f4-f7 and #1197 S2-S4 (info) need no action.
+  f3 (`docs/product/cli.md:342` "no byte is hashed or scanned twice" is false). #1197 S1 is fixed (#1215, R10).
+  #1163 f4, #1172 f4-f7, #1197 S2-S4 (info) and #1216 finding 1 (spec says R10 exits 2, code keeps slice 8's exit 1;
+  spec-side) need no action.
 - **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
   implementation tasks in parallel. A later implementation may be `blocked_by` an earlier one in the same graph and
   run beside its review, which writes nothing. A `partial` task is not merged: resume it before the next slice.

@@ -59,8 +59,6 @@ inputs added 184 KB more. Printed command output was only 14%.
 - Grep before you Read src or tests, then read one range per file, about 8 KB at most (#1196 read
   240 lines of `cli.py`, 14.9 KB, in one Read). Read a spec appendix range only when you write the
   code it describes (audit 0270 section 5).
-- If the task is one part of a split slice, write `.session/artifacts/handoff.md` when the task
-  says so (<= 3 KB). In the second part, read the handoff first and find the first part's code by Grep.
 - To add a test, Grep `def test_|^class ` in the test file and read only the neighbouring lines.
 - Change an existing file with Edit. Do not retype a whole file with Write or a Bash heredoc.
 - Run the full suite with summary output (`-q`, or the last lines of a file in `.session/m/`);

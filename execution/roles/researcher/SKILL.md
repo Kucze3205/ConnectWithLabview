@@ -38,18 +38,24 @@ file, overwrite `.session/report.md` with `status: partial`, the items done, the
 `## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
 When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.
 
-## Keep reads, writes and output out of the context (Policymaker #1160, #1174, #1190)
+## Keep reads, writes and output out of the context (Policymaker #1160, #1174, #1190, #1218)
 
-Every byte a tool returns or you type stays in the context of each later turn. A line limit
-did not hold the cost down: audit 0268 (`audit/0268.md`) measured #1185 (7.2M, 80 turns) and
-#1177 (6.8M) under the 150-line rule. The causes were 47 `sed -n`/`grep -n` excerpts of 90 KB,
-150-line Reads of 35 KB (long lines), and 28-30 new prototype scripts of 32-39 KB typed. The
-spec Write itself, near the end, cost only 2%. Count bytes, not lines:
+Every byte a tool returns or you type stays in the context of each later turn. Audit 0273
+(`audit/0273.md` section 3) measured spec #1202 (7.65M, 87 turns): it broke four of these
+budgets. Excerpts were 146 KB (3.6 times the budget), 9 of 17 Reads exceeded 40 lines, one
+Glob `*` returned 11 KB, earlier specs were read by blind offset (one Read 17.9 KB), and 29.6 KB
+of script was typed. Follow each line below; the next audit counts them with
+`audit/metrics/budget_check.py`:
 
+- The issue and this skill are already in your prompt: do not `cat` or Read them again.
+- Earlier specs: first `Grep -n '^## '` on the file, then Read only the section you cite.
+- Never Glob `*` or `**`; Glob a named directory or pattern.
 - No single Read, Bash or Grep result over about 3 KB. Add `| cut -c1-160 | head -40` to
-  excerpts; Read with a `limit` of at most 40 lines. Keep all source, test and doc excerpts of
-  the session under about 40 KB in total.
-- Earlier specs: Grep `^## ` first and read only the section you cite. Read the issue once.
+  excerpts; Read docs and specs with a `limit` of at most 25 lines, code at most 40. Keep all
+  source, test and doc excerpts of the session under about 40 KB in total.
+- A spec is at most 25 KB. Put measurement tables and appendices in a separate file
+  `docs/research/NNNN-<slice>-measurements.md` and cite its sections. If the slice does not fit,
+  specify a smaller slice and name the rest as the next slice.
 - Prototypes: one measuring script per question in `.session/m/`; change it with Edit, do not
   write `run2.py`, `more2.py` variants. At most about 15 KB of script typed in the session; no
   `python3 -c` over about 400 bytes.

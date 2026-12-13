@@ -58,3 +58,13 @@ first artifact, overwrite `.session/report.md` with `status: partial`, the findi
 file:line), the checks left and `## What next`. Update it after each check. Change the status to
 `done` and add the VERDICT only at the end. When about 10 turns remain of the `Turn cap` in `## Budget`,
 start no new check: finish the report with the verdict the evidence supports, or `partial`.
+
+## Keep reads out of the context (Policymaker #1218)
+
+Every byte a tool returns stays in the context of each later turn. Audit 0273 (`audit/0273.md`
+section 5) found spec review #1205 (4.27M) spent most bytes on avoidable reads: a `cat` of the
+issue, skill and startup files (12 KB), four Reads of the same spec (49 KB) and Grep output (19 KB).
+
+- The issue and this skill are already in your prompt: do not `cat` or Read them again.
+- Read each spec section once, and save your notes on it in `.session/artifacts/`; do not re-read it.
+- Keep each Grep or Bash result under about 3 KB (`| cut -c1-160 | head -40`).
