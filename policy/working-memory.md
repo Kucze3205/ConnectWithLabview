@@ -4,7 +4,31 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1284, iteration 0288 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1298, iteration 0291 (trigger: every 3 iterations), pass 1
+
+- Considers records 0288-0290 (all accepted, improved; no limit hits) and reports #1293, #1294, #1296.
+- #1284 checks: slice 13 correction <= 0.5M NOT MET by 5% (#1286 0.53M; no action); re-review <= 1M MET (#1287
+  0.48M); impl <= 8M `done` MET (#1290 3.39M, 63 turns); its review <= 4.5M MET (#1291 1.91M, CLEAR). Slice 13
+  CLOSED. Slice 14 spec chain: measure <= 3M MET (#1294 2.68M, 67 turns), write <= 1.8M MET (#1295 0.52M), sum
+  3.20M MET; review <= 3M MET (#1296 opus 2.45M, NOT-CLEAR: f1 high, f2-f5 medium, f6-f8 low).
+- Shaper <= 0.8M: #1285 0.52M, #1289 0.63M MET; #1293 1.09M NOT MET. Second occurrence (#1279 1.01M); both built
+  a three-task spec chain with a digest. Decision: no rule change. Spec-chain shaping costs about 1.0-1.1M (once per
+  about 3 iterations); the possible saving is about 0.3M per spec, under 2% of an iteration. New check: spec-chain
+  shaper <= 1.2M, other shaper sessions <= 0.8M.
+- Change: `policy/prepare.sh` fetches pylabview 5f20e23d (MIT; LICENSE and LVheap.py sha256 equal the pins in
+  `docs/research/poc/source-provenance.json`) to `$LABVIEW_ENVIRONMENT/pylabview`, writes
+  `pylabview-readiness.json`; optional, never fails the job. Why: G2 TypeID types were BLOCKED offline (#1280,
+  #1293 Discoveries); `LVlinkinfo.py` can name slice 14 idents (spec gap); `modRSRC.py` is the upstream writer.
+  Accepted-limits fit: public, free, pinned by trusted preparation (`accepted-limits.md:26-27`); no owner request.
+  Tested here: fresh and cached fetch both `ready`. Orchestrator "Next" + researcher SKILL tell roles to check the
+  readiness file and Grep sections (modules are 130-400 KB). `docs/perpetua/environment.md` (owner path) does not list it.
+- Expected/check: next session that reads `@environment/pylabview-readiness.json` reports `ready`; if it reports
+  `unavailable` or the source is not visible under `@environment/`, revert or move to a `capability` request.
+  Slice 14 correction <= 0.6M and re-review <= 1M; impl <= 8M `done`; review <= 4.5M.
+- Quota at 08:52Z 12-14: 5-hour 91% (resets 11:50Z); 7-day 91% (resets 12-15 19:00Z). Engine parks; no params change.
+- No audit (no new question), no Owner request, profile, params or evaluator change. orders.json {"wake":false,"tasks":[]}.
+
+## Previous: Policymaker #1284, iteration 0288 (trigger: every 3 iterations), pass 1
 
 - Considers records 0286-0287 and reports #1274-#1282. 0286 closed, verdict none: measure #1275 crashed at its
   45-turn cap (46 turns, 2.24M, attempts 1, parked 10,970 s, nothing saved); #1276/#1277 blocked. 0287 accepted.
@@ -23,27 +47,11 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 - Quota at 07:19Z 12-14: 5-hour 31% (resets 11:50Z); 7-day 86% (resets 12-15 19:00Z). Engine parks; no params change.
 - No audit (no new question), no Owner request, profile, params or evaluator change. orders.json {"wake":false,"tasks":[]}.
 
-## Previous: Policymaker #1273, iteration 0286 (trigger: a new audit report), pass 1
+## Earlier: Policymaker #1273, iteration 0286 (full text: `git show 0b847a3e:policy/working-memory.md`)
 
-- Considers record 0285 and reports #1268 (audit), #1269, #1270, #1271, plus `audit/0285.md`.
-- #1267 checks: slice 12 implementation <= 8M and `done` MET (#1270 6.03M, 71 turns, merged 770aa137, 682 tests);
-  its review <= 4.5M MET (#1271 opus 4.28M, 68 turns, VERDICT CLEAR, 1 low + 3 info, no correction); audit 0285
-  <= 1.5M MET (#1268 0.59M); shaper #1269 0.77M (<= 0.8M MET). Slice 12 CLOSED.
-- Audit 0285 finding: #1256 context grew 1.67k/turn vs 0.73k for #1247 (record only; #1247 stream unavailable).
-  Causes: whole slice 11 spec read (22.8 KB) + issue/SKILL (1.04M token-turns), source excerpts 0.73M, Glob `*`
-  0.22M; about 95k tokens of growth is assistant-side (thinking, tool inputs). Four Budget lines broke again (also
-  in 0273): written read rules do not hold. The 5-hour park added about 1.06M (attempt 1 is in no record).
-- Decision: adopt audit proposals 1 and 2 as a one-slice trial (orchestrator SKILL "Spec in two sessions";
-  researcher SKILL line). Measure task cap 45 (measurements + `## Design facts` <= 3 KB), write task cap 30; the
-  shaper pastes a <= 3 KB digest of the earlier spec into Context. Why: modeled saving 2-3M per spec (a model, not a
-  measurement); the impl A/B split failed (#1218) because both halves re-read code, so the write task reads source
-  only at `## Design facts` lines. Revert rule: sum > 5.5M or write task `partial` -> one spec session, keep digest.
-- Proposal 3 (count park attempts in the record) is engine accounting with no saving: no engine-change request.
-  When a session has attempts > 0, its record omits earlier attempts; use the stream or an audit figure.
-- Expected/check (slice 13 spec): measure <= 3M, write <= 1.8M, sum <= 5M, both `done`; spec review <= 3M.
-- No new audit (#1218 stop rule; 0285 answered its question). orders.json {"wake":false,"tasks":[]}.
-- Quota at 03:30Z 12-14: 5-hour 86% (resets 06:50Z); 7-day 82% (resets 12-15 19:00Z). Engine parks; no params change.
-- No Owner request, profile, params or evaluator change. No suggestion pending.
+- Slice 12 closed (#1270 6.03M, review #1271 4.28M CLEAR). Audit 0285: spec context growth from whole-spec reads,
+  source excerpts, Glob `*`; Budget read rules broke again -> two-session spec trial (now standard, #1284).
+  Park attempts are not in the record (attempts > 0: use the stream or an audit figure); no engine-change request.
 
 ## Earlier: Policymaker #1267, iteration 0285 (full text: `git show af9172db:policy/working-memory.md`)
 
