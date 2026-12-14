@@ -3,17 +3,17 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0287 / #1279: record 0286 closed, not improved (2.98M). Measure #1275 CRASHED at its 45-turn cap (46 turns, 2.24M,
+  status wip, no commit, no artifacts; 5h quota hit 100% mid-session, parked 3h). #1276, #1277 blocked by it, not run.
 - 0286 / #1274: record 0285 accepted, improved (5h 86%, 7d 82%, 11.67M). Impl #1270 done (770aa137, 682 tests); review
   #1271 opus VERDICT CLEAR (68 turns, 4.28M; above the 3M check). Slice 12 CLOSED.
-- 0285 / #1269: record 0284 accepted, improved (5h 44%, 7d 79%). Correction #1264 done (21 turns, 0.36M) merged
-  f536748d; review #1265 opus VERDICT CLEAR at ce14fe27 (44 turns, 0.95M; 2 info, no change). Spec sha `96827d0c…8bb8`
-  (24,275 B), measurements `9914d8dc…774c` re-hashed on disk this session.
-- 0284 / #1263: record 0283 accepted, improved. Finisher #1260 merged a2c08b51; review #1261 NOT-CLEAR (3.59M).
+- 0285 / #1269: record 0284 accepted, improved. Correction #1264 merged f536748d; review #1265 CLEAR at ce14fe27.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec (researcher,
   <= 25 KB) -> opus spec review -> ONE impl (no A/B split, #1218) + opus review in one graph. benchmark_ready false.
 - OPEN reader slice 13: G2 TypeID -> type (VCTP/type blocks), fallback G4 labels if no upstream source (spec chain
-  0286, two-session trial). Next: review CLEAR -> one impl + opus review in one graph; NOT-CLEAR -> correction (cap 40)
+  0286 lost: #1275 crashed at cap 45; rerun 0287). Repo pins no VCTP decoder (only LVheap/LVparts/LVmisc sources).
+  Next: review CLEAR -> one impl + opus review in one graph; NOT-CLEAR -> correction (cap 40)
   + changed-scope review. Trial check: measure <= 3M, write <= 1.8M, sum <= 5M, both done; sum > 5.5M or write partial
   -> back to one spec session (cap 90) with digest. A partial measure task: finisher with start_branch first.
 - Later candidates: G4 strings (OF__text labels), G5 primitive names (no pinned table), both heaps in one call
@@ -35,14 +35,15 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0282.
 
 ## This iteration
-0286: three tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). Slice 12 spec digest (~3 KB) pasted
-in all three Contexts; files docs/research/0286-reading-slice13-{measurements,spec}.md.
-- spec-measure-slice13 (researcher/default/high, 45): measurements <= 12 KB with `## Design facts`; no spec.
-- spec-write-slice13 (researcher/default/high, 30, blocked_by 1): spec <= 25 KB from measurements only.
-- review-spec-slice13 (reviewer/opus/high, 100, blocked_by 2): pins both, reproduce once, VERDICT.
-- Check next: cache_read per task against the trial check above; review <= 3M (#1271 used 4.28M).
+0287: rerun of the 0286 chain (graph by .session/scratch/mkgraph.py from record 0286 bodies, not committed).
+- spec-measure-slice13 (researcher/default/high, max_turns 60, target 45): same body plus checkpoints: source decision
+  by turn 10, file saved by turn 15 then Edits only, at turn 50 write partial and stop. Retry of #1275.
+- spec-write-slice13 (researcher, 30, blocked_by 1) and review-spec-slice13 (reviewer/opus/high, 100): unchanged.
+- Check next: measure done with file saved; trial costs (measure <= 3M, write <= 1.8M, sum <= 5M); review <= 3M.
+  If measure crashes or ends partial again: finisher with start_branch (cap 30), or back to one spec session (cap 90).
 
 ## Tried, do not repeat
+- Measure task with a 45-turn hard cap and no save checkpoint lost all work (#1275): keep checkpoints + cap headroom.
 - Slice 12 spec decoding rules and T3-T6, T12 values reproduced exactly by #1261: do not re-review them, only changed lines.
 - Slice 11 CLOSED (spec #1247/#1248, impl #1251, review #1252 CLEAR): do not re-implement or re-review.
 - Slice 10 CLOSED (spec #1235, impl #1238/#1243, review #1244 CLEAR): do not re-implement, re-measure or re-review.
