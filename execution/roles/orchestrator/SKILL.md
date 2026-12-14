@@ -107,13 +107,15 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   the cap (91/90, 7.56M, 83k per turn) after it saved both files; its finisher #1260 cost 0.19M. Twenty more turns
   at that context cost about 1.7M. Do not raise the cap to 110; this replaces the 0284 journal note. A spec that ends
   `partial` at the cap gets a finisher (Turn cap 30, `start_branch`, no re-measuring).
-- **Spec in two sessions, trial from slice 13 (Policymaker #1273, `audit/0285.md` sections 2, 5).** #1256's context
-  grew 1.67k per turn: turns 1-45 summed about 2.4M, turns 46-90 about 5.3M. Its Budget line "Grep `^## `, then one
-  section" broke here and in 0273: it read the whole slice 11 spec (22.8 KB) plus a Glob `*` (11.3 KB), 0.71M.
+- **Spec in two sessions, standard (trial #1273 met at slice 13, Policymaker #1284).** Slice 13: measure #1280
+  2.76M, write #1281 0.64M, sum 3.40M, both `done`; one-session specs used 5.51M (#1247) and 7.56M (#1256).
+  #1275 (cap 45 = target) crashed at the cap with nothing saved (2.24M lost); #1280 with cap 60 and checkpoints held.
   Order the spec as two researcher tasks in one graph, `blocked_by` in order:
-  1. `spec-measure-sliceN`: Turn cap 45. Writes only the measurements file (<= 12 KB). Its last section
-     `## Design facts` (<= 3 KB) names the functions to reuse (file:line, signature), the `## Files` list and the
-     refusal reasons in force. No spec file.
+  1. `spec-measure-sliceN`: `limits.max_turns` 60, Budget "Turn cap: 60 (target 45)" with checkpoints: decide the
+     source question by turn 10; the file exists with all headings by turn 15, later results are Edits; at turn 50
+     update the file, write `status: partial` with `## What next`, and stop. Writes only the measurements file
+     (<= 12 KB). Its last section `## Design facts` (<= 3 KB) names the functions to reuse (file:line, signature),
+     the `## Files` list and the refusal reasons in force. No spec file.
   2. `spec-write-sliceN`: Turn cap 30, `blocked_by` task 1 (if task 1 ends `partial`, finish it first). Writes the spec
      (<= 25 KB) from the measurements file and `## Design facts`. Reads source only at the lines `## Design facts`
      names. No new measurement scripts; one check script for test values is allowed.
@@ -153,10 +155,13 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   review #1252 CLEAR, 623 tests) 0281. Reader slice 12 spec chain, `read-heap-values` (spec #1256, review #1261
   NOT-CLEAR, correction #1264, review #1265 CLEAR at ce14fe27; spec sha256 `96827d0c…8bb8`, measurements
   `9914d8dc…774c`) 0284; implementation #1270 (770aa137, 682 tests), review #1271 CLEAR 0285.
-- **Next: reader slice 13 spec chain (Policymaker #1273).** Use the two-session spec trial above. Choose from slice
-  12 spec :138 and G2/G5 (:128, :131: type names, primitive names). Prefer the candidate that best serves "explain
-  VI computation", and write the reason in the task's `## Goal`. #1271 finding 1 (third copy of the check prologue,
-  `heapvalues.py:170-204`, `heaprefs.py:178-215`) is optional: a shared helper only if slice 13 adds a fourth copy.
+- **Next: finish reader slice 13, `OF__text` rows (Policymaker #1284).** Spec `docs/research/0286-reading-slice13-spec.md`
+  (`912bb1d1…`) and measurements (`ca2e7930…`) are on main; review #1282 is NOT-CLEAR: f1 medium (tag 3 is also
+  `OF__text` under class 0; restrict to `("class", 1)`, fix the `:1121` cite, add a T2 case), f2 low (`cli.py:493`
+  "all eight"), f3 low and f4 nit optional. Order the small correction + changed-scope review ("Spec corrections are
+  small"), then after CLEAR one implementation + its opus review. No corpus re-run: #1282 confirmed the counts.
+  Later candidates: G2 TypeID types needs pylabview 5f20e23d `LVblock.py` and `LVdatatype.py` pinned under
+  `docs/research/poc/` first (#1280 Discoveries; public upstream); G5 primitive names; both heaps in one call.
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,

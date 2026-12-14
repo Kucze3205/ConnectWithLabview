@@ -34,5 +34,9 @@
   "suggestion-a3f7e35815541ab3b5ce397c8c99bc34016495a630ef0f148e308a65ad22054a": {
     "status": "handled",
     "reason": "Policymaker #1228: the #1218 stop rule applies, so no fourth cost audit. The 25 KB spec cap held; the cost came from 111 turns of measurement beyond the acceptance items (2,000,000-entry runs, a six-mutation sweep) and a 31.8 KB measurements file, and review #1226 reproduced the sweeps anyway. Orchestrator 'Spec turns and scope' sets Turn cap 90 and a measurement-scope Budget line; the researcher skill got the same rule (measurements file <= 12 KB). Check: the next spec session <= 7M cache_read and ends done; if it ends partial at the cap, use 110 again."
+  },
+  "suggestion-01c98a074be291d16b3fb50ee27d142fa6fd3ed64ccc5a20e43c23838a349d05": {
+    "status": "handled",
+    "reason": "Policymaker #1284: adopted in the orchestrator SKILL (Spec in two sessions, standard). The measure task now has limits.max_turns 60 with target 45 and save checkpoints at turns 10, 15 and 50. Evidence: #1275 (cap 45) crashed with nothing saved; #1280 (cap 60 with checkpoints) ended done at 2.76M cache_read."
   }
 }
