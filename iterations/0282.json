@@ -1,0 +1,614 @@
+{
+ "schema_version": 1,
+ "iteration": 282,
+ "status": "closed",
+ "failure": null,
+ "started": "2026-12-13T22:39:06Z",
+ "ended": "2026-12-14T02:01:51Z",
+ "engine_version": "0.9.0",
+ "input_state": {
+  "schema_version": 1,
+  "iteration": 282,
+  "engine_version": "0.9.0",
+  "policy_rev": "layered-v1:b11ac487cfe7f338128aad0458d9c1f99a088630a9d4ea37b20ea7d7da0b9b5f",
+  "evaluator_rev": "7b259468f34a90a8bb9d2007ab17a6000a1397da",
+  "goal": {
+   "text": "# Cel projektu\n\nStworzyć narzędzie, które pozwoli agentom AI czytać oraz pisać kod, projekty i wszystkie artefakty LabVIEW tak samo jak zwykły kod.\n\nPriorytetem jest obsługa wszystkich wersji LabVIEW. Jeżeli rozpoznanie wykaże, że wymaga to znacznie większego nakładu czasu niż obsługa jednej wersji, dopuszczonym wariantem zapasowym jest LabVIEW 2024. Przed wyborem wariantu przedstawić oszacowanie różnicy nakładu i ograniczenia zgodności; nie ustalono liczbowego progu „znacznie większego”. Wariant zapasowy dotyczy wersji LabVIEW, a nie ograniczenia rodzajów artefaktów.\n\nPrzed implementacją narzędzia opracować wiarygodny benchmark lub inną powtarzalną metodę weryfikacji, która pozwoli sprawdzić, czy narzędzie działa.\n\n## Pisanie\n\nPisanie obejmuje tworzenie i zmienianie artefaktów tak samo jak w zwykłym kodzie: agent czyta, zmienia, sprawdza wynik i uczciwie raportuje. Sposób zapisu wybiera pętla i uzasadnia ten wybór. Edycja nie wymaga LabVIEW; sprawdzenie (kompilacja i uruchomienie) może go wymagać, tak jak zwykły kod wymaga interpretera lub kompilatora. Artefakty skompilowane zmienia się przez źródła i przebudowę. Zmieniony plik zachowuje swoją wersję zapisu; zmiana wersji jest widocznym brakiem. Oszacowanie przed wyborem wariantu zapasowego obejmuje też pisanie.\n\nPisanie rozszerza istniejący benchmark i dane pętli, zamiast budować je od nowa. Implementacja odczytu może ruszyć przed pisaniem; implementacja pisania czeka na akceptację metody obejmującej zadania zapisu.\n\n## Proof of concept\n\nPrzed dalszym przygotowaniem benchmarku pętla dostarcza POC, który ma pokazać, że koncepcja ma sens i że gotowy produkt może powstać. Agent, który nie widział wcześniej danego VI, poprawnie opisuje jego diagram i zmienia jego logikę bez użycia LabVIEW. Wynik otwiera się w LabVIEW bez złamanej strzałki, zachowuje się zgodnie z poleceniem i zachowuje wersję zapisu. Prace nad benchmarkiem niepotrzebne do POC czekają do jego dostarczenia.\n\nPOC jest wyjątkiem od zasady „najpierw metoda, potem implementacja”. Nie jest produktem ani dowodem jakości; jego kod może trafić do produktu dopiero normalną drogą z testami i przeglądem. Pętla dostarcza pliki, raport i krótką instrukcję, według której właściciel sprawdza wynik ręcznie w swoim LabVIEW. Jeśli POC się nie uda, raport pokazuje dowody i możliwe drogi wyjścia, a pętla nie zmienia celu sama. Pętla nie czeka na odpowiedź właściciela: po dostarczeniu wraca do pracy, a brak odpowiedzi nie jest akceptacją metody, jakości ani produktu.\n\n## Uzgodnione zasady sukcesu — 18.10.2026\n\nWłaściciel zaakceptował następujące zasady:\n\n- Osobno sprawdzać wierność odczytu artefaktów oraz poprawność odpowiedzi agenta i ich poparcie wskazaniem źródła w oryginalnym artefakcie.\n- Stosować niezależnie ustalone odpowiedzi wzorcowe, przypadki niewykorzystywane przy budowie rozwiązania oraz powtarzalne porównanie z pracą bez narzędzia. Szczegóły metody określa `docs/perpetua/evaluation.md`.\n- Sprawdzać rzeczywiste zadania, np. wyjaśnienie obliczeń VI i zależności wykonania, znalezienie zależności projektu i skutków zmiany typedefu oraz wyjaśnienie znaczenia różnicy między diagramami. Przykłady nie ograniczają zakresu celu.\n- Raportować pokrycie według rodzajów artefaktów i wersji. Brak obsługi, zależności, licencji, środowiska lub dostępnego diagramu pozostaje widocznym brakiem; nie jest zaliczeniem pełnego odczytu ani zgodą na wyłączenie przypadku z zakresu.\n\nPełny cel pozostaje w mocy. Konkretne progi jakości i wykonywalna bramka zakończenia wymagają osobnej akceptacji właściciela po przygotowaniu wiarygodnego benchmarku. Uzgodnienie tych zasad nie potwierdza gotowości benchmarku ani skuteczności produktu i nie zastępuje akceptacji metody przed implementacją.\n\nPrzyszła bramka ma wymagać końcowego potwierdzenia właściciela (`owner_confirms: true`). Na tym etapie nie przyjęto komendy bramki i nie tworzy się `goal/gate.yml`; bez zaakceptowanej bramki pętla nie może samodzielnie ogłosić osiągnięcia celu.\n",
+   "gate_accepted": false,
+   "gate": null
+  },
+  "policy_params": {
+   "shaper": "orchestrator",
+   "criterion": "best quality of accepted results per unit of subscription quota consumed; wall-clock time only breaks ties",
+   "models": {
+    "default": {
+     "provider": "claude",
+     "model": "claude-sonnet-5-5"
+    },
+    "opus": {
+     "provider": "claude",
+     "model": "claude-opus-5-5"
+    }
+   },
+   "efforts": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "ceilings": {
+    "job_minutes": 240,
+    "iteration_minutes": null,
+    "max_turns": 150
+   },
+   "policymaker_session": {
+    "model": "opus",
+    "effort": "high",
+    "max_turns": 60,
+    "timeout_minutes": 90
+   },
+   "policymaker_triggers": {
+    "every_iterations": 3,
+    "no_progress": 3
+   },
+   "limits": {
+    "fix_rounds": 2,
+    "successor_generations": 3
+   },
+   "cadence": {
+    "min_interval_minutes": null,
+    "daily_iterations": null
+   },
+   "policymaker_only_roles": [
+    "evaluator",
+    "audit"
+   ],
+   "audit_exports_window": 3,
+   "stream_retention_iterations": null,
+   "startup_token_warning": 100000,
+   "owner_gate": {
+    "reserved_paths": []
+   }
+  },
+  "engine_params": {
+   "no_progress_iterations": 10,
+   "quiet_minutes": 1440,
+   "owner_wait_counts": false
+  },
+  "limits": {
+   "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Write",
+    "Edit",
+    "Skill",
+    "Bash(git:*)",
+    "Bash(python3:*)",
+    "Bash(echo:*)",
+    "Bash(printf:*)",
+    "Bash(mkdir:*)"
+   ]
+  },
+  "gate": {
+   "kind": "owner",
+   "command": "",
+   "timeout_minutes": 120,
+   "env_passthrough": [],
+   "owner_paths": [
+    "benchmark/protocol.md",
+    "benchmark/resources-proposal.md",
+    "docs/perpetua/"
+   ]
+  },
+  "owner_requests": {
+   "open": [],
+   "recently_closed": [
+    {
+     "number": 1188,
+     "kind": "notice",
+     "title": "Iteration 0267 stalled",
+     "decision": "approved",
+     "proposal_sha": "b8c42c947589803d465a867d55133713ff0ddd29ca9a874479d60b37df3a13af",
+     "base_commit": "b1968379e6bbdd91851bf552894d00ccf5ea49dc",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 1086,
+     "kind": "merge-acceptance",
+     "title": "Accept the change of task #1084: Finish the 0245 acceptance bundle on task/1079 now that tests/** is writable",
+     "decision": "approved",
+     "proposal_sha": "217eb942f8d456c7a0348a4a96c3b946f1690ecd62692e69367b7e9b161e18fe",
+     "base_commit": "bb3fff39d9d87715847f022be8ac9237f34c9a15",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 998,
+     "kind": "merge-acceptance",
+     "title": "Accept the change of task #996: Owner acceptance section for the writing method in benchmark/protocol.md",
+     "decision": "approved",
+     "proposal_sha": "514c8b10b5c34581fe4d9dec948b99e0a005ba571c58a03d26c501c4aca0198a",
+     "base_commit": "8c923747b53b3461dc5621a17c365c5d6f07e54a",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 972,
+     "kind": "notice",
+     "title": "Iteration 0227 stalled",
+     "decision": "approved",
+     "proposal_sha": "3d0cefb5cdb24d0e5e43a68663869187624f48b4da07c88b87103e7e4107fa67",
+     "base_commit": "2a60a364fc8b544f17d56a36426ef37d067cb5c3",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 618,
+     "kind": "question",
+     "title": "Commission the human C1 check using the prepared entry point",
+     "decision": "declined",
+     "proposal_sha": "1420b8de7a97423a7669539c82284b3723d529a7f9d1738c69e9fa7ced50afb9",
+     "base_commit": "8cd9fb87e7957ad116454f2e1995af17f1a860a3",
+     "detail": "The owner declined; configuration was not changed.",
+     "readiness": null,
+     "answer": "not_planned"
+    },
+    {
+     "number": 532,
+     "kind": "question",
+     "title": "Supply one unchanged Save As control for the public constant VI",
+     "decision": "approved",
+     "proposal_sha": "43c901fd2397f545c006447a53fcbdff2642ac6c8622396349ca5b84ed2b6a61",
+     "base_commit": "74e247484dd767ec25363e7d555768ae3434329c",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 525,
+     "kind": "question",
+     "title": "Decide if the Policymaker runs every 3 iterations to use less Claude quota",
+     "decision": "approved",
+     "proposal_sha": "f0596ff8be40fb1127b29a465e03ad783f84523a3b1a411cb2a1d67c78a2e812",
+     "base_commit": "5311fd78af4147246322e8e36b15b01dbf67ed2a",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 516,
+     "kind": "question",
+     "title": "Author eight public LabVIEW examples for the controlled comparison",
+     "decision": "approved",
+     "proposal_sha": "f8daf9d9218c66092eb5af8ab84235178a36e5996866b64c969335b88d83260a",
+     "base_commit": "ec0df1dd4aab94dd4d5a7e822bec80ef740ba468",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 462,
+     "kind": "notice",
+     "title": "policy/ rolled back",
+     "decision": "approved",
+     "proposal_sha": "7dd2866f64efe92adb2eb413e24c8f3c255907d547ad09d10006dfac04e2cbd4",
+     "base_commit": "55d1ef62ed80beb5c30c5ede2b3a6ddc340652b2",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 456,
+     "kind": "notice",
+     "title": "policy/ rolled back",
+     "decision": "approved",
+     "proposal_sha": "eb7da9010c291d42188b0adbd014b349ba531b2a3885c0b7c7ba17d5ae0fc28b",
+     "base_commit": "2329d29eb2c5da281abfbbaf01c35fd69ab271fa",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    }
+   ]
+  },
+  "no_progress": 0,
+  "policymaker_sessions": [
+   {
+    "issue": 1254,
+    "status": "done"
+   },
+   {
+    "issue": 1241,
+    "status": "done"
+   },
+   {
+    "issue": 1228,
+    "status": "done"
+   },
+   {
+    "issue": 1218,
+    "status": "done"
+   },
+   {
+    "issue": 1211,
+    "status": "done"
+   }
+  ],
+  "outboxes": [
+   787,
+   837,
+   851,
+   989,
+   1013,
+   1023,
+   1074,
+   1088,
+   1110,
+   1135,
+   1163,
+   1225
+  ],
+  "audit_report": "audit/latest.md",
+  "audit_rev": "7017098b045606406383c65243a6377d8b5b7ce8",
+  "startup_notices": [],
+  "rollbacks": {
+   "target": "182372ebad454949e14ce4257704fd121c67ffbf",
+   "streak": 1,
+   "reason": "the iteration did not close within the quiet time",
+   "at": "2026-11-17T17:08:45Z"
+  }
+ },
+ "policy": {
+  "rev_start": "layered-v1:6f27d0dc0ea3f9948055d771a4eb5a79079ff2f40f4df0db8b1ff5f869a25a01",
+  "rev_end": "layered-v1:b11ac487cfe7f338128aad0458d9c1f99a088630a9d4ea37b20ea7d7da0b9b5f",
+  "commit_end": "daeec7a987681d25c377852cb4cf0e0ff0afd2b6",
+  "orders_refused": null,
+  "session": 1254,
+  "trigger": "every 3 iterations",
+  "passes": 1,
+  "changes": [
+   {
+    "id": "change-1254",
+    "issue": 1254,
+    "role": "policymaker",
+    "base_commit": "61e4149f6e5f139155a68be68552fb05ef450fcc",
+    "applied_base_commit": "8162252cefa3d9da1734c86c8a0f224309f9d076",
+    "accepted_commit": "1eaaad2733261b42fb595dc315b51248848f6626",
+    "policy_rev_before": "layered-v1:6f27d0dc0ea3f9948055d771a4eb5a79079ff2f40f4df0db8b1ff5f869a25a01",
+    "policy_rev_after": "layered-v1:b11ac487cfe7f338128aad0458d9c1f99a088630a9d4ea37b20ea7d7da0b9b5f",
+    "changed_paths": [
+     "execution/roles/orchestrator/SKILL.md",
+     "policy/working-memory.md"
+    ],
+    "verifier_issue": null,
+    "applied_at": "2026-12-13T22:44:52Z"
+   }
+  ]
+ },
+ "decided_by": "orchestrator",
+ "tasks": [
+  {
+   "id": "spec-slice12",
+   "title": "Reader slice 12 spec: decode selected heap bodies (constant values, input terms)",
+   "role": "researcher",
+   "effort": "high",
+   "limits": {
+    "max_turns": 90
+   },
+   "body": "## Goal\nWrite the review-ready spec for reader slice 12: decode selected heap entry bodies of one VI, so an agent can read the values of constants and begin to tell which term of a node is an input (goal task \"explain a VI's computation\", `goal/goal.md:27`). Today `read-heap-tree` (slice 9) shows bodies as raw bytes (slice 9 G3) and `read-heap-refs` (slice 11) resolves only attribute -3 uid references. Slice 11 names body decoding as the next candidate: `docs/research/0280-reading-slice11-spec.md:132` (G5) and :135.\nMeasure first and report what you find; write no product code (`src/` and `tests/` stay unchanged). Report, do not fix: a defect you find in earlier slices goes in `## Gaps` or the report, not into code.\nExpected gain: `docs/research/0282-reading-slice12-spec.md` (at most 25 KB) and `docs/research/0282-reading-slice12-measurements.md` (at most 12 KB). The review in this graph pins both sha256; after CLEAR the next shaper orders one implementation task plus its review.\n\n## Acceptance\n- [ ] Choose the bodies to decode from evidence: which body-carrying entries (for example constant values such as `constant-1`'s body `00000001` named in slice 11 G5, `compressedWireTable`, `OF__ddoUID`, `OF__ThralledTunnelUID`, integer bodies) have an encoding you can name from the pinned pylabview `LVheap.py` and the corpus. Name each rule and its source. A body whose encoding you cannot establish stays raw and is listed in `## Gaps`.\n- [ ] Measure the chosen decodings on the owner fixtures of `docs/research/poc/pair/fixtures/` (pins in `pins.json`; expected diagrams in `authoring.md` and `authoring-532.md`). For at least one constant VI, compare the decoded constant value with the author's description, and name each entry index. If a decoding indicates input/output terms, compare it on at least one Add VI; otherwise state that \"which term is an input\" stays unreadable.\n- [ ] Interface: one read-only command (or a flag on an existing command, with reasons) that reuses slice 9's framing (`heapread.walk`/`frame`) and hash refusal and the same envelope as slices 9-11. Define every output field exactly. Name each decoded value as the parser's reading, not a LabVIEW fact.\n- [ ] Coverage over the corpus heaps that slice 9 measured: count bodies decoded, refused and left raw per chosen kind, with one second method (for example an independent scan of `read-heap-tree` JSON output). Counts go in the measurements file.\n- [ ] Cost bound at slice 9's entry cap, or a refusal that keeps it linear. Refusals: new reasons only where needed. Tests T1..Tn with [fix]/[env] marks and expected values from the measurements. `## Files` is a closed list. Carried review #1252 finding 1: `## Files` must list every test that asserts the full CLI command list (for example `tests/test_compare_heap_cli.py:143`, the `no-such-command` list); Grep `tests/` for such assertions and list each with its line.\n- [ ] The spec file is at most 25 KB and the measurements file at most 12 KB. If the slice does not fit, specify a smaller slice (for example constants only) and name the rest as the next slice in `## Gaps`. Both heaps in one call (slice 11 G4) and pairs of commits (G6) stay named later candidates; do not measure them here. `## Gaps`: no LabVIEW run; what a decoded value cannot claim.\n- [ ] Do not change `benchmark/protocol.md` or any file under `src/` or `tests/`. Prototype scripts and raw output go to `.session/artifacts/`, not git.\n\n## Verification\n`python3 -c \"import os,sys; p='docs/research/0282-reading-slice12-spec.md'; m='docs/research/0282-reading-slice12-measurements.md'; t=open(p).read(); sys.exit(not (os.path.getsize(p) <= 25600 and os.path.getsize(m) <= 12800 and all(h in t.splitlines() for h in ('## Interface','## Refusals','## Tests','## Files','## Gaps'))))\"`\n\n## Context\n- Slice 11 spec `docs/research/0280-reading-slice11-spec.md` (22.4 KB, review #1248 CLEAR, implemented 7d159e3c, review #1252 CLEAR): `## Interface` :15, `## Refusals` :73, `## Tests` :83, `## Files` :107, `## Gaps` :121 (G5 :132).\n- Slice 9 spec `docs/research/0270-reading-slice9-spec.md` (56.6 KB, read it by section): `## Interface` :23, `## Refusals` :109, `## Gaps` :270 (G3 :276).\n- Code: `src/lvagent/heapread.py` (`walk`, `frame`, `read_heap_tree`), `src/lvagent/heaprefs.py` (slice 11; `new_refs_result`). Docs: `docs/product/cli.md` \"Reading slice 11\".\n- Owner fixtures: `docs/research/poc/pair/fixtures/` (`authoring.md`, `authoring-532.md`, `pins.json`).\n- No session runs LabVIEW. Every claim about LabVIEW meaning is a gap (`docs/perpetua/accepted-limits.md`).\n\n## Budget\nTurn cap: 90\nSpec <= 25 KB; tables in the measurements file. Earlier specs: Grep `^## `, then one section. No Glob `*`. Do not cat the issue or SKILL.\nMeasure only what an acceptance item, a design choice or a test value needs; cost at the cap, not beyond. No extra sweeps: the review reproduces them. Measurements file <= 12 KB; raw output to `.session/artifacts/`.\n- Files: the two specs above by section; `src/lvagent/heapread.py` and `heaprefs.py` (Grep `def `, then the function); pylabview `LVheap.py` by Grep only; `docs/research/poc/pair/fixtures/authoring.md`, `authoring-532.md`, `pins.json`.\n- Keep command output short: write prototype results to files under `.session/` and read only their tail.\n",
+   "issue": 1256
+  },
+  {
+   "id": "review-spec-slice12",
+   "title": "Review the reader slice 12 spec (body decoding)",
+   "role": "reviewer",
+   "model": "opus",
+   "effort": "high",
+   "limits": {
+    "max_turns": 100
+   },
+   "blocked_by": [
+    "spec-slice12"
+   ],
+   "body": "## Goal\nIndependently review the reader slice 12 spec written by the spec task in this graph: `docs/research/0282-reading-slice12-spec.md` and `docs/research/0282-reading-slice12-measurements.md` on `main` after that task merged. Report, do not fix: you write no repository file. Findings go in `.session/report.md`, evidence and probe scripts in `.session/artifacts/`.\nExpected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line that pins the sha256 of both files and the main commit you read. After CLEAR the next shaper orders the slice 12 implementation and its review. After NOT-CLEAR it orders a correction of only the named findings.\n\n## Acceptance\n- [ ] First record the main commit and the sha256 of the spec and the measurements file. Check that the spec is at most 25 KB, the measurements file at most 12 KB, and that `src/`, `tests/` and `benchmark/protocol.md` did not change in the spec commit (`git show --stat`).\n- [ ] Reproduce each chosen body decoding on at least two owner fixtures from `docs/research/poc/pair/fixtures/` with your own script, by a method that does not take its expectation from the spec's prototype (for example your own reading of pylabview `LVheap.py` or of `read-heap-tree` output). Compare the decoded values, counts and entry indexes with the spec, and the constant values with `authoring.md` / `authoring-532.md`.\n- [ ] Check that the interface, refusals, cost bound, T1..Tn expected values and the closed `## Files` list are exact enough to implement with no further decision. `## Files` must list every test asserting the full CLI command list (carried #1252 finding 1; Grep `tests/` yourself). The spec must claim no LabVIEW meaning beyond `## Gaps`.\n- [ ] Rate each finding high, medium, low or info, with file:line. The report ends with a `VERDICT:` line.\n\n## Verification\n`python3 -c \"import os,sys; p='docs/research/0282-reading-slice12-spec.md'; m='docs/research/0282-reading-slice12-measurements.md'; t=open(p).read(); sys.exit(not (os.path.getsize(p) <= 25600 and os.path.getsize(m) <= 12800 and all(h in t.splitlines() for h in ('## Interface','## Refusals','## Tests','## Files','## Gaps'))))\"`\n\n## Context\n- The spec task's acceptance (the same items are in its issue): one read-only command decoding selected heap bodies, reusing slice 9's `heapread.walk`/`frame` and hash refusal; slice 11 G5 `docs/research/0280-reading-slice11-spec.md:132`.\n- Earlier spec review #1248 (slice 11, CLEAR) and implementation review #1252 (slice 11, CLEAR; finding 1 carried into this spec).\n- No session runs LabVIEW.\n\n## Budget\nTurn cap: 100\n- Files: the spec and measurements files (read whole; at most 37 KB together); the slice 11 and slice 9 specs by section only (Grep `^## `); `src/lvagent/heapread.py` by function; `docs/research/poc/pair/fixtures/authoring.md`, `authoring-532.md`.\n- Reproduce only what a spec claim or test value depends on; no corpus-wide sweep beyond one coverage count check. Keep command output short; write it to `.session/artifacts/` and read its tail.\n",
+   "issue": 1257
+  }
+ ],
+ "outcome": {
+  "sessions": [
+   {
+    "issue": 1257,
+    "role": "reviewer",
+    "provider": null,
+    "model": null,
+    "effort": null,
+    "startup": null,
+    "report_snapshots": [],
+    "status": "blocked",
+    "verification": null,
+    "check": null,
+    "verdict": null,
+    "improved": false,
+    "annotation": null,
+    "merged": false,
+    "branch": null,
+    "commit": null,
+    "tokens": {
+     "in": 0,
+     "out": 0,
+     "cache_read": 0,
+     "cache_write": 0
+    },
+    "models": {},
+    "turns": 0,
+    "cache_read_per_turn": null,
+    "peak_context": 0,
+    "attempts": 0,
+    "agent_s": 0,
+    "gate_s": 0,
+    "total_s": 0,
+    "parked_s": 0,
+    "limit_snapshots": [],
+    "runner": null,
+    "artifacts": 0
+   },
+   {
+    "issue": 1256,
+    "role": "researcher",
+    "provider": "claude",
+    "model": "claude-sonnet-5-5",
+    "effort": "high",
+    "startup": {
+     "status": "ok",
+     "model": "claude-sonnet-5-5",
+     "tokens": 5535,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1256/3b0daed9c53323e8ffc51ac131812cc4f81f6be39aa276ff5169cf9a42356c2f.json"
+    ],
+    "status": "partial",
+    "verification": null,
+    "check": null,
+    "verdict": null,
+    "improved": false,
+    "annotation": null,
+    "merged": false,
+    "branch": "task/1256",
+    "commit": "f3d500a8",
+    "tokens": {
+     "in": 180,
+     "out": 77115,
+     "cache_read": 7559594,
+     "cache_write": 155882
+    },
+    "models": {
+     "claude-sonnet-5-5": {
+      "cache_read": 7559594,
+      "cache_write": 155882,
+      "in": 180,
+      "out": 77115
+     }
+    },
+    "turns": 91,
+    "cache_read_per_turn": 83072,
+    "peak_context": 155884,
+    "attempts": 1,
+    "agent_s": 594,
+    "gate_s": 0,
+    "total_s": 646,
+    "parked_s": 10777,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-13T22:50:30Z",
+      "five_hour": {
+       "resets_at": "2026-12-14T01:50:00Z",
+       "used_pct": 100
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-15T19:00:00Z",
+       "used_pct": 75
+      }
+     },
+     {
+      "ended_at": "2026-12-14T02:00:44Z",
+      "five_hour": {
+       "resets_at": "2026-12-14T06:50:00Z",
+       "used_pct": 16
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-15T19:00:00Z",
+       "used_pct": 76
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 0,
+    "stream": "stream-0282-1256"
+   },
+   {
+    "issue": 1255,
+    "role": "orchestrator",
+    "provider": "claude",
+    "model": "claude-opus-5-5",
+    "effort": "medium",
+    "startup": {
+     "status": "ok",
+     "model": "claude-opus-5-5",
+     "tokens": 16549,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1255/11931574b55f52f9965c92d6d701fad0a4a9edb7eb5bb408871ca31732164dec.json"
+    ],
+    "status": "done",
+    "verification": null,
+    "check": null,
+    "verdict": null,
+    "improved": false,
+    "annotation": null,
+    "merged": true,
+    "branch": "task/1255",
+    "commit": "d80b382e",
+    "tokens": {
+     "in": 34,
+     "out": 9160,
+     "cache_read": 671389,
+     "cache_write": 44242
+    },
+    "models": {
+     "claude-opus-5-5": {
+      "cache_read": 671389,
+      "cache_write": 44242,
+      "in": 34,
+      "out": 9160
+     }
+    },
+    "turns": 19,
+    "cache_read_per_turn": 35336,
+    "peak_context": 55298,
+    "attempts": 0,
+    "agent_s": 81,
+    "gate_s": 0,
+    "total_s": 134,
+    "parked_s": 0,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-13T22:47:59Z",
+      "five_hour": {
+       "resets_at": "2026-12-14T01:50:00Z",
+       "used_pct": 98
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-15T19:00:00Z",
+       "used_pct": 75
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 0,
+    "stream": "stream-0282-1255"
+   }
+  ],
+  "shaper": {
+   "issue": 1255,
+   "role": "orchestrator",
+   "provider": "claude",
+   "model": "claude-opus-5-5",
+   "effort": "medium",
+   "startup": {
+    "status": "ok",
+    "model": "claude-opus-5-5",
+    "tokens": 16549,
+    "limit": 100000
+   },
+   "report_snapshots": [
+    ".github/loop/data/session-reports/1255/11931574b55f52f9965c92d6d701fad0a4a9edb7eb5bb408871ca31732164dec.json"
+   ],
+   "status": "done",
+   "verification": null,
+   "check": null,
+   "verdict": null,
+   "improved": false,
+   "annotation": null,
+   "merged": true,
+   "branch": "task/1255",
+   "commit": "d80b382e",
+   "tokens": {
+    "in": 34,
+    "out": 9160,
+    "cache_read": 671389,
+    "cache_write": 44242
+   },
+   "models": {
+    "claude-opus-5-5": {
+     "cache_read": 671389,
+     "cache_write": 44242,
+     "in": 34,
+     "out": 9160
+    }
+   },
+   "turns": 19,
+   "cache_read_per_turn": 35336,
+   "peak_context": 55298,
+   "attempts": 0,
+   "agent_s": 81,
+   "gate_s": 0,
+   "total_s": 134,
+   "parked_s": 0,
+   "limit_snapshots": [
+    {
+     "ended_at": "2026-12-13T22:47:59Z",
+     "five_hour": {
+      "resets_at": "2026-12-14T01:50:00Z",
+      "used_pct": 98
+     },
+     "measured": true,
+     "seven_day": {
+      "resets_at": "2026-12-15T19:00:00Z",
+      "used_pct": 75
+     }
+    }
+   ],
+   "runner": "Linux",
+   "artifacts": 0,
+   "stream": "stream-0282-1255"
+  },
+  "verdict": {
+   "value": "none",
+   "issuer": "owner",
+   "evaluator_rev": "7b259468f34a90a8bb9d2007ab17a6000a1397da",
+   "improved": false
+  },
+  "tokens": {
+   "in": 214,
+   "out": 86275,
+   "cache_read": 8230983,
+   "cache_write": 200124,
+   "by_model": {
+    "claude-sonnet-5-5": {
+     "in": 180,
+     "out": 77115,
+     "cache_read": 7559594,
+     "cache_write": 155882
+    },
+    "claude-opus-5-5": {
+     "in": 34,
+     "out": 9160,
+     "cache_read": 671389,
+     "cache_write": 44242
+    }
+   },
+   "cache_read_share": 0.976,
+   "cache_read_per_turn": 74827,
+   "limit_snapshot": {
+    "ended_at": "2026-12-14T02:00:44Z",
+    "five_hour": {
+     "resets_at": "2026-12-14T06:50:00Z",
+     "used_pct": 16
+    },
+    "measured": true,
+    "seven_day": {
+     "resets_at": "2026-12-15T19:00:00Z",
+     "used_pct": 76
+    }
+   }
+  },
+  "limit_hits": 1,
+  "wall_s": 12166,
+  "critical_path_s": 646,
+  "width": 1,
+  "owner_requests": {
+   "opened": [],
+   "open_at_close": []
+  }
+ },
+ "evaluator_verifications": []
+}
