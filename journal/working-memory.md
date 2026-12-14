@@ -3,18 +3,20 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
-- 0290 / #1293: record 0289 accepted, improved (5.93M; 7d quota 89%, resets 2026-12-15T19:00). Impl #1290 done (Sonnet
-  3.39M, c87239cf, 691 tests); review #1291 opus 1.91M VERDICT CLEAR (f1 low T2 tag 5 not OF__ddo 52, :542; nit TEXT_CLASS x2).
+- 0291 / #1299: record 0290 accepted, improved (6.74M; 7d quota 92%, resets 2026-12-15T19:00). Slice 14 measure #1294,
+  write #1295 done; review #1296 opus 2.45M NOT-CLEAR on spec b5ea6786 / meas d8f82fd9 at 8f631405 (f1 high, f2-f5 med, f6-f8 low).
+- 0290 / #1293: record 0289 accepted, improved (5.93M). Impl #1290 done (c87239cf, 691 tests); review #1291 CLEAR.
 - 0289 / #1289: record 0288 accepted (1.53M). Fix #1286 done; review #1287 CLEAR (spec b9f4209d…).
-- 0288 / #1285: record 0287 accepted (6.82M). Measure #1280 2.76M + write #1281 0.64M; review #1282 NOT-CLEAR.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
 - OPEN reader slice 14: linker records (LIvi/LIfp/LIbd entries: ident + PTH0 path) for goal task "project
   dependencies / typedef change effects" (goal.md:27); slices 5/8 only byte-scan strings. Files
   docs/research/0290-reading-slice14-{measurements,spec}.md. Source: pylavi data_types.py Path (PTH0) in env.
-- Later candidates: G2 TypeID types BLOCKED offline (pylabview LVblock.py/LVdatatype.py not prepared; needs a prepare
-  step = Policymaker/owner capability), G5 primitive names (no pinned table), both heaps in one call, pairs of commits.
+  #1296 NOT-CLEAR -> 0291 correction + changed-scope review. After CLEAR: ONE impl (Sonnet, cap 150) + opus review;
+  carry #1291 f1 and the four no-such-command list tests (incl. tests/test_read_heap_values_cli.py:138-139).
+- Later candidates: G2 TypeID types (pylabview now prepared at @environment/pylabview/, check
+  @environment/pylabview-readiness.json; LVlinkinfo.py can name slice 14 idents), G5 primitive names (no pinned table), both heaps in one call, pairs of commits.
   #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
 - CLOSED reader slices 1-13 (slice 13 `OF__text`: #1290 c87239cf, review #1291 CLEAR, 691 tests, 0289).
 - Carried to slice 14 impl: #1291 f1 tests/test_read_heap_values_cases.py:542 use hs.node(52,...) (in spec Files).
@@ -34,13 +36,14 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0282.
 
 ## This iteration
-0290: slice 14 spec chain in one graph, built by .session/scratch/mkgraph.py (template record 0287).
-- spec-measure-slice14 (researcher, cap 60, checkpoints) -> spec-write-slice14 (cap 30) -> review-spec-slice14
-  (reviewer/opus, cap 100). Shaper digest of slice 5 + envelope (2.8 KB) in all three Contexts.
-- Check next: measure <= 3M, write <= 1.8M, review <= 3M, all done. CLEAR -> one impl + opus review;
-  NOT-CLEAR -> small correction + changed-scope review (cap 40 each). Fallback taken? read `## Design facts`.
+0291: slice 14 spec correction, graph built by .session/scratch/mkgraph.py (template #1286/#1287, record 0288).
+- spec-fix-slice14 (researcher Sonnet, cap 40; inputs 1296-findings.md, 1296-rowsize.py; exports report 1296) ->
+  review-spec-fix-slice14 (reviewer opus, cap 40, diff vs 8f631405).
+- Check next: fix <= 0.8M, review <= 1M, both done, VERDICT CLEAR, new spec sha256 in the fix report.
+  CLEAR -> one impl + opus review in one graph. NOT-CLEAR -> correct only the remaining lines.
 
 ## Tried, do not repeat
+- Slice 14 corpus counts and decoding rules reproduced by #1296 (probe.py): do not re-measure or re-review them.
 - Slice 13 CLOSED (spec #1287 CLEAR, impl #1290, review #1291 CLEAR): do not re-implement, re-measure or re-review.
 - Measure task with a 45-turn hard cap and no save checkpoint lost all work (#1275): keep checkpoints + cap headroom.
 - Slice 12 spec decoding rules and T3-T6, T12 values reproduced exactly by #1261: do not re-review them, only changed lines.
