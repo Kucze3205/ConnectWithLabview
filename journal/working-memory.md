@@ -3,18 +3,21 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0283 / #1259: record 0282 closed, not improved. Spec #1256 partial at turn cap (91/90, 7.56M cache_read); report
+  says spec unwritten, but commit f3d500a8 holds spec (23,584 B, sha 7dacf33e…94ce, all headings, T1-T14, G1-G10,
+  cmd `read-heap-values`) + measurements (10,420 B, M§1-M§10). Review #1257 blocked (producer partial).
 - 0282 / #1255: record 0281 accepted, improved (5h 89%, 7d 74%). #1251 impl 7d159e3c + #1252 opus review VERDICT CLEAR
   (623 tests; no-env 61 skipped). f1 low spec-side: tests/test_compare_heap_cli.py:143 command list not in spec ## Files;
   f2/f3 info. Policymaker #1254: slice 12 = G5 body decoding (slice 11 spec :132, :135).
 - 0281 / #1250: #1247 spec done dbeab82c (109 turns, 5.51M); #1248 spec review CLEAR.
-- 0280 / #1246: #1243 finisher + #1244 review CLEAR; slice 10 CLOSED (584 tests).
 
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec (researcher,
   <= 25 KB) -> opus spec review -> ONE impl (no A/B split, #1218) + opus review in one graph. benchmark_ready false.
-- OPEN reader slice 12 (decode selected bodies: constants' values, input terms; slice 11 G5). Spec + opus spec review
-  ordered 0282 (files docs/research/0282-reading-slice12-{spec,measurements}.md). Next: CLEAR -> one impl + opus review;
-  NOT-CLEAR -> correction of named findings + changed-scope review (turn cap 40 each); spec partial -> resume start_branch.
+- OPEN reader slice 12 `read-heap-values` (8 body kinds: bounds, termBounds, typeDesc, parmIndex, primIndex,
+  primResID, ddoUID, ConstValue; slice 11 G5). Files docs/research/0282-reading-slice12-{spec,measurements}.md on
+  task/1256; finisher + opus review ordered 0283. Next: CLEAR -> one impl (spec ## Files) + opus review;
+  NOT-CLEAR -> correction of named findings + changed-scope review (turn cap 40 each); finisher partial -> inspect branch.
   Later candidates: G4 both heaps in one call; G6 pairs of commits.
 - CLOSED reader slices 1-11 (slice 11 `read-heap-refs`: #1251 7d159e3c, review #1252 CLEAR, 623 tests, 0281).
 - Carried small findings (fold into a task only if it already changes the file): #1146 f1
@@ -33,18 +36,20 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0282.
 
 ## This iteration
-0282: two tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). Impl files untouched this iteration.
-- spec-slice12 (researcher/default/high, 90 turns): body choice from LVheap.py + corpus, owner-fixture constants, interface,
-  coverage w/ second method, cost, T1..Tn, closed ## Files incl. every command-list test (#1252 f1). Verification: sizes+headings.
-- review-spec-slice12 (reviewer/opus/high, 100, blocked_by): pins, own decoding on 2 fixtures, VERDICT.
-- Check next: spec done <= 7M cache_read (Policymaker #1228); review VERDICT <= 4M.
+0283: two tasks, one chain (graph by .session/scratch/mkgraph.py, not committed). Impl files untouched.
+- finish-spec-slice12 (researcher/default/medium, 30 turns, start_branch task/1256, exports report 1256): check T-values
+  vs M§n, one Grep for command-list tests, targeted Edits only, no re-measure; Verification sizes+headings.
+- review-spec-slice12 (reviewer/opus/high, 100, blocked_by): pins, own decoding of the 8 rules on 2 fixtures, one
+  coverage count, VERDICT. #1256 prototype raw output was not saved; review reproduces.
+- Check next: finisher done <= 1.5M cache_read and merged; review VERDICT <= 4M. Policymaker #1228 check: spec at 90
+  turns ended partial (7.56M) -> next spec task uses Turn cap 110.
 
 ## Tried, do not repeat
 - Slice 11 CLOSED (spec #1247/#1248, impl #1251, review #1252 CLEAR): do not re-implement or re-review.
 - Slice 10 CLOSED (spec #1235, impl #1238/#1243, review #1244 CLEAR): do not re-implement, re-measure or re-review.
 - Slice 9 impl A/B split cost 12.04M vs 8.03M single (#1214/#1215 vs #1196): do not split impl (#1218).
 - Slices 1-10 specs, impls and reviews CLEAR: do not re-implement or re-review; no direction study for chosen slices.
-- A partial report's "left" list can understate the commit: check `git diff --stat main...<commit>` (#1131).
+- A partial report's "left" list can understate the commit: check `git diff --stat main...<commit>` (#1131, #1256).
 - rate_limit stop keeps the profile cap; input_budget stop -> finishing task <= 20 turns, no rewrites.
 - Verification in graph JSON: build with json.dumps; no backticks, `>`, `|`, `$` in commands; `-s tests`, never `-t .`.
 - Do not check outputs with git status (worker dir not a repo); check by hash/read. Use `python3 -B`.
