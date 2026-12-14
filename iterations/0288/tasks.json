@@ -1,0 +1,56 @@
+[
+ {
+  "id": "spec-fix-slice13",
+  "title": "Correct reader slice 13 spec for review #1282 findings 1-4",
+  "role": "researcher",
+  "effort": "medium",
+  "body": "## Goal\nCorrect the reader slice 13 spec (`OF__text` rows in `read-heap-values`) for the named findings of review #1282\n(VERDICT NOT-CLEAR on spec sha256 `912bb1d1427a2836d826b3b1a1b3c1768ac47faafdcca7d5a3e56428593f9521` and\nmeasurements sha256 `ca2e7930eda59f184ad9920d87e0482f01b097344cbc93367a4048a70fcba69f`, main f0f47b5d).\nChange only the cited lines. No re-measurement: #1282 reproduced every corpus count and test value.\nExpected gain: a spec a changed-scope review can mark CLEAR, so the next iteration orders the implementation.\nThe next shaper reads the new sha256 of both files in your report.\n\n## Acceptance\n- [ ] f1 (medium): `0286-reading-slice13-spec.md:59-62` and measurements `:26` restrict the row to tag 3 under the\n  class context `(\"class\", 1)` (`OBJ_TEXT_HAIR_TAGS`); state that tag 3 under class 0 (`OBJ_FONT_RUN_TAGS`,\n  `LVheap-source.txt:1113`) is also named `OF__text` by `heapnames.tag_name` but is no row, because upstream\n  `NODE_STRING_TAGS_LIST` (`:2542`) holds only `OBJ_TEXT_HAIR_TAGS.OF__text`. The rule text contains the literal\n  `(\"class\", 1)`. Fix the `:1121` cite (it is the class-0 enum) to the line of `OBJ_TEXT_HAIR_TAGS.OF__text`,\n  checked by you in `docs/research/poc/LVheap-source.txt` (or the pinned path the spec already cites).\n- [ ] f1: T2 (`spec:137-139`) adds a class-0 case: tag 3 under a node with class 0 is no row. Update the `## Files`\n  line for `heapvalues.py` if the name rule needs a class check there.\n- [ ] f2 (low): `## Files` (`:185-186`) names `src/lvagent/cli.py:493` as a help-text-only change (reword\n  `\"(default: all eight)\"` without a count, or to nine); remove `cli.py` from the closed no-change list.\n- [ ] f3 (low): `## Files` (`:192-193`) adds `tests/heap_support.py:766-771` (`VALUES_LIMITS`, which must equal the\n  new `LIMITS` sentence; asserted at `tests/test_read_heap_values_cli.py:44`, `tests/test_read_heap_values_refusals.py:31`).\n- [ ] f4 (nit): `spec:23`, `:214-215` and measurements `:41` say \"texts equal to the authors' names\" instead of\n  naming the owning control; measurements `:41` follows `authoring.md:32` (one I32 indicator).\n- [ ] Spec <= 25 KB, measurements <= 12 KB; report the new sha256 and byte size of both files and the changed line\n  ranges. No other file changes.\n\n## Verification\n`python3 -c \"import sys; s=open('docs/research/0286-reading-slice13-spec.md').read(); sys.exit(not (len(s.encode()) <= 25600 and '(\\\"class\\\", 1)' in s and ':493' in s and 'only under the class context' not in s))\"`\n\n## Context\n- #1282 report (staged via exports, check `.session/exports/manifest.json`): findings 1-4 with exact lines.\n- `.session/inputs/1282-probe_names.py`: the reviewer's tag-name probe (`heapnames.tag_name(3, (\"class\", 0))`).\n- Spec written by #1281 (Sonnet) from measurements #1280. Slice 12 spec chain: correction #1264 is the model.\n- Write only under `docs/research/`. Use `python3 -B` for any probe. No session runs LabVIEW.\n\n## Budget\nTurn cap: 40\n- Read only the cited spec/measurement lines, `src/lvagent/cli.py:490-495`, `tests/heap_support.py:760-772` and\n  the `LVheap-source.txt` lines around 1113, 1121, 1135, 2541-2543. Grep, then read ranges. No whole-file reads of\n  large files, no corpus run, no new measurement. Do not cat the issue or SKILL.\n",
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1282,
+    "name": "probe_names.py"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1282
+    ]
+   }
+  ],
+  "issue": 1286
+ },
+ {
+  "id": "review-spec-fix-slice13",
+  "title": "Changed-scope review of the slice 13 spec correction",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nChanged-scope review of the slice 13 spec correction (the `spec-fix-slice13` task in this graph) against the\nfindings of review #1282. Report, do not fix. Expected gain: VERDICT CLEAR lets the next iteration order the one\nimplementation + review; NOT-CLEAR names the remaining lines.\n\n## Acceptance\n- [ ] Pin first: sha256 and byte size of `docs/research/0286-reading-slice13-spec.md` and\n  `docs/research/0286-reading-slice13-measurements.md` on current main, and the main commit.\n- [ ] Diff both files against the #1282 pins (`912bb1d1...` spec, `ca2e7930...` measurements; base f0f47b5d, use\n  `git diff f0f47b5d -- docs/research/0286-reading-slice13-spec.md docs/research/0286-reading-slice13-measurements.md`).\n  Confirm only lines tied to f1-f4 changed.\n- [ ] f1: run the reviewer's probe `.session/inputs/1282-probe_names.py` once (`python3 -B`) and check that the rule\n  now restricts rows to `(\"class\", 1)`, the cite points to `OBJ_TEXT_HAIR_TAGS.OF__text` in `LVheap-source.txt`,\n  and T2 has a class-0 no-row case. f2: `## Files` names `cli.py:493` help text only. f3: `## Files` names\n  `tests/heap_support.py:766-771`. f4 optional wording.\n- [ ] Do not re-run the corpus or re-check unchanged tests: #1282 confirmed them.\n- [ ] Findings with file:line in `.session/report.md`, the last line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n  Evidence in `.session/artifacts/`, no repository file written.\n\n## Verification\n`python3 -c \"import os,sys; sys.exit(not (os.path.getsize('docs/research/0286-reading-slice13-spec.md') <= 25600 and os.path.getsize('docs/research/0286-reading-slice13-measurements.md') <= 12288))\"`\n\n## Context\n- #1282 report (staged via exports; check `.session/exports/manifest.json`): the four findings and pins.\n- The correction task's report names its changed line ranges and new hashes.\n- Author of the correction is Sonnet; you are the other model.\n\n## Budget\nTurn cap: 40\n- Read the diff and the changed lines only; `LVheap-source.txt` around 1113-1135 and 2541-2543;\n  `src/lvagent/cli.py:490-495`; `tests/heap_support.py:760-772`. No whole spec read beyond the diff context,\n  no corpus run. Do not cat the issue or SKILL.\n",
+  "blocked_by": [
+   "spec-fix-slice13"
+  ],
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1282,
+    "name": "probe_names.py"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1282
+    ]
+   }
+  ],
+  "issue": 1287
+ }
+]
