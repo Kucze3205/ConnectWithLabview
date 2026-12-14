@@ -77,9 +77,9 @@ class Envelope(hs.HeapWorkspace, unittest.TestCase):
         self.assertEqual(code, 0)
         rules = result["heap_values"]["rules"]
         self.assertEqual(rules, hs.VALUES_RULES)
-        self.assertEqual([r["tag"] for r in rules], [14, 266, 283, 191, 202, 203, 6, 589])
+        self.assertEqual([r["tag"] for r in rules], [14, 266, 283, 191, 202, 203, 6, 589, 3])
         self.assertEqual([list(r) for r in rules], [["name", "tag", "kind", "decoded_when",
-                                                     "source"]] * 8)
+                                                     "source"]] * 9)
 
     def test_t1_framing_of_the_owner_files_equals_read_heap_tree(self):
         for name in hs.OWNER_HEAPS:
@@ -129,6 +129,8 @@ class CommandLine(unittest.TestCase):
         text = proc.stdout.decode("utf-8")
         for flag in ("--heap", "--tag", "--expect-sha256", "--offset", "--limit"):
             self.assertIn(flag, text)
+        self.assertIn("OF__text", text)
+        self.assertIn("all nine", " ".join(text.split()))
         for absent in ("--under", "--case", "--locator", "--expect-left-sha256", "--member"):
             self.assertNotIn(absent, text)
         proc = rs.run_cli("no-such-command")
@@ -171,7 +173,7 @@ class CommandLine(unittest.TestCase):
 LONG_TAG = 466  # OF__decomposeArraySplitNodeSplitDimension, 41 characters (heapnames FIELD_TAGS)
 LONG_CLASS = 333  # SL__decomposeRecomposeStructure
 WIDE = -2147483648
-ROW_BOUND = 2000
+ROW_BOUND = 2800  # slice 13: 1,846 + 768 + 64 = 2,678, rounded up (spec ## Output bound)
 FILLER_SMALL = 1800000  # two-byte leaves: seven-digit entry indexes
 FILLER_BIG = 100000  # 128-byte leaves: offsets in the eight-digit range (heap < 16 MiB)
 NEST = 12
@@ -181,13 +183,16 @@ def bound_heap(count, variant):
     """Root, the fillers, `NEST` open entries (the innermost four are the enclosing window) and
     `count` leaves of tag 589 with a 128-byte body (the longest body whose `hex` is kept).
     `names`: 41-character names and class 333 (31-character class name); `wide`: extended tags,
-    class 2,147,483,647 and uid -2,147,483,648 on every open entry."""
+    class 2,147,483,647 and uid -2,147,483,648 on every open entry; `text` (slice 13): the
+    `names` nesting with class 1 on the innermost open entry and `count` leaves of tag 3 whose
+    128-byte body of `\x01` is decoded text (768 escaped characters)."""
     extended = variant == "wide"
     tag = WIDE if extended else LONG_TAG
     attrs = [(-2, 2147483647 if extended else LONG_CLASS), (-3, WIDE)]
-    inner = hs.leaf(589, b"\x01" * 128) * count
-    for _ in range(NEST):
-        inner = hs.node(tag, inner, attrs=attrs, extended=extended)
+    inner = (hs.leaf(3, b"\x01" * 128) if variant == "text" else hs.leaf(589, b"\x01" * 128)) * count
+    for level in range(NEST):
+        pairs = [(-2, 1), (-3, WIDE)] if variant == "text" and level == 0 else attrs
+        inner = hs.node(tag, inner, attrs=pairs, extended=extended)
     return hs.heap(hs.node(-7, hs.leaf(5, b"") * FILLER_SMALL,
                            hs.leaf(5, b"\x00" * 125) * FILLER_BIG, inner))
 
@@ -207,23 +212,28 @@ class OutputBound(hs.HeapWorkspace, unittest.TestCase):
         return rows, sizes, len(out.encode("utf-8"))
 
     def test_t10_default_page_and_page_of_1000(self):
-        for variant in ("names", "wide"):
+        for variant in ("names", "wide", "text"):
             h = bound_heap(1000, variant)
             self.assertLess(len(h), heapread.MAX_HEAP)
             path = self.write(variant + ".vi", hs.with_heap(self.raw, h))
-            for count, extra, stdout_bound in ((200, (), 408000),
-                                               (1000, ("--limit", "1000"), 2008000)):
+            for count, extra, stdout_bound in ((200, (), 568000),
+                                               (1000, ("--limit", "1000"), 2808000)):
                 with self.subTest(variant=variant, rows=count):
                     rows, sizes, stdout = self.run_bound(path, *extra)
                     self.assertEqual(len(rows), count)
                     row = rows[0]
+                    want = (("OF__text", "decoded", None) if variant == "text"
+                            else ("OF__ConstValue", "raw", "length"))
                     self.assertEqual((row["name"], row["state"], row["reason"], row["depth"],
                                       row["body"]["length"], len(row["body"]["hex"])),
-                                     ("OF__ConstValue", "raw", "length", NEST + 1, 128, 256))
+                                     (*want, NEST + 1, 128, 256))
+                    if variant == "text":
+                        self.assertEqual(row["value"], {"text": "\x01" * 128})
+                        self.assertEqual(row["enclosing"][-1]["class"], 1)
                     self.assertEqual(len(row["enclosing"]), 4)
                     self.assertGreaterEqual(row["offset"], 16000000)
                     self.assertGreaterEqual(row["index"], 1900000)
-                    if variant == "names":
+                    if variant in ("names", "text"):
                         self.assertEqual([len(e["name"]) for e in row["enclosing"]], [41] * 4)
                         self.assertEqual(row["enclosing"][0]["class_name"],
                                          "SL__decomposeRecomposeStructure")
@@ -267,6 +277,17 @@ class CostGuard(hs.HeapWorkspace, unittest.TestCase):
 # ---- the documentation item -------------------------------------------------------------------
 
 class Docs(unittest.TestCase):
+    def test_slice_13_section_documents_the_ninth_row(self):
+        text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
+        title = "## Reading slice 13: heap text labels"
+        self.assertIn(title, text)
+        section = text.split(title, 1)[1].split("\n## ", 1)[0]
+        for word in ("OF__text", "ASCII", "encoding", "code page", "2,800 bytes", "raw",
+                     "No LabVIEW was run"):
+            self.assertIn(word.lower(), section.lower(), word)
+        slice_12 = text.split("## Reading slice 12: heap body values", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("2,800 bytes", slice_12)
+
     def test_slice_12_section_documents_the_command(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         title = "## Reading slice 12: heap body values"
@@ -276,7 +297,7 @@ class Docs(unittest.TestCase):
                      "OF__bounds", "OF__termBounds", "OF__typeDesc", "OF__parmIndex",
                      "OF__primIndex", "OF__primResID", "OF__ddoUID", "OF__ConstValue",
                      "be_signed", "be_unsigned", "enclosing", "No LabVIEW was run",
-                     "2,000 bytes", "no new reason", "corpus rule", "raw"):
+                     "no new reason", "corpus rule", "raw"):
             self.assertIn(word.lower(), section.lower(), word)
 
 

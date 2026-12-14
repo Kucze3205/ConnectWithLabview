@@ -1,10 +1,11 @@
 """`lvagent read-heap-values`: selected heap bodies of one heap of a binary VI, decoded as bytes.
 
-Contract: docs/product/cli.md (reading slice 12). Spec: docs/research/0282-reading-slice12-spec.md.
+Contract: docs/product/cli.md (reading slices 12 and 13). Specs: docs/research/0282-reading-slice12-spec.md,
+docs/research/0286-reading-slice13-spec.md.
 Read-only and stdlib only: the file is read once into memory, nothing is written, no pylavi,
 pylabview or inspect_vi. One pass over `heapread.walk` finds the `leaf` entries with a body whose
-tag id and resolved name are one of eight rows of `RULES`, decodes each body by the fixed rule of
-its row (big-endian integers of the stated width) and keeps the innermost four open entries
+tag id and resolved name are one of nine rows of `RULES`, decodes each body by the fixed rule of
+its row (big-endian integers of the stated width, ASCII text) and keeps the innermost four open entries
 around it. Every value is the parser's reading of bytes, not a LabVIEW value. `read_heap_values`
 returns `(result, exit_code)` and never raises for a refusal; `collect` is pure over the
 decompressed heap.
@@ -27,7 +28,9 @@ LIMITS = (
     "big-endian integers of the stated width, as bytes. The type of a constant, the axes of a "
     "rectangle, the meaning of a term index, of a primitive number and of a TypeID are not "
     "claimed. No input, output, operand order or behaviour is claimed. Bodies not selected stay "
-    "raw in read-heap-tree.")
+    "raw in read-heap-tree. A text value is the parser's reading of ASCII bytes; the code page of the file "
+    "is not read, so bytes above 0x7F stay raw. No claim is made of which object a text belongs to, "
+    "or whether it is a label, a caption or a free label.")
 
 # (name, tag, kind, decoded_when, source, widths)
 _TABLE = (
@@ -39,7 +42,9 @@ _TABLE = (
     ("OF__primResID", 203, "int", "length 1..8", "pylabview", tuple(range(1, 9))),
     ("OF__ddoUID", 6, "int", "length 1..8", "pylabview", tuple(range(1, 9))),
     ("OF__ConstValue", 589, "const", "length 1, 2, 4 or 8", "corpus rule", (1, 2, 4, 8)),
+    ("OF__text", 3, "text", "length 1..128, bytes 0x00..0x7F", "pylabview", tuple(range(1, 129))),
 )
+TEXT_CONTEXT = ("class", 1)  # SL__textHair: tag 3 is a text row only under this class context
 RULES = tuple({"name": n, "tag": t, "kind": k, "decoded_when": d, "source": s}
               for n, t, k, d, s, _ in _TABLE)
 RULE_NAMES = tuple(row[0] for row in _TABLE)
@@ -66,6 +71,8 @@ def _decode(kind, body):
     if kind == "rect":
         return {"ints": [int.from_bytes(body[i:i + 2], "big", signed=True)
                          for i in range(0, 8, 2)]}
+    if kind == "text":
+        return {"text": body.decode("ascii")}
     if kind == "const":
         return {"be_signed": int.from_bytes(body, "big", signed=True),
                 "be_unsigned": int.from_bytes(body, "big")}
@@ -82,7 +89,8 @@ def collect(h, tag, offset, limit):
     stop = offset + limit
     decoded = [0] * len(_TABLE)
     raw = [0] * len(_TABLE)
-    stack = []  # the innermost open entries: (index, name, tag, class, uid)
+    stack = []  # the open entries: (index, name, tag, class, uid, class context in force inside)
+    context = heapnames.DEFAULT_CONTEXT
     rows = []
     ref = 0
     count, depth_max, end = 0, 0, 4
@@ -92,13 +100,16 @@ def collect(h, tag, offset, limit):
         count = index + 1
         if scope == "close":
             stack.pop()
+            context = stack[-1][5] if stack else heapnames.DEFAULT_CONTEXT
             continue
         if scope == "open":
             cls = uid = None
             if pairs:
                 cls = _last(pairs, CLASS)
                 uid = _last(pairs, UID)
-            stack.append((index, name, etag, cls, uid))
+            if cls is not None:
+                context = heapnames.class_context(etag, cls)
+            stack.append((index, name, etag, cls, uid, context))
             continue
         if body is None:
             continue
@@ -106,7 +117,12 @@ def collect(h, tag, offset, limit):
         if rule is None or rule[1] != name:
             continue
         slot, _name, kind, widths = rule
+        if kind == "text" and context != TEXT_CONTEXT:
+            continue
         ok = len(body) in widths
+        reason = None if ok else "length"
+        if ok and kind == "text" and max(body) > 0x7F:
+            ok, reason = False, "encoding"
         if ok:
             decoded[slot] += 1
         else:
@@ -119,11 +135,11 @@ def collect(h, tag, offset, limit):
                           "class_name": (None if s_cls is None
                                          else heapnames.class_name(s_tag, s_cls)),
                           "uid": s_uid}
-                         for (s_index, s_name, s_tag, s_cls, s_uid) in stack[-ENCLOSING_LIMIT:]]
+                         for (s_index, s_name, s_tag, s_cls, s_uid, _ctx) in stack[-ENCLOSING_LIMIT:]]
             rows.append({"ref": ref, "index": index, "offset": start, "depth": depth,
                          "tag": etag, "name": name, "kind": kind,
                          "state": "decoded" if ok else "raw",
-                         "reason": None if ok else "length",
+                         "reason": reason,
                          "body": heapread._body(h, end - len(body), len(body)),
                          "value": value, "enclosing": enclosing})
         ref += 1

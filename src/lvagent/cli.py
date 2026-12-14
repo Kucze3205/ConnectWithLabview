@@ -490,7 +490,7 @@ def build_parser():
     p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
                    help="sha256 the file must have")
     p.add_argument("--tag", choices=heapvalues.RULE_NAMES, default=None,
-                   help="list only the rows of this tag name (default: all eight)")
+                   help="list only the rows of this tag name (default: all nine)")
     p.add_argument("--offset", type=_paging_arg(0), default=0,
                    help="index of the first row to return (default 0)")
     p.add_argument("--limit", type=_paging_arg(1, heapvalues.MAX_LIMIT),

@@ -549,13 +549,13 @@ Tests: `tests/test_read_heap_refs_cases.py` (T2-T9, T15), `tests/test_read_heap_
 
 ## Reading slice 12: heap body values
 
-Spec: `docs/research/0282-reading-slice12-spec.md` (sha256 `96827d0c53d25b098a77ea0aaa15e4914c205ed4ba6d963efddd416750139bb8`, changed-scope review #1265 CLEAR), measurements `docs/research/0282-reading-slice12-measurements.md` (sha256 `9914d8dc0d4c1169c265834728976561b9a7e730c44d5667e91684b6b18d774c`, cited M§n). No LabVIEW was run. The command decodes the **selected bodies of one heap** of one file by eight fixed rules (big-endian integers of a stated width) and lists them with the innermost four open entries around each. Every value is the parser's reading of bytes, not a LabVIEW value: the type of a constant, the axes of a rectangle, the meaning of a term index, of a primitive number and of a TypeID are not claimed, and no input, output, operand order or behaviour is claimed.
+Spec: `docs/research/0282-reading-slice12-spec.md` (sha256 `96827d0c53d25b098a77ea0aaa15e4914c205ed4ba6d963efddd416750139bb8`, changed-scope review #1265 CLEAR), measurements `docs/research/0282-reading-slice12-measurements.md` (sha256 `9914d8dc0d4c1169c265834728976561b9a7e730c44d5667e91684b6b18d774c`, cited M§n). No LabVIEW was run. The command decodes the **selected bodies of one heap** of one file by nine fixed rules (eight of big-endian integers of a stated width; the ninth, slice 13, reads ASCII text) and lists them with the innermost four open entries around each. Every value is the parser's reading of bytes, not a LabVIEW value: the type of a constant, the axes of a rectangle, the meaning of a term index, of a primitive number and of a TypeID are not claimed, and no input, output, operand order or behaviour is claimed.
 
 ```
 PYTHONPATH=src python3 -B -m lvagent read-heap-values FILE --heap {BDHb,FPHb} --expect-sha256 HEX [--tag NAME] [--offset N] [--limit N]
 ```
 
-`--heap` is required and exact (`bdhb` is `usage`). `--tag` is optional and is exactly one of the eight names below (any other value, a number or another case is `usage`). `--offset` (from 0, default 0) and `--limit` (1 to 1000, default 200) page `values.rows` only; `summary` and `framing` are complete on every page and with every `--tag`. `--case`, `--locator`, `--under`, `--member-*`, `--expect-left-sha256`, a missing `--heap` or `--expect-sha256` and a malformed hash are `usage` (exit 1). The file is opened for reading, read once, never written; no temporary file, no network call; stdlib only (`hashlib`, `os`, `stat`), no pylavi, pylabview or `inspect_vi`. The command is in `READ_COMMANDS` (through `HEAP_VALUES_COMMANDS`) and in no other command tuple.
+`--heap` is required and exact (`bdhb` is `usage`). `--tag` is optional and is exactly one of the nine names below (any other value, a number or another case is `usage`). `--offset` (from 0, default 0) and `--limit` (1 to 1000, default 200) page `values.rows` only; `summary` and `framing` are complete on every page and with every `--tag`. `--case`, `--locator`, `--under`, `--member-*`, `--expect-left-sha256`, a missing `--heap` or `--expect-sha256` and a malformed hash are `usage` (exit 1). The file is opened for reading, read once, never written; no temporary file, no network call; stdlib only (`hashlib`, `os`, `stat`), no pylavi, pylabview or `inspect_vi`. The command is in `READ_COMMANDS` (through `HEAP_VALUES_COMMANDS`) and in no other command tuple.
 
 ### Rules
 
@@ -571,12 +571,13 @@ A **selected entry** is a `leaf` entry with a body whose tag id and resolved nam
 | `OF__primResID` | 203 | `int` | length 1..8 | `{"int": n}` | pylabview |
 | `OF__ddoUID` | 6 | `int` | length 1..8 | `{"int": n}` | pylabview |
 | `OF__ConstValue` | 589 | `const` | length 1, 2, 4 or 8 | `{"be_signed": n, "be_unsigned": m}` | corpus rule |
+| `OF__text` | 3 | `text` | length 1..128, bytes 0x00..0x7F | `{"text": s}` (slice 13, see below) | pylabview |
 
 `OF__ConstValue` has no upstream decoder: the width rule is a corpus rule (spec G1). A selected entry whose length is outside "Decoded when" is a row with `state` `raw`, `value` `null`, `reason` `"length"` (not a refusal). `a, b, c, d` are not axes; the command names none.
 
 ### Output
 
-The slice 1 object with a 17th field `heap_values` (`null` unless `status` is `read`); `message` is "heap body values decoded as computed; see limits". `heap_values`, in order: `selected`, `block`, `save_versions`, `compression` (as slice 9), `framing` (`heap_bytes`, `heap_sha256`, `entries`, `end_offset`, `max_depth`, `balanced`, equal to the same keys of `read-heap-tree`), `names` (as slice 11), `rules` (the table as eight objects `name`, `tag`, `kind`, `decoded_when`, `source`), `summary` (`rows`, `decoded`, `raw`, `by_name`: eight objects `name`, `kind`, `decoded`, `raw`, zero counts included) and `values` (`tag`, `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `enclosing_limit` 4, `rows`).
+The slice 1 object with a 17th field `heap_values` (`null` unless `status` is `read`); `message` is "heap body values decoded as computed; see limits". `heap_values`, in order: `selected`, `block`, `save_versions`, `compression` (as slice 9), `framing` (`heap_bytes`, `heap_sha256`, `entries`, `end_offset`, `max_depth`, `balanced`, equal to the same keys of `read-heap-tree`), `names` (as slice 11), `rules` (the table as nine objects `name`, `tag`, `kind`, `decoded_when`, `source`), `summary` (`rows`, `decoded`, `raw`, `by_name`: nine objects `name`, `kind`, `decoded`, `raw`, zero counts included) and `values` (`tag`, `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `enclosing_limit` 4, `rows`).
 
 | Row key | Meaning |
 |---|---|
@@ -590,9 +591,9 @@ The slice 1 object with a 17th field `heap_values` (`null` unless `status` is `r
 
 The command does not join rows: for example the terms of a node that carry no `OF__parmIndex` row are found by grouping the rows by their class-21 `enclosing` entry (spec M§6); that is a count-level regularity, not a mapping of names.
 
-Output bound: 2,000 bytes per row (largest measured nested row 1,846 bytes in the spec); a default page at most 408,000 bytes, a page of 1000 at most 2,008,000.
+Output bound: 2,800 bytes per row since slice 13 (it was 2,000; the largest measured nested row of slice 12 is 1,846 bytes); a default page at most 568,000 bytes, a page of 1000 at most 2,808,000.
 
-The `limits` words: "No LabVIEW was run. Each value is the parser's reading of body bytes under a fixed rule: big-endian integers of the stated width, as bytes. The type of a constant, the axes of a rectangle, the meaning of a term index, of a primitive number and of a TypeID are not claimed. No input, output, operand order or behaviour is claimed. Bodies not selected stay raw in read-heap-tree."
+The `limits` words: "No LabVIEW was run. Each value is the parser's reading of body bytes under a fixed rule: big-endian integers of the stated width, as bytes. The type of a constant, the axes of a rectangle, the meaning of a term index, of a primitive number and of a TypeID are not claimed. No input, output, operand order or behaviour is claimed. Bodies not selected stay raw in read-heap-tree." Slice 13 appends: "A text value is the parser's reading of ASCII bytes; the code page of the file is not read, so bytes above 0x7F stay raw. No claim is made of which object a text belongs to, or whether it is a label, a caption or a free label."
 
 ### Exit codes and reasons
 
@@ -601,3 +602,15 @@ Slice 5 and 9 reasons and exit codes, no new reason: `usage` and `internal` 1, `
 ### Reading slice 12 limits and tests
 
 Tests: `tests/test_read_heap_values_cases.py` (T2-T7, T12, T13), `tests/test_read_heap_values_refusals.py` (T8, T9) and `tests/test_read_heap_values_cli.py` (T1, T10, T11, T14). T12 and T13 need `LABVIEW_ENVIRONMENT` and skip as a whole without it. Unverified (spec `## Gaps`): G1 the constant rule is a corpus rule (465 of 1,202 corpus constants have a decodable width); G2 a TypeID is not a type; G3 "inputs and outputs" is a count of terms with a `parmIndex` row, not a fact; G4 466,746 other body entries stay raw; G5 numbers of a primitive have no names; G6 rectangle axes are not verified; G7 uids are not identity across saves; G8 coverage is the 451-file corpus (LVSR 20.0-26.0); G9 cost measured on a prototype, see the measurement of the product in the implementation report; G10 no research-code defect is fixed here.
+
+## Reading slice 13: heap text labels
+
+Spec: `docs/research/0286-reading-slice13-spec.md` (sha256 `b9f4209db7717ca40b670ca81b0e7480bca232238854c2708ca57d2f01beebc7`, corrected by #1286, changed-scope review #1287 CLEAR), measurements `docs/research/0286-reading-slice13-measurements.md` (sha256 `ca400a10c6b6ccf956b4c31fee6c175f7b34abfc7bbc1dcbf09c2b14b4aad33c`, cited M§name). No LabVIEW was run. `read-heap-values` has a **ninth rule row**, `OF__text` (tag 3, kind `text`); no command, flag or reason is added, and `--tag OF__text` filters because the `--tag` names come from the table. Slice 12's check order, paging, result envelope and refusals are unchanged.
+
+**The rule.** A row is a `leaf` entry with a body whose tag is 3 and whose innermost open entry that carries a class attribute has the class context `("class", 1)` (`SL__textHair`, `OBJ_TEXT_HAIR_TAGS`); the command derives that context from its own stack of open entries with `heapnames.class_context`, as `heapread.walk` does. Tag 3 under class 0 (named `OF__text` by `heapnames` too) and under the default context (`OF__activePlot`) is no row. The rule is by class, not by parent: in the corpus every one of the 9,015 rows lies under `OF__textRec` (tag 270, class 1), a fact the command does not test.
+
+**Decoding** of a body of length `n`, in this order: `n > 128` is `raw` with `reason` `"length"` and `value` `null`; else any byte >= 0x80 is `raw` with `reason` `"encoding"` (the code page of the file is not read; 0 corpus rows); else `decoded` with `{"text": body.decode("ascii")}`. ASCII includes NUL and every control byte, which JSON escapes (a one-NUL body, 790 corpus rows, is `"\u0000"`, a placeholder, not empty text). `"encoding"` is a field of a `raw` row of a successful read, never a refusal. In `summary`, `OF__text` is slot 8 of `by_name` (appended last) and an `encoding` row counts in `raw`.
+
+Output bound: 2,800 bytes per row (computed: 1,846 + 768 + 64 B for a 128-byte control-byte text under the worst nesting; the largest corpus row is 1,663 bytes); default page at most 568,000 bytes, page of 1000 at most 2,808,000. Cost: +10% on the corpus pass, linear (prototype); the 2,000,000-entry test of slice 12 is unchanged.
+
+Tests: `tests/test_read_heap_values_cases.py` (T1-T6), `tests/test_read_heap_values_cli.py` (T7, T9) and `tests/test_read_heap_values_refusals.py` (T8). T6 needs `LABVIEW_ENVIRONMENT` and skips as a whole without it. Unverified (spec `## Gaps`): no LabVIEW run, a text is bytes under a fixed rule and not a displayed label; a text is not claimed to be a label, to belong to an object (6,069 rows have no `OF__ddo` among the four innermost entries) or to be in any code page above 0x7F; a NUL-only body is a placeholder; `x` is a text equal to the authors' name, not a claim of a control or of I32; a TypeID is still not a type (G2 stays open until `LVblock.py` and `LVdatatype.py` are pinned); the 2,800-byte bound comes from a synthetic nesting and the 2,000,000-entry cost is scaled, not run; slice 12 gaps G1, G3, G6, G7, G8 and G10 carry over.

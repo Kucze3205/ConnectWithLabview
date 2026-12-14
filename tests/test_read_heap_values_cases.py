@@ -10,6 +10,7 @@ import unittest
 
 import heap_support as hs
 import read_support as rs
+from lvagent import heapnames
 
 FIX = {name: hs.fixture(name) for name in hs.OWNER_HEAPS}
 ADD = FIX["add-normal.vi"]
@@ -18,6 +19,7 @@ ADDS = ("add-normal.vi", "add-separate.vi", "subtract-normal.vi", "subtract-sepa
 CONSTS = ("constant-1-normal.vi", "constant-1-separate.vi", "constant-1-separate-control.vi",
           "constant-2-normal.vi", "constant-2-separate.vi")
 DEFAULT_CONTEXT_TAG = 6  # OF__activeYScale outside the event context
+TEXT_CLASS = 1  # SL__textHair: the class context of the text row
 EVENT_CLASS = 929  # SL__eventSpec: the class whose tag list names tag 6 OF__ddoUID
 
 
@@ -316,14 +318,18 @@ class Summaries(unittest.TestCase):
                     adds = name in ADDS
                     want = {"BDHb": (21, 21, 0) if adds else (10, 10, 0),
                             "FPHb": (34, 34, 0) if adds else (16, 16, 0)}[heap_name]
+                    # slice 13: the text rows of the second method (M§Fixtures) come on top
+                    texts = hs.second_text_rows(hs.heap_of(FIX[name].read_bytes(), heap_name))
+                    want = (want[0] + len(texts), want[1] + len(texts), want[2])
                     self.assertEqual((s["rows"], s["decoded"], s["raw"]), want)
                     self.assertEqual(s["rows"], s["decoded"] + s["raw"])
                     self.assertEqual(list(s), hs.VALUES_SUMMARY_KEYS)
                     self.assertEqual([list(b) for b in s["by_name"]],
-                                     [hs.VALUES_BY_NAME_KEYS] * 8)
+                                     [hs.VALUES_BY_NAME_KEYS] * 9)
                     self.assertEqual([b["name"] for b in s["by_name"]], hs.VALUES_NAMES)
                     self.assertEqual([b["kind"] for b in s["by_name"]],
-                                     ["rect", "rect", "typeid", "int", "int", "int", "int", "const"])
+                                     ["rect", "rect", "typeid", "int", "int", "int", "int", "const",
+                                      "text"])
                     self.assertEqual(sum(b["decoded"] + b["raw"] for b in s["by_name"]), s["rows"])
 
     def test_t6_by_name(self):
@@ -334,16 +340,17 @@ class Summaries(unittest.TestCase):
 
         want = {"OF__bounds": (8, 0), "OF__termBounds": (3, 0), "OF__typeDesc": (3, 0),
                 "OF__parmIndex": (2, 0), "OF__primIndex": (4, 0), "OF__primResID": (1, 0),
-                "OF__ddoUID": (0, 0), "OF__ConstValue": (0, 0)}
+                "OF__ddoUID": (0, 0), "OF__ConstValue": (0, 0), "OF__text": (0, 0)}
         self.assertEqual(counts(ADD, "BDHb"), want)
         self.assertEqual(counts(FIX["constant-1-normal.vi"], "BDHb"),
                          {"OF__bounds": (7, 0), "OF__termBounds": (0, 0), "OF__typeDesc": (2, 0),
                           "OF__parmIndex": (0, 0), "OF__primIndex": (0, 0),
                           "OF__primResID": (0, 0), "OF__ddoUID": (0, 0),
-                          "OF__ConstValue": (1, 0)})
+                          "OF__ConstValue": (1, 0), "OF__text": (0, 0)})
         fp = counts(ADD, "FPHb")
         self.assertEqual((fp["OF__bounds"], fp["OF__typeDesc"]), ((28, 0), (6, 0)))
-        self.assertEqual(sum(v[0] + v[1] for v in fp.values()), 34)
+        self.assertEqual(fp["OF__text"], (4, 0))  # M§Fixtures: Pane, result, y, x
+        self.assertEqual(sum(v[0] + v[1] for v in fp.values()), 34 + 4)
 
     def test_t6_a_raw_row_counts_in_raw(self):
         # synthetic: one decoded and two raw constants
@@ -461,13 +468,166 @@ class SecondMethod(unittest.TestCase):
                                      by_name)
 
 
+class TextRules(hs.HeapWorkspace, unittest.TestCase):
+    """Slice 13, T1-T4: the ninth row `OF__text` on synthetic leaves (class 1 names tag 3)."""
+
+    def setUp(self):
+        self.setUpWorkspace()
+
+    def values(self, parts, *extra):
+        code, result = hs.values_of_bytes(self, hs.forest(*parts), "BDHb", *extra)
+        self.assertEqual(code, 0, result["message"])
+        return result["heap_values"]
+
+    def rows(self, *parts):
+        return self.values(parts)["values"]["rows"]
+
+    def text_rows(self, *leaves):
+        """The rows of `leaves` placed under a tag 270 node with class 1."""
+        return self.rows(hs.node(270, *leaves, attrs=[(-2, TEXT_CLASS)]))
+
+    def test_t1_decoding(self):
+        bodies = [(b"x", "decoded", None, {"text": "x"}), (b"\x00", "decoded", None, {"text": "\u0000"}),
+                  (b"a\nb", "decoded", None, {"text": "a\nb"}),
+                  (b"A" * 128, "decoded", None, {"text": "A" * 128}),
+                  (b"\x7f", "decoded", None, {"text": "\x7f"}),
+                  (b"A" * 129, "raw", "length", None), (b"\xe9", "raw", "encoding", None),
+                  (b"A" * 127 + b"\x80", "raw", "encoding", None),
+                  (b"A" * 128 + b"\xe9", "raw", "length", None)]  # the order: length first
+        rows = self.text_rows(*[hs.leaf(3, body) for body, *_ in bodies])
+        self.assertEqual(len(rows), len(bodies))
+        for row, (body, state, reason, value) in zip(rows, bodies):
+            with self.subTest(body[:6]):
+                self.assertEqual(list(row), hs.VALUES_ROW_KEYS)
+                self.assertEqual((row["tag"], row["name"], row["kind"]), (3, "OF__text", "text"))
+                self.assertEqual((row["state"], row["reason"], row["value"]), (state, reason, value))
+                self.assertEqual(row["body"]["length"], len(body))
+                if len(body) <= 128:
+                    self.assertEqual(row["body"]["hex"], body.hex())
+                else:
+                    self.assertIsNone(row["body"]["hex"])
+                    self.assertEqual(row["body"]["preview_hex"], body[:40].hex())
+        self.assertEqual(len(rows[3]["body"]["hex"]), 256)
+        # the same states from the test-side restatement of the spec's steps
+        self.assertEqual([(r["state"], r["reason"], r["value"]) for r in rows],
+                         [hs.text_state(body) for body, *_ in bodies])
+
+    def test_t2_the_name_rule(self):
+        self.assertEqual(self.rows(hs.leaf(3, b"x")), [])  # default context: OF__activePlot
+        self.assertEqual(self.rows(hs.node(270, hs.leaf(3, b"x"), attrs=[(-2, 0)])), [])
+        self.assertEqual(heapnames.tag_name(3, ("class", 0)), "OF__text")  # named, but no row
+        self.assertEqual(self.rows(hs.node(270, hs.leaf(3, b"x"), attrs=[(-2, 2)])), [])
+        row, = self.text_rows(hs.leaf(3, b"x"))
+        self.assertEqual((row["name"], row["value"], row["depth"]), ("OF__text", {"text": "x"}, 2))
+        # the extended tag form and a parent other than tag 270
+        row, = self.text_rows(hs.leaf(3, b"y", extended=True))
+        self.assertEqual((row["tag"], row["value"]), (3, {"text": "y"}))
+        row, = self.rows(hs.node(5, hs.leaf(3, b"z"), attrs=[(-2, TEXT_CLASS)]))
+        self.assertEqual(row["value"], {"text": "z"})
+        # no body, an open entry and a close entry with tag 3 are no rows
+        self.assertEqual(self.text_rows(hs.leaf(3, b"")), [])
+        self.assertEqual(self.rows(hs.node(5, hs.node(3, hs.leaf(5, b"")), attrs=[(-2, 1)])), [])
+        close = hs.entry(hs.CLOSE, 3, 1, (), b"x")
+        h = hs.heap(hs.entry(hs.OPEN, 3, 0, [(-2, 1)]), close)
+        code, result = hs.values_of_bytes(self, h)
+        self.assertEqual((code, result["heap_values"]["summary"]["rows"]), (0, 0))
+        # the class context ends with the open entry that set it
+        self.assertEqual(self.rows(hs.node(270, attrs=[(-2, 1)]), hs.leaf(3, b"x")), [])
+        # a node without class inside a class 1 node keeps the class; a class 0 node inside ends it
+        rows = self.rows(hs.node(270, hs.node(5, hs.leaf(3, b"a")),
+                                 hs.node(6, hs.leaf(3, b"b"), attrs=[(-2, 0)]), hs.leaf(3, b"c"),
+                                 attrs=[(-2, 1)]))
+        self.assertEqual([r["value"]["text"] for r in rows], ["a", "c"])
+        # depth and enclosing (innermost four, outermost first) under an OF__ddo
+        ddo = hs.node(5, hs.node(6, hs.node(7, hs.node(270, hs.leaf(3, b"result"), uid=9,
+                                                         attrs=[(-2, 1)]), uid=8), uid=7),
+                      uid=62)
+        row, = self.rows(ddo)
+        self.assertEqual((row["depth"], row["value"]), (5, {"text": "result"}))
+        self.assertEqual(enclosing(row), [1, 2, 3, 4])
+        self.assertEqual([e["uid"] for e in row["enclosing"]], [62, 7, 8, 9])
+        self.assertEqual(row["enclosing"][-1]["class"], 1)
+        self.assertEqual(row["enclosing"][-1]["name"], "OF__textRec")
+
+    def test_t3_summary(self):
+        leaves = [hs.leaf(3, b) for b in (b"x", b"\x00", b"A" * 129, b"\xe9", b"A" * 128)]
+        mixed = [hs.leaf(191, b"\x01"), hs.leaf(589, b"\x01" * 3), hs.leaf(283, b"\x03")]
+        values = self.values([hs.node(270, *leaves, attrs=[(-2, 1)])] + mixed)
+        s = values["summary"]
+        self.assertEqual((s["rows"], s["decoded"], s["raw"]), (8, 5, 3))
+        self.assertEqual([b["name"] for b in s["by_name"]], hs.VALUES_NAMES)
+        self.assertEqual(len(s["by_name"]), 9)
+        self.assertEqual(s["by_name"][8], {"name": "OF__text", "kind": "text", "decoded": 3, "raw": 2})
+        self.assertEqual(s["by_name"][7]["name"], "OF__ConstValue")
+        self.assertEqual([(b["decoded"], b["raw"]) for b in s["by_name"][:8]],
+                         [(0, 0), (0, 0), (1, 0), (1, 0), (0, 0), (0, 0), (0, 0), (0, 1)])
+
+    def test_t4_table_and_filter(self):
+        parts = [hs.leaf(191, b"\x01"), hs.node(270, hs.leaf(3, b"a"), hs.leaf(3, b"\xe9"),
+                                                   hs.leaf(3, b"c"), attrs=[(-2, 1)]),
+                 hs.leaf(202, b"\x02")]
+        values = self.values(parts)
+        self.assertEqual(values["rules"], hs.VALUES_RULES)
+        self.assertEqual(len(values["rules"]), 9)
+        page = self.values(parts, "--tag", "OF__text")["values"]
+        self.assertEqual([r["name"] for r in page["rows"]], ["OF__text"] * 3)
+        self.assertEqual((page["tag"], page["total_rows"], page["offset"], page["limit"],
+                          page["returned"], page["next_offset"]), ("OF__text", 3, 0, 200, 3, None))
+        page = self.values(parts, "--tag", "OF__text", "--offset", "1", "--limit", "1")["values"]
+        self.assertEqual((page["total_rows"], page["returned"], page["next_offset"], page["rows"][0]["ref"]),
+                         (3, 1, 2, 1))
+        # pages join to the whole list; the other names still filter their own rows
+        joined, offset = [], 0
+        while offset is not None:
+            page = self.values(parts, "--tag", "OF__text", "--offset", str(offset),
+                               "--limit", "2")["values"]
+            joined += page["rows"]
+            offset = page["next_offset"]
+        self.assertEqual([r["index"] for r in joined], [3, 4, 5])
+        for name, count in (("OF__parmIndex", 1), ("OF__primIndex", 1), ("OF__bounds", 0)):
+            self.assertEqual(self.values(parts, "--tag", name)["values"]["total_rows"], count)
+        code, result = hs.values_of_bytes(self, hs.forest(*parts), "BDHb", "--tag", "OF__tenth")
+        self.assertEqual((code, result["reason"]), (1, "usage"))
+
+
+class TextFixtures(unittest.TestCase):
+    """T5: the owner fixtures, FPHb (M§Fixtures); the second method is `second_text_rows`."""
+
+    def check(self, name, want, ddos):
+        path = FIX[name]
+        first, rows = values(path, "FPHb", "OF__text")
+        self.assertEqual([(r["index"], r["value"]["text"]) for r in rows], want)
+        second = hs.second_text_rows(hs.heap_of(path.read_bytes(), "FPHb"))
+        self.assertEqual([(i, b.decode()) for i, b in second], want)
+        self.assertEqual(first["values"]["total_rows"], len(want))
+        for row in rows:
+            found = [(e["index"], e["uid"]) for e in row["enclosing"] if e["name"] == "OF__ddo"]
+            self.assertEqual(found, ddos.get(row["index"], []), row["index"])
+        _, bd_rows = values(path, "BDHb", "OF__text")
+        self.assertEqual(bd_rows, [])
+        code, result = hs.read_values(path, "BDHb", None, "--tag", "OF__text")
+        self.assertEqual(result["heap_values"]["values"]["total_rows"], 0)
+
+    def test_t5_add_normal(self):
+        self.check("add-normal.vi", [(28, "Pane"), (106, "result"), (254, "y"), (401, "x")],
+                   {106: [(88, 162)], 254: [(236, 98)], 401: [(384, 58)]})
+
+    def test_t5_subtract_normal(self):
+        self.check("subtract-normal.vi", [(28, "Pane"), (106, "result"), (254, "y"), (401, "x")],
+                   {106: [(88, 162)], 254: [(236, 98)], 401: [(384, 58)]})
+
+    def test_t5_constant_1_normal(self):
+        self.check("constant-1-normal.vi", [(26, "Pane"), (103, "Numeric")], {103: [(86, 53)]})
+
+
 # ---- T12 and T13: the corpus (skip as a whole without LABVIEW_ENVIRONMENT) -----------------
 
 # M§3: name -> (BDHb decoded, BDHb raw, FPHb decoded, FPHb raw)
 M3 = {"OF__bounds": (20284, 0, 27031, 0), "OF__termBounds": (22612, 0, 0, 0),
       "OF__typeDesc": (26059, 0, 5959, 0), "OF__parmIndex": (3087, 0, 0, 0),
       "OF__primIndex": (5152, 0, 0, 0), "OF__primResID": (1041, 0, 0, 0),
-      "OF__ddoUID": (29, 0, 0, 0), "OF__ConstValue": (465, 737, 0, 0)}
+      "OF__ddoUID": (29, 0, 0, 0), "OF__ConstValue": (465, 737, 0, 0),
+      "OF__text": (3452, 156, 5406, 1)}  # slice 13: M§Coverage
 
 
 class Corpus(unittest.TestCase):
@@ -479,9 +639,31 @@ class Corpus(unittest.TestCase):
         self.assertEqual(len(paths), 451)
         totals = {(n, h): [0, 0] for n in hs.VALUES_NAMES for h in ("BDHb", "FPHb")}
         same, problems, ddo_files = 0, [], []
+        text = {"rows": 0, "raw_reasons": {}, "nul": [0, 0], "newline": 0, "longest": 0,
+                "high": 0, "not_textrec": 0}
         for path in paths:
             for heap_name in ("BDHb", "FPHb"):
                 first, rows = hs.values_rows(path, heap_name)
+                # T6 text: the command's list equals the second method of M§Coverage (raw tag 3
+                # leaf under the innermost open raw tag 270)
+                texts = [r for r in rows if r["name"] == "OF__text"]
+                second = hs.second_text_rows(hs.heap_of(path.read_bytes(), heap_name))
+                if [r["index"] for r in texts] != [i for i, _ in second]:
+                    problems.append((path.name, heap_name, "second_text_rows"))
+                for r, (_, body) in zip(texts, second):
+                    state, reason, value = hs.text_state(body)
+                    if (r["state"], r["reason"], r["value"]) != (state, reason, value):
+                        problems.append((path.name, heap_name, "text", r["index"]))
+                    if reason:
+                        text["raw_reasons"][reason] = text["raw_reasons"].get(reason, 0) + 1
+                    text["nul"][heap_name == "FPHb"] += body == b"\x00"
+                    text["newline"] += b"\n" in body
+                    text["longest"] = max(text["longest"], len(body))
+                    text["high"] += any(b >= 0x80 for b in body)
+                    last = r["enclosing"][-1] if r["enclosing"] else {}
+                    text["not_textrec"] += not (last.get("name") == "OF__textRec"
+                                                and last.get("class") == 1)
+                    text["rows"] += 1
                 scanned = hs.scan_values(hs.all_entries(path, heap_name))
                 rows_, decoded, raw, by_name = hs.values_summary(scanned)
                 s = first["summary"]
@@ -501,7 +683,9 @@ class Corpus(unittest.TestCase):
         for name, (bd, bd_raw, fp, fp_raw) in M3.items():
             self.assertEqual((totals[(name, "BDHb")], totals[(name, "FPHb")]),
                              ([bd, bd_raw], [fp, fp_raw]), name)
-        self.assertEqual(sum(sum(v) for v in totals.values()), 112456)
+        self.assertEqual(sum(sum(v) for v in totals.values()), 112456 + 9015)  # 121,471
+        self.assertEqual(text, {"rows": 9015, "raw_reasons": {"length": 157}, "nul": [135, 655],
+                                "newline": 128, "longest": 714, "high": 0, "not_textrec": 0})
         self.assertEqual(sum(v[0] + v[1] for (n, _), v in totals.items() if n == "OF__ConstValue"),
                          1202)
         found = 0

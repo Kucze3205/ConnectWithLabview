@@ -768,7 +768,9 @@ VALUES_LIMITS = (
     "big-endian integers of the stated width, as bytes. The type of a constant, the axes of a "
     "rectangle, the meaning of a term index, of a primitive number and of a TypeID are not "
     "claimed. No input, output, operand order or behaviour is claimed. Bodies not selected stay "
-    "raw in read-heap-tree.")
+    "raw in read-heap-tree. A text value is the parser's reading of ASCII bytes; the code page of the "
+    "file is not read, so bytes above 0x7F stay raw. No claim is made of which object a text "
+    "belongs to, or whether it is a label, a caption or a free label.")
 VALUES_WORDS = ("the parser's reading", "are not claimed", "No input, output")
 VALUES_MESSAGE = "heap body values decoded as computed; see limits"
 # The spec's table typed again.
@@ -789,10 +791,13 @@ VALUES_RULES = [
      "source": "pylabview"},
     {"name": "OF__ConstValue", "tag": 589, "kind": "const", "decoded_when": "length 1, 2, 4 or 8",
      "source": "corpus rule"},
+    {"name": "OF__text", "tag": 3, "kind": "text", "decoded_when": "length 1..128, bytes 0x00..0x7F",
+     "source": "pylabview"},
 ]
 VALUES_NAMES = [r["name"] for r in VALUES_RULES]
 VALUES_WIDTHS = {"rect": (8,), "typeid": tuple(range(1, 9)), "int": tuple(range(1, 9)),
-                 "const": (1, 2, 4, 8)}
+                 "const": (1, 2, 4, 8), "text": tuple(range(1, 129))}
+TEXT_CLASS = 1
 
 
 def values_argv(path, heap_name, sha=None, *extra):
@@ -842,15 +847,30 @@ def scan_values(entries):
     leaf with a body whose tag and tree name are one row of the table."""
     by_tag = {r["tag"]: r for r in VALUES_RULES}
     out = []
+    classes = []  # per open entry: its last attribute -2, or the class of the entry around it
     for e in entries:
+        if e["scope"] == "close":
+            classes.pop()
+            continue
+        if e["scope"] == "open":
+            own = [a["value"] for a in e["attributes"] if a["id"] == -2]
+            classes.append(own[-1] if own else classes[-1] if classes else None)
+            continue
         rule = by_tag.get(e["tag"])
         if e["scope"] != "leaf" or e["body"] is None or rule is None or e["name"] != rule["name"]:
+            continue
+        if rule["kind"] == "text" and (classes[-1] if classes else None) != TEXT_CLASS:
             continue
         if e["body"]["length"] not in VALUES_WIDTHS[rule["kind"]]:
             out.append((e["index"], e["name"], None, "raw"))
             continue
         raw = bytes.fromhex(e["body"]["hex"])
-        if rule["kind"] == "rect":
+        if rule["kind"] == "text":
+            if max(raw) > 0x7F:
+                out.append((e["index"], e["name"], None, "raw"))
+                continue
+            value = {"text": raw.decode("latin-1")}
+        elif rule["kind"] == "rect":
             value = {"ints": list(struct.unpack(">4h", raw))}
         elif rule["kind"] == "const":
             value = {"be_signed": int.from_bytes(raw, "big", signed=True),
@@ -859,6 +879,30 @@ def scan_values(entries):
             value = {rule["kind"]: int.from_bytes(raw, "big", signed=True)}
         out.append((e["index"], e["name"], value, "decoded"))
     return out
+
+
+def second_text_rows(h):
+    """The text rows of a well-formed heap `h` by the second method of M§Coverage: `(index, body)`
+    of each tag 3 leaf with a body whose innermost open raw tag is 270 (`OF__textRec`)."""
+    rows, open_tags = [], []
+    for index, e in enumerate(second_parse(h)):
+        if e["scope"] == 0:
+            open_tags.append(e["tag"])
+        elif e["scope"] == 2:
+            open_tags.pop()
+        elif (e["tag"] == 3 and e["size_spec"] not in (0, 7) and open_tags
+              and open_tags[-1] == 270):
+            rows.append((index, e["body"]))
+    return rows
+
+
+def text_state(body):
+    """`(state, reason, value)` of a text body by the spec's decoding steps, typed again."""
+    if len(body) > 128:
+        return "raw", "length", None
+    if any(b >= 0x80 for b in body):
+        return "raw", "encoding", None
+    return "decoded", None, {"text": "".join(chr(b) for b in body)}
 
 
 def values_summary(scanned):

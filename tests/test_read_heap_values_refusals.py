@@ -123,6 +123,24 @@ class Refusals(hs.HeapWorkspace, unittest.TestCase):
                 self.assertEqual((code, result["reason"]), (2, "heap-truncated"))
                 self.check(result)
 
+    def test_t8_a_malformed_entry_after_text_rows_gives_no_partial_list(self):
+        # slice 13: text rows (also raw ones) change no refusal; a `--tag OF__text` call refuses too
+        text = hs.node(270, hs.leaf(3, b"x"), hs.leaf(3, b"\xe9"), hs.leaf(3, b"A" * 129),
+                       attrs=[(-2, 1)])
+        good = hs.forest(text, SELECTED)
+        _, result = hs.values_of_bytes(self, good, "BDHb", "--tag", "OF__text")
+        self.assertEqual(result["heap_values"]["values"]["total_rows"], 3)
+        bad = hs.fix_prefix(good[:-2] + hs.entry(hs.LEAF, 5)[:1])  # the root close, cut
+        for extra in ((), ("--tag", "OF__text"), ("--tag", "OF__text", "--offset", "9")):
+            with self.subTest(extra):
+                code, result = hs.values_of_bytes(self, bad, "BDHb", *extra)
+                self.assertEqual((code, result["reason"]), (2, "heap-truncated"))
+                self.check(result)
+        unbalanced = hs.heap(hs.entry(hs.OPEN, -7), text, hs.node(172), text)
+        code, result = hs.values_of_bytes(self, unbalanced, "BDHb", "--tag", "OF__text")
+        self.assertEqual((code, result["reason"]), (2, "heap-unbalanced"))
+        self.check(result)
+
     def test_t8_path_and_family_reasons(self):
         for path in (self.work, self.work / "missing.vi"):
             code, out, _ = rsrc.run_main_checked(hs.values_argv(path, "BDHb", hs.WRONG))
