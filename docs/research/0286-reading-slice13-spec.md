@@ -20,7 +20,7 @@ no new command (M§Choice): the same pass, hash check, refusals and output objec
 command would cost a module, a subparser, three `no-such-command` list edits and a result key.
 `--tag OF__text` already filters because the `--tag` choices come from `RULE_NAMES`.
 
-What the slice gives: the front-panel names `x`, `y`, `result` as rows (M§Fixtures), each with
+What the slice gives: the texts `x`, `y`, `result`, equal to the authors' names, as rows (M§Fixtures), each with
 the four innermost open entries (slice 12 `enclosing`, which holds the `OF__ddo` index and uid
 in the owner fixtures), so an agent can address the 465 decoded constants and the terms by name
 (M§Choice, "Why labels first"). It does **not** resolve a TypeID; G2 returns when `LVblock.py` and
@@ -56,10 +56,12 @@ row) whose tag id and resolved name (`heapnames.tag_name`) both match the table.
 |---|---|---|---|---|---|
 | `OF__text` | 3 | `text` | `length 1..128, bytes 0x00..0x7F` | `pylabview` | 1..128 |
 
-`source` `pylabview`: the tag name `OF__text` (`OBJ_TEXT_HAIR_TAGS`, `LVheap-source.txt:1121,1135`)
+`source` `pylabview`: the tag name `OF__text` (`OBJ_TEXT_HAIR_TAGS.OF__text`, `LVheap-source.txt:1135`)
 and the string-node dispatch (`:2541-2543`, `:2808-2809`, `HeapNodeString` `:1837-1848`).
-Tag 3 is `OF__text` only under the class context `SL__textHair` (class 1); under the default
-context it is `OF__activePlot`, which is no row (the name must match, as for tag 6 in slice 12).
+The row is tag 3 under the class context `("class", 1)` (`SL__textHair`, `OBJ_TEXT_HAIR_TAGS`). Tag 3 under
+class 0 (`OBJ_FONT_RUN_TAGS`, `:1113,1121`) is also named `OF__text` by `heapnames.tag_name` but is no row:
+upstream `NODE_STRING_TAGS_LIST` (`:2542`) holds only `OBJ_TEXT_HAIR_TAGS.OF__text`. Under the default
+context tag 3 is `OF__activePlot`, no row either (the name must match, as for tag 6 in slice 12).
 The row is by name, not by parent: M§Coverage found every one of the 9,015 rows under
 `OF__textRec` (tag 270, class 1), a corpus fact the command does not test.
 
@@ -135,6 +137,7 @@ attrs=[(-2, 1)])` (class 1 gives the name `OF__text`).
   with `\x80` last -> `"encoding"`; 129 bytes with `\xe9` -> `"length"` (order). Row keys equal
   `hs.VALUES_ROW_KEYS`; `kind` `text`; `tag` 3.
 - **T2 [fix] the name rule.** `hs.leaf(3, b"x")` in the default context is no row; under a node
+  with class 0 it is no row (`tag_name(3, ("class", 0))` is `OF__text`, the rule needs class 1); under a node
   with class 1 it is a row, also in the extended tag form (`extended=True`) and under a tag other
   than 270; `hs.leaf(3, b"")` and an open or close entry with tag 3 are no row; the class
   context ends with the open entry that set it (as slice 12's tag 6 test); depth and `enclosing`
@@ -183,12 +186,15 @@ only); the counts above come from M§Coverage and M§Fixtures, not from a new ru
 ## Files
 
 Closed list. No new module, no `no-such-command` list edit (no command is added), no change to
-`READ_COMMANDS`, `cli.py`, `xmlread.py`, `heapread.py`, `heapnames.py`, `benchmark/protocol.md`.
+`READ_COMMANDS`, `xmlread.py`, `heapread.py`, `heapnames.py`, `benchmark/protocol.md`.
 
 - `src/lvagent/heapvalues.py`: `_TABLE` ninth row `("OF__text", 3, "text", "length 1..128, bytes 0x00..0x7F",
   "pylabview", tuple(range(1, 129)))`; `_decode` branch `"text"`; in `collect` after `ok = len(body) in widths`
   an `encoding` check (`ok and kind == "text" and max(body) > 0x7F` -> raw, `reason` `"encoding"`); `reason`
-  expression; `LIMITS` sentence; docstring (nine rows).
+  expression; the name rule for tag 3 checks the class context `("class", 1)`, as slice 12 does for tag 6; `LIMITS` sentence; docstring (nine rows).
+- `src/lvagent/cli.py:493`: help-text-only change, `"(default: all eight)"` -> `"(default: all nine)"`.
+- `tests/heap_support.py:766-771` (`VALUES_LIMITS`, must equal the new `LIMITS` sentence; asserted at
+  `tests/test_read_heap_values_cli.py:44`, `tests/test_read_heap_values_refusals.py:31`).
 - `tests/heap_support.py:786-797` (`VALUES_RULES` ninth dict, `VALUES_WIDTHS["text"]`) and `:838-862`
   (`scan_values`: text decode and the two raw reasons); a helper for text rows.
 - `tests/test_read_heap_values_cases.py`: T1-T4 and T5 here; `:364` `by_name[7]` stays; `M3` (`:467`),
@@ -212,7 +218,7 @@ The `tests/test_read_refs_cases.py`, `tests/test_read_heap_refs_cli.py` and
   four innermost entries, M§Coverage; the 2,946 with one are a fact of nesting, not a link); `Pane`
   and `Numeric` are texts of other parts (M§Fixtures); not the code page above 0x7F (0 corpus rows;
   `textEncoding` unpinned); a NUL-only body (790 rows) is a placeholder, read as `"\u0000"`; `x` is
-  the control named `x`, not a claim of I32 (authors' types are untestable here).
+  a text equal to the authors' name, not a claim of control or I32 (authors' types are untestable here).
 - **G2 stays open**: a TypeID is not a type; the file's `VCTP`/`DTHP` are not read, so "I32" is never
   output (M§Sources). Reopen when `LVblock.py` and `LVdatatype.py` (5f20e23d) are pinned in
   `docs/research/poc/`.

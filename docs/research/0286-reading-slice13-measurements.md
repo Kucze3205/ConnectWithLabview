@@ -23,7 +23,7 @@ to type) is therefore not taken; the fallback G4 (labels, `OF__text`) is chosen.
 
 Fallback source for G4 (labels): upstream `HeapNodeString` (`LVheap-source.txt:1837-1848`) reads a
 string node's content as `content.decode(self.vi.textEncoding)`; `OBJ_TEXT_HAIR_TAGS.OF__text = 3`
-(`:1121,1135`) is in `NODE_STRING_TAGS_LIST` (`:2541-2543`, dispatch `:2808-2809`); class
+(`:1135`; class 0 `OBJ_FONT_RUN_TAGS` `:1121` is named alike but is no row) is in `NODE_STRING_TAGS_LIST` (`:2541-2543`; the row needs the class context `("class", 1)`, dispatch `:2808-2809`); class
 `SL__textHair = 1` (`:735`). `textEncoding` is set in `LVblock.py`, not pinned: the code page is a gap.
 
 ## Fixtures
@@ -35,10 +35,10 @@ Parser reading (`.session/m/ctx.py`, output `.session/artifacts/probe-add-*.txt`
 | file | heap | entry index | body (ASCII) | `OF__ddo` (index, uid) | authors' statement |
 |---|---|---|---|---|---|
 | add-normal | FPHb | 28 | `Pane` | none (`OF__paneHierarchy`) | n/a |
-| add-normal | FPHb | 401 | `x` | 384, 58 | control `x` |
-| add-normal | FPHb | 254 | `y` | 236, 98 | control `y` |
-| add-normal | FPHb | 106 | `result` | 88, 162 | indicator `result` |
-| constant-1-normal | FPHb | 26 / 103 | `Pane` / `Numeric` | none / 86, 53 | not stated (a front panel control exists) |
+| add-normal | FPHb | 401 | `x` | 384, 58 | text equal to name `x` |
+| add-normal | FPHb | 254 | `y` | 236, 98 | text equal to name `y` |
+| add-normal | FPHb | 106 | `result` | 88, 162 | text equal to name `result` |
+| constant-1-normal | FPHb | 26 / 103 | `Pane` / `Numeric` | none / 86, 53 | one I32 indicator (`authoring.md:32`) |
 
 `subtract-normal` has the same four rows at the same indexes. The labels `x`, `y`, `result` agree
 with `authoring.md:28` (names only; I32 is not testable here). In all four the path is
