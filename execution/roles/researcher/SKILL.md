@@ -60,6 +60,11 @@ of script was typed. Follow each line below; the next audit counts them with
   stated cap, not beyond it. Do not add robustness sweeps: the spec review reproduces them. Keep the
   measurements file at most about 12 KB; raw listings go to `.session/artifacts/` (Policymaker #1228:
   #1223 used 10.30M in 111 turns with a 31.8 KB measurements file and 2,000,000-entry runs).
+- Spec in two tasks (Policymaker #1273, `audit/0285.md`): a measuring task writes only the
+  measurements file and ends it with `## Design facts` (<= 3 KB: functions to reuse as file:line
+  and signature, the `## Files` list, the refusal reasons in force). A spec-writing task works from
+  that file and the digest in `## Context`: it does not read earlier spec files, reads source only
+  at the lines `## Design facts` names, and writes no new measuring script.
 - Prototypes: one measuring script per question in `.session/m/`; change it with Edit, do not
   write `run2.py`, `more2.py` variants. At most about 15 KB of script typed in the session; no
   `python3 -c` over about 400 bytes.

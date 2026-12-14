@@ -107,6 +107,21 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   the cap (91/90, 7.56M, 83k per turn) after it saved both files; its finisher #1260 cost 0.19M. Twenty more turns
   at that context cost about 1.7M. Do not raise the cap to 110; this replaces the 0284 journal note. A spec that ends
   `partial` at the cap gets a finisher (Turn cap 30, `start_branch`, no re-measuring).
+- **Spec in two sessions, trial from slice 13 (Policymaker #1273, `audit/0285.md` sections 2, 5).** #1256's context
+  grew 1.67k per turn: turns 1-45 summed about 2.4M, turns 46-90 about 5.3M. Its Budget line "Grep `^## `, then one
+  section" broke here and in 0273: it read the whole slice 11 spec (22.8 KB) plus a Glob `*` (11.3 KB), 0.71M.
+  Order the spec as two researcher tasks in one graph, `blocked_by` in order:
+  1. `spec-measure-sliceN`: Turn cap 45. Writes only the measurements file (<= 12 KB). Its last section
+     `## Design facts` (<= 3 KB) names the functions to reuse (file:line, signature), the `## Files` list and the
+     refusal reasons in force. No spec file.
+  2. `spec-write-sliceN`: Turn cap 30, `blocked_by` task 1 (if task 1 ends `partial`, finish it first). Writes the spec
+     (<= 25 KB) from the measurements file and `## Design facts`. Reads source only at the lines `## Design facts`
+     names. No new measurement scripts; one check script for test values is allowed.
+  Paste a digest into the `## Context` of both tasks: the headings and needed rules of the previous slice spec, at
+  most 3 KB, copied by you with `Grep -n '^## '` and section reads. Then the Budget says "Earlier specs: use the
+  digest; do not read the earlier spec files." The spec review stays one task after task 2 and pins both files.
+  Check: task 1 <= 3M, task 2 <= 1.8M, the sum <= 5M and both `done`. If the sum exceeds 5.5M (#1247's one-session
+  figure) or task 2 ends `partial`, go back to one spec session (Turn cap 90) and keep only the digest.
 - **Spec reviews reproduce what the spec asserts, once (Policymaker #1267).** Review #1261 used 3.59M in 84 turns.
   It reproduced every measurements cell and ran a second method on 6 heaps after its own decoder already agreed.
   Its medium finding came from a test value (T13). In the spec review task, write: "Reproduce each decoding rule
@@ -137,11 +152,11 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   review #1244 CLEAR, 584 tests) 0279. Reader slice 11, `read-heap-refs` (spec `2627ffd8…d4d6`, #1251 7d159e3c,
   review #1252 CLEAR, 623 tests) 0281. Reader slice 12 spec chain, `read-heap-values` (spec #1256, review #1261
   NOT-CLEAR, correction #1264, review #1265 CLEAR at ce14fe27; spec sha256 `96827d0c…8bb8`, measurements
-  `9914d8dc…774c`) 0284.
-- **Next: reader slice 12 implementation (Policymaker #1267).** Order one implementation task (spec `## Files`,
-  cite both sha256 and review #1265) plus an opus review in one graph. Then start the slice 13 spec chain. Choose
-  from slice 12 spec :138 and G2/G5 (:128, :131: type names, primitive names). Prefer the candidate that best
-  serves "explain VI computation", and write the reason in the task's `## Goal`.
+  `9914d8dc…774c`) 0284; implementation #1270 (770aa137, 682 tests), review #1271 CLEAR 0285.
+- **Next: reader slice 13 spec chain (Policymaker #1273).** Use the two-session spec trial above. Choose from slice
+  12 spec :138 and G2/G5 (:128, :131: type names, primitive names). Prefer the candidate that best serves "explain
+  VI computation", and write the reason in the task's `## Goal`. #1271 finding 1 (third copy of the check prologue,
+  `heapvalues.py:170-204`, `heaprefs.py:178-215`) is optional: a shared helper only if slice 13 adds a fourth copy.
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,

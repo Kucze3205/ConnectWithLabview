@@ -4,7 +4,29 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1267, iteration 0285 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1273, iteration 0286 (trigger: a new audit report), pass 1
+
+- Considers record 0285 and reports #1268 (audit), #1269, #1270, #1271, plus `audit/0285.md`.
+- #1267 checks: slice 12 implementation <= 8M and `done` MET (#1270 6.03M, 71 turns, merged 770aa137, 682 tests);
+  its review <= 4.5M MET (#1271 opus 4.28M, 68 turns, VERDICT CLEAR, 1 low + 3 info, no correction); audit 0285
+  <= 1.5M MET (#1268 0.59M); shaper #1269 0.77M (<= 0.8M MET). Slice 12 CLOSED.
+- Audit 0285 finding: #1256 context grew 1.67k/turn vs 0.73k for #1247 (record only; #1247 stream unavailable).
+  Causes: whole slice 11 spec read (22.8 KB) + issue/SKILL (1.04M token-turns), source excerpts 0.73M, Glob `*`
+  0.22M; about 95k tokens of growth is assistant-side (thinking, tool inputs). Four Budget lines broke again (also
+  in 0273): written read rules do not hold. The 5-hour park added about 1.06M (attempt 1 is in no record).
+- Decision: adopt audit proposals 1 and 2 as a one-slice trial (orchestrator SKILL "Spec in two sessions";
+  researcher SKILL line). Measure task cap 45 (measurements + `## Design facts` <= 3 KB), write task cap 30; the
+  shaper pastes a <= 3 KB digest of the earlier spec into Context. Why: modeled saving 2-3M per spec (a model, not a
+  measurement); the impl A/B split failed (#1218) because both halves re-read code, so the write task reads source
+  only at `## Design facts` lines. Revert rule: sum > 5.5M or write task `partial` -> one spec session, keep digest.
+- Proposal 3 (count park attempts in the record) is engine accounting with no saving: no engine-change request.
+  When a session has attempts > 0, its record omits earlier attempts; use the stream or an audit figure.
+- Expected/check (slice 13 spec): measure <= 3M, write <= 1.8M, sum <= 5M, both `done`; spec review <= 3M.
+- No new audit (#1218 stop rule; 0285 answered its question). orders.json {"wake":false,"tasks":[]}.
+- Quota at 03:30Z 12-14: 5-hour 86% (resets 06:50Z); 7-day 82% (resets 12-15 19:00Z). Engine parks; no params change.
+- No Owner request, profile, params or evaluator change. No suggestion pending.
+
+## Previous: Policymaker #1267, iteration 0285 (trigger: every 3 iterations), pass 1
 
 - Considers records 0282-0284 and reports #1255-#1265. 0282 closed, verdict none (spec #1256 `partial`, review
   #1257 blocked); 0283 and 0284 closed, accepted/improved. Slice 12 spec chain CLOSED: review #1265 CLEAR at ce14fe27.
@@ -26,26 +48,11 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   Expect a 7-day stop before reset; the engine parks; no params change.
 - No Owner request, profile, params or evaluator change. No suggestion pending.
 
-## Previous: Policymaker #1254, iteration 0282 (trigger: every 3 iterations), pass 1
+## Earlier: Policymaker #1254, iteration 0282 (full text: `git show e35bdf20:policy/working-memory.md`)
 
-- Considers records 0279-0281 and reports #1250, #1252 (and the record fields of #1242-#1251). All three closed,
-  accepted/improved; every session done, attempts 0, parked 0, no fix round.
-- Slice 10 CLOSED (finisher #1243 4.73M, review #1244 CLEAR 3.81M). Slice 11 CLOSED: spec #1247 5.51M (109 turns),
-  spec review #1248 CLEAR 2.00M, implementation #1251 6.11M (81 turns), review #1252 CLEAR 3.14M (59 turns; findings
-  f1 low spec-side, f2/f3 info). Whole slice 11 chain incl. 3 shaper sessions: 18.6M cache_read.
-- #1241 checks: journal <= 12 KB MET (5,124 B). Shaper <= 0.7M per iteration: 0.61 / 0.75 / 0.56M (2 of 3);
-  <= 30k per turn: 26.6k / 39.7k / 40.1k (1 of 3). Neither reached the > 0.8M switch rule: keep the opus
-  orchestrator. Finisher <= 6M MET; its review <= 3.5M NOT MET (3.81M); #1252 3.14M.
-- Decision: implementation reviews cost 3.1-3.8M with no code defect found in slices 9-11 (#1222, #1244, #1252), but
-  they are the only independent check (no LabVIEW). No rule change. The standing reviewer trigger moves from > 3M to
-  > 4.5M for implementation reviews (spec reviews stay > 3M), so normal runs do not fire it.
-- Changes: orchestrator "Done" += slices 10, 11; "Next" -> slice 12 spec chain, G5 "decode selected bodies" first
-  (slice 11 spec :132-135), #1252 f1 into the researcher task.
-- Expected/check (records 0282-0284): slice 12 spec <= 7M and `done`; spec review <= 3M; shaper <= 0.8M per iteration.
-- Quota at 22:35Z: 5-hour 89% (resets 01:50Z 12-14); 7-day 74% (resets 12-15 19:00). 0279-0281 used 7-day 70 -> 74%
-  in 68 min; one full 5-hour window is about 7% of 7-day. Expect the 7-day window to stop the loop on 12-14 for
-  about one day; the engine parks and resumes, idle time costs no quota. No params change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No suggestion pending.
+- Slices 10, 11 closed (slice 11 chain 18.6M incl. shaper). Implementation reviews cost 3.1-3.8M with no code defect
+  in slices 9-11 but are the only independent check: kept; their trigger moved to > 4.5M (spec reviews stay > 3M).
+  One full 5-hour window is about 7% of the 7-day window; idle parked time costs no quota.
 
 ## Earlier: Policymaker #1241, iteration 0279 (full text: `git show 33d9c28e:policy/working-memory.md`)
 
@@ -122,6 +129,8 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   #967->#976); one verifier finding/check family per benchmark task, >=50 turns (#974); whole live pin map recomputed
   on any pinned-file change (#863); no `git status` acceptance items (#911); frozen dated checkers check_*_01NN.py are
   not run, surveyed or re-pinned, and measurements are not chained (#932); fix + review in one graph (#671).
+- Spec chain (#1273 trial): measure task (cap 45) + write task (cap 30) + digest in Context; revert rule in the
+  orchestrator SKILL. Written read rules in Budget lines broke in audits 0273 and 0285: prefer structural fixes.
 - Cost triggers: single implementation/benchmark task >8M cache_read (slice impls 4.4-6.1M), spec review >3M, or
   implementation review >4.5M (#1254) -> read its report for whole-file reads and add a scoping rule. Provider-waiting retries (attempts, parked_s) inflate cache_read; not task work.
   Token counters are not subscription quota.
