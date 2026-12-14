@@ -3,22 +3,21 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
-- 0289 / #1289: record 0288 accepted, improved (1.53M; 7d quota 87%). Fix #1286 done (Sonnet 0.53M, 4b1f0936, spec
-  b9f4209d…, meas ca400a10…); review #1287 opus 0.48M VERDICT CLEAR (low: spec :194 "as slice 12 for tag 6" analogy wrong).
-- 0288 / #1285: record 0287 accepted, improved (6.82M). Measure #1280 2.76M + write #1281 0.64M, both done
-  (two-session spec trial met, Policymaker #1284). Review #1282 opus 2.42M, NOT-CLEAR f1 medium, f2-f3 low, f4 nit.
-- 0287 / #1279: record 0286 closed, not improved (2.98M). Measure #1275 CRASHED at its 45-turn cap (2.24M lost).
+- 0290 / #1293: record 0289 accepted, improved (5.93M; 7d quota 89%, resets 2026-12-15T19:00). Impl #1290 done (Sonnet
+  3.39M, c87239cf, 691 tests); review #1291 opus 1.91M VERDICT CLEAR (f1 low T2 tag 5 not OF__ddo 52, :542; nit TEXT_CLASS x2).
+- 0289 / #1289: record 0288 accepted (1.53M). Fix #1286 done; review #1287 CLEAR (spec b9f4209d…).
+- 0288 / #1285: record 0287 accepted (6.82M). Measure #1280 2.76M + write #1281 0.64M; review #1282 NOT-CLEAR.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
-- OPEN reader slice 13: `OF__text` rows (ninth rule) in `read-heap-values` (G2 TypeID not taken: no VCTP decoder).
-  Spec `docs/research/0286-reading-slice13-spec.md` b9f4209db7717ca4…beebc7 (16,764 B), measurements ca400a10…4aad33c
-  (8,137 B), spec chain CLOSED by #1287 CLEAR at 47eab01f. Impl + opus review ordered 0289. Class rule: derive context
-  from heapvalues open-entry stack (:99-101) via heapnames.class_context (:1320), not slice 12 analogy.
-- Later candidates: G2 TypeID types (pin pylabview 5f20e23d LVblock.py, LVdatatype.py under docs/research/poc/ first,
-  #1280 Discoveries), G5 primitive names (no pinned table), both heaps in one call, pairs of commits (slice 11 G6).
-  #1271 f1 (third check-prologue copy): shared helper only at a fourth.
-- CLOSED reader slices 1-12 (slice 12 `read-heap-values`: #1270 770aa137, review #1271 CLEAR, 682 tests, 0285).
+- OPEN reader slice 14: linker records (LIvi/LIfp/LIbd entries: ident + PTH0 path) for goal task "project
+  dependencies / typedef change effects" (goal.md:27); slices 5/8 only byte-scan strings. Files
+  docs/research/0290-reading-slice14-{measurements,spec}.md. Source: pylavi data_types.py Path (PTH0) in env.
+- Later candidates: G2 TypeID types BLOCKED offline (pylabview LVblock.py/LVdatatype.py not prepared; needs a prepare
+  step = Policymaker/owner capability), G5 primitive names (no pinned table), both heaps in one call, pairs of commits.
+  #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
+- CLOSED reader slices 1-13 (slice 13 `OF__text`: #1290 c87239cf, review #1291 CLEAR, 691 tests, 0289).
+- Carried to slice 14 impl: #1291 f1 tests/test_read_heap_values_cases.py:542 use hs.node(52,...) (in spec Files).
 - Carried small findings (fold into a task only if it already changes the file): #1146 f1
   (tests/test_read_outline_under_cases.py:204,227,251); #1172 f1/f2 (tests/test_read_rsrc_compare_refusals.py:222-258,
   :32-43). #1172 f3 fixed. #1222 f1 spec-side R10 exit wording, no action.
@@ -35,16 +34,14 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0282.
 
 ## This iteration
-0289: slice 13 impl + review, graph by .session/scratch/mkgraph.py (template: record 0285 impl/review bodies).
-- impl-reader-slice13 (implementation/default/high, cap 150): spec T1-T9, Files :186-211 only, class rule from #1287;
-  exports reports 1286, 1287. Verification: both spec pins + unittest discover -s tests.
-- review-impl-slice13 (reviewer/opus/high, cap 100, blocked_by impl): pins, class rule, T1-T9, 3 probes; input
-  1282 probe_names.py; exports report 1287. Same Verification.
-- Check next: both done; VERDICT CLEAR -> slice 13 CLOSED, pick next slice (G2 needs pylabview pins first);
-  NOT-CLEAR -> correct named findings only + changed-scope review. Impl cost vs slice 12 #1270.
+0290: slice 14 spec chain in one graph, built by .session/scratch/mkgraph.py (template record 0287).
+- spec-measure-slice14 (researcher, cap 60, checkpoints) -> spec-write-slice14 (cap 30) -> review-spec-slice14
+  (reviewer/opus, cap 100). Shaper digest of slice 5 + envelope (2.8 KB) in all three Contexts.
+- Check next: measure <= 3M, write <= 1.8M, review <= 3M, all done. CLEAR -> one impl + opus review;
+  NOT-CLEAR -> small correction + changed-scope review (cap 40 each). Fallback taken? read `## Design facts`.
 
 ## Tried, do not repeat
-- Slice 13 corpus counts, fixture rows, T5/T6 values reproduced by #1282; spec CLEAR #1287: do not re-measure/re-review spec.
+- Slice 13 CLOSED (spec #1287 CLEAR, impl #1290, review #1291 CLEAR): do not re-implement, re-measure or re-review.
 - Measure task with a 45-turn hard cap and no save checkpoint lost all work (#1275): keep checkpoints + cap headroom.
 - Slice 12 spec decoding rules and T3-T6, T12 values reproduced exactly by #1261: do not re-review them, only changed lines.
 - Slice 11 CLOSED (spec #1247/#1248, impl #1251, review #1252 CLEAR): do not re-implement or re-review.
