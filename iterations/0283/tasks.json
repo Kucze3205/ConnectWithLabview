@@ -1,0 +1,37 @@
+[
+ {
+  "id": "finish-spec-slice12",
+  "title": "Finish the reader slice 12 spec on task/1256 (check and verify, no rewrite)",
+  "role": "researcher",
+  "effort": "medium",
+  "start_branch": "task/1256",
+  "limits": {
+   "max_turns": 30
+  },
+  "body": "## Goal\nFinish reader slice 12 spec task #1256, which ended `partial` at its turn cap (91 turns, 7.56M cache_read).\nIts report says the spec was not yet written, but its saved commit f3d500a8 on `task/1256` already holds both files:\n`docs/research/0282-reading-slice12-spec.md` (23,584 bytes, sha256 7dacf33e...94ce, all five required headings, T1..T14, closed `## Files`, G1..G10)\nand `docs/research/0282-reading-slice12-measurements.md` (10,420 bytes, M§1..M§10). Do not rewrite or re-measure.\nOnly check the saved files against the #1256 acceptance, make targeted `Edit` fixes where a check fails, run the\nVerification and report `done`. Expected gain: both files merged to main, so the opus spec review in this graph can pin them.\n\n## Acceptance\n- [ ] Both files exist on this branch unchanged in substance; any edit is a targeted `Edit` of named lines, listed in the report with its reason.\n- [ ] Each T1..T14 expected value in the spec that cites M§n appears in that measurements section (read M§3-M§6, M§9, M§10 once); a mismatch is fixed in the spec, or reported if the measurement itself is in doubt.\n- [ ] `## Files` lists every test that asserts the full CLI command list: run one Grep of `tests/` for `find-declared-references)` and compare with the spec's three files (carried #1252 finding 1).\n- [ ] No file under `src/`, `tests/` or `benchmark/` changes. The report gives the final sha256 of both files.\n- [ ] The Verification command exits 0.\n\n## Verification\n`python3 -c \"import os,sys; p='docs/research/0282-reading-slice12-spec.md'; m='docs/research/0282-reading-slice12-measurements.md'; t=open(p).read(); sys.exit(not (os.path.getsize(p) <= 25600 and os.path.getsize(m) <= 12800 and all(h in t.splitlines() for h in ('## Interface','## Refusals','## Tests','## Files','## Gaps'))))\"`\n\n## Context\n- #1256 report (staged in exports): measurements written; it understated the commit (`git diff --stat main...f3d500a8` shows both files).\n- #1256 task acceptance: iterations/0282/tasks.json, task `spec-slice12`.\n- The prototype raw output under `.session/m/` of #1256 was not saved; do not recreate it. The review reproduces values itself.\n- No session runs LabVIEW.\n\n## Budget\nTurn cap: 30\n- Files: the two files above (read whole once, 34 KB together); one Grep of `tests/`. Nothing else.\n- No prototype scripts, no corpus runs. Write the report early (`wip`) and update it at the end.",
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1256
+    ]
+   }
+  ],
+  "issue": 1260
+ },
+ {
+  "id": "review-spec-slice12",
+  "title": "Review the reader slice 12 spec (read-heap-values)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "blocked_by": [
+   "finish-spec-slice12"
+  ],
+  "limits": {
+   "max_turns": 100
+  },
+  "body": "## Goal\nIndependently review the reader slice 12 spec `docs/research/0282-reading-slice12-spec.md` and its measurements file `docs/research/0282-reading-slice12-measurements.md` (command\n`read-heap-values`: decode eight selected heap body kinds of one heap). Report, do not fix: write no repository file.\nExpected gain: a `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line with rated findings; after CLEAR the next shaper orders\none implementation task plus its review, after NOT-CLEAR a correction of the named findings.\n\n## Acceptance\n- [ ] First record the main commit and the sha256 of both files. Check the spec is at most 25 KB and the measurements file at most 12 KB, and that `src/`, `tests/` and `benchmark/protocol.md` did not change in the spec commits (`git log --stat` of both files).\n- [ ] Reproduce each decoding rule of the spec table (`OF__bounds`, `OF__termBounds`, `OF__typeDesc`, `OF__parmIndex`, `OF__primIndex`, `OF__primResID`, `OF__ddoUID`, `OF__ConstValue`) on at least two owner fixtures of `docs/research/poc/pair/fixtures/` (one constant VI, one Add or Subtract VI) with your own script, taking expectations from your own reading of pylabview `LVheap.py` or of `read-heap-tree` output, not from the spec. Compare decoded values and entry indexes with T3-T5, and constants with `authoring.md` / `authoring-532.md`.\n- [ ] Check one corpus coverage count of M§3 by your own method (one sweep only).\n- [ ] Check that interface, refusals, cost bound, T1..T14 expected values and the closed `## Files` list are exact enough to implement with no further decision. Grep `tests/` yourself for full CLI command list assertions (carried #1252 finding 1). The spec claims no LabVIEW meaning beyond `## Gaps` (G1 constant rule, G3 input/output by count).\n- [ ] Rate each finding high, medium, low or info, with file:line. Details and script output in `.session/artifacts/`. The report ends with a `VERDICT:` line.\n\n## Verification\n`python3 -c \"import os,sys; p='docs/research/0282-reading-slice12-spec.md'; m='docs/research/0282-reading-slice12-measurements.md'; t=open(p).read(); sys.exit(not (os.path.getsize(p) <= 25600 and os.path.getsize(m) <= 12800 and all(h in t.splitlines() for h in ('## Interface','## Refusals','## Tests','## Files','## Gaps'))))\"`\n\n## Context\n- Spec task #1256 (partial at the turn cap; files on its commit f3d500a8) and its finisher in this graph, which merges them.\n- The #1256 prototype raw output was not saved: reproduce from the fixtures.\n- Slice 11 spec `docs/research/0280-reading-slice11-spec.md` (review #1248 CLEAR; G5 :132 names this slice); implementation review #1252 CLEAR, finding 1 carried here.\n- No session runs LabVIEW.\n\n## Budget\nTurn cap: 100\n- Files: the spec and measurements files (read whole; 34 KB together); slice 11 and slice 9 specs by section only (Grep `^## `); `src/lvagent/heapread.py` by function; `authoring.md`, `authoring-532.md`, `pins.json`.\n- Reproduce only what a spec claim or test value depends on. Keep command output short; write it to `.session/artifacts/` and read its tail.",
+  "issue": 1261
+ }
+]
