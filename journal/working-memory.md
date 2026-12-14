@@ -3,21 +3,22 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0288 / #1285: record 0287 accepted, improved (6.82M; 7d quota 86%). Measure #1280 2.76M + write #1281 0.64M, both
+  done (two-session spec trial met, Policymaker #1284). Review #1282 opus 2.42M, NOT-CLEAR f1 medium, f2-f3 low, f4 nit.
 - 0287 / #1279: record 0286 closed, not improved (2.98M). Measure #1275 CRASHED at its 45-turn cap (46 turns, 2.24M,
   status wip, no commit, no artifacts; 5h quota hit 100% mid-session, parked 3h). #1276, #1277 blocked by it, not run.
-- 0286 / #1274: record 0285 accepted, improved (5h 86%, 7d 82%, 11.67M). Impl #1270 done (770aa137, 682 tests); review
-  #1271 opus VERDICT CLEAR (68 turns, 4.28M; above the 3M check). Slice 12 CLOSED.
-- 0285 / #1269: record 0284 accepted, improved. Correction #1264 merged f536748d; review #1265 CLEAR at ce14fe27.
+- 0286 / #1274: record 0285 accepted, improved. Impl #1270 done (770aa137, 682 tests); review #1271 CLEAR. Slice 12 CLOSED.
 ## State
-- Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec (researcher,
-  <= 25 KB) -> opus spec review -> ONE impl (no A/B split, #1218) + opus review in one graph. benchmark_ready false.
-- OPEN reader slice 13: G2 TypeID -> type (VCTP/type blocks), fallback G4 labels if no upstream source (spec chain
-  0286 lost: #1275 crashed at cap 45; rerun 0287). Repo pins no VCTP decoder (only LVheap/LVparts/LVmisc sources).
-  Next: review CLEAR -> one impl + opus review in one graph; NOT-CLEAR -> correction (cap 40)
-  + changed-scope review. Trial check: measure <= 3M, write <= 1.8M, sum <= 5M, both done; sum > 5.5M or write partial
-  -> back to one spec session (cap 90) with digest. A partial measure task: finisher with start_branch first.
-- Later candidates: G4 strings (OF__text labels), G5 primitive names (no pinned table), both heaps in one call
-  (slice 11 G4), pairs of commits (slice 11 G6). #1271 f1 (third check-prologue copy): shared helper only at a fourth.
+- Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
+  researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
+- OPEN reader slice 13: `OF__text` rows in `read-heap-values` (G2 TypeID not taken: no VCTP decoder pinned).
+  Spec `docs/research/0286-reading-slice13-spec.md` (912bb1d1…, 16,003 B), measurements (ca2e7930…, 8,001 B) on main.
+  #1282 NOT-CLEAR: f1 tag 3 under class 0 also named OF__text -> restrict to ("class", 1), fix :1121 cite, T2 class-0
+  case; f2 cli.py:493 "all eight"; f3 tests/heap_support.py:766-771 VALUES_LIMITS; f4 wording. Corpus counts confirmed.
+  Next: review CLEAR -> one impl (cite new spec sha256, #1086, the CLEAR review) + opus review in one graph.
+- Later candidates: G2 TypeID types (pin pylabview 5f20e23d LVblock.py, LVdatatype.py under docs/research/poc/ first,
+  #1280 Discoveries), G5 primitive names (no pinned table), both heaps in one call, pairs of commits (slice 11 G6).
+  #1271 f1 (third check-prologue copy): shared helper only at a fourth.
 - CLOSED reader slices 1-12 (slice 12 `read-heap-values`: #1270 770aa137, review #1271 CLEAR, 682 tests, 0285).
 - Carried small findings (fold into a task only if it already changes the file): #1146 f1
   (tests/test_read_outline_under_cases.py:204,227,251); #1172 f1/f2 (tests/test_read_rsrc_compare_refusals.py:222-258,
@@ -35,14 +36,14 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0282.
 
 ## This iteration
-0287: rerun of the 0286 chain (graph by .session/scratch/mkgraph.py from record 0286 bodies, not committed).
-- spec-measure-slice13 (researcher/default/high, max_turns 60, target 45): same body plus checkpoints: source decision
-  by turn 10, file saved by turn 15 then Edits only, at turn 50 write partial and stop. Retry of #1275.
-- spec-write-slice13 (researcher, 30, blocked_by 1) and review-spec-slice13 (reviewer/opus/high, 100): unchanged.
-- Check next: measure done with file saved; trial costs (measure <= 3M, write <= 1.8M, sum <= 5M); review <= 3M.
-  If measure crashes or ends partial again: finisher with start_branch (cap 30), or back to one spec session (cap 90).
+0288: small spec correction + changed-scope review ("Spec corrections are small"), graph by .session/scratch/mkgraph.py.
+- spec-fix-slice13 (researcher/default/medium, cap 40): f1-f4 of #1282 only, no re-measure; inputs 1282 probe_names.py,
+  exports report 1282. Verification: spec <= 25 KB, has ("class", 1) and :493, old "only under the class context" gone.
+- review-spec-fix-slice13 (reviewer/opus/high, cap 40, blocked_by fix): diff vs f0f47b5d, run probe_names.py once.
+- Check next: both done; fix <= 1M, review <= 1.5M; VERDICT CLEAR -> order impl + opus review with new spec sha256.
 
 ## Tried, do not repeat
+- Slice 13 corpus counts, fixture rows, T5/T6 values and row/page bounds reproduced by #1282: do not re-measure.
 - Measure task with a 45-turn hard cap and no save checkpoint lost all work (#1275): keep checkpoints + cap headroom.
 - Slice 12 spec decoding rules and T3-T6, T12 values reproduced exactly by #1261: do not re-review them, only changed lines.
 - Slice 11 CLOSED (spec #1247/#1248, impl #1251, review #1252 CLEAR): do not re-implement or re-review.
