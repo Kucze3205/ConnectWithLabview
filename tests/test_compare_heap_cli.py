@@ -140,7 +140,8 @@ class CommandLine(unittest.TestCase):
         proc = rs.run_cli("no-such-command")
         message = json.loads(proc.stdout)["message"].replace("'", "")
         self.assertTrue(message.endswith("read-heap-tree, compare-heap-tree, "
-                                         "read-heap-refs, find-declared-references)"), message)
+                                         "read-heap-refs, read-heap-values, "
+                                         "find-declared-references)"), message)
 
     def test_t15_the_command_is_a_read_command_and_not_a_rsrc_compare(self):
         from lvagent import cli

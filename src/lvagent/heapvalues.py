@@ -1,0 +1,204 @@
+"""`lvagent read-heap-values`: selected heap bodies of one heap of a binary VI, decoded as bytes.
+
+Contract: docs/product/cli.md (reading slice 12). Spec: docs/research/0282-reading-slice12-spec.md.
+Read-only and stdlib only: the file is read once into memory, nothing is written, no pylavi,
+pylabview or inspect_vi. One pass over `heapread.walk` finds the `leaf` entries with a body whose
+tag id and resolved name are one of eight rows of `RULES`, decodes each body by the fixed rule of
+its row (big-endian integers of the stated width) and keeps the innermost four open entries
+around it. Every value is the parser's reading of bytes, not a LabVIEW value. `read_heap_values`
+returns `(result, exit_code)` and never raises for a refusal; `collect` is pure over the
+decompressed heap.
+"""
+import hashlib
+import os
+import stat
+
+from lvagent import family, heapnames, heapread, heaprefs, rsrcread, xmlread
+
+EXIT_OK = xmlread.EXIT_OK
+DEFAULT_LIMIT = heapread.DEFAULT_LIMIT
+MAX_LIMIT = heapread.MAX_LIMIT
+HEAPS = heapread.HEAPS
+CLASS, UID = -2, -3
+ENCLOSING_LIMIT = 4
+
+LIMITS = (
+    "No LabVIEW was run. Each value is the parser's reading of body bytes under a fixed rule: "
+    "big-endian integers of the stated width, as bytes. The type of a constant, the axes of a "
+    "rectangle, the meaning of a term index, of a primitive number and of a TypeID are not "
+    "claimed. No input, output, operand order or behaviour is claimed. Bodies not selected stay "
+    "raw in read-heap-tree.")
+
+# (name, tag, kind, decoded_when, source, widths)
+_TABLE = (
+    ("OF__bounds", 14, "rect", "length 8", "pylabview", (8,)),
+    ("OF__termBounds", 266, "rect", "length 8", "pylabview", (8,)),
+    ("OF__typeDesc", 283, "typeid", "length 1..8", "pylabview", tuple(range(1, 9))),
+    ("OF__parmIndex", 191, "int", "length 1..8", "pylabview", tuple(range(1, 9))),
+    ("OF__primIndex", 202, "int", "length 1..8", "pylabview", tuple(range(1, 9))),
+    ("OF__primResID", 203, "int", "length 1..8", "pylabview", tuple(range(1, 9))),
+    ("OF__ddoUID", 6, "int", "length 1..8", "pylabview", tuple(range(1, 9))),
+    ("OF__ConstValue", 589, "const", "length 1, 2, 4 or 8", "corpus rule", (1, 2, 4, 8)),
+)
+RULES = tuple({"name": n, "tag": t, "kind": k, "decoded_when": d, "source": s}
+              for n, t, k, d, s, _ in _TABLE)
+RULE_NAMES = tuple(row[0] for row in _TABLE)
+_BY_TAG = {t: (i, n, k, w) for i, (n, t, k, _d, _s, w) in enumerate(_TABLE)}
+
+
+def new_values_result(command, path=None):
+    """The 17-field result of `read-heap-values` with the values limits text."""
+    result = xmlread.new_result(command, path, heap_values=True)
+    result["limits"] = LIMITS
+    return result
+
+
+def _last(pairs, wanted):
+    """Value of the last attribute pair with id `wanted`, or None."""
+    for attr_id, value in reversed(pairs):
+        if attr_id == wanted:
+            return value
+    return None
+
+
+def _decode(kind, body):
+    """The `value` object of a body of a selected row, as the rule of its kind says."""
+    if kind == "rect":
+        return {"ints": [int.from_bytes(body[i:i + 2], "big", signed=True)
+                         for i in range(0, 8, 2)]}
+    if kind == "const":
+        return {"be_signed": int.from_bytes(body, "big", signed=True),
+                "be_unsigned": int.from_bytes(body, "big")}
+    return {kind: int.from_bytes(body, "big", signed=True)}
+
+
+def collect(h, tag, offset, limit):
+    """`(framing counters, summary, values block)` of the decompressed heap `h`.
+
+    One pass over `heapread.walk(h)`; raises `heapread.Stop` at the first failing entry. Memory
+    is O(depth + page): the innermost four open entries, counters and the page window.
+    """
+    wanted = None if tag is None else RULE_NAMES.index(tag)
+    stop = offset + limit
+    decoded = [0] * len(_TABLE)
+    raw = [0] * len(_TABLE)
+    stack = []  # the innermost open entries: (index, name, tag, class, uid)
+    rows = []
+    ref = 0
+    count, depth_max, end = 0, 0, 4
+    for (index, start, end, depth, scope, etag, _form, name, _size, pairs, body) in heapread.walk(h):
+        if depth > depth_max:
+            depth_max = depth
+        count = index + 1
+        if scope == "close":
+            stack.pop()
+            continue
+        if scope == "open":
+            cls = uid = None
+            if pairs:
+                cls = _last(pairs, CLASS)
+                uid = _last(pairs, UID)
+            stack.append((index, name, etag, cls, uid))
+            continue
+        if body is None:
+            continue
+        rule = _BY_TAG.get(etag)
+        if rule is None or rule[1] != name:
+            continue
+        slot, _name, kind, widths = rule
+        ok = len(body) in widths
+        if ok:
+            decoded[slot] += 1
+        else:
+            raw[slot] += 1
+        if wanted is not None and slot != wanted:
+            continue
+        if offset <= ref < stop:
+            value = _decode(kind, body) if ok else None
+            enclosing = [{"index": s_index, "name": s_name, "class": s_cls,
+                          "class_name": (None if s_cls is None
+                                         else heapnames.class_name(s_tag, s_cls)),
+                          "uid": s_uid}
+                         for (s_index, s_name, s_tag, s_cls, s_uid) in stack[-ENCLOSING_LIMIT:]]
+            rows.append({"ref": ref, "index": index, "offset": start, "depth": depth,
+                         "tag": etag, "name": name, "kind": kind,
+                         "state": "decoded" if ok else "raw",
+                         "reason": None if ok else "length",
+                         "body": heapread._body(h, end - len(body), len(body)),
+                         "value": value, "enclosing": enclosing})
+        ref += 1
+    total = ref
+    by_name = [{"name": row[0], "kind": row[2], "decoded": decoded[i], "raw": raw[i]}
+               for i, row in enumerate(_TABLE)]
+    all_decoded, all_raw = sum(decoded), sum(raw)
+    framing = {"heap_bytes": len(h), "heap_sha256": hashlib.sha256(h).hexdigest(),
+               "entries": count, "end_offset": end, "max_depth": depth_max, "balanced": True}
+    summary = {"rows": all_decoded + all_raw, "decoded": all_decoded, "raw": all_raw,
+               "by_name": by_name}
+    block = {"tag": tag, "total_rows": total, "offset": offset, "limit": limit,
+             "returned": len(rows),
+             "next_offset": offset + len(rows) if offset + len(rows) < total else None,
+             "enclosing_limit": ENCLOSING_LIMIT, "rows": rows}
+    return framing, summary, block
+
+
+def values(raw, heap, tag, offset, limit):
+    """The `heap_values` object of a successful read; raises `rsrcread.Refusal` for a refused file."""
+    _, blocks = rsrcread.parse(raw)
+    block, payload = heapread.select_block(raw, blocks, heap)
+    try:
+        h, declared = heapread.decompress(payload, heap)
+        framing, summary, page = collect(h, tag, offset, limit)
+    except heapread.Stop as stop:
+        where = f" (entry_offset {stop.offset})" if stop.offset is not None else ""
+        raise rsrcread.Refusal(stop.reason, f"{heap}: {stop.text}{where}")
+    return {
+        "selected": heap,
+        "block": {k: block[k] for k in ("type", "id", "offset", "length")},
+        "save_versions": rsrcread.save_versions(raw, blocks),
+        "compression": {"algorithm": "zlib", "declared_size": declared,
+                        "compressed_length": block["length"] - 4},
+        "framing": framing,
+        "names": {"source": heapnames.SOURCE, "source_file": heapnames.SOURCE_FILE,
+                  "source_sha256": heapnames.SOURCE_SHA256, "note": heaprefs.NAMES_NOTE},
+        "rules": [dict(rule) for rule in RULES],
+        "summary": summary,
+        "values": page,
+    }
+
+
+def read_heap_values(command, path, heap, tag, expect_sha256, offset=0, limit=DEFAULT_LIMIT):
+    """Run `read-heap-values` on the file `path`; see the check order of the spec."""
+    result = new_values_result(command, path)
+    try:
+        st = os.lstat(path)
+    except OSError as exc:
+        return xmlread._finish(result, "path-not-regular-file", f"cannot stat path: {exc}")
+    if not stat.S_ISREG(st.st_mode):
+        return xmlread._finish(result, "path-not-regular-file",
+                               "path is not a regular file (symlinks and directories are refused)")
+    if st.st_size > heapread.MAX_SIZE:
+        result["size"] = st.st_size
+        return xmlread._finish(result, "file-too-large",
+                               f"{st.st_size} bytes exceed the {heapread.MAX_SIZE} byte bound")
+    with open(path, "rb") as f:
+        data = f.read()
+    result["sha256"] = hashlib.sha256(data).hexdigest()
+    result["size"] = len(data)
+
+    fam = family.detect_rsrc_read(path, data[:16])
+    result["family"] = fam["family"]
+    if not fam["supported"]:
+        result["gap"] = fam["gap"]
+        return xmlread._finish(result, "unsupported-family",
+                               f"family {fam['family']!r} is not readable as an RSRC VI")
+    if result["sha256"] != expect_sha256.lower():
+        return xmlread._finish(result, "original-hash",
+                               f"file sha256 {result['sha256']} != expected {expect_sha256}")
+    try:
+        result["heap_values"] = values(data, heap, tag, offset, limit)
+    except rsrcread.Refusal as refusal:
+        return xmlread._finish(result, refusal.reason, refusal.message)
+    result["status"] = "read"
+    result["message"] = "heap body values decoded as computed; see limits"
+    return result, EXIT_OK

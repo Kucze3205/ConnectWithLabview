@@ -747,3 +747,133 @@ def refs_of_bytes(workspace, h, heap_name="BDHb", *extra):
     raw = fixture(ADD).read_bytes()
     return read_refs(workspace.write("synthetic.vi", with_heap(raw, h, heap_name)), heap_name,
                      None, *extra)
+
+
+# ---- slice 12: `read-heap-values` (spec docs/research/0282-reading-slice12-spec.md) ----
+
+VALUES_COMMAND = "read-heap-values"
+VALUES_FIELDS = rs.FIELDS | {"heap_values"}
+VALUES_KEYS = ["selected", "block", "save_versions", "compression", "framing", "names", "rules",
+               "summary", "values"]
+VALUES_FRAMING_KEYS = REFS_FRAMING_KEYS
+VALUES_SUMMARY_KEYS = ["rows", "decoded", "raw", "by_name"]
+VALUES_BY_NAME_KEYS = ["name", "kind", "decoded", "raw"]
+VALUES_BLOCK_KEYS = ["tag", "total_rows", "offset", "limit", "returned", "next_offset",
+                     "enclosing_limit", "rows"]
+VALUES_ROW_KEYS = ["ref", "index", "offset", "depth", "tag", "name", "kind", "state", "reason",
+                   "body", "value", "enclosing"]
+VALUES_ENCLOSING_KEYS = ["index", "name", "class", "class_name", "uid"]
+VALUES_LIMITS = (
+    "No LabVIEW was run. Each value is the parser's reading of body bytes under a fixed rule: "
+    "big-endian integers of the stated width, as bytes. The type of a constant, the axes of a "
+    "rectangle, the meaning of a term index, of a primitive number and of a TypeID are not "
+    "claimed. No input, output, operand order or behaviour is claimed. Bodies not selected stay "
+    "raw in read-heap-tree.")
+VALUES_WORDS = ("the parser's reading", "are not claimed", "No input, output")
+VALUES_MESSAGE = "heap body values decoded as computed; see limits"
+# The spec's table typed again.
+VALUES_RULES = [
+    {"name": "OF__bounds", "tag": 14, "kind": "rect", "decoded_when": "length 8",
+     "source": "pylabview"},
+    {"name": "OF__termBounds", "tag": 266, "kind": "rect", "decoded_when": "length 8",
+     "source": "pylabview"},
+    {"name": "OF__typeDesc", "tag": 283, "kind": "typeid", "decoded_when": "length 1..8",
+     "source": "pylabview"},
+    {"name": "OF__parmIndex", "tag": 191, "kind": "int", "decoded_when": "length 1..8",
+     "source": "pylabview"},
+    {"name": "OF__primIndex", "tag": 202, "kind": "int", "decoded_when": "length 1..8",
+     "source": "pylabview"},
+    {"name": "OF__primResID", "tag": 203, "kind": "int", "decoded_when": "length 1..8",
+     "source": "pylabview"},
+    {"name": "OF__ddoUID", "tag": 6, "kind": "int", "decoded_when": "length 1..8",
+     "source": "pylabview"},
+    {"name": "OF__ConstValue", "tag": 589, "kind": "const", "decoded_when": "length 1, 2, 4 or 8",
+     "source": "corpus rule"},
+]
+VALUES_NAMES = [r["name"] for r in VALUES_RULES]
+VALUES_WIDTHS = {"rect": (8,), "typeid": tuple(range(1, 9)), "int": tuple(range(1, 9)),
+                 "const": (1, 2, 4, 8)}
+
+
+def values_argv(path, heap_name, sha=None, *extra):
+    """The arguments of a `read-heap-values` call; the hash defaults to the file's sha256."""
+    path = pathlib.Path(path)
+    sha = rsrc.sha256_bytes(path.read_bytes()) if sha is None else sha
+    return [VALUES_COMMAND, str(path), "--heap", heap_name, "--expect-sha256", sha, *extra]
+
+
+def read_values(path, heap_name="BDHb", sha=None, *extra):
+    """`(exit code, result)` of `read-heap-values` through `cli.main` in this process, with the
+    checks of `rsrc.run_main_checked` (empty `TMPDIR` that stays empty, input unchanged)."""
+    code, out, _ = rsrc.run_main_checked(values_argv(path, heap_name, sha, *extra), [path])
+    return code, json.loads(out)
+
+
+def values_stdout(path, heap_name="BDHb", *extra):
+    """`(exit code, stdout text)` of the same call, for the output bound."""
+    code, out, _ = rsrc.run_main_checked(values_argv(path, heap_name, None, *extra), [path])
+    return code, out
+
+
+def values_rows(path, heap_name="BDHb", tag=None):
+    """`(heap_values object of the first page, every row)` through `--limit 1000` pages."""
+    rows, offset, first = [], 0, None
+    extra = [] if tag is None else ["--tag", tag]
+    while offset is not None:
+        code, result = read_values(path, heap_name, None, *extra, "--offset", str(offset),
+                                   "--limit", "1000")
+        assert code == 0, (str(path), heap_name, result["message"])
+        first = first or result["heap_values"]
+        page = result["heap_values"]["values"]
+        rows += page["rows"]
+        offset = page["next_offset"]
+    return first, rows
+
+
+def pairs(rows):
+    """`(index, name, value)` per row, the form of the spec's tests."""
+    return [(r["index"], r["name"], r["value"]) for r in rows]
+
+
+def scan_values(entries):
+    """The second method: the selected rows from the entry dictionaries of `read-heap-tree`
+    pages (`all_entries`), with the spec's table typed again in `VALUES_RULES` and the widths
+    above. Returns `[(index, name, value or None, state)]` in heap order; a selected entry is a
+    leaf with a body whose tag and tree name are one row of the table."""
+    by_tag = {r["tag"]: r for r in VALUES_RULES}
+    out = []
+    for e in entries:
+        rule = by_tag.get(e["tag"])
+        if e["scope"] != "leaf" or e["body"] is None or rule is None or e["name"] != rule["name"]:
+            continue
+        if e["body"]["length"] not in VALUES_WIDTHS[rule["kind"]]:
+            out.append((e["index"], e["name"], None, "raw"))
+            continue
+        raw = bytes.fromhex(e["body"]["hex"])
+        if rule["kind"] == "rect":
+            value = {"ints": list(struct.unpack(">4h", raw))}
+        elif rule["kind"] == "const":
+            value = {"be_signed": int.from_bytes(raw, "big", signed=True),
+                     "be_unsigned": int.from_bytes(raw, "big")}
+        else:
+            value = {rule["kind"]: int.from_bytes(raw, "big", signed=True)}
+        out.append((e["index"], e["name"], value, "decoded"))
+    return out
+
+
+def values_summary(scanned):
+    """`(rows, decoded, raw, {name: (decoded, raw)})` of `scan_values` output."""
+    by_name = {name: [0, 0] for name in VALUES_NAMES}
+    for _, name, _, state in scanned:
+        by_name[name][0 if state == "decoded" else 1] += 1
+    decoded = sum(v[0] for v in by_name.values())
+    raw = sum(v[1] for v in by_name.values())
+    return decoded + raw, decoded, raw, {k: tuple(v) for k, v in by_name.items()}
+
+
+def values_of_bytes(workspace, h, heap_name="BDHb", *extra):
+    """`(exit code, result)` of `read-heap-values` on a file made of the add fixture with the
+    heap block `heap_name` replaced by `h` (`workspace` is a `HeapWorkspace` test)."""
+    raw = fixture(ADD).read_bytes()
+    return read_values(workspace.write("synthetic.vi", with_heap(raw, h, heap_name)), heap_name,
+                       None, *extra)

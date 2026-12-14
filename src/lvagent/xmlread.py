@@ -50,7 +50,7 @@ HEAP_LIMITS = (
 
 
 def new_result(command, path=None, member=False, outline=False, rsrc=False, heap=False,
-               heap_compare=False, heap_refs=False):
+               heap_compare=False, heap_refs=False, heap_values=False):
     """A result with every field present; native fields can only be unexecuted/unverified.
 
     `member=True` (the archive member commands) adds the key `member`, `None` until the
@@ -62,6 +62,8 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
     `heap_compare=True` (`compare-heap-tree`) adds the key `heap_compare`, `None` until two
     heaps are aligned, with the same version declaration; the command sets its own limits text.
     `heap_refs=True` (`read-heap-refs`) adds the key `heap_refs`, `None` until a heap is read,
+    with the same version declaration; the command sets its own limits text.
+    `heap_values=True` (`read-heap-values`) adds the key `heap_values`, `None` until a heap is read,
     with the same version declaration; the command sets its own limits text.
     """
     result = {
@@ -107,6 +109,10 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
                                          "authority": "declaration-only"}
     if heap_refs:
         result["heap_refs"] = None
+        result["version_declaration"] = {"attribute": None, "value": None,
+                                         "authority": "declaration-only"}
+    if heap_values:
+        result["heap_values"] = None
         result["version_declaration"] = {"attribute": None, "value": None,
                                          "authority": "declaration-only"}
     return result
