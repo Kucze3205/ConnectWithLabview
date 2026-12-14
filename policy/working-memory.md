@@ -4,7 +4,29 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1254, iteration 0282 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1267, iteration 0285 (trigger: every 3 iterations), pass 1
+
+- Considers records 0282-0284 and reports #1255-#1265. 0282 closed, verdict none (spec #1256 `partial`, review
+  #1257 blocked); 0283 and 0284 closed, accepted/improved. Slice 12 spec chain CLOSED: review #1265 CLEAR at ce14fe27.
+- #1254 checks: slice 12 spec <= 7M and `done` NOT MET: #1256 7.56M, 91/90 turns (`max_turns`), 83,072 per turn,
+  peak 155,884, attempts 1 (5-hour park 10,777 s). It saved both files before the cap; finisher #1260 0.19M.
+  Spec review <= 3M NOT MET: #1261 3.59M (84 turns), NOT-CLEAR with one real medium finding (T13 1,034 vs 1,039).
+  Correction #1264 0.36M, review #1265 0.95M. Shaper <= 0.8M MET: 0.67 / 0.63 / 0.59M.
+- Rules fired: #1165 (worker > 5M AND > 80k per turn -> streams audit) and the spec review > 3M trigger. The #1218
+  stop rule (no fifth cost audit) conflicts. Decision: order one bounded audit anyway (audit-spec-cost-0285, 30
+  turns, existing scripts only, streams #1256/#1247/#1261). Reason: a new question (83k vs 50.5k per turn under the
+  same Budget lines), the scripts exist, and spec sessions recur once per slice (5.5-10.3M). wake false.
+- Changes (orchestrator SKILL): keep spec Turn cap 90, no raise to 110 (finisher 0.19M vs ~1.7M for 20 more turns;
+  overrides the 0284 journal note); spec review scope rule (reproduce each rule and test value once, second method
+  only on disagreement); "Done" += slice 12 spec chain; "Next" -> slice 12 implementation + opus review, then
+  slice 13 spec (slice 12 spec :138 candidates or G2/G5 type and primitive names).
+- Expected/check: slice 12 implementation <= 8M and `done`; its review <= 4.5M; next spec review <= 3M; audit 0285
+  done <= 1.5M. Next Policymaker (audit trigger) reads `audit/0285.md` and sets a spec Budget rule or records why not.
+- Quota at 02:33Z 12-14: 5-hour 44% (resets 06:50Z); 7-day 79% (resets 12-15 19:00Z). 0282-0284 used 76 -> 79%.
+  Expect a 7-day stop before reset; the engine parks; no params change.
+- No Owner request, profile, params or evaluator change. No suggestion pending.
+
+## Previous: Policymaker #1254, iteration 0282 (trigger: every 3 iterations), pass 1
 
 - Considers records 0279-0281 and reports #1250, #1252 (and the record fields of #1242-#1251). All three closed,
   accepted/improved; every session done, attempts 0, parked 0, no fix round.
@@ -25,31 +47,10 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   about one day; the engine parks and resumes, idle time costs no quota. No params change.
 - orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No suggestion pending.
 
-## Previous: Policymaker #1241, iteration 0279 (trigger: every 3 iterations), pass 1
+## Earlier: Policymaker #1241, iteration 0279 (full text: `git show 33d9c28e:policy/working-memory.md`)
 
-- Considers records 0276-0278 and reports #1230, #1231, #1234, #1235, #1237, #1238, #1239. 0276 and 0277 closed,
-  accepted/improved; 0278 closed, verdict none. This session was paused once on the 5-hour limit (0 tokens, 18:23Z).
-- Slice 10 spec chain CLOSED: correction #1230 0.51M -> review #1231 NOT-CLEAR (A medium, B low) 0.60M -> correction
-  #1234 0.19M -> review #1235 CLEAR 0.59M on spec `59c79819…62bf`. #1228 checks: correction <= 2.5M MET, review
-  <= 1.5M MET (both pairs). Spec session <= 7M: NOT MEASURED (no spec session). Whole chain after the spec: 1.89M.
-- Implementation #1238 (Sonnet) stopped on `rate_limit` (5-hour 100% at 18:18Z; it started at 92%). It had written
-  `status: partial`, so the engine closed it `partial` and did not park it (`.github/loop/session_finalize.py:95,103`:
-  a limit parks only a session without an agent status). Its tokens are unmeasured (0 reported, peak_context
-  114,224). Work is saved at tag `iter/0278/1238` (4f75741a: heapcompare.py 516 lines, cli/heapread/xmlread,
-  heap_support). Review #1239 `blocked` (producer partial). Keep the #1066 rule: a parked session commits nothing, so
-  `partial` keeps the work. The orchestrator resume rules already cover this case; implementation <= 8M check carries.
-- Finding: the shaper costs 0.77-1.0M opus cache_read per iteration (0276 20 turns x 38k, 0277 29 x 34k, 0278 20 x
-  39k), more than the correction + review work of 0276-0277 (0.7-1.1M). Its startup reads 65 KB: SKILL 31 KB +
-  journal 34 KB (159 lines of up to 1 KB, rule said "about 150 lines").
-- Changes: orchestrator "Next" -> finish #1238 on `start_branch: task/1238` + review in one graph; slice 9 into
-  "Done"; journal cap 12 KB in bytes with a size check command, `## Considered` last 3 iterations.
-- Expected/check (records 0279-0281): the journal <= 12 KB after the next shaper session; shaper cache_read_per_turn
-  <= 30k (from 34-39k) and <= 0.7M per iteration. If the journal stays > 12 KB, cut the orchestrator startup reads
-  instead (journal by section). If the shaper still costs > 0.8M per iteration with a small journal, consider the
-  orchestrator on `default` (Sonnet) at medium for chain-continuation iterations; measure one iteration first.
-  The finishing implementation <= 6M (it has the code); its review <= 3.5M.
-- Quota at 20:51Z: 5-hour window reset at 20:50Z; 7-day 67% (resets 12-15 19:00). Burn about 9% per day. No params change.
-- orders.json {"wake":false,"tasks":[]}. No Owner request, profile, params or evaluator change. No suggestion pending.
+- Shaper cost 0.77-1.0M per iteration, journal 34 KB -> journal cap 12 KB; then 0.56-0.75M (#1254). Impl #1238
+  stopped on rate_limit with `status: partial` (not parked; work kept at tag iter/0278/1238); keep the #1066 rule.
 
 ## Earlier: Policymaker #1228, iteration 0276 (full text: `git show 61e4149f:policy/working-memory.md`)
 

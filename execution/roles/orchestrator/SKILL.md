@@ -102,8 +102,16 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   spec. Spec review #1226 reproduced the sweeps itself. In each new spec task: `Turn cap: 90`; add the Budget
   line "Measure only what an acceptance item, a design choice or a test value needs; cost at the cap, not
   beyond. No extra sweeps: the review reproduces them. Measurements file <= 12 KB; raw output to
-  `.session/artifacts/`." Check: the next spec session <= 7M cache_read and ends `done`. If it ends `partial` at
-  the turn cap, use 110 again.
+  `.session/artifacts/`."
+- **Keep the spec Turn cap at 90 (Policymaker #1267).** Slice 11 spec #1247 used 5.51M. Slice 12 spec #1256 hit
+  the cap (91/90, 7.56M, 83k per turn) after it saved both files; its finisher #1260 cost 0.19M. Twenty more turns
+  at that context cost about 1.7M. Do not raise the cap to 110; this replaces the 0284 journal note. A spec that ends
+  `partial` at the cap gets a finisher (Turn cap 30, `start_branch`, no re-measuring).
+- **Spec reviews reproduce what the spec asserts, once (Policymaker #1267).** Review #1261 used 3.59M in 84 turns.
+  It reproduced every measurements cell and ran a second method on 6 heaps after its own decoder already agreed.
+  Its medium finding came from a test value (T13). In the spec review task, write: "Reproduce each decoding rule
+  and each test's expected value once, with your own method. Use a second method only where the first disagrees.
+  Reproduce corpus counts only where a test or a rule uses them." Check: the next spec review <= 3M cache_read.
 - **Spec corrections are small.** A correction of named findings reads only the cited lines and the reviewer's
   probe output, changes only those lines, and re-pins both sha256. Turn cap 40. Its changed-scope review runs
   only the reviewer's named probe (for example `probes.py rowsize`) and checks the changed lines. Turn cap 40.
@@ -127,12 +135,13 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5). Reader slice 9, `read-heap-tree` (merged 2f4bbe5e +
   882be208, 551 tests, review #1222 CLEAR) 0274. Reader slice 10, `compare-heap-tree` (#1238 + finisher #1243,
   review #1244 CLEAR, 584 tests) 0279. Reader slice 11, `read-heap-refs` (spec `2627ffd8…d4d6`, #1251 7d159e3c,
-  review #1252 CLEAR, 623 tests) 0281.
-- **Next: reader slice 12 (Policymaker #1254).** Start a new spec chain. Take the first candidate of slice 11 spec
-  `docs/research/0280-reading-slice11-spec.md:135`: decode selected bodies (G5, :132). It serves "explain VI
-  computation": which term is an input and the values of constants. Use G4 (both heaps in one call) or G6 (pairs of
-  commits) first only if the G5 spec cannot fit 25 KB; then name G5 as the next slice. Spec findings #1252 f1
-  (list every test that asserts the command list in `## Files`) go into the slice 12 researcher task.
+  review #1252 CLEAR, 623 tests) 0281. Reader slice 12 spec chain, `read-heap-values` (spec #1256, review #1261
+  NOT-CLEAR, correction #1264, review #1265 CLEAR at ce14fe27; spec sha256 `96827d0c…8bb8`, measurements
+  `9914d8dc…774c`) 0284.
+- **Next: reader slice 12 implementation (Policymaker #1267).** Order one implementation task (spec `## Files`,
+  cite both sha256 and review #1265) plus an opus review in one graph. Then start the slice 13 spec chain. Choose
+  from slice 12 spec :138 and G2/G5 (:128, :131: type names, primitive names). Prefer the candidate that best
+  serves "explain VI computation", and write the reason in the task's `## Goal`.
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,
