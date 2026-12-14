@@ -1,0 +1,80 @@
+[
+ {
+  "id": "fix-spec-slice12",
+  "title": "Correct the reader slice 12 spec findings of review #1261",
+  "role": "researcher",
+  "effort": "medium",
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1261,
+    "name": "03-findings.md"
+   },
+   {
+    "issue": 1261,
+    "name": "t13.txt"
+   },
+   {
+    "issue": 1261,
+    "name": "t13-all.txt"
+   },
+   {
+    "issue": 1261,
+    "name": "00-integrity.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1261
+    ]
+   }
+  ],
+  "body": "## Goal\nCorrect only the findings of spec review #1261 (VERDICT NOT-CLEAR) in the reader slice 12 spec `docs/research/0282-reading-slice12-spec.md`\n(23,584 B, sha256 7dacf33e...94ce, merged a2c08b51). Do not rewrite, do not re-measure, do not touch other sections.\nExpected gain: a corrected spec that the changed-scope review in this graph can pin and clear, so the next shaper orders\nthe single implementation task.\n\nFindings to correct (details and the reviewer's evidence in the staged inputs `03-findings.md`, `t13.txt`, `t13-all.txt`):\n- medium, :107 (T13) and :75: grouping only `OF__primIndex` and `OF__parmIndex` rows by the 4-deep `enclosing` gives\n  1,034, not the stated 1,039 (5 class-47 nodes have a term with neither row). The reviewer's grouping of all selected\n  rows gives 1,039. Make method and value agree: state the method that gives 1,039 (all selected rows), or keep the\n  method and state 1,034, citing the reviewer's artifact. Update the :75 sentence to the same method.\n- low, :97-100: T3-T6 are labelled [env] but use only in-repo fixtures; relabel per the [fix] definition at :91 (as slice 11).\n- low, :79: the 6,000 B envelope margin is unmeasured (reviewer estimate 6,010 B). Raise the margin with headroom\n  and recompute the two page bounds there and in T10 (:104) consistently.\n- low, :36 vs :66: one definition of `ref` when `--tag` is set (position among the filtered rows).\n- low, :114: the `heapvalues.py` entry of `## Files` names `new_values_result`/LIMITS as the reviewer lists, and the\n  `names` note is this slice's, not slice 11's.\n- info items of `03-findings.md`: fix only if a one-line edit; otherwise leave them.\n\n## Acceptance\n- [ ] Each finding above is corrected by a targeted `Edit` of the cited lines; the report lists each edit with line and finding.\n- [ ] No other section of the spec changes; the measurements file changes only if a corrected value must cite it (then say why).\n- [ ] The spec stays at most 25 KB; nothing under `src/`, `tests/`, `benchmark/` changes. The report gives the final sha256 of both files.\n- [ ] The Verification command exits 0.\n\n## Verification\n`python3 -c \"import os,sys; p='docs/research/0282-reading-slice12-spec.md'; m='docs/research/0282-reading-slice12-measurements.md'; t=open(p).read(); sys.exit(not (os.path.getsize(p) <= 25600 and os.path.getsize(m) <= 12800 and all(h in t.splitlines() for h in ('## Interface','## Refusals','## Tests','## Files','## Gaps'))))\"`\n\n## Context\n- Review #1261 report (staged via exports) and its artifacts (staged as inputs `.session/inputs/1261-<name>`).\n- Spec chain: #1256 spec (partial), #1260 finisher done (no edits), #1261 review NOT-CLEAR; all decoding rules and other expected values reproduced exactly.\n- No session runs LabVIEW.\n\n## Budget\nTurn cap: 40\n- Read: `03-findings.md`, `t13.txt`, `t13-all.txt`; the spec lines 30-120 only (Read with offset); M§6 and M§9 of the measurements file only if a value must cite them (Grep `^## `).\n- No prototype scripts, no corpus runs, no other files. Write the report early (`wip`) and update it at the end.\n",
+  "issue": 1264
+ },
+ {
+  "id": "review-fix-slice12",
+  "title": "Changed-scope review of the corrected reader slice 12 spec",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "blocked_by": [
+   "fix-spec-slice12"
+  ],
+  "inputs": [
+   {
+    "issue": 1261,
+    "name": "03-findings.md"
+   },
+   {
+    "issue": 1261,
+    "name": "t13.txt"
+   },
+   {
+    "issue": 1261,
+    "name": "t13-all.txt"
+   },
+   {
+    "issue": 1261,
+    "name": "00-integrity.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1261
+    ]
+   }
+  ],
+  "body": "## Goal\nChanged-scope review of the corrected reader slice 12 spec `docs/research/0282-reading-slice12-spec.md` after the correction task in this graph.\nReport, do not fix: write no repository file. Check only the lines changed for review #1261's findings and the one probe\nthat produced the medium finding (T13 grouping). Expected gain: `VERDICT: CLEAR` closes the spec chain and the next shaper\norders one implementation task plus its review; NOT-CLEAR names the remaining finding.\n\n## Acceptance\n- [ ] First record the main commit and the sha256 of the spec and the measurements file; check the spec is at most 25 KB, and that the correction commit changed only these docs (`git log --stat -2` of the spec).\n- [ ] `git diff a2c08b51 -- docs/research/0282-reading-slice12-spec.md` shows only edits for the #1261 findings (medium T13/:75; low :97-100, :79 with T10, :36/:66, :114); list any other change as a finding.\n- [ ] Re-run only the T13 probe by your own script over `BDHb` of the corpus (as #1261 `t13.txt` / `t13-all.txt`) and confirm the spec's T13 method gives its stated value; check the T10 and :79 bounds are consistent with each other and above the reviewer's 6,010 B envelope estimate.\n- [ ] Rate each finding high, medium, low or info with file:line; details in `.session/artifacts/`. The report ends with a `VERDICT:` line.\n\n## Verification\n`python3 -c \"import os,sys; p='docs/research/0282-reading-slice12-spec.md'; m='docs/research/0282-reading-slice12-measurements.md'; t=open(p).read(); sys.exit(not (os.path.getsize(p) <= 25600 and os.path.getsize(m) <= 12800 and all(h in t.splitlines() for h in ('## Interface','## Refusals','## Tests','## Files','## Gaps'))))\"`\n\n## Context\n- Review #1261 (NOT-CLEAR) report staged via exports; its artifacts staged as `.session/inputs/1261-<name>`.\n- Decoding rules and all other expected values were reproduced exactly by #1261; do not re-review them.\n- No session runs LabVIEW.\n\n## Budget\nTurn cap: 40\n- Read: `03-findings.md`, `t13.txt`, `t13-all.txt`; `git diff` of the spec; spec lines only around changes. No whole-spec re-review, no other sweeps.\n- Keep command output short; write it to `.session/artifacts/` and read its tail.\n",
+  "issue": 1265
+ }
+]
