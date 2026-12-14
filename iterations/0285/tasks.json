@@ -1,0 +1,25 @@
+[
+ {
+  "id": "order-1267-audit-spec-cost-0285",
+  "title": "Audit: why slice 12 spec #1256 used 83k cache_read per turn",
+  "role": "audit",
+  "effort": "medium",
+  "limits": {
+   "max_turns": 30
+  },
+  "blocked_by": [],
+  "exports": [
+   {
+    "source": "streams",
+    "sessions": [
+     1256,
+     1247,
+     1261
+    ]
+   }
+  ],
+  "body": "## Goal\nFind why researcher spec #1256 (iteration 0282) used 83,072 cache_read per turn (7.56M in 91 turns, peak context 155,884). Slice 11 spec #1247 (iteration 0280) used about 50.5k per turn (5.51M in 109 turns) under the same Budget lines. Also find what drove spec review #1261 (iteration 0283; 3.59M, 84 turns, 42,716 per turn). The Policymaker #1165 rule fired: #1256 exceeds both 5M and 80k per turn.\nExpected gain: one concrete Budget rule for spec sessions. They run once per reader slice and used 5.5-10.3M each so far. The next Policymaker reads `audit/0285.md` and changes the orchestrator spec-task rules, or records why not.\n\n## Acceptance\n- [ ] Run the existing scripts with `python3 -B` on the three streams: `audit/metrics/context_growth.py`, `audit/metrics/traffic_causes.py`, `audit/metrics/budget_check.py`. Write no new script unless one of them fails on these streams; then fix only that script.\n- [ ] One table in the form of `audit/0273.md` section 1 for #1256, #1247 and #1261.\n- [ ] The top 3 causes of context growth in #1256 by token-turns, with turn numbers and bytes. Say which causes differ from #1247.\n- [ ] Say if #1256 followed each line of its task `## Budget` (`.session/history/sessions/1256/task.md` if staged, else the Budget quoted below), with the turn that broke a line.\n- [ ] Say how the limit park of #1256 (attempts 1, parked_s 10777) shows in the stream, and how many turns or tokens it added.\n- [ ] At most 3 proposals, each with the number behind it and the expected cache_read saving per spec session.\n- [ ] `audit/0285.md` is at most 8 KB and `audit/latest.md` is a copy of it. Change no file outside `audit/`.\n\n## Verification\n`python3 -c \"import os,sys; a=open('audit/0285.md').read(); sys.exit(not (os.path.getsize('audit/0285.md') <= 8192 and a == open('audit/latest.md').read()))\"`\n\n## Context\n- `audit/0273.md`: the last cost audit of a spec session (#1202) and the script conventions.\n- Records: `iterations/0282.json` (#1256), `iterations/0280.json` (#1247), `iterations/0283.json` (#1261).\n- The rules the sessions ran under: `execution/roles/orchestrator/SKILL.md` \"Small specs\" and \"Spec turns and scope\".\n- #1256 Budget: Turn cap 90; spec <= 25 KB, tables in the measurements file; earlier specs by Grep `^## ` then one section; no Glob `*`; do not cat the issue or SKILL; measure only what an acceptance item, a design choice or a test value needs; no extra sweeps; measurements file <= 12 KB, raw output to `.session/artifacts/`; source files by Grep `def ` then the function; pylabview `LVheap.py` by Grep only; keep command output short (write results to files under `.session/`, read only their tail).\n\n## Budget\nTurn cap: 30\nRun the scripts and read their output, not the raw streams. Read `audit/0273.md` sections 1-2 only.",
+  "pass": 1,
+  "issue": 1268
+ }
+]
