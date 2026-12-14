@@ -25,7 +25,7 @@ Method 1 = own strict scan (`.session/m/measure.py`, `list.py`); method 2 = pyla
 `Actor Core.vi` (`actor-framework/Core/ActorFramework/Actor/`, sha256 `135d50e6...`, LIvi 148 B):
 - LIvi hdr LVIN count 2: `@11 VILB n=0` t1 `[""] Actor.lvclass`; `@52 VICC n=0` t1 `["", Actor.lvclass, Actor.ctl]`
 - LIfp hdr FPHP count 2: `@11 FPPI n=1` t1 `["", Actor.lvclass]`; `@97 DDPI n=0` t1 `["", Actor.lvclass]`
-- LIbd hdr BDHP count 8 (1,023 B): `@11 IUVI n=2` t1 `Priority Dequeue.vi` + t1 `Message Priority Queue.lvclass`; `@243 IUVI` `Stop.vi` + empty path; `@339 H2CC` empty path; `@419`, `@521 DyOM` `Actor.lvclass`; `@621 IUVI` `Read Self Enqueuer.vi`; `@747 IUVI` `Actor Registry.vi` + `Actor Framework.lvlib`; `@880 TDCC` `Registration Mode.ctl` + `Actor Framework.lvlib`.
+- LIbd hdr BDHP count 8 (1,023 B): `@11 IUVI n=2` t1 `Priority Dequeue.vi` + t1 `Message Priority Queue.lvclass`; `@243 IUVI` `Stop.vi` + empty path; `@339 H2CC` empty path; `@419 DyOM n=1` t1 `["", Actor.lvclass]`; `@521 DyOM n=0` `Actor.lvclass`; `@621 IUVI n=0` t1 `Read Self Enqueuer.vi` + empty path; `@747 IUVI` `Actor Registry.vi` + `Actor Framework.lvlib`; `@880 TDCC` `Registration Mode.ctl` + `Actor Framework.lvlib`.
 
 `This Actor.ctl` (`.../tracing/Support/`, sha `c4fbf8c2...`): LIvi hdr LVCC count 2: `@11 VIPI n=2` t1 `Message Enqueuer.lvclass`; `@139 VILB` `Actor Framework.lvlib`. LIfp FPHP 2: `FPPI n=2`, `DDPI` (`Message Enqueuer.lvclass`). LIbd count 0 (12 B).
 
@@ -47,7 +47,7 @@ Owner fixtures `docs/research/poc/pair/fixtures/` (`add-normal.vi` sha `b928beb4
 | entries with 2+ paths (max) | 16 (2) | 86 (2) | 949 (4) |
 | `PTH0` paths decoded (of which empty, byte_count 0) | 827 (15) | 597 (64) | 2,175 (524) |
 | `PTH0` markers failing validation | 0 | 0 | 0 |
-| `PTH` text not followed by `0` | 1 (`PTH `) | 0 | 1 (`PTH.`) |
+| `PTH` text not followed by `0` | 4 | 0 | 4 (all in pylavi `absolute_link_PTH.vi`; #1296) |
 | distinct entry idents | 8 | 3 | 11 |
 | paths equal to pylavi `find_paths` (blocks) | 442 | 442 | 442 |
 
@@ -59,7 +59,7 @@ Smallest sound slice: **new command `read-link-entries`** (name for part 2 to co
 
 Row (one per entry, blocks in file order LIvi, LIfp, LIbd): `block`, `block_id`, `entry` (index), `offset` (block-relative offset of the u16 marker), `ident` (4 chars as stored), `n` (u32 as stored, unlabelled), `paths`: list of `{offset, format "PTH0", type (0/1/null for the empty path), type_name, components}`; `""` component = parent as stored. Per-block summary: `header_ident`, `header_count`, `entries_found`. `kind` is the ident as stored; a documented meaning is **not** claimed (`typedef_candidate` is out: it would be an inference from the suffix).
 
-Gaps, named: qualifier strings and the bytes between `n` and the path (layout varies by ident), the meaning of idents and of a second path, `PTH1/PTH2`, the link save flags, which entry is a typedef (only the suffix hint above), resolution of relative paths against a project, TypeID types (G2, blocked). Output bound: a row is about 110-250 B JSON; a page of 200 rows is about 50 KB; with a cap of 8 paths per entry and 255 B per component the worst row is bounded by block length; cost is linear in the block length (one `rsrcread.parse`, one scan per block); total rows per file are bounded by header count <= block length // 12.
+Gaps, named: qualifier strings and the bytes between `n` and the path (layout varies by ident), the meaning of idents and of a second path, `PTH1/PTH2`, the link save flags, which entry is a typedef (only the suffix hint above), resolution of relative paths against a project, TypeID types (G2, blocked). Output bound (CLI `indent=2`, #1296 `rowsize.py`): a row is 440-1,044 B (compact 216-436 B); a page of 200 rows is at most 209 KB; a row is at most 4,500 B + 6 x component bytes (worst 200,325 B); 8 paths x 16 empty components is 4,476 B from 224 input bytes; cost is linear in the block length (one `rsrcread.parse`, one scan per block); total rows per file are bounded by header count <= block length // 12.
 
 ## Design facts
 
