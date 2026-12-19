@@ -154,13 +154,17 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   review #1244 CLEAR, 584 tests) 0279. Reader slice 11, `read-heap-refs` (spec `2627ffd8…d4d6`, #1251 7d159e3c,
   review #1252 CLEAR, 623 tests) 0281. Reader slice 12 spec chain, `read-heap-values` (spec #1256, review #1261
   NOT-CLEAR, correction #1264, review #1265 CLEAR at ce14fe27; spec sha256 `96827d0c…8bb8`, measurements
-  `9914d8dc…774c`) 0284; implementation #1270 (770aa137, 682 tests), review #1271 CLEAR 0285.
-- **Next: finish reader slice 14, linker records (Policymaker #1303).** Slice 13 closed (#1290 c87239cf, review
-  #1291 CLEAR) 0289. Slice 14 spec `docs/research/0290-reading-slice14-spec.md` and measurements were reviewed
-  NOT-CLEAR by #1296 (f1-f8); correction #1300 (05da118e, 0291, f1-f8 done) left the spec at 19,862 B `78281c30…`
-  and measurements at 9,281 B `149d6c29…`. Its changed-scope review #1301 never ran (iteration 0291 stalled
-  outside policy). Order that review again (copy #1301's task: opus, cap 40, inputs from #1296, base 8f631405),
-  then after CLEAR one implementation + its opus review. No corpus re-run: #1296 reproduced every count.
+  `9914d8dc…774c`) 0284; implementation #1270 (770aa137, 682 tests), review #1271 CLEAR 0285. Reader slice 13
+  (#1290 c87239cf, review #1291 CLEAR) 0289. Reader slice 14, `read-link-entries` (spec `78281c30…`, review #1305
+  CLEAR, #1308 2e7985bd, 755 tests, review #1309 CLEAR; its low findings 1, 3, 4 are carried) 0293.
+- **Next: one direction study before slice 15 (Policymaker #1311).** The ranked list of
+  `docs/research/0258-reading-direction.md` ended at slices 5-7; slices 8-14 were picked one at a time. Order ONE
+  researcher task (default model, cap 60, target <= 2M; #1150 used 1.66M in 46 turns) that writes
+  `docs/research/0294-reading-direction.md` (<= 15 KB): for each of the four goal tasks (`goal/goal.md:27`), run
+  only the merged `lvagent` commands on the dev cases (`benchmark/cases/dev/`), say which parts of an answer they
+  give and which gap stops the rest; record `@environment/pylabview-readiness.json` status; rank at most three next
+  slices (G2 TypeID, G5, both heaps, others) by gain per session cost. No code, no benchmark file. Then follow its
+  rank 1 with the normal spec chain. Do not repeat the study before slice 18 without a new question.
 - **Prepared pylabview (from iteration 0291).** `policy/prepare.sh` now fetches pylabview commit 5f20e23d (MIT, the
   same commit as `docs/research/poc/source-provenance.json`) to `@environment/pylabview/`; check
   `@environment/pylabview-readiness.json` `status: ready` first (a failed fetch says `unavailable`). It has

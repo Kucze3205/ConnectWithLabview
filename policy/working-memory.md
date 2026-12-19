@@ -4,48 +4,36 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1303, iteration 0292 (trigger: 0291 failed, stalled; policy/ rolled back), pass 1
+## Latest: Policymaker #1311, iteration 0294 (trigger: every 3 iterations), pass 1
 
-- Considers record 0291 and reports #1299, #1300, #1301. 0291: shaper #1299 0.45M (parked 9,886 s, attempts 1);
-  correction #1300 0.61M `done` (f1-f8; spec 19,862 B `78281c30…`, measurements 9,281 B `149d6c29…`, 05da118e);
-  review #1301 `crashed` with 0 tokens, runner null, attempts 0: it never started.
-- Cause (finding): outside policy. #1300 ended 12-14 11:56Z; the stall limit (1440 min) passed 12-15 08:56Z, but
-  the watchdog acted only at 12-19 10:52Z. So no watchdog run happened for about 4 days (AUTOPILOT off or Actions
-  not running; `guard_ok` in `.github/loop/common.py:482`). The engine has no quota guard. #1300 ran with the new
-  `prepare.sh` and passed; its pylabview step cannot fail the job (`|| echo`).
-- Decision: re-apply #1298's change unchanged (`git show a313a19d`: prepare.sh pylabview, researcher line,
-  orchestrator "Next"); the rollback removed a change that was not the cause. "Next" now says: re-order the
-  changed-scope review of the corrected spec (copy #1301), then implementation + opus review.
-- Checks of #1298: correction <= 0.6M NOT MET by 1% (#1300 606,612; no action). Shaper #1299 0.45M MET. pylabview readiness: no session
-  has reported it yet (still open).
-- If a second iteration stalls with a session that never started, send the owner a `question` naming 0291/#1301.
-- Expected/check: review <= 1M; impl <= 8M `done`; impl review <= 4.5M; shaper <= 0.8M.
-- Quota: last snapshot 12-14 11:56Z (7-day 92%, reset 12-15 19:00Z); no newer reading. No params change.
+- Considers records 0292 (verdict none; 1.15M) and 0293 (accepted, improved; 6.59M) and reports #1304, #1305,
+  #1307, #1308, #1309. Slice 14 CLOSED: review #1305 0.65M CLEAR; impl #1308 Sonnet 3.00M 55 turns `done`
+  (755 tests); review #1309 opus 2.78M CLEAR (low f1, f3, f4 carried).
+- #1303 checks: review <= 1M MET; impl <= 8M `done` MET; impl review <= 4.5M MET; shaper <= 0.8M: #1304 0.50M MET,
+  #1307 0.81M NOT MET by 1% (no action, as #1298). pylabview readiness: still no session reported it (no task used it).
+- Finding: the ranked list of `docs/research/0258-reading-direction.md` ended at slices 5-7; slices 8-14 were
+  picked one at a time from "later candidates". No check since 0258 asked what the merged commands answer for the
+  four goal tasks. Decision: orchestrator "Next" orders ONE direction study (researcher, cap 60, <= 2M,
+  `docs/research/0294-reading-direction.md` <= 15 KB) before slice 15; it also records pylabview readiness. Cost
+  basis: #1150 1.66M vs a slice chain about 9-10M. Repeat no earlier than slice 18 without a new question.
+- Product measurement stays BLOCKED on owner decisions R3/R25/G1-G3 (`benchmark/protocol.md:184-195`); no Owner
+  request now: no new fact since #1086, and the study first shows which goal tasks the reader can serve.
+- Expected/check: study `done` <= 2M with a ranked list; shaper <= 0.8M (spec-chain shaper <= 1.2M); later spec
+  chain and impl checks as before.
+- Quota at 11:47Z 12-19: 5-hour 38% (resets 15:00Z); 7-day 19% (resets 12-22 19:00Z). No params change.
 - No audit, Owner request, profile, params or evaluator change. orders.json {"wake":false,"tasks":[]}.
 
-## Previous: Policymaker #1298, iteration 0291 (trigger: every 3 iterations), pass 1
+## Previous: Policymaker #1303, iteration 0292 (full text: `git show 67daa9a0:policy/working-memory.md`)
 
-- Considers records 0288-0290 (all accepted, improved; no limit hits) and reports #1293, #1294, #1296.
-- #1284 checks: slice 13 correction <= 0.5M NOT MET by 5% (#1286 0.53M; no action); re-review <= 1M MET (#1287
-  0.48M); impl <= 8M `done` MET (#1290 3.39M, 63 turns); its review <= 4.5M MET (#1291 1.91M, CLEAR). Slice 13
-  CLOSED. Slice 14 spec chain: measure <= 3M MET (#1294 2.68M, 67 turns), write <= 1.8M MET (#1295 0.52M), sum
-  3.20M MET; review <= 3M MET (#1296 opus 2.45M, NOT-CLEAR: f1 high, f2-f5 medium, f6-f8 low).
-- Shaper <= 0.8M: #1285 0.52M, #1289 0.63M MET; #1293 1.09M NOT MET. Second occurrence (#1279 1.01M); both built
-  a three-task spec chain with a digest. Decision: no rule change. Spec-chain shaping costs about 1.0-1.1M (once per
-  about 3 iterations); the possible saving is about 0.3M per spec, under 2% of an iteration. New check: spec-chain
-  shaper <= 1.2M, other shaper sessions <= 0.8M.
-- Change: `policy/prepare.sh` fetches pylabview 5f20e23d (MIT; LICENSE and LVheap.py sha256 equal the pins in
-  `docs/research/poc/source-provenance.json`) to `$LABVIEW_ENVIRONMENT/pylabview`, writes
-  `pylabview-readiness.json`; optional, never fails the job. Why: G2 TypeID types were BLOCKED offline (#1280,
-  #1293 Discoveries); `LVlinkinfo.py` can name slice 14 idents (spec gap); `modRSRC.py` is the upstream writer.
-  Accepted-limits fit: public, free, pinned by trusted preparation (`accepted-limits.md:26-27`); no owner request.
-  Tested here: fresh and cached fetch both `ready`. Orchestrator "Next" + researcher SKILL tell roles to check the
-  readiness file and Grep sections (modules are 130-400 KB). `docs/perpetua/environment.md` (owner path) does not list it.
-- Expected/check: next session that reads `@environment/pylabview-readiness.json` reports `ready`; if it reports
-  `unavailable` or the source is not visible under `@environment/`, revert or move to a `capability` request.
-  Slice 14 correction <= 0.6M and re-review <= 1M; impl <= 8M `done`; review <= 4.5M.
-- Quota at 08:52Z 12-14: 5-hour 91% (resets 11:50Z); 7-day 91% (resets 12-15 19:00Z). Engine parks; no params change.
-- No audit (no new question), no Owner request, profile, params or evaluator change. orders.json {"wake":false,"tasks":[]}.
+- 0291 stalled outside policy (no watchdog run for about 4 days; review #1301 never started). Re-applied #1298's
+  change (prepare.sh pylabview). If a second iteration stalls with a session that never started, send the owner a
+  `question` naming 0291/#1301.
+
+## Earlier: Policymaker #1298, iteration 0291 (full text: `git show 67daa9a0:policy/working-memory.md`)
+
+- `policy/prepare.sh` fetches pylabview 5f20e23d (MIT, pinned) to `$LABVIEW_ENVIRONMENT/pylabview` with
+  `pylabview-readiness.json`; optional. If a session reports `unavailable`, revert or use a `capability` request.
+  Spec-chain shaper costs about 1.0-1.1M: check <= 1.2M, others <= 0.8M.
 
 ## Earlier: Policymaker #1284, iteration 0288 (full text: `git show a313a19d:policy/working-memory.md`)
 
