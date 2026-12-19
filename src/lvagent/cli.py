@@ -15,7 +15,8 @@ import sys
 import tempfile
 
 from lvagent import (family, heapcompare, heaprefs, heapread, heapvalues, linkinfo, refindex,
-                     rsrccompare, rsrcread, xmlmember, xmloutline, xmlread, xmltext)
+                     rsrccompare, rsrcread, typelist, xmlmember, xmloutline, xmlread,
+                     xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
@@ -29,9 +30,11 @@ HEAP_COMPARE_COMMANDS = ("compare-heap-tree",)
 HEAP_REFS_COMMANDS = ("read-heap-refs",)
 HEAP_VALUES_COMMANDS = ("read-heap-values",)
 LINK_COMMANDS = ("read-link-entries",)
+TYPE_COMMANDS = ("read-type-list",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
                  + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
-                 + HEAP_REFS_COMMANDS + HEAP_VALUES_COMMANDS + LINK_COMMANDS)
+                 + HEAP_REFS_COMMANDS + HEAP_VALUES_COMMANDS + LINK_COMMANDS
+                 + TYPE_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -528,6 +531,22 @@ def build_parser():
                    default=linkinfo.DEFAULT_LIMIT,
                    help=f"entries per page, 1 to {linkinfo.MAX_LIMIT} (default "
                         f"{linkinfo.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-type-list",
+                       help="list the type descriptors of the VCTP block of a binary "
+                            ".vi/.vim/.ctl file as stored (pylabview type-code labels), and "
+                            "optionally join one heap typeid to a descriptor by pylabview's "
+                            "rule, not LabVIEW's meaning")
+    p.add_argument("file", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--typeid", type=_paging_arg(0, typelist.MAX_TYPEID), default=None,
+                   help="also resolve this heap typeid (0 to 4294967295) to a descriptor")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first descriptor to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, typelist.MAX_LIMIT),
+                   default=typelist.DEFAULT_LIMIT,
+                   help=f"descriptors per page, 1 to {typelist.MAX_LIMIT} (default "
+                        f"{typelist.DEFAULT_LIMIT})")
     return parser
 
 
@@ -545,6 +564,8 @@ def _new_read_result(command, path=None, **kinds):
         return refindex.new_index_result(command, path)
     if command in LINK_COMMANDS:
         return linkinfo.new_link_result(command, path)
+    if command in TYPE_COMMANDS:
+        return typelist.new_type_result(command, path)
     return xmlread.new_result(command, path, **kinds)
 
 
@@ -590,6 +611,10 @@ def main(argv=None):
             elif args.command in LINK_COMMANDS:
                 result, code = linkinfo.read_link_entries(
                     args.command, args.file, args.expect_sha256, args.offset, args.limit)
+            elif args.command in TYPE_COMMANDS:
+                result, code = typelist.read_type_list(
+                    args.command, args.file, args.expect_sha256, args.typeid, args.offset,
+                    args.limit)
             elif args.command in HEAP_COMPARE_COMMANDS:
                 result, code = heapcompare.read_heap_compare(
                     args.command, args.left, args.right, args.heap, args.expect_left_sha256,
