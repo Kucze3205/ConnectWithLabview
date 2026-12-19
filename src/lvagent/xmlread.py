@@ -50,7 +50,7 @@ HEAP_LIMITS = (
 
 
 def new_result(command, path=None, member=False, outline=False, rsrc=False, heap=False,
-               heap_compare=False, heap_refs=False, heap_values=False):
+               heap_compare=False, heap_refs=False, heap_values=False, linkinfo=False):
     """A result with every field present; native fields can only be unexecuted/unverified.
 
     `member=True` (the archive member commands) adds the key `member`, `None` until the
@@ -65,6 +65,8 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
     with the same version declaration; the command sets its own limits text.
     `heap_values=True` (`read-heap-values`) adds the key `heap_values`, `None` until a heap is read,
     with the same version declaration; the command sets its own limits text.
+    `linkinfo=True` (`read-link-entries`) adds the key `link_entries`, `None` until the linker
+    blocks are read, with the same version declaration; the command sets its own limits text.
     """
     result = {
         "status": None,
@@ -113,6 +115,10 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
                                          "authority": "declaration-only"}
     if heap_values:
         result["heap_values"] = None
+        result["version_declaration"] = {"attribute": None, "value": None,
+                                         "authority": "declaration-only"}
+    if linkinfo:
+        result["link_entries"] = None
         result["version_declaration"] = {"attribute": None, "value": None,
                                          "authority": "declaration-only"}
     return result

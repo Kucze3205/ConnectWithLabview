@@ -539,7 +539,7 @@ class TextRules(hs.HeapWorkspace, unittest.TestCase):
                                  attrs=[(-2, 1)]))
         self.assertEqual([r["value"]["text"] for r in rows], ["a", "c"])
         # depth and enclosing (innermost four, outermost first) under an OF__ddo
-        ddo = hs.node(5, hs.node(6, hs.node(7, hs.node(270, hs.leaf(3, b"result"), uid=9,
+        ddo = hs.node(52, hs.node(6, hs.node(7, hs.node(270, hs.leaf(3, b"result"), uid=9,
                                                          attrs=[(-2, 1)]), uid=8), uid=7),
                       uid=62)
         row, = self.rows(ddo)
