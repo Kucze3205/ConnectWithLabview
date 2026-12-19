@@ -3,6 +3,11 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0302 / #1348: record 0301 accepted (4.39M). Measure #1344 done (8 turns after a quota pause; file from the first
+  attempt, 74129755). Write #1345 done (50 turns, 1.13M, cd1ab820; spec 21,013 B f2f89161...9005, M 9db00c4c...0898;
+  `read-heap-values --types`). Review #1346 opus (54 turns, 1.99M) VERDICT NOT-CLEAR: f1 major U11 skip/Ran counts
+  (spec :103), f2 medium U3 matches by ref but --tag renumbers ref (:95), f3 low E5 tag/bytes (:113), f4 low wording
+  (:37, M:19). Checks: write <= 1.8M met; review <= 3M met; measure cost unknown (first attempt lost in pause).
 - 0301 / #1342: record 0300 accepted (3.38M). Re-check #1340 done (74 turns, 2.58M <= 3M met, 712cc5bd):
   docs/research/0300-binary-edit-recheck.md `Verdict: partial`. BDPW 1/2 match 9/9 (salt 0,0,0, no LIBN); ConstValue
   typeid 4 -> NumInt32 (sibling inference); candidate A differs from constant-2 only in LVSR (byte 26 + 3 md5 regions),
@@ -12,10 +17,6 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   846 run + 71 skip no-env; #1332 f3-f7, f9 folded). Review #1336 opus done (54 turns, 2.79M) VERDICT CLEAR at f565902c;
   f1 low (tests/test_read_type_list_cases.py:164-169 dead helper corpus_file), f2-f3 info. Checks: review <= 3M met;
   impl 6.83M > 3.5M target (missed; 98 new tests, 101 turns). Policymaker #1338: re-check before slice 17.
-- 0299 / #1334: record 0298 accepted (8.20M). Measure #1330 done (62 turns, 2.95M, 8bc3141b; join decided IN scope,
-  DTHP rule top[shift+N-1]). Write #1331 done (46 turns, 1.15M, ebf8551c; spec 24,957 B sha256 cf8d7b90...b588, M
-  3039a930...3c13c3). Review #1332 opus (61 turns, 3.17M) VERDICT CLEAR; f1-f6 low, f7-f9 info. Checks: measure <= 3M
-  met, write <= 1.8M met, sum 4.10M <= 5M met; review 3.17M > 3M target (missed by 0.17M).
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
@@ -24,9 +25,10 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   LVSR/RTSG/HIST. Follow-up = owner opens candidates A/B in LabVIEW (only LabVIEW can decide). No further offline
   measurement of LVSR/RTSG/HIST (do not chain measurements) unless the owner answer shows they are checked. Answer
   loads unbroken with 2 -> tell the Policymaker (POC logic edit retry); fails -> source question for those fields.
-- OPEN slice 17 spec chain, ordered 0301: measure (cap 60) -> write (cap 30) -> opus review. Choice (a) type per
-  OF__typeDesc row of read-heap-values via the slice 16 join (default) or (b) payload decoding. Files
-  docs/research/0301-reading-slice17-{measurements,spec}.md. CLEAR -> one impl + opus review next.
+- OPEN slice 17 (`read-heap-values --types`, choice (a) join, 31,962/31,962 rows resolve). Spec review #1346
+  NOT-CLEAR; correction + changed-scope review ordered 0302. CLEAR -> one impl (cite new spec sha256, #1086, the
+  CLEAR review; fold carried findings only if the file is touched) + opus review. NOT-CLEAR again -> same
+  small correction of named findings only. Next candidate after 17: (b) payload decoding (spec Gaps).
 - Ranked after slice 16 (0294 study): both heaps (rank 3, low value), wire decoding = research task after rank 2.
   G5 needs a name source (capability). Do not repeat the study before slice 18 without a new question.
   #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
@@ -49,13 +51,15 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0301: three chained tasks + one owner question. Graph built with json.dumps from .session/mkgraph.py.
-- spec-measure-slice17 (researcher, Sonnet high, cap 60 target 45, checkpoints 10/15/50) -> measurements <= 12 KB with
-  `## Choice` and `## Design facts`. spec-write-slice17 (cap 30) -> spec <= 25 KB. spec-review-slice17 (opus, cap 100).
-- requests.json question: owner opens the two #1340 candidates in LabVIEW 2026, reports load/broken arrow/value.
-- Check next: measure <= 3M, write <= 1.8M, sum <= 5M, both done; review <= 3M with VERDICT; owner answer in state.
+0302: correction + changed-scope review of the slice 17 spec, one graph (.session/mkgraph.py, json.dumps).
+- spec-fix-slice17 (researcher Sonnet high, cap 40): fix #1346 f1-f4 only, inputs 1346 artifacts, exports report 1346.
+  Verification: spec <= 25 KB, no '71 + e', no 'unfiltered call at the same'.
+- spec-fix-review-slice17 (opus, cap 40): diff vs f2f89161/9db00c4c, rerun only named probes, pins both sha256.
+- Owner question #1343 (open the #1340 candidates in LabVIEW) still pending; not waited on.
+- Check next: fix <= 1M and done; review <= 1.2M with VERDICT; CLEAR -> order slice 17 impl + review.
 
 ## Tried, do not repeat
+- Slice 17 rules/rows/counts/Files verified by #1346 (corpus 442 files, pylabview 2nd method): do not re-measure.
 - Binary edit re-check #1340 (0300): BDPW table and typeid probe settled for the 9 fixtures; do not rerun them.
 - Slice 16 CLOSED (spec #1330/#1331 + #1332 CLEAR, impl #1335, review #1336 CLEAR): do not redo any part.
 - Direction study 0294 done (#1313): do not repeat before slice 18 without a new question.
