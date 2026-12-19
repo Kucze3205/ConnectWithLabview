@@ -1,0 +1,60 @@
+[
+ {
+  "id": "spec-fix-slice18",
+  "title": "Reader slice 18 spec: correct review #1360 findings 1-6",
+  "role": "researcher",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1360,
+    "name": "notes-spec.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1360
+    ]
+   }
+  ],
+  "body": "## Goal\nCorrect only the findings of spec review #1360 (VERDICT NOT-CLEAR) in the reader slice 18 spec `docs/research/0304-reading-slice18-spec.md` (sha256 `82752682a51616b7c2dcba5e8c3fd7d69c451ca15d5628aa931df56cb3244020`, 20,883 B, commit 5a18cee4), so that the implementation will not ship self-contradictory `limits` or a false `notes` text. The review reproduced every corpus count, row and test value; do not change them. Measure nothing new. The measurements file `docs/research/0304-reading-slice18-measurements.md` needs no change.\nExpected gain: the changed-scope review in this graph returns CLEAR and the next iteration orders the one slice 18 implementation task. Check: this session <= 1M cache_read and `done`; the report names the new spec sha256 and the changed line numbers.\n## Acceptance\n- [ ] Finding 1 (medium, spec :54; `src/lvagent/heapvalues.py:28`, :37-38): with `--types`, `limits` would say the type of a constant is not claimed and then CONST_LIMITS says it is its parent's typeDesc. Reword CONST_LIMITS as a named exception to those TYPES_LIMITS sentences (or specify the exact TYPES_LIMITS change with the flag). `LIMITS` without the flag stays byte-identical. Update C7 if the literal changes.\n- [ ] Finding 2 (medium, spec :53, C7 :83, `## Files` :104): TYPES_NOTES item 2 (`heapvalues.py:42`, \"type is null for rows that are not decoded typeid rows\") becomes false for ConstValue rows. Specify its replacement text, and name the change and its test edits (`NOTES` :34-40, `test_u2`, C7) in `## Files`.\n- [ ] Finding 3 (low, spec :102): add `docs/product/cli.md:710` (the slice 17 text that ConstValue rows get no type) to the named slice 17 section edits beside :700 and :702.\n- [ ] Finding 4 (low, spec :69 and E4): call \"about 250 B per row\" a corpus-scale estimate, or state a derived maximum (the review measured 268 B for a realistic resolved uint64 row and 321-326 B for extreme ints). E4 stays as is.\n- [ ] Finding 5 (low, spec :22-23, `## Gaps`): name in `## Gaps` that pylabview `findAndStoreTD` (`LVheap.py:1969-1979`) uses the first typeDesc child even when it follows the constant and typeid 0 when there is none, where this spec gives `null`; effect nil on this corpus.\n- [ ] Finding 6 (low, citations): `findChild` is `LVheap.py:1693-1701` (spec :22 says 1693-1699); the second-method template is `tests/test_read_heap_types_cases.py:43-74` (spec :92 says :36-75); the builders at `tests/test_read_type_list_cases.py:95-115` also need `u2p2` (spec :75 \"four builders\").\n- [ ] No other line changes; spec stays <= 25 KB; measurements file, `src/`, `tests/`, `benchmark/protocol.md` unchanged. The report gives the new spec sha256, the unchanged measurements sha256 and every changed line number.\n## Verification\n`python3 -c \"import sys; t=open('docs/research/0304-reading-slice18-spec.md', encoding='utf-8').read(); assert len(t.encode()) <= 25600; assert ':1693-1699' not in t; assert ':36-75' not in t; print('slice 18 spec correction: OK')\"`\n## Context\n- Review #1360 report (staged by exports; check `.session/exports/manifest.json`): findings 1-6 with their fixes, quoted above. Its `What next`: a small spec edit, no re-measuring.\n- Input `.session/inputs/1360-notes-spec.md`: the reviewer's note on the limits/notes texts behind findings 1-2.\n- Spec headings: Scope :5, Interface :14, Refusals :63, Cost bound :67, Tests :71, Files :97, Gaps :113.\n- pylabview: check `@environment/pylabview-readiness.json` `status: ready` before reading `LVheap.py:1690-1702` or `:1965-1980` (only for findings 5-6).\n## Budget\n- Turn cap: 40\n- Read only the cited spec lines and their paragraphs (22-23, 53-54, 69, 75, 83, 92, 102-104, `## Gaps`), `src/lvagent/heapvalues.py:25-45`, `docs/product/cli.md:698-712`, the input and the #1360 report. Do not read the whole spec, the measurements file or earlier slice specs. Do not cat the issue or SKILL.\n- No measurement scripts and no suite runs.\n",
+  "issue": 1363
+ },
+ {
+  "id": "spec-fix-review-slice18",
+  "title": "Review the slice 18 spec correction (changed scope)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "blocked_by": [
+   "spec-fix-slice18"
+  ],
+  "inputs": [
+   {
+    "issue": 1360,
+    "name": "notes-spec.md"
+   },
+   {
+    "issue": 1360,
+    "name": "lines.py"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1360
+    ]
+   }
+  ],
+  "body": "## Goal\nChanged-scope review of the slice 18 spec correction (the task this one is blocked by). Check only the lines the correction changed in `docs/research/0304-reading-slice18-spec.md` against findings 1-6 of review #1360. Report, do not fix. Pin the sha256 of both slice 18 files on the merged commit yourself.\nExpected gain: VERDICT CLEAR, so the next iteration orders the one slice 18 implementation task citing the pinned sha256. Check: VERDICT line present; this session <= 1.2M cache_read.\n## Acceptance\n- [ ] Report the commit, both sha256 and sizes (spec <= 25 KB); diff the spec against sha256 `82752682a51616b7c2dcba5e8c3fd7d69c451ca15d5628aa931df56cb3244020` (commit 5a18cee4) and list every changed line; confirm the measurements file still has sha256 `8c9befa804d6b8261f2b9a494f8f437626489e84c426737c209381fe6477ed62`; flag any change outside findings 1-6.\n- [ ] Findings 1-2: the `limits` text with `--types` no longer contradicts itself, `LIMITS` without the flag is unchanged, the TYPES_NOTES item 2 replacement is true for ConstValue rows, and C7, `NOTES` and `## Files` name the test edits. Compare against `src/lvagent/heapvalues.py:25-45`.\n- [ ] Findings 3-6: `cli.md:710` named; the row-size bound worded as an estimate or derived maximum; the `findAndStoreTD` difference in `## Gaps`; the three citations corrected (check `LVheap.py:1693-1701`, `tests/test_read_heap_types_cases.py:43-74`, `tests/test_read_type_list_cases.py:95-115`).\n- [ ] Findings in `.session/report.md` with the last line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`; evidence only in `.session/artifacts/`. No repository file written.\n## Verification\n`python3 -c \"import os; assert os.path.exists('docs/research/0304-reading-slice18-spec.md') and os.path.exists('docs/research/0304-reading-slice18-measurements.md'); print('files present')\"`\n## Context\n- Review #1360 report (staged by exports): findings 1-6. Inputs `.session/inputs/1360-notes-spec.md`, `1360-lines.py` are its evidence for findings 1-2 and 6.\n- The correction's report (blocked_by task in this graph): its changed line numbers.\n- pylabview: check `@environment/pylabview-readiness.json` `status: ready` before reading `LVheap.py`.\n## Budget\n- Turn cap: 40\n- No corpus probes and no suite runs: every count was reproduced by #1360 (`aggregate-out.txt`). Do not re-review unchanged rules, rows, counts or tests. Read only changed lines and their paragraphs. Do not cat the issue or SKILL.\n",
+  "issue": 1364
+ }
+]
