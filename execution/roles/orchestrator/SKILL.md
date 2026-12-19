@@ -116,7 +116,8 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
      update the file, write `status: partial` with `## What next`, and stop. Writes only the measurements file
      (<= 12 KB). Its last section `## Design facts` (<= 3 KB) names the functions to reuse (file:line, signature),
      the `## Files` list and the refusal reasons in force. No spec file.
-  2. `spec-write-sliceN`: Turn cap 30, `blocked_by` task 1 (if task 1 ends `partial`, finish it first). Writes the spec
+  2. `spec-write-sliceN`: Turn cap 30, `blocked_by` task 1 (if task 1 ends `partial`, read its file at the tag
+     first: if all sections exist, start task 2 from its branch without a finisher, as #1320 did). Writes the spec
      (<= 25 KB) from the measurements file and `## Design facts`. Reads source only at the lines `## Design facts`
      names. No new measurement scripts; one check script for test values is allowed.
   Paste a digest into the `## Context` of both tasks: the headings and needed rules of the previous slice spec, at
@@ -157,14 +158,10 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   `9914d8dc…774c`) 0284; implementation #1270 (770aa137, 682 tests), review #1271 CLEAR 0285. Reader slice 13
   (#1290 c87239cf, review #1291 CLEAR) 0289. Reader slice 14, `read-link-entries` (spec `78281c30…`, review #1305
   CLEAR, #1308 2e7985bd, 755 tests, review #1309 CLEAR; its low findings 1, 3, 4 are carried) 0293.
-- **Next: one direction study before slice 15 (Policymaker #1311).** The ranked list of
-  `docs/research/0258-reading-direction.md` ended at slices 5-7; slices 8-14 were picked one at a time. Order ONE
-  researcher task (default model, cap 60, target <= 2M; #1150 used 1.66M in 46 turns) that writes
-  `docs/research/0294-reading-direction.md` (<= 15 KB): for each of the four goal tasks (`goal/goal.md:27`), run
-  only the merged `lvagent` commands on the dev cases (`benchmark/cases/dev/`), say which parts of an answer they
-  give and which gap stops the rest; record `@environment/pylabview-readiness.json` status; rank at most three next
-  slices (G2 TypeID, G5, both heaps, others) by gain per session cost. No code, no benchmark file. Then follow its
-  rank 1 with the normal spec chain. Do not repeat the study before slice 18 without a new question.
+- **Direction: `docs/research/0294-reading-direction.md` (study #1313, 2.62M, done 0294).** Rank 1 linker ident
+  labels = slice 15 (spec `docs/research/0295-reading-slice15-spec.md` sha256 `41f3c76b…8dd7`, review #1322 CLEAR,
+  low findings 1-5 go into the implementation task). Then rank 2 (G2 TypeID via `VCTP`), then rank 3; wires and G5
+  primitive names are research questions, not slices. Do not repeat the study before slice 18 without a new question.
 - **Prepared pylabview (from iteration 0291).** `policy/prepare.sh` now fetches pylabview commit 5f20e23d (MIT, the
   same commit as `docs/research/poc/source-provenance.json`) to `@environment/pylabview/`; check
   `@environment/pylabview-readiness.json` `status: ready` first (a failed fetch says `unavailable`). It has

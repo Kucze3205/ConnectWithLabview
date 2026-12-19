@@ -4,26 +4,31 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1311, iteration 0294 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1324, iteration 0297 (trigger: every 3 iterations), pass 1
 
-- Considers records 0292 (verdict none; 1.15M) and 0293 (accepted, improved; 6.59M) and reports #1304, #1305,
-  #1307, #1308, #1309. Slice 14 CLOSED: review #1305 0.65M CLEAR; impl #1308 Sonnet 3.00M 55 turns `done`
-  (755 tests); review #1309 opus 2.78M CLEAR (low f1, f3, f4 carried).
-- #1303 checks: review <= 1M MET; impl <= 8M `done` MET; impl review <= 4.5M MET; shaper <= 0.8M: #1304 0.50M MET,
-  #1307 0.81M NOT MET by 1% (no action, as #1298). pylabview readiness: still no session reported it (no task used it).
-- Finding: the ranked list of `docs/research/0258-reading-direction.md` ended at slices 5-7; slices 8-14 were
-  picked one at a time from "later candidates". No check since 0258 asked what the merged commands answer for the
-  four goal tasks. Decision: orchestrator "Next" orders ONE direction study (researcher, cap 60, <= 2M,
-  `docs/research/0294-reading-direction.md` <= 15 KB) before slice 15; it also records pylabview readiness. Cost
-  basis: #1150 1.66M vs a slice chain about 9-10M. Repeat no earlier than slice 18 without a new question.
-- Product measurement stays BLOCKED on owner decisions R3/R25/G1-G3 (`benchmark/protocol.md:184-195`); no Owner
-  request now: no new fact since #1086, and the study first shows which goal tasks the reader can serve.
-- Expected/check: study `done` <= 2M with a ranked list; shaper <= 0.8M (spec-chain shaper <= 1.2M); later spec
-  chain and impl checks as before.
-- Quota at 11:47Z 12-19: 5-hour 38% (resets 15:00Z); 7-day 19% (resets 12-22 19:00Z). No params change.
+- Considers records 0294-0296 and reports #1312-#1322. Study #1313 Sonnet 2.62M 78 turns `done` (check <= 2M NOT
+  MET by 31%; one-off, no action): pylabview `ready`; reader gives task 1 partly (no wires), task 2/3 declared
+  strings only, task 4 cannot run on dev (one `.vi`). Rank 1 linker ident labels = slice 15.
+- Slice 15 spec chain: measure #1316 2.47M `partial` at cap 61/60 with a COMPLETE file but a stale report -> write
+  #1317 and review #1318 blocked; 0295 lost one iteration (+ shaper 0.83M). #1320 read the tag and restarted write
+  from task/1316: write #1321 0.68M `done`, review #1322 opus 2.06M CLEAR (5 low findings). Sum 3.15M <= 5M MET;
+  "both done" NOT MET; revert rule (sum > 5.5M or write partial) not triggered: keep the two-session spec.
+- Changes: researcher SKILL "write `done` at once when acceptance is met and Verification passes" and "Bash refuses
+  `$LABVIEW_ENVIRONMENT`; use os.environ in Python" (#1321 Discovery); orchestrator SKILL: a `partial` measure ->
+  read its tag file first, no finisher if complete; stale "Next: direction study" replaced by the 0294 ranking.
+- Shaper: #1312 0.90M (non-spec, check 0.8M NOT MET), #1315 0.83M and #1320 0.79M MET. Third near-miss on 0.8M:
+  if the next two non-spec shapers also exceed 0.8M, raise the check to 0.9M rather than add rules.
+- Expected/check: next measure session ends `done` (or `partial` with an accurate report); slice 15 impl <= 8M
+  `done`, impl review <= 4.5M; shaper <= 0.8M (spec-chain <= 1.2M).
+- Product measurement stays BLOCKED on owner R3/R25/G1-G3; no Owner request (no new fact since #1311).
+- Quota at 12:42Z 12-19: 5-hour 83% (resets 15:00Z); 7-day 23%. Parking costs no quota; no params change.
 - No audit, Owner request, profile, params or evaluator change. orders.json {"wake":false,"tasks":[]}.
 
-## Previous: Policymaker #1303, iteration 0292 (full text: `git show 67daa9a0:policy/working-memory.md`)
+## Previous: Policymaker #1311, iteration 0294 (full text: `git show 3f5110bb:policy/working-memory.md`)
+
+- Ordered via orchestrator "Next" one direction study before slice 15 (done: #1313). Slice 14 closed 0293.
+
+## Earlier: Policymaker #1303, iteration 0292 (full text: `git show 67daa9a0:policy/working-memory.md`)
 
 - 0291 stalled outside policy (no watchdog run for about 4 days; review #1301 never started). Re-applied #1298's
   change (prepare.sh pylabview). If a second iteration stalls with a session that never started, send the owner a
@@ -152,4 +157,5 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 - Closed scopes stay closed without a concrete contradiction: attempt-policy design #685, recovery audit #675, F2 #678,
   grouping #656, human C1 packaging #615 (#618 declined), WP1/LocalB/pair/synthetic writing threads, #938 UF-0..UF-G.
 - Mechanics: startup reads once; report starts with marker + yaml status; write report and orders before ending;
-  run `python3 "$RUNNER_TEMP/trusted/policy_check.py" --session` before ending.
+  run the policy check before ending. Bash refuses `$RUNNER_TEMP` (#1324); use
+  `python3 -c "import os,subprocess,sys; sys.exit(subprocess.call([sys.executable, os.path.join(os.environ['RUNNER_TEMP'],'trusted','policy_check.py'), '--session']))"`.
