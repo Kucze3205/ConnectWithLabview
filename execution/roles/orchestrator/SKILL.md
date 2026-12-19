@@ -85,7 +85,7 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   (#998 or #1086) and the CLEAR review. Its Verification is one offline command such as
   `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no `tests/__init__.py`
   it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every product
-  report. Do not start binary-VI semantic edits (`docs/research/poc/delivery.md` exits need new evidence first).
+  report. Binary-VI semantic edits start only through "Binary constant-edit re-check" below, not as a slice.
 - **One implementation session (Policymaker #1218).** The A/B split of #1199 cost more, not less: slice 9 part A
   #1214 7.74M + part B #1215 4.30M = 12.04M cache_read, against 8.03M for one session (#1196). Order one
   implementation task per slice again. Keep the slice small instead: the spec size cap below bounds the code and tests.
@@ -162,6 +162,20 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   labels = slice 15 (spec `docs/research/0295-reading-slice15-spec.md` sha256 `41f3c76b…8dd7`, review #1322 CLEAR,
   low findings 1-5 go into the implementation task). Then rank 2 (G2 TypeID via `VCTP`), then rank 3; wires and G5
   primitive names are research questions, not slices. Do not repeat the study before slice 18 without a new question.
+- **Binary constant-edit re-check: the next task after slice 16 closes, before slice 17 (Policymaker #1338).** The
+  0106 study (`docs/research/poc/pair/constant-rules-0106.md`) stopped `source-blocked`: no `LVblock`/`LVdatatype`
+  source, no typeid resolution. Both exist now: prepared pylabview `LVblock.py` BDPW `recalculateHash1`/`2`
+  (:4570-4636: hash_1 = md5(password_md5+LIBN+LVSR+salt), hash_2 = md5(hash_1+BDH hash)) and slice 16
+  `read-type-list`. Owner pairs and the #532 control are in `docs/research/poc/pair/fixtures/`. Order ONE `researcher`
+  task (Sonnet, high, cap 60, target 45, checkpoints as the measure task). Acceptance: (1) recompute BDPW chunks 1-2
+  with pylabview's rule on all nine fixtures and table match/mismatch per file; (2) resolve the ConstValue typeid of
+  constant-1/2 with `read-type-list`; (3) build `constant-1-separate.vi` with 1->2 offline (heap edit as 0106 P1/P2,
+  recompress, offsets, recomputed BDPW) and diff it per resource against `constant-2-separate.vi`; name every
+  remaining difference (HIST, LVSR, RTSG) as explained or unexplained; (4) one file
+  `docs/research/NNNN-binary-edit-recheck.md` <= 12 KB with verdict `reproduced`, `partial` or `blocked`; candidate
+  VIs only in `.session/artifacts/`. No LabVIEW; no product code. Expected gain: decides if the POC logic edit
+  (goal "Proof of concept") is now possible offline. Check: verdict line, cost <= 3M. `reproduced` -> tell the
+  Policymaker in `## What next` (owner check of the candidate in LabVIEW); `blocked` -> continue slice 17.
 - **Prepared pylabview (from iteration 0291).** `policy/prepare.sh` now fetches pylabview commit 5f20e23d (MIT, the
   same commit as `docs/research/poc/source-provenance.json`) to `@environment/pylabview/`; check
   `@environment/pylabview-readiness.json` `status: ready` first (a failed fetch says `unavailable`). It has

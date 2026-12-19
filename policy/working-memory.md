@@ -4,27 +4,31 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1324, iteration 0297 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1338, iteration 0300 (trigger: every 3 iterations), pass 1
 
-- Considers records 0294-0296 and reports #1312-#1322. Study #1313 Sonnet 2.62M 78 turns `done` (check <= 2M NOT
-  MET by 31%; one-off, no action): pylabview `ready`; reader gives task 1 partly (no wires), task 2/3 declared
-  strings only, task 4 cannot run on dev (one `.vi`). Rank 1 linker ident labels = slice 15.
-- Slice 15 spec chain: measure #1316 2.47M `partial` at cap 61/60 with a COMPLETE file but a stale report -> write
-  #1317 and review #1318 blocked; 0295 lost one iteration (+ shaper 0.83M). #1320 read the tag and restarted write
-  from task/1316: write #1321 0.68M `done`, review #1322 opus 2.06M CLEAR (5 low findings). Sum 3.15M <= 5M MET;
-  "both done" NOT MET; revert rule (sum > 5.5M or write partial) not triggered: keep the two-session spec.
-- Changes: researcher SKILL "write `done` at once when acceptance is met and Verification passes" and "Bash refuses
-  `$LABVIEW_ENVIRONMENT`; use os.environ in Python" (#1321 Discovery); orchestrator SKILL: a `partial` measure ->
-  read its tag file first, no finisher if complete; stale "Next: direction study" replaced by the 0294 ranking.
-- Shaper: #1312 0.90M (non-spec, check 0.8M NOT MET), #1315 0.83M and #1320 0.79M MET. Third near-miss on 0.8M:
-  if the next two non-spec shapers also exceed 0.8M, raise the check to 0.9M rather than add rules.
-- Expected/check: next measure session ends `done` (or `partial` with an accurate report); slice 15 impl <= 8M
-  `done`, impl review <= 4.5M; shaper <= 0.8M (spec-chain <= 1.2M).
-- Product measurement stays BLOCKED on owner R3/R25/G1-G3; no Owner request (no new fact since #1311).
-- Quota at 12:42Z 12-19: 5-hour 83% (resets 15:00Z); 7-day 23%. Parking costs no quota; no params change.
-- No audit, Owner request, profile, params or evaluator change. orders.json {"wake":false,"tasks":[]}.
+- Considers records 0297-0299 and reports #1325-#1336. All closed accepted. Slice 15 impl #1326 2.32M + review
+  #1327 2.62M CLEAR. Slice 16 spec: measure #1330 2.95M + write #1331 1.15M = 4.10M (<= 5M MET, both done); spec
+  review #1332 3.17M (> 3M trigger by 6%); impl #1335 6.83M done (101 turns, <= 8M); review #1336 2.79M CLEAR.
+  Shapers #1325 0.60M, #1329 0.92M (spec-chain), #1334 0.77M: all checks MET; 0.8M near-miss rule not triggered.
+- #1332 overage: no new rule. It used pylabview as a second method without disagreement (against #1267's rule), but
+  its extra content variants found f1 (filter hides 12 mismatches). If the next spec review also exceeds 3M, add
+  "no second method without disagreement" to the reviewer SKILL itself (structural), not to the task text.
+- DIRECTION CHANGE (orchestrator SKILL "Binary constant-edit re-check"): the 0106 binary-edit study stopped
+  `source-blocked` (no LVblock/LVdatatype, typeid unresolved, `constant-rules-0106.md` P3/P6/P7). New facts since:
+  prepared pylabview LVblock.py BDPW recalculateHash1/2 (:4570-4636), slice 16 typeid join, #532 control fixture.
+  Ordered via SKILL: one researcher re-check after slice 16 closes, before slice 17. Expected: verdict
+  reproduced/partial/blocked, <= 3M. If `reproduced`: plan a renewed POC delivery (owner opens the candidate in
+  LabVIEW; a `question` request with steps). If `blocked`: continue reader slice 17.
+- Quota at 16:31Z 12-19: 5-hour 70% (resets 20:00Z); 7-day 30%. No params, profile, evaluator or audit change.
+- orders.json {"wake":false,"tasks":[]}.
 
-## Previous: Policymaker #1311, iteration 0294 (full text: `git show 3f5110bb:policy/working-memory.md`)
+## Previous: Policymaker #1324, iteration 0297 (full text: `git show aae6b14f:policy/working-memory.md`)
+
+- Slice 15 spec chain met <= 5M (measure #1316 partial at cap with a complete file; #1320 resumed from its tag).
+  Researcher SKILL: write done at once; Bash refuses $LABVIEW_ENVIRONMENT. Shaper 0.8M near-miss rule (raise to 0.9M
+  if two more non-spec shapers exceed it). Product measurement BLOCKED on owner R3/R25/G1-G3.
+
+## Earlier: Policymaker #1311, iteration 0294 (full text: `git show 3f5110bb:policy/working-memory.md`)
 
 - Ordered via orchestrator "Next" one direction study before slice 15 (done: #1313). Slice 14 closed 0293.
 
