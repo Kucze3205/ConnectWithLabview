@@ -3,17 +3,20 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
-- 0295 / #1315: record 0294 accepted, improved (3.52M incl. shaper; 7d quota 21%). Study #1313 wrote
-  docs/research/0294-reading-direction.md (10,360 B): pylabview ready (5f20e23d); rank 1 linker ident labels
-  (`First:` line 40), rank 2 G2 TypeID VCTP list + join, rank 3 both heaps; G5 not ranked (no name source); wires
-  (OF__compressedWireTable) undecodable from pinned source -> research task after rank 2. Dev corpus has no VI pair.
+- 0296 / #1320: record 0295 closed (3.30M). Measure #1316 partial at turn cap (61/60, 2.47M, commit fa4c8025, tag
+  iter/0295/1316), but the saved measurements file is complete (12,025 B, all six sections incl. `## Design facts`;
+  read at the tag); its report "pending" line is stale. #1317/#1318 never ran (blocked by #1316).
+  Findings: 123 idents/113 classes in newLinkObject (LVlinkinfo.py:4235-4469), 9 conditional on list_ident=header_ident;
+  corpus 2,444/2,526 rows labelled, TCPI (82 rows, BDHP) unknown to pylabview; proposes no block-summary label.
+- 0295 / #1315: study #1313 (docs/research/0294-reading-direction.md): rank 1 ident labels, rank 2 G2 TypeID VCTP,
+  rank 3 both heaps; pylabview ready (5f20e23d). Ordered slice 15 spec chain (#1316-#1318).
 - 0294 / #1312: record 0293 accepted (6.59M). Impl #1308 2e7985bd, review #1309 opus CLEAR, low f1-f4.
-- 0293 / #1307: record 0292 closed (1.15M). Review #1305 opus 0.65M CLEAR on spec 78281c30… / meas 149d6c29….
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
 - CLOSED reader slices 1-14 (slice 14 `read-link-entries`: #1308 2e7985bd, review #1309 CLEAR, 755 tests, 0293).
-- OPEN slice 15 linker ident labels (study 0294 rank 1): spec chain ordered 0295 (measure, write, opus review).
+- OPEN slice 15 linker ident labels (study 0294 rank 1): measure done in effect (#1316 file complete); 0296 orders
+  write (start_branch task/1316) + opus review.
   Next after it: CLEAR -> one impl + opus review; NOT-CLEAR -> correction + changed-scope review.
 - Ranked after slice 15 (0294 study): G2 TypeID VCTP list + join (rank 2, 5-6 sessions; typeid->VCTP index is an
   assumption to measure first), both heaps (rank 3, low value), wire decoding = research task after rank 2.
@@ -37,13 +40,13 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0295: three tasks, built by .session/scratch/mkgraph0295.py (bodies modelled on #1294-#1296; digest 2,990 B).
-- spec-measure-slice15 (researcher, high, cap 60): only docs/research/0295-reading-slice15-measurements.md (<= 12 KB,
-  `## Design facts`): ident -> class table from LVlinkinfo.py newLinkObject, conditional idents, corpus coverage.
-- spec-write-slice15 (researcher, cap 30, after measure): docs/research/0295-reading-slice15-spec.md (<= 25 KB).
+0296: two tasks, built by .session/scratch/mkgraph0296.py from the 0295 bodies (#1317, #1318) + resume note.
+- spec-write-slice15 (researcher, high, cap 30, start_branch task/1316, inputs 1316 ident_table.json,
+  table_compact.txt, coverage.tsv): docs/research/0295-reading-slice15-spec.md (<= 25 KB). No re-measure.
 - review-spec-slice15 (reviewer opus, cap 100, after write): pins both sha256, VERDICT.
-- Check next: measure <= 3M, write <= 1.8M, sum <= 5M, both done; review <= 3M. partial -> finisher from task/N.
-  If readiness `unavailable` -> measure reports blocked; then order rank 3 or reconsider.
+- Check next: write <= 1.8M and done; measure+write sum (2.47M + write) <= 5M; review <= 3M.
+  CLEAR -> one impl + opus review; NOT-CLEAR -> correction + changed-scope review. write partial -> finisher.
+- Lesson: measure #1316 ran out of turns at 60 with file saved but no report update; cap held the cost (2.47M).
 
 ## Tried, do not repeat
 - Direction study 0294 done (#1313): do not repeat before slice 18 without a new question.
