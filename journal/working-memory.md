@@ -3,6 +3,9 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0303 / #1353: record 0302 accepted (1.39M). Fix #1349 done (20 turns, 0.24M, 38db1307; spec 21,715 B 1bc4abdb...2a,
+  M 11,188 B 818ccd04...5fab). Review #1350 opus done (23 turns, 0.57M) VERDICT CLEAR at 88903eaa, 6 changed lines
+  all map to f1-f4 + :136. Checks: fix <= 1M met; review <= 1.2M met. Owner #1343 still open.
 - 0302 / #1348: record 0301 accepted (4.39M). Measure #1344 done (8 turns after a quota pause; file from the first
   attempt, 74129755). Write #1345 done (50 turns, 1.13M, cd1ab820; spec 21,013 B f2f89161...9005, M 9db00c4c...0898;
   `read-heap-values --types`). Review #1346 opus (54 turns, 1.99M) VERDICT NOT-CLEAR: f1 major U11 skip/Ran counts
@@ -13,10 +16,6 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   typeid 4 -> NumInt32 (sibling inference); candidate A differs from constant-2 only in LVSR (byte 26 + 3 md5 regions),
   RTSG GUID, HIST byte 11, name byte; candidate B (LVSR of constant-2) only RTSG/HIST/name. Candidates: release
   iter-0300 assets 1340-candidate-constant-1-separate.vi (77b3730b...), 1340-candidate-b-lvsr2.vi (15c1819d...).
-- 0300 / #1339: record 0299 accepted (10.38M). Impl #1335 done (101 turns, 6.83M, f944272c merged; 878 tests env /
-  846 run + 71 skip no-env; #1332 f3-f7, f9 folded). Review #1336 opus done (54 turns, 2.79M) VERDICT CLEAR at f565902c;
-  f1 low (tests/test_read_type_list_cases.py:164-169 dead helper corpus_file), f2-f3 info. Checks: review <= 3M met;
-  impl 6.83M > 3.5M target (missed; 98 new tests, 101 turns). Policymaker #1338: re-check before slice 17.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
@@ -25,10 +24,12 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   LVSR/RTSG/HIST. Follow-up = owner opens candidates A/B in LabVIEW (only LabVIEW can decide). No further offline
   measurement of LVSR/RTSG/HIST (do not chain measurements) unless the owner answer shows they are checked. Answer
   loads unbroken with 2 -> tell the Policymaker (POC logic edit retry); fails -> source question for those fields.
-- OPEN slice 17 (`read-heap-values --types`, choice (a) join, 31,962/31,962 rows resolve). Spec review #1346
-  NOT-CLEAR; correction + changed-scope review ordered 0302. CLEAR -> one impl (cite new spec sha256, #1086, the
-  CLEAR review; fold carried findings only if the file is touched) + opus review. NOT-CLEAR again -> same
-  small correction of named findings only. Next candidate after 17: (b) payload decoding (spec Gaps).
+- OPEN slice 17 (`read-heap-values --types`). Spec CLOSED: docs/research/0301-reading-slice17-spec.md 1bc4abdb...,
+  M 818ccd04... (#1346 NOT-CLEAR -> #1349 fix -> #1350 CLEAR). Impl + opus review ordered 0303. Review CLEAR -> slice
+  17 closed, next spec chain. NOT-CLEAR -> correction of named findings + changed-scope review in one graph.
+  Impl partial -> finisher from task/N per the stop kind. Next candidate after 17 (spec :138): (b) payload decoding
+  of cluster/array/named descriptors, or the smaller ConstValue typing by parent typeDesc (1,197 bDConstDCO nodes).
+- Slice 17 Files (spec :115-128) touch no file of a carried finding: none folded at 0303.
 - Ranked after slice 16 (0294 study): both heaps (rank 3, low value), wire decoding = research task after rank 2.
   G5 needs a name source (capability). Do not repeat the study before slice 18 without a new question.
   #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
@@ -51,15 +52,15 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0302: correction + changed-scope review of the slice 17 spec, one graph (.session/mkgraph.py, json.dumps).
-- spec-fix-slice17 (researcher Sonnet high, cap 40): fix #1346 f1-f4 only, inputs 1346 artifacts, exports report 1346.
-  Verification: spec <= 25 KB, no '71 + e', no 'unfiltered call at the same'.
-- spec-fix-review-slice17 (opus, cap 40): diff vs f2f89161/9db00c4c, rerun only named probes, pins both sha256.
-- Owner question #1343 (open the #1340 candidates in LabVIEW) still pending; not waited on.
-- Check next: fix <= 1M and done; review <= 1.2M with VERDICT; CLEAR -> order slice 17 impl + review.
+0303: slice 17 implementation + review, one graph (.session/mkgraph.py, json.dumps; modelled on #1335/#1336).
+- impl-reader-slice17 (implementation Sonnet high, cap 150): spec Files only, U1-U12 + E1-E5, both suite runs,
+  exports reports 1346+1350. Verification: both spec pins + full unittest discover -s tests.
+- review-impl-slice17 (opus high, cap 100, blocked_by impl): pins, rules, tests, 3 probes, both suites; VERDICT.
+- Owner question #1343 still pending; not waited on (poc-retry suggestion when it leaves owner_requests.open).
+- Check next: impl done <= 5M (slice 16 was 6.83M for 98 tests; target 3.5M missed then); review <= 3M with VERDICT.
 
 ## Tried, do not repeat
-- Slice 17 rules/rows/counts/Files verified by #1346 (corpus 442 files, pylabview 2nd method): do not re-measure.
+- Slice 17 spec CLOSED (#1344/#1345, #1346, fix #1349, #1350 CLEAR): do not re-measure, re-write or re-review.
 - Binary edit re-check #1340 (0300): BDPW table and typeid probe settled for the 9 fixtures; do not rerun them.
 - Slice 16 CLOSED (spec #1330/#1331 + #1332 CLEAR, impl #1335, review #1336 CLEAR): do not redo any part.
 - Direction study 0294 done (#1313): do not repeat before slice 18 without a new question.
