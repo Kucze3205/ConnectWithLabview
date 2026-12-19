@@ -1,15 +1,13 @@
 """`read-heap-values --types`: rows, object, paging, flag form, limits, docs, pins, no pylabview and the
-suite without the environment (slice 17: U1-U11).
+suite without the environment (slice 17: U1-U10; U11 moved to slice 18 C11).
 
 Spec: docs/research/0301-reading-slice17-spec.md `## Tests`. Expected values come from the spec's row
 table (M§Layout, [C]), from hand-computed joins through the fixture's DTHP (count 4, shift 3) and its
 top list as the table states them, and from test-side builders, never from the output of the
 command under test. Nothing here needs `LABVIEW_ENVIRONMENT`; no test skips.
 """
-import ast
 import hashlib
 import json
-import os
 import re
 import subprocess
 import sys
@@ -34,9 +32,11 @@ BLOCK_KEYS = ["type", "id", "offset", "length"]
 NOTES = [
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "
     "top_index of the top-level list; pylabview's rule, not LabVIEW's meaning",
-    "type is null for rows that are not decoded typeid rows",
+    "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
+    "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
+    "reading is null unless the type code is a fixed-width scalar and the body matches its width",
 ]
 # The spec's row table: (heap, offset) -> (typeid, top, flat, code, label, size, flags,
 # enclosing[-1] name, class_name, uid, index).
@@ -157,17 +157,17 @@ class FixtureRows(Case):
         self.assertEqual(tuple(types["vctp_block"].values()), where["VCTP"])
         self.assertEqual(tuple(types["dthp_block"].values()), where["DTHP"])
 
-    def test_u3_other_rows_are_null(self):
+    def test_u3_other_rows_are_null_except_constants(self):
         for heap in ("BDHb", "FPHb"):
             for tag in (None, "OF__bounds", "OF__text", "OF__ConstValue"):
                 extra = ["--types"] + ([] if tag is None else ["--tag", tag])
                 values = self.read(FIXTURE, heap, *extra)["heap_values"]
                 self.assertEqual(list(values["types"]), TYPES_KEYS)
                 for row in values["values"]["rows"]:
-                    if row["kind"] != "typeid":
-                        self.assertIsNone(row["type"], (heap, tag, row["name"]))
-                    else:
+                    if row["kind"] in ("typeid", "const"):
                         self.assertIsInstance(row["type"], dict)
+                    else:
+                        self.assertIsNone(row["type"], (heap, tag, row["name"]))
             only = self.read(FIXTURE, heap, "--types", "--tag", "OF__typeDesc")["heap_values"]
             full = self.read(FIXTURE, heap, "--types")["heap_values"]
             by_index = {r["index"]: r for r in full["values"]["rows"] if r["name"] == "OF__typeDesc"}
@@ -288,8 +288,9 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], self.HEADING)
+        self.assertEqual(headings[-2], self.HEADING)
         section = text[text.index(self.HEADING):]
+        section = section[:section.index("\n## ", 1)]
         for word in ("--types", "read-heap-values", "type", "heap_values.types",
                      "typeid-out-of-range", "top-index-out-of-range", "type-list-malformed",
                      "No LabVIEW was run", "TD_FULL_TYPE", "enclosing"):
@@ -325,35 +326,6 @@ class NoPylabview(unittest.TestCase):
         proc = subprocess.run([sys.executable, "-I", "-B", "-c", CHILD, str(FIXTURE), FIXTURE_SHA256],
                               cwd=REPO, capture_output=True, timeout=120)
         self.assertEqual((proc.returncode, proc.stdout.strip()), (0, b"ok"), proc.stderr)
-
-
-def _count_tests(module, with_set_up_class=False):
-    """Test methods of the module file (or classes with `setUpClass`) by its syntax tree."""
-    tree = ast.parse((REPO / "tests" / module).read_text(encoding="utf-8"))
-    if with_set_up_class:
-        return sum(1 for c in tree.body if isinstance(c, ast.ClassDef)
-                   and any(isinstance(f, ast.FunctionDef) and f.name == "setUpClass" for f in c.body))
-    return sum(1 for c in tree.body if isinstance(c, ast.ClassDef)
-               for f in c.body if isinstance(f, ast.FunctionDef) and f.name.startswith("test_"))
-
-
-class SuiteWithoutEnvironment(unittest.TestCase):
-    def test_u11_the_suite_without_the_environment(self):
-        if os.environ.get("LVAGENT_SUITE_CHILD"):
-            return
-        env = {k: v for k, v in os.environ.items()
-               if k != "LABVIEW_ENVIRONMENT" and not k.startswith("PYTHON")}
-        env["LVAGENT_SUITE_CHILD"] = "1"
-        proc = subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", "tests"],
-                              cwd=REPO, env=env, capture_output=True, timeout=3000)
-        lines = proc.stderr.decode("utf-8").strip().splitlines()
-        self.assertEqual(proc.returncode, 0, "\n".join(lines[-15:]))
-        s = _count_tests("test_read_heap_types_cases.py", with_set_up_class=True)
-        f = (_count_tests("test_read_heap_types_cli.py")
-             + _count_tests("test_read_heap_types_refusals.py"))
-        self.assertEqual(lines[-1], f"OK (skipped={71 + s})")
-        ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
-        self.assertGreaterEqual(ran, 846 + f)
 
 
 if __name__ == "__main__":
