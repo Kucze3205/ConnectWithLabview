@@ -3,6 +3,10 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0299 / #1334: record 0298 accepted (8.20M). Measure #1330 done (62 turns, 2.95M, 8bc3141b; join decided IN scope,
+  DTHP rule top[shift+N-1]). Write #1331 done (46 turns, 1.15M, ebf8551c; spec 24,957 B sha256 cf8d7b90...b588, M
+  3039a930...3c13c3). Review #1332 opus (61 turns, 3.17M) VERDICT CLEAR; f1-f6 low, f7-f9 info. Checks: measure <= 3M
+  met, write <= 1.8M met, sum 4.10M <= 5M met; review 3.17M > 3M target (missed by 0.17M).
 - 0298 / #1329: record 0297 accepted (5.55M). Impl #1326 done (58 turns, 2.32M, ad189d77 merged; 780 tests env /
   765 run + 68 skip no-env; #1322 f1-f5, #1309 f1/f3/f4 applied). Review #1327 opus done (56 turns, 2.62M) VERDICT
   CLEAR at 52c20b43; f1 low (linkinfo.py:100 one blank line short), f2 info (cases.py:638 name says 4500), f3 info.
@@ -10,15 +14,14 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - 0297 / #1325: record 0296 accepted (3.53M). Write #1321 done (23 turns, 0.68M, e748ccd7; spec 23,386 B sha256
   41f3c76b...8dd7). Review #1322 opus done (53 turns, 2.06M) VERDICT CLEAR at main 0e45b235; low f1-f5 fold into
   impl, f6-f7 info. Two-session spec sum 2.47M + 0.68M = 3.15M (<= 5M target met; write <= 1.8M met).
-- 0296 / #1320: measure #1316 partial at cap (61/60, 2.47M, fa4c8025) but file complete; ordered write + review.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
 - CLOSED reader slices 1-15 (slice 15 ident labels: spec 41f3c76b, #1326 ad189d77, review #1327 CLEAR, 780 tests, 0297).
-- OPEN slice 16 G2 TypeID / VCTP type list (study 0294 rank 2, :36): 0298 orders the two-session spec + opus review.
-  Files: docs/research/0298-reading-slice16-{measurements,spec}.md. Join typeid->descriptor in scope only if the
-  measure's `## TypeID mapping` decides it; else it is slice 17. Next: review CLEAR -> one impl + opus review;
-  NOT-CLEAR -> correction of named findings + changed-scope review (caps 40); measure partial -> read file at tag.
+- OPEN slice 16 `read-type-list` (G2 TypeID, 0294 rank 2): spec cf8d7b90 + M 3039a930 CLEAR (#1332, join in
+  scope). 0299 orders ONE impl + opus review. Next: review CLEAR -> close slice 16, pick slice 17 from spec `## Gaps`
+  :132 (heap-row `type` field in read-heap-values, or payload decoding); NOT-CLEAR -> correction + changed-scope
+  review (caps 40); impl partial -> resume from its task branch, do not redo.
 - Ranked after slice 16 (0294 study): both heaps (rank 3, low value), wire decoding = research task after rank 2.
   G5 needs a name source (capability). Do not repeat the study before slice 18 without a new question.
   #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
@@ -40,14 +43,15 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0298: three chained tasks, bodies adapted from #1316/#1321/#1322 (digest of slice 15 + code anchors, 2,995 chars).
-- spec-measure-slice16 (researcher, high, cap 60): measurements file only, headings incl. `## TypeID mapping`
-  (decision by turn 25), pylabview VCTP parse as second method, `## Design facts`.
-- spec-write-slice16 (researcher, high, cap 30, after measure): spec <= 25 KB.
-- review-spec-slice16 (reviewer opus, cap 100, after write): pins both sha256, VERDICT.
-- Check next: measure <= 3M, write <= 1.8M, sum <= 5M, both done; review <= 3M with VERDICT; readiness recorded.
+0299: two chained tasks, bodies adapted from #1326/#1327 (graph built with json.dumps; spec pins re-hashed on disk).
+- impl-reader-slice16 (implementation, high, cap 150): the 14 files of spec `## Files` :121-130; T1-T15; #1332 f3-f7,
+  f9 folded (f6 = one cli.md line on DTHP version >= 8.0.0.1). Inputs 1330 actor-core-vctp.tsv, td_full_type.json,
+  1332 corpus.json; report #1332 exported. Carried #1327 f1/f2 NOT folded (linkinfo.py and cases.py not in Files).
+- review-impl-slice16 (reviewer opus, cap 100, after impl): pins, probes Actor Core --typeid 1/134/135, VERDICT.
+- Check next: impl <= 3.5M and done with both run counts; review <= 3M with VERDICT.
 
 ## Tried, do not repeat
+- Slice 16 spec CLOSED (measure #1330, write #1331, review #1332 CLEAR): do not re-measure or re-review the spec.
 - Direction study 0294 done (#1313): do not repeat before slice 18 without a new question.
 - Slice 15 CLOSED (spec #1316/#1321 + #1322 CLEAR, impl #1326, review #1327 CLEAR): do not redo any part.
 - Slice 14 CLOSED (spec #1305 CLEAR, impl #1308, review #1309 CLEAR): do not re-implement, re-measure or re-review.
