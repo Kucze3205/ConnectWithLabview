@@ -11,8 +11,10 @@ returns `(result, exit_code)` and never raises for a refusal; `collect` is pure 
 decompressed heap.
 """
 import hashlib
+import math
 import os
 import stat
+import struct
 
 from lvagent import family, heapnames, heapread, heaprefs, rsrcread, typelist, typenames, xmlread
 
@@ -37,12 +39,32 @@ TYPES_LIMITS = (
     "checked against the file; the label is pylabview's TD_FULL_TYPE name and not a LabVIEW type "
     "name. The node a row types (its parent) and the meaning of a TypeID are not claimed. "
     "Descriptor flags and payloads are not decoded.")
+CONST_LIMITS = (
+    "Exception to the sentences above on the type of a constant and on the node a row types: the type "
+    "of an OF__ConstValue row is its parent's first OF__typeDesc child, by the parser's rule. A reading "
+    "is the parser's rule at the width of that type code, checked against the file. No LabVIEW meaning "
+    "of the value, of the constant or of the type is claimed.")
 TYPES_NOTES = [
     next(n for n in typelist.NOTES if n.startswith("typeid rule:")),
-    "type is null for rows that are not decoded typeid rows",
+    "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
+    "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
+    "reading is null unless the type code is a fixed-width scalar and the body matches its width",
 ]
+
+# type_code -> (form, width, struct format or None for the Boolean rule)
+_FORMS = {
+    0x01: ("int8", 1, ">b"), 0x02: ("int16", 2, ">h"), 0x03: ("int32", 4, ">i"),
+    0x04: ("int64", 8, ">q"),
+    0x05: ("uint8", 1, ">B"), 0x06: ("uint16", 2, ">H"), 0x07: ("uint32", 4, ">I"),
+    0x08: ("uint64", 8, ">Q"),
+    0x09: ("float32", 4, ">f"), 0x0A: ("float64", 8, ">d"),
+    0x15: ("uint8", 1, ">B"), 0x16: ("uint16", 2, ">H"), 0x17: ("uint32", 4, ">I"),
+    0x21: ("boolean", 1, None),
+}
+BODY_KEEP = 9  # a reading needs at most width + 1 = 9 bytes
+_UNSET = object()
 
 # (name, tag, kind, decoded_when, source, widths)
 _TABLE = (
@@ -66,7 +88,7 @@ _BY_TAG = {t: (i, n, k, w) for i, (n, t, k, _d, _s, w) in enumerate(_TABLE)}
 def new_values_result(command, path=None, types=False):
     """The 17-field result of `read-heap-values` with the values limits text (longer with `types`)."""
     result = xmlread.new_result(command, path, heap_values=True)
-    result["limits"] = LIMITS + " " + TYPES_LIMITS if types else LIMITS
+    result["limits"] = LIMITS + " " + TYPES_LIMITS + " " + CONST_LIMITS if types else LIMITS
     return result
 
 
@@ -91,7 +113,7 @@ def _decode(kind, body):
     return {kind: int.from_bytes(body, "big", signed=True)}
 
 
-def collect(h, tag, offset, limit):
+def collect(h, tag, offset, limit, types=False):
     """`(framing counters, summary, values block)` of the decompressed heap `h`.
 
     One pass over `heapread.walk(h)`; raises `heapread.Stop` at the first failing entry. Memory
@@ -101,7 +123,7 @@ def collect(h, tag, offset, limit):
     stop = offset + limit
     decoded = [0] * len(_TABLE)
     raw = [0] * len(_TABLE)
-    stack = []  # the open entries: (index, name, tag, class, uid, class context in force inside)
+    stack = []  # the open entries: [index, name, tag, class, uid, class context in force inside, first typeDesc typeid]
     context = heapnames.DEFAULT_CONTEXT
     rows = []
     ref = 0
@@ -121,7 +143,7 @@ def collect(h, tag, offset, limit):
                 uid = _last(pairs, UID)
             if cls is not None:
                 context = heapnames.class_context(etag, cls)
-            stack.append((index, name, etag, cls, uid, context))
+            stack.append([index, name, etag, cls, uid, context, _UNSET])
             continue
         if body is None:
             continue
@@ -132,6 +154,8 @@ def collect(h, tag, offset, limit):
         if kind == "text" and context != TEXT_CONTEXT:
             continue
         ok = len(body) in widths
+        if types and kind == "typeid" and stack and stack[-1][6] is _UNSET:
+            stack[-1][6] = int.from_bytes(body, "big", signed=True) if ok else None
         reason = None if ok else "length"
         if ok and kind == "text" and max(body) > 0x7F:
             ok, reason = False, "encoding"
@@ -147,13 +171,17 @@ def collect(h, tag, offset, limit):
                           "class_name": (None if s_cls is None
                                          else heapnames.class_name(s_tag, s_cls)),
                           "uid": s_uid}
-                         for (s_index, s_name, s_tag, s_cls, s_uid, _ctx) in stack[-ENCLOSING_LIMIT:]]
-            rows.append({"ref": ref, "index": index, "offset": start, "depth": depth,
-                         "tag": etag, "name": name, "kind": kind,
-                         "state": "decoded" if ok else "raw",
-                         "reason": reason,
-                         "body": heapread._body(h, end - len(body), len(body)),
-                         "value": value, "enclosing": enclosing})
+                         for (s_index, s_name, s_tag, s_cls, s_uid, _ctx, _td) in stack[-ENCLOSING_LIMIT:]]
+            row = {"ref": ref, "index": index, "offset": start, "depth": depth,
+                   "tag": etag, "name": name, "kind": kind,
+                   "state": "decoded" if ok else "raw",
+                   "reason": reason,
+                   "body": heapread._body(h, end - len(body), len(body)),
+                   "value": value, "enclosing": enclosing}
+            if types and kind == "const":
+                row["_td"] = stack[-1][6] if stack else _UNSET
+                row["_body"] = bytes(body) if len(body) <= BODY_KEEP else None
+            rows.append(row)
         ref += 1
     total = ref
     by_name = [{"name": row[0], "kind": row[2], "decoded": decoded[i], "raw": raw[i]}
@@ -168,6 +196,29 @@ def collect(h, tag, offset, limit):
              "next_offset": offset + len(rows) if offset + len(rows) < total else None,
              "enclosing_limit": ENCLOSING_LIMIT, "rows": rows}
     return framing, summary, block
+
+
+def _reading(code, body):
+    """`(reading, reading_reason)` of `body` (bytes, or None when longer than `BODY_KEEP`) at `code`."""
+    form = _FORMS.get(code)
+    if form is None:
+        return None, "type-not-scalar"
+    name, width, fmt = form
+    if body is None or len(body) not in (width, width + 1):
+        return None, "width-mismatch"
+    if len(body) == width + 1:
+        if any(body):
+            return None, "width-mismatch"
+        value = {"float32": 0.0, "float64": 0.0, "boolean": False}.get(name, 0)
+    elif fmt is None:
+        if body[0] > 1:
+            return None, "boolean-range"
+        value = bool(body[0])
+    else:
+        value = struct.unpack(fmt, body)[0]
+        if isinstance(value, float) and not math.isfinite(value):
+            return None, "float-nonfinite"
+    return {"form": name, "width": width, "body_width": len(body), "value": value}, None
 
 
 def attach_types(raw, blocks, rows):
@@ -186,10 +237,18 @@ def attach_types(raw, blocks, rows):
         raise rsrcread.Refusal("type-list-malformed", str(exc))
     memo = {}
     for row in rows:
-        if row["kind"] != "typeid" or row["state"] != "decoded":
+        td = row.pop("_td", _UNSET)
+        body = row.pop("_body", None)
+        if row["kind"] == "const":
+            typeid = None if td is _UNSET else td
+        elif row["kind"] == "typeid" and row["state"] == "decoded":
+            typeid = row["value"]["typeid"]
+        else:
+            typeid = None
+        if typeid is None:
             row["type"] = None
             continue
-        joined = typelist.resolve_typeid(row["value"]["typeid"], count, shift, parsed.top)
+        joined = typelist.resolve_typeid(typeid, count, shift, parsed.top)
         flat = joined["flat_index"]
         if flat is not None and flat not in memo:
             memo[flat] = parsed.row(flat)
@@ -199,6 +258,13 @@ def attach_types(raw, blocks, rows):
                        "type_label": found["type_label"] if found else None,
                        "size": found["size"] if found else None,
                        "flags": found["flags"] if found else None}
+        if row["kind"] == "const":
+            if not joined["resolved"]:
+                reading, reason = None, "type-unresolved"
+            else:
+                reading, reason = _reading(row["type"]["type_code"], body)
+            row["type"]["reading"] = reading
+            row["type"]["reading_reason"] = reason
     return {
         "vctp_block": typelist._block(vctp),
         "dthp_block": typelist._block(dthp),
@@ -215,7 +281,7 @@ def values(raw, heap, tag, offset, limit, types=False):
     block, payload = heapread.select_block(raw, blocks, heap)
     try:
         h, declared = heapread.decompress(payload, heap)
-        framing, summary, page = collect(h, tag, offset, limit)
+        framing, summary, page = collect(h, tag, offset, limit, types)
     except heapread.Stop as stop:
         where = f" (entry_offset {stop.offset})" if stop.offset is not None else ""
         raise rsrcread.Refusal(stop.reason, f"{heap}: {stop.text}{where}")
