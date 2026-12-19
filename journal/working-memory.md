@@ -3,6 +3,11 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0301 / #1342: record 0300 accepted (3.38M). Re-check #1340 done (74 turns, 2.58M <= 3M met, 712cc5bd):
+  docs/research/0300-binary-edit-recheck.md `Verdict: partial`. BDPW 1/2 match 9/9 (salt 0,0,0, no LIBN); ConstValue
+  typeid 4 -> NumInt32 (sibling inference); candidate A differs from constant-2 only in LVSR (byte 26 + 3 md5 regions),
+  RTSG GUID, HIST byte 11, name byte; candidate B (LVSR of constant-2) only RTSG/HIST/name. Candidates: release
+  iter-0300 assets 1340-candidate-constant-1-separate.vi (77b3730b...), 1340-candidate-b-lvsr2.vi (15c1819d...).
 - 0300 / #1339: record 0299 accepted (10.38M). Impl #1335 done (101 turns, 6.83M, f944272c merged; 878 tests env /
   846 run + 71 skip no-env; #1332 f3-f7, f9 folded). Review #1336 opus done (54 turns, 2.79M) VERDICT CLEAR at f565902c;
   f1 low (tests/test_read_type_list_cases.py:164-169 dead helper corpus_file), f2-f3 info. Checks: review <= 3M met;
@@ -11,21 +16,17 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   DTHP rule top[shift+N-1]). Write #1331 done (46 turns, 1.15M, ebf8551c; spec 24,957 B sha256 cf8d7b90...b588, M
   3039a930...3c13c3). Review #1332 opus (61 turns, 3.17M) VERDICT CLEAR; f1-f6 low, f7-f9 info. Checks: measure <= 3M
   met, write <= 1.8M met, sum 4.10M <= 5M met; review 3.17M > 3M target (missed by 0.17M).
-- 0298 / #1329: record 0297 accepted (5.55M). Impl #1326 done (58 turns, 2.32M, ad189d77 merged; 780 tests env /
-  765 run + 68 skip no-env; #1322 f1-f5, #1309 f1/f3/f4 applied). Review #1327 opus done (56 turns, 2.62M) VERDICT
-  CLEAR at 52c20b43; f1 low (linkinfo.py:100 one blank line short), f2 info (cases.py:638 name says 4500), f3 info.
-  Policymaker #1324: no orders. Checks met: impl <= 3.5M, review <= 3M.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
 - CLOSED reader slices 1-16 (slice 16 read-type-list: spec cf8d7b90, #1335 f944272c, review #1336 CLEAR, 878 tests, 0299).
-- OPEN binary constant-edit re-check (Policymaker #1338), ordered 0300 as one researcher task. Reason: 0106 was
-  source-blocked on BDPW 1/2 and ConstValue typeid; both sources exist now. Next: `Verdict:` line in
-  docs/research/0300-binary-edit-recheck.md. reproduced -> tell the Policymaker (owner LabVIEW check of the candidate);
-  partial -> name the remaining unexplained resource, decide one follow-up or close; blocked -> slice 17.
-  Task partial at turn 50 -> finisher from its branch (cap 30), no re-measuring.
-- NEXT slice 17 (after the re-check): from slice 16 spec `## Gaps` :132 (heap-row `type` field in read-heap-values via
-  the typeid join, or payload decoding). Two-session spec chain as before.
+- WAITING owner check of the binary edit (question request from #1342, 0301). Re-check #1340 `partial`: unexplained
+  LVSR/RTSG/HIST. Follow-up = owner opens candidates A/B in LabVIEW (only LabVIEW can decide). No further offline
+  measurement of LVSR/RTSG/HIST (do not chain measurements) unless the owner answer shows they are checked. Answer
+  loads unbroken with 2 -> tell the Policymaker (POC logic edit retry); fails -> source question for those fields.
+- OPEN slice 17 spec chain, ordered 0301: measure (cap 60) -> write (cap 30) -> opus review. Choice (a) type per
+  OF__typeDesc row of read-heap-values via the slice 16 join (default) or (b) payload decoding. Files
+  docs/research/0301-reading-slice17-{measurements,spec}.md. CLEAR -> one impl + opus review next.
 - Ranked after slice 16 (0294 study): both heaps (rank 3, low value), wire decoding = research task after rank 2.
   G5 needs a name source (capability). Do not repeat the study before slice 18 without a new question.
   #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
@@ -44,17 +45,18 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - BLOCKED: native rows (capability #169); single lineage (owner material R4b); write-task coverage (owner_paths).
 - Carried low (benchmark): #954 f3,f5-f7; #948 f2-f4; #964 f4; #942 f2; #920 f1; #916 f2-f4; #809 f2,f4; #763 f6.
 - No-environment limit: score.py needs LABVIEW_ENVIRONMENT; the epilogue runs Verification without it (#1096).
-- Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0295.
+- Owner: #618 declined human C1; #532 approved; #430 declined. 0301: question to open the #1340 candidates.
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0300: one task (slice 17 waits for its verdict, per #1338). Graph built with json.dumps from a local script.
-- binary-edit-recheck (researcher, default Sonnet, high, cap 60 target 45, checkpoints turns 10/15/50): BDPW 1/2
-  recompute on 9 fixtures, ConstValue typeid via read-type-list, offline 1->2 candidate diffed against constant-2-separate;
-  one file docs/research/0300-binary-edit-recheck.md <= 12 KB with `Verdict:` line; candidate VI only in artifacts.
-- Check next: done/partial, Verdict line, cost <= 3M cache_read.
+0301: three chained tasks + one owner question. Graph built with json.dumps from .session/mkgraph.py.
+- spec-measure-slice17 (researcher, Sonnet high, cap 60 target 45, checkpoints 10/15/50) -> measurements <= 12 KB with
+  `## Choice` and `## Design facts`. spec-write-slice17 (cap 30) -> spec <= 25 KB. spec-review-slice17 (opus, cap 100).
+- requests.json question: owner opens the two #1340 candidates in LabVIEW 2026, reports load/broken arrow/value.
+- Check next: measure <= 3M, write <= 1.8M, sum <= 5M, both done; review <= 3M with VERDICT; owner answer in state.
 
 ## Tried, do not repeat
+- Binary edit re-check #1340 (0300): BDPW table and typeid probe settled for the 9 fixtures; do not rerun them.
 - Slice 16 CLOSED (spec #1330/#1331 + #1332 CLEAR, impl #1335, review #1336 CLEAR): do not redo any part.
 - Direction study 0294 done (#1313): do not repeat before slice 18 without a new question.
 - Slice 15 CLOSED (spec #1316/#1321 + #1322 CLEAR, impl #1326, review #1327 CLEAR): do not redo any part.
