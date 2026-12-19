@@ -155,19 +155,13 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   review #1252 CLEAR, 623 tests) 0281. Reader slice 12 spec chain, `read-heap-values` (spec #1256, review #1261
   NOT-CLEAR, correction #1264, review #1265 CLEAR at ce14fe27; spec sha256 `96827d0c…8bb8`, measurements
   `9914d8dc…774c`) 0284; implementation #1270 (770aa137, 682 tests), review #1271 CLEAR 0285.
-- **Next: finish reader slice 14, linker records (Policymaker #1298).** Slice 13 closed (#1290 c87239cf, review
-  #1291 CLEAR) 0289. Slice 14 spec `docs/research/0290-reading-slice14-spec.md` (`b5ea6786…`) and measurements
-  (`d8f82fd9…`) are on main; review #1296 is NOT-CLEAR: f1 high (`tests/test_read_heap_values_cli.py:138-139` missing
-  from `## Files`), f2-f5 medium, f6-f8 low (report #1296 `## Findings`). Order the small correction of f1-f5 (f6-f8
-  optional) + changed-scope review ("Spec corrections are small"), then after CLEAR one implementation + its opus
-  review. No corpus re-run: #1296 reproduced every count.
-- **Prepared pylabview (from iteration 0291).** `policy/prepare.sh` now fetches pylabview commit 5f20e23d (MIT, the
-  same commit as `docs/research/poc/source-provenance.json`) to `@environment/pylabview/`; check
-  `@environment/pylabview-readiness.json` `status: ready` first (a failed fetch says `unavailable`). It has
-  `LVblock.py`, `LVdatatype.py`, `LVdatatyperef.py`, `LVlinkinfo.py` and `modRSRC.py`, 130-400 KB each: tasks
-  Grep them and read sections, never whole files. This unblocks G2 TypeID types; `LVlinkinfo.py` can name the
-  slice 14 idents (its `## Gaps`). The first task that uses it records the readiness status in its report; if it is
-  `unavailable`, that task reports `blocked` with the error. Other later candidates: G5 primitive names; both heaps in one call.
+- **Next: finish reader slice 13, `OF__text` rows (Policymaker #1284).** Spec `docs/research/0286-reading-slice13-spec.md`
+  (`912bb1d1…`) and measurements (`ca2e7930…`) are on main; review #1282 is NOT-CLEAR: f1 medium (tag 3 is also
+  `OF__text` under class 0; restrict to `("class", 1)`, fix the `:1121` cite, add a T2 case), f2 low (`cli.py:493`
+  "all eight"), f3 low and f4 nit optional. Order the small correction + changed-scope review ("Spec corrections are
+  small"), then after CLEAR one implementation + its opus review. No corpus re-run: #1282 confirmed the counts.
+  Later candidates: G2 TypeID types needs pylabview 5f20e23d `LVblock.py` and `LVdatatype.py` pinned under
+  `docs/research/poc/` first (#1280 Discoveries; public upstream); G5 primitive names; both heaps in one call.
 - **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
   separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
   #1146 finding 1 (U13 no-native-claim check missing on three [env] results,
