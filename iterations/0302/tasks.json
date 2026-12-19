@@ -1,0 +1,84 @@
+[
+ {
+  "id": "spec-fix-slice17",
+  "title": "Reader slice 17 spec: correct review #1346 findings 1-4",
+  "role": "researcher",
+  "effort": "high",
+  "body": "## Goal\nCorrect only the findings of spec review #1346 (VERDICT NOT-CLEAR) in the reader slice 17 spec `docs/research/0301-reading-slice17-spec.md` (sha256 `f2f89161...9005`, 21,013 B), so that its tests can pass as written. The review found the rules, rows, counts and `## Files` correct; do not change them. Measure nothing new.\nExpected gain: a spec whose U3 and U11 can pass; the changed-scope review in this graph then returns CLEAR and the next iteration orders the one implementation task. Check: this session <= 1M cache_read and `done`; the report names the new sha256 of both files.\n## Acceptance\n- [ ] Finding 1 (major, spec line 103, U11): replace `K == 71 + e` and `N - K >= 846` with the review's fix: a `setUpClass` SkipTest counts one skip per skipped class and its tests are not in `Ran`; so K == 71 + the number of skipped classes in `tests/test_read_heap_types_cases.py`, and N >= 846 + the number of new [fix] tests (measured base without the environment: `Ran 846`, `OK (skipped=71)`, input `1346-suite-noenv.txt`). Or drop U11 and say why in one line.\n- [ ] Finding 2 (medium, line 95, U3): `--tag` renumbers `ref` (`src/lvagent/heapvalues.py:130-131,145`); match the filtered typeDesc rows to the unfiltered ones by `index` or `offset` and compare rows without `ref` (input `1346-rows.txt`: unfiltered refs 2 and 7, filtered 0 and 1).\n- [ ] Finding 3 (low, line 113, E5): state whether `--tag OF__typeDesc` is used and that only `heap_values.values.rows` are compared, serialized with `separators=(\",\",\":\")`; keep the bound only with a margin the review's figures support (with the tag about 103,174 B of 105,600 B; without it 62,078 B; inputs `1346-e5.py`, `1346-cmp.txt`).\n- [ ] Finding 4 (low, wording, spec line 37 and `docs/research/0301-reading-slice17-measurements.md` line 19): pylabview `LVheap.py:1969-1979` is a method of `HeapNodeTDDataFill` and applies the parent's typeDesc child to the DataFill node; say that \"typed node = parent\" is this spec's label, not pylabview's statement. One-line edits only.\n- [ ] Optional info: spec line 136 gap (13 files with DTHP count 0) is now measured by #1346 (all 442 files have one VCTP and one DTHP that parse; the 13 have count 0); you may update that line citing review #1346.\n- [ ] No other line of either file changes; spec stays <= 25 KB; `src/`, `tests/`, `benchmark/protocol.md` unchanged. The report gives both new sha256 and the changed line numbers.\n## Verification\n`python3 -c \"import sys; t=open('docs/research/0301-reading-slice17-spec.md', encoding='utf-8').read(); assert len(t.encode()) in range(25601); assert '71 + e' not in t; assert 'unfiltered call at the same' not in t; print('slice 17 spec correction: OK')\"`\n## Context\n- Review #1346 report (staged by exports; check `.session/exports/manifest.json`): the four findings with their fixes, quoted above.\n- Inputs `.session/inputs/1346-rows.txt`, `1346-suite-noenv.txt`, `1346-e5.py`, `1346-cmp.txt`: the reviewer's probe output behind findings 1-3.\n- Spec headings: Scope :5, Interface :11, Refusals :53, Cost bound :66, Tests :72, Files :115, Gaps :132.\n## Budget\n- Turn cap: 40\n- Read only the cited spec lines (37, 95, 103, 113, 136 and their paragraph), measurements line 19, `src/lvagent/heapvalues.py:125-150`, and the four inputs. Do not read the whole spec or the earlier slice specs. Do not cat the issue or SKILL.\n- No measurement scripts; you may run the existing suite once without `LABVIEW_ENVIRONMENT` only if you need the skip count by class (`python3 -B -m unittest discover -s tests`).\n",
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1346,
+    "name": "rows.txt"
+   },
+   {
+    "issue": 1346,
+    "name": "suite-noenv.txt"
+   },
+   {
+    "issue": 1346,
+    "name": "e5.py"
+   },
+   {
+    "issue": 1346,
+    "name": "cmp.txt"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1346
+    ]
+   }
+  ],
+  "issue": 1349
+ },
+ {
+  "id": "spec-fix-review-slice17",
+  "title": "Review the slice 17 spec correction (changed scope)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "body": "## Goal\nChanged-scope review of the slice 17 spec correction (the task this one is blocked by). Check only the lines the correction changed in `docs/research/0301-reading-slice17-spec.md` and `docs/research/0301-reading-slice17-measurements.md` against the four findings of review #1346. Report, do not fix. Pin the sha256 of both files on the merged commit yourself.\nExpected gain: VERDICT CLEAR, so the next iteration orders the one slice 17 implementation task citing the pinned sha256. Check: VERDICT line present; this session <= 1.2M cache_read.\n## Acceptance\n- [ ] Report the commit, both sha256 and sizes (spec <= 25 KB); diff both files against `f2f891610ea4417ffe2026752fa7b2f2b5bf1f23240ab10aa76751980d179005` / `9db00c4c12652245b272e89615850ab5631e55263ebaeb19ad707d6615410898` (commit cd1ab820) and list every changed line; flag any change outside findings 1-4 and the optional line 136 gap.\n- [ ] Finding 1 (U11): the new expected K and N follow from the base `Ran 846`, `OK (skipped=71)` (input `1346-suite-noenv.txt`) and one skip per skipped class; you may rerun `1346-run_suite.py` once.\n- [ ] Finding 2 (U3): the match key is not `ref`; check it against `1346-rows.txt` (or one rerun of `1346-probe17.py`).\n- [ ] Finding 3 (E5): the tag and the compared bytes are stated; the bound holds for the review's figures (rerun `1346-e5.py` once if the bound changed).\n- [ ] Finding 4: wording only; `LVheap.py:1969-1979` is no longer described as the typed node reading its own child.\n- [ ] Findings in `.session/report.md` with the last line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`; evidence only in `.session/artifacts/`. No repository file written.\n## Verification\n`python3 -c \"import os; assert os.path.exists('docs/research/0301-reading-slice17-spec.md') and os.path.exists('docs/research/0301-reading-slice17-measurements.md'); print('files present')\"`\n## Context\n- Review #1346 report (staged by exports): the findings and probe names. Its artifacts are inputs `.session/inputs/1346-*`.\n- The correction's report (blocked_by task in this graph): its changed line numbers.\n- pylabview: check `@environment/pylabview-readiness.json` `status: ready` before reading `LVheap.py:1960-1985`.\n## Budget\n- Turn cap: 40\n- Run only the reviewer probes named above, once each. Do not re-review the unchanged rules, rows, counts or `## Files` (closed by #1346). Read only changed lines and their paragraphs. Do not cat the issue or SKILL.\n",
+  "blocked_by": [
+   "spec-fix-slice17"
+  ],
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1346,
+    "name": "rows.txt"
+   },
+   {
+    "issue": 1346,
+    "name": "suite-noenv.txt"
+   },
+   {
+    "issue": 1346,
+    "name": "e5.py"
+   },
+   {
+    "issue": 1346,
+    "name": "run_suite.py"
+   },
+   {
+    "issue": 1346,
+    "name": "probe17.py"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1346
+    ]
+   }
+  ],
+  "issue": 1350
+ }
+]
