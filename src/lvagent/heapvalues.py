@@ -14,7 +14,7 @@ import hashlib
 import os
 import stat
 
-from lvagent import family, heapnames, heapread, heaprefs, rsrcread, xmlread
+from lvagent import family, heapnames, heapread, heaprefs, rsrcread, typelist, typenames, xmlread
 
 EXIT_OK = xmlread.EXIT_OK
 DEFAULT_LIMIT = heapread.DEFAULT_LIMIT
@@ -31,6 +31,18 @@ LIMITS = (
     "raw in read-heap-tree. A text value is the parser's reading of ASCII bytes; the code page of the file "
     "is not read, so bytes above 0x7F stay raw. No claim is made of which object a text belongs to, "
     "or whether it is a label, a caption or a free label.")
+
+TYPES_LIMITS = (
+    "With --types a type is the parser's join rule (DTHP count and index shift, then the top list) "
+    "checked against the file; the label is pylabview's TD_FULL_TYPE name and not a LabVIEW type "
+    "name. The node a row types (its parent) and the meaning of a TypeID are not claimed. "
+    "Descriptor flags and payloads are not decoded.")
+TYPES_NOTES = [
+    next(n for n in typelist.NOTES if n.startswith("typeid rule:")),
+    "type is null for rows that are not decoded typeid rows",
+    "flags and descriptor payloads are not decoded",
+    "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
+]
 
 # (name, tag, kind, decoded_when, source, widths)
 _TABLE = (
@@ -51,10 +63,10 @@ RULE_NAMES = tuple(row[0] for row in _TABLE)
 _BY_TAG = {t: (i, n, k, w) for i, (n, t, k, _d, _s, w) in enumerate(_TABLE)}
 
 
-def new_values_result(command, path=None):
-    """The 17-field result of `read-heap-values` with the values limits text."""
+def new_values_result(command, path=None, types=False):
+    """The 17-field result of `read-heap-values` with the values limits text (longer with `types`)."""
     result = xmlread.new_result(command, path, heap_values=True)
-    result["limits"] = LIMITS
+    result["limits"] = LIMITS + " " + TYPES_LIMITS if types else LIMITS
     return result
 
 
@@ -158,7 +170,46 @@ def collect(h, tag, offset, limit):
     return framing, summary, block
 
 
-def values(raw, heap, tag, offset, limit):
+def attach_types(raw, blocks, rows):
+    """Set `type` on every row of the page and return the `types` object; raises `rsrcread.Refusal`
+    for a VCTP or DTHP the slice 16 reader refuses."""
+    vctp, vctp_payload = heapread.select_block(raw, blocks, "VCTP")
+    dthp, dthp_payload = heapread.select_block(raw, blocks, "DTHP")
+    try:
+        data, _declared = heapread.decompress(vctp_payload, "VCTP")
+    except heapread.Stop as stop:
+        raise rsrcread.Refusal(stop.reason, stop.text)
+    try:
+        parsed = typelist.parse_vctp(data)
+        count, shift, _trailing = typelist.parse_dthp(dthp_payload)
+    except typelist.Malformed as exc:
+        raise rsrcread.Refusal("type-list-malformed", str(exc))
+    memo = {}
+    for row in rows:
+        if row["kind"] != "typeid" or row["state"] != "decoded":
+            row["type"] = None
+            continue
+        joined = typelist.resolve_typeid(row["value"]["typeid"], count, shift, parsed.top)
+        flat = joined["flat_index"]
+        if flat is not None and flat not in memo:
+            memo[flat] = parsed.row(flat)
+        found = memo.get(flat)
+        row["type"] = {**joined,
+                       "type_code": found["type_code"] if found else None,
+                       "type_label": found["type_label"] if found else None,
+                       "size": found["size"] if found else None,
+                       "flags": found["flags"] if found else None}
+    return {
+        "vctp_block": typelist._block(vctp),
+        "dthp_block": typelist._block(dthp),
+        "heap_slice": {"count": count, "index_shift": shift},
+        "flat_count": parsed.flat_count,
+        "top_count": parsed.top_count,
+        "notes": list(TYPES_NOTES),
+    }
+
+
+def values(raw, heap, tag, offset, limit, types=False):
     """The `heap_values` object of a successful read; raises `rsrcread.Refusal` for a refused file."""
     _, blocks = rsrcread.parse(raw)
     block, payload = heapread.select_block(raw, blocks, heap)
@@ -168,7 +219,8 @@ def values(raw, heap, tag, offset, limit):
     except heapread.Stop as stop:
         where = f" (entry_offset {stop.offset})" if stop.offset is not None else ""
         raise rsrcread.Refusal(stop.reason, f"{heap}: {stop.text}{where}")
-    return {
+    attached = attach_types(raw, blocks, page["rows"]) if types else None
+    out = {
         "selected": heap,
         "block": {k: block[k] for k in ("type", "id", "offset", "length")},
         "save_versions": rsrcread.save_versions(raw, blocks),
@@ -181,11 +233,15 @@ def values(raw, heap, tag, offset, limit):
         "summary": summary,
         "values": page,
     }
+    if types:
+        out["types"] = attached
+    return out
 
 
-def read_heap_values(command, path, heap, tag, expect_sha256, offset=0, limit=DEFAULT_LIMIT):
+def read_heap_values(command, path, heap, tag, expect_sha256, offset=0, limit=DEFAULT_LIMIT,
+                      types=False):
     """Run `read-heap-values` on the file `path`; see the check order of the spec."""
-    result = new_values_result(command, path)
+    result = new_values_result(command, path, types)
     try:
         st = os.lstat(path)
     except OSError as exc:
@@ -212,7 +268,7 @@ def read_heap_values(command, path, heap, tag, expect_sha256, offset=0, limit=DE
         return xmlread._finish(result, "original-hash",
                                f"file sha256 {result['sha256']} != expected {expect_sha256}")
     try:
-        result["heap_values"] = values(data, heap, tag, offset, limit)
+        result["heap_values"] = values(data, heap, tag, offset, limit, types)
     except rsrcread.Refusal as refusal:
         return xmlread._finish(result, refusal.reason, refusal.message)
     result["status"] = "read"

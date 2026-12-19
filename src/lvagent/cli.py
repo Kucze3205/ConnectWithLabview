@@ -501,6 +501,9 @@ def build_parser():
                    default=heapvalues.DEFAULT_LIMIT,
                    help=f"rows per page, 1 to {heapvalues.MAX_LIMIT} (default "
                         f"{heapvalues.DEFAULT_LIMIT})")
+    p.add_argument("--types", action="store_true",
+                   help="add a type to every row: the descriptor an OF__typeDesc TypeID joins to "
+                        "by the slice 16 rule, null for other rows")
     p = sub.add_parser("find-declared-references",
                        help="list the files of a manifest that declare a string equal to NAME "
                             "(declared strings, not resolved dependencies)")
@@ -607,7 +610,7 @@ def main(argv=None):
             elif args.command in HEAP_VALUES_COMMANDS:
                 result, code = heapvalues.read_heap_values(
                     args.command, args.file, args.heap, args.tag, args.expect_sha256,
-                    args.offset, args.limit)
+                    args.offset, args.limit, types=args.types)
             elif args.command in LINK_COMMANDS:
                 result, code = linkinfo.read_link_entries(
                     args.command, args.file, args.expect_sha256, args.offset, args.limit)

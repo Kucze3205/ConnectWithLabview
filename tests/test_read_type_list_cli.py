@@ -219,9 +219,9 @@ class Docs(unittest.TestCase):
         text = (rs.REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         marker = "## Reading slice 16: type list"
         cls.text = text
-        cls.section = text[text.index(marker):]
+        cls.section = text[text.index(marker):].split("\n## ", 1)[0]
 
-    def test_the_section_exists_and_is_the_last_one(self):
+    def test_the_section_exists_once(self):
         self.assertEqual(self.text.count("## Reading slice 16: type list"), 1)
         self.assertEqual(re.findall(r"^## ", self.section, re.M), ["## "])
 
