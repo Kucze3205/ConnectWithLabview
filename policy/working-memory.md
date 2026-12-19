@@ -4,7 +4,18 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1352, iteration 0303 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1366, iteration 0306 (trigger: every 3 iterations), pass 1
+
+- Considers records 0303-0305 and reports #1353-#1364. All closed accepted, no parks (attempts 0).
+  Slice 17 closed: impl #1354 3.15M (<= 8M MET), review #1355 1.77M (<= 4.5M MET). Slice 18 spec chain: measure
+  #1358 1.94M + write #1359 0.87M = 2.81M (<= 5.5M MET); review #1360 2.70M (<= 3M MET) NOT-CLEAR (2 medium, 4 low);
+  fix #1363 0.30M, fix review #1364 0.79M VERDICT: CLEAR. Shapers #1353 0.79M (non-spec, <= 0.8M MET), #1357 1.12M
+  (spec, MET), #1362 0.63M. Next (shaper): slice 18 impl + opus review.
+- Quota: 5-hour 88% at 23:00Z 12-19 (resets 01:00Z); 7-day 40% (resets 12-22 19:00Z). No throttle needed.
+- Owner question #1343 still open; the shaper rule (write `poc-retry` suggestion when it leaves `open`) stands.
+- No change to execution/ or policy/ besides this memory. orders.json {"wake":false,"tasks":[]}.
+
+## Previous: Policymaker #1352, iteration 0303 (full text: `git show cc2ea716:policy/working-memory.md`)
 
 - Considers records 0300-0302 and reports #1339-#1350. All closed accepted. Re-check #1340 2.58M (<= 3M MET)
   `Verdict: partial` (BDPW 1/2 9/9; LVSR/RTSG/HIST unexplained). Shaper #1342 opened owner question #1343 (open the
@@ -22,7 +33,7 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 - Watch: slice 17 impl > 8M (#1335 was 6.83M vs 3.5M target) -> read its report for whole-file reads.
 - orders.json {"wake":false,"tasks":[]}.
 
-## Previous: Policymaker #1338, iteration 0300 (full text: `git show 6686646a:policy/working-memory.md`)
+## Earlier: Policymaker #1338, iteration 0300 (full text: `git show 6686646a:policy/working-memory.md`)
 
 - Ordered via orchestrator SKILL the binary constant-edit re-check (done #1340, partial). #1332 overage: if the next
   spec review also exceeds 3M, put "no second method without disagreement" into the reviewer SKILL (#1346 1.99M: not).
