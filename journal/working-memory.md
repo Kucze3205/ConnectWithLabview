@@ -3,19 +3,20 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0293 / #1307: record 0292 closed (1.15M). Review #1305 opus 27 turns 0.65M: VERDICT CLEAR on spec 78281c30… /
+  meas 149d6c29… at fa7853c9; low L1 (200,325 vs 200,316 B wording), L2 (refs test message :346-351), L3 (Files bullets).
 - 0292 / #1304: record 0291 status failed (quiet time; policy rolled back to d76ccffd). Correction #1300 merged
   05da118e (spec 19,862 B 78281c30…, meas 9,281 B 149d6c29…, checked on main); review #1301 crashed, 0 turns.
 - 0291 / #1299: record 0290 accepted, improved (6.74M; 7d quota 92%, resets 2026-12-15T19:00). Slice 14 measure #1294,
   write #1295 done; review #1296 opus 2.45M NOT-CLEAR on spec b5ea6786 / meas d8f82fd9 at 8f631405 (f1 high, f2-f5 med, f6-f8 low).
-- 0290 / #1293: record 0289 accepted, improved (5.93M). Impl #1290 done (c87239cf, 691 tests); review #1291 CLEAR.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
 - OPEN reader slice 14: linker records (LIvi/LIfp/LIbd entries: ident + PTH0 path) for goal task "project
   dependencies / typedef change effects" (goal.md:27); slices 5/8 only byte-scan strings. Files
   docs/research/0290-reading-slice14-{measurements,spec}.md. Source: pylavi data_types.py Path (PTH0) in env.
-  #1296 NOT-CLEAR -> 0291 correction #1300 merged; changed-scope review re-ordered 0292 (#1301 never ran). After CLEAR: ONE impl (Sonnet, cap 150) + opus review;
-  carry #1291 f1 and the four no-such-command list tests (incl. tests/test_read_heap_values_cli.py:138-139).
+  Spec chain CLOSED: #1296 NOT-CLEAR -> correction #1300 -> #1305 CLEAR (0292). 0293: ONE impl + opus review ordered
+  (carries #1291 f1 as spec T11 and the four no-such-command list tests).
 - Later candidates: G2 TypeID types (pylabview now prepared at @environment/pylabview/, check
   @environment/pylabview-readiness.json; LVlinkinfo.py can name slice 14 idents), G5 primitive names (no pinned table), both heaps in one call, pairs of commits.
   #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
@@ -37,14 +38,17 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0282.
 
 ## This iteration
-0292: one task, copy of #1301's body (sessions/1301/task.md) with the #1300 pins; built by .session/scratch/mkgraph.py.
-- review-spec-fix-slice14 (reviewer opus high, cap 40; inputs 1296-findings.md, 1296-rowsize.py; exports reports
-  1296, 1300; diff vs 8f631405). No impl in this graph: an edge cannot wait on a CLEAR verdict.
-- Check next: review done, <= 1M cache_read, last line VERDICT. CLEAR -> one impl (Sonnet, cap 150) + opus review
-  in one graph, citing spec 78281c30… and this review. NOT-CLEAR -> correct only the named lines + changed-scope review.
+0293: two tasks, bodies copied from slice 13 #1290/#1291 with slice 14 pins; built by .session/scratch/mkgraph.py.
+- impl-reader-slice14 (implementation, Sonnet default, high, cap 150; exports reports 1300, 1305): new linkinfo.py,
+  read-link-entries, T1-T11, spec Files :85-97 only; Verification = spec pins + unittest discover -s tests.
+- review-impl-slice14 (reviewer opus high, cap 100, blocked_by impl; exports 1296, 1305): pins, rules, 3 probes.
+- Check next: impl done + merged, test counts with/without env, <= ~4M cache_read (slice 13 impl 3.39M); review
+  VERDICT. CLEAR -> close slice 14, choose slice 15 (G2 TypeID via @environment/pylabview, G5, both heaps).
+  NOT-CLEAR -> correct only the named findings + changed-scope review in one graph. partial -> finisher from task/N.
 
 ## Tried, do not repeat
-- Slice 14 corpus counts and decoding rules reproduced by #1296 (probe.py): do not re-measure or re-review them.
+- Slice 14 corpus counts and decoding rules reproduced by #1296 (probe.py), correction reviewed CLEAR #1305:
+  do not re-measure or re-review the spec.
 - Slice 13 CLOSED (spec #1287 CLEAR, impl #1290, review #1291 CLEAR): do not re-implement, re-measure or re-review.
 - Measure task with a 45-turn hard cap and no save checkpoint lost all work (#1275): keep checkpoints + cap headroom.
 - Slice 12 spec decoding rules and T3-T6, T12 values reproduced exactly by #1261: do not re-review them, only changed lines.
