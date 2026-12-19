@@ -29,7 +29,8 @@ THIS_ACTOR = "actor-framework/Core/ActorFramework/tracing/Support/This Actor.ctl
 NOTES = ["idents are 4 bytes as stored",
          "n is a u32 as stored, not a string count",
          "a path is the stored PTH0 bytes, not a resolved file",
-         "bytes between n and the path are not decoded"]
+         "bytes between n and the path are not decoded",
+         "ident_label is pylabview's class name for (header_ident, ident), null if it has none"]
 FORBIDDEN = {"kind", "dependency", "typedef", "resolved", "exists"}
 
 
@@ -581,6 +582,20 @@ class Paging(Workspace, unittest.TestCase):
                          [(0, 0), (0, 1), (0, 2), (5, 0)])
 
 
+def in_situ_size(result, row):
+    """Bytes the row adds to `json.dumps(result, indent=2)`, less its extra indent and list marks.
+
+    The row sits 4 levels deeper than a standalone row (8 spaces a line); `rows: []` against
+    `rows: [row]` adds 16 B of list punctuation (#1309 f1).
+    """
+    entries = result["link_entries"]["entries"]
+    without = {**result, "link_entries": {**result["link_entries"],
+                                          "entries": {**entries, "rows": []}}}
+    added = len(json.dumps(result, indent=2)) - len(json.dumps(without, indent=2))
+    lines = len(json.dumps(row, indent=2).splitlines())
+    return added - 8 * lines - 16
+
+
 class ReadingWordsAndBound(Workspace, unittest.TestCase):
     """T9 [fix]: no inference words, the notes, the row size bound, 100,000 entries."""
 
@@ -595,7 +610,8 @@ class ReadingWordsAndBound(Workspace, unittest.TestCase):
         self.assertEqual(keys_at_any_depth(result) & FORBIDDEN, set())
         self.assertEqual(result["link_entries"]["notes"], NOTES)
         self.assertEqual(list(result["link_entries"]),
-                         ["blocks", "absent_blocks", "entries", "notes"])
+                         ["blocks", "absent_blocks", "entries", "notes", "label_source",
+                          "unlabelled_entries"])
         self.assertEqual(list(result["link_entries"]["entries"]),
                          ["total_entries", "offset", "limit", "returned", "next_offset",
                           "max_paths_per_entry", "max_components", "rows"])
@@ -604,8 +620,8 @@ class ReadingWordsAndBound(Workspace, unittest.TestCase):
                           "entries_found", "paths", "empty_paths", "unparsed_paths",
                           "other_path_formats"])
         self.assertEqual(list(result["link_entries"]["entries"]["rows"][0]),
-                         ["block", "block_id", "entry", "offset", "length", "ident", "n",
-                          "paths_total", "paths"])
+                         ["block", "block_id", "entry", "offset", "length", "ident",
+                          "ident_label", "n", "paths_total", "paths"])
         self.assertEqual(list(result["link_entries"]["entries"]["rows"][0]["paths"][0]),
                          ["offset", "format", "type", "type_name", "components"])
 
@@ -617,15 +633,16 @@ class ReadingWordsAndBound(Workspace, unittest.TestCase):
         row, = result["link_entries"]["entries"]["rows"]
         self.assertEqual((row["paths_total"], len(row["paths"]),
                           len(row["paths"][0]["components"])), (8, 8, 16))
-        size = len(json.dumps(row, indent=2))
-        self.assertLessEqual(size, 4500 + 6 * 32640)  # 200,340 B
+        self.assertLessEqual(in_situ_size(result, row), 4600 + 6 * 32640)  # 200,440 B
 
     def test_the_lightest_row_with_most_paths_is_within_4500_bytes(self):
         paths = [pth0(1, [b""] * 16) for _ in range(8)]
         self.assertEqual(sum(len(p) for p in paths), 8 * (8 + 4 + 16))
         raw = rsrc.build([("LIvi", 0, block(b"LVIN", [entry(b"VIPI", 255, *paths)]))])
-        row, = self.rows(raw)
-        self.assertLessEqual(len(json.dumps(row, indent=2)), 4500)
+        code, result = self.read(raw)
+        self.assertEqual(code, 0, result["message"])
+        row, = result["link_entries"]["entries"]["rows"]
+        self.assertLessEqual(in_situ_size(result, row), 4600)
 
     def test_100000_entries_return_one_page_of_1000(self):
         raw = rsrc.build([("LIvi", 0, block(b"LVIN", [entry(b"VIPI", i % 256) for i in range(100000)]))])

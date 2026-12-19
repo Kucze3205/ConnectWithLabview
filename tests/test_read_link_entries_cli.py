@@ -18,8 +18,10 @@ RESULT_KEYS = ["status", "reason", "message", "command", "path", "family", "sha2
 LIMITS = ("No LabVIEW was run. The entries are the stored linker records of the LIvi, LIfp and "
           "LIbd blocks, found by a byte scan: an ident, a number and a stored path, as bytes. A "
           "path is not a resolved file, a dependency, a class or library membership, a typedef "
-          "or a behaviour; the meaning of idents and of the bytes between them is not decoded, "
-          "and the list is not known to be complete.")
+          "or a behaviour. An ident_label is the class name that the parser pylabview gives the "
+          "stored ident in its newLinkObject function: a label of that parser, not a LabVIEW "
+          "name, dependency, sub-VI call or typedef claim. The meaning of idents and of the "
+          "bytes between them is not decoded, and the list is not known to be complete.")
 MESSAGE = "linker entries listed as stored; see notes"
 RAW = rsrc.build([("LIvi", 0, lc.block(b"LVIN", [lc.entry(b"VILB", 0, lc.pth0(1, [b"", b"A.lvclass"]))])),
                   ("LIfp", 0, lc.block(b"FPHP", [])),

@@ -14,7 +14,7 @@ import re
 import stat
 import struct
 
-from lvagent import family, rsrcread, xmlread
+from lvagent import family, linknames, rsrcread, xmlread
 
 EXIT_OK = xmlread.EXIT_OK
 MAX_SIZE = rsrcread.MAX_SIZE
@@ -29,15 +29,29 @@ PATH_TYPES = {0: "absolute", 1: "relative", 2: "not-a-path", 3: "unc"}
 LIMITS = (
     "No LabVIEW was run. The entries are the stored linker records of the LIvi, LIfp and LIbd "
     "blocks, found by a byte scan: an ident, a number and a stored path, as bytes. A path is not "
-    "a resolved file, a dependency, a class or library membership, a typedef or a behaviour; the "
-    "meaning of idents and of the bytes between them is not decoded, and the list is not known "
-    "to be complete.")
+    "a resolved file, a dependency, a class or library membership, a typedef or a behaviour. An "
+    "ident_label is the class name that the parser pylabview gives the stored ident in its "
+    "newLinkObject function: a label of that parser, not a LabVIEW name, dependency, sub-VI call "
+    "or typedef claim. The meaning of idents and of the bytes between them is not decoded, and "
+    "the list is not known to be complete.")
 NOTES = [
     "idents are 4 bytes as stored",
     "n is a u32 as stored, not a string count",
     "a path is the stored PTH0 bytes, not a resolved file",
     "bytes between n and the path are not decoded",
+    "ident_label is pylabview's class name for (header_ident, ident), null if it has none",
 ]
+LABEL_SOURCE = {
+    "source": linknames.SOURCE,
+    "source_file": linknames.SOURCE_FILE,
+    "source_function": linknames.SOURCE_FUNCTION,
+    "source_lines": linknames.SOURCE_LINES,
+    "source_sha256": linknames.SOURCE_SHA256,
+    "source_commit": linknames.SOURCE_COMMIT,
+    "note": "labels are pylabview class names (LinkObj + name) for (header_ident, ident), not "
+            "LabVIEW names and not a dependency, sub-VI call or typedef claim; null: "
+            "newLinkObject has no class for the pair",
+}
 _HEADER_IDENT = re.compile(rb"[A-Za-z0-9]{4}\Z")
 # `.` would not match n = 10 (the newline byte) without re.DOTALL: use an explicit byte class.
 _MARKER = re.compile(rb"\x00\x02[A-Za-z0-9]{4}\x00\x00\x00[\x00-\xff]")
@@ -83,8 +97,6 @@ def _path_at(span, i):
     if pos != end:
         return None
     return ptype, parts, 8 + byte_count
-
-
 
 def _scan_paths(span, base):
     """`(paths, unparsed, other)` of one entry span; `base` is the span's payload offset.
@@ -140,10 +152,11 @@ def _path_row(path):
             "type_name": "empty" if ptype is None else PATH_TYPES[ptype], "components": parts}
 
 
-def _row(block, block_id, index, entry):
+def _row(block, block_id, header_ident, index, entry):
     offset, length, ident, n, paths = entry
     return {"block": block, "block_id": block_id, "entry": index, "offset": offset,
-            "length": length, "ident": ident, "n": n, "paths_total": len(paths),
+            "length": length, "ident": ident, "ident_label": linknames.label(header_ident, ident),
+            "n": n, "paths_total": len(paths),
             "paths": [_path_row(p) for p in paths[:MAX_PATHS_PER_ENTRY]]}
 
 
@@ -161,19 +174,21 @@ def link_entries(raw, blocks, offset, limit):
                           "length": b["length"], "header_ident": ident, "header_count": count,
                           "entries_found": len(entries), "paths": paths, "empty_paths": empty,
                           "unparsed_paths": unparsed, "other_path_formats": other})
-        decoded.append((b, entries))
-    total = sum(len(e) for _, e in decoded)
+        decoded.append((b, ident, entries))
+    total = sum(len(e) for _, _, e in decoded)
     rows, skip = [], offset
-    for b, entries in decoded:
+    for b, header, entries in decoded:
         if len(rows) >= limit:
             break
         if skip >= len(entries):
             skip -= len(entries)
             continue
         for index in range(skip, min(len(entries), skip + limit - len(rows))):
-            rows.append(_row(b["type"], b["id"], index, entries[index]))
+            rows.append(_row(b["type"], b["id"], header, index, entries[index]))
         skip = 0
     present = {b["type"] for b in blocks}
+    unlabelled = sum(1 for _, header, entries in decoded for e in entries
+                     if linknames.label(header, e[2]) is None)
     return {
         "blocks": summaries,
         "absent_blocks": [t for t in BLOCKS if t not in present],
@@ -188,6 +203,8 @@ def link_entries(raw, blocks, offset, limit):
             "rows": rows,
         },
         "notes": list(NOTES),
+        "label_source": dict(LABEL_SOURCE),
+        "unlabelled_entries": unlabelled,
     }
 
 

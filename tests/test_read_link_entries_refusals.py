@@ -24,6 +24,7 @@ def livi(payload):
     return rsrc.build([("LIvi", 0, payload)])
 
 
+GOOD_BLOCK = lc.block(b"LVIN", [lc.entry(b"VIPI", 0, lc.pth0(1, [b"a.vi"]))])
 GOOD = livi(lc.block(b"LVIN", [lc.entry(b"VIPI", 0, lc.pth0(1, [b"a.vi"]))]))
 
 
@@ -163,8 +164,6 @@ class Refusals(lc.Workspace, unittest.TestCase):
         self.assertEqual(path.read_bytes(), before)
         self.assertEqual(sorted(p.name for p in self.dir.iterdir()), ["keep.vi"])
 
-
-GOOD_BLOCK = lc.block(b"LVIN", [lc.entry(b"VIPI", 0, lc.pth0(1, [b"a.vi"]))])
 
 if __name__ == "__main__":
     unittest.main()
