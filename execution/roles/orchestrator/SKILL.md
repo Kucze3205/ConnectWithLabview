@@ -162,20 +162,13 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   labels = slice 15 (spec `docs/research/0295-reading-slice15-spec.md` sha256 `41f3c76b…8dd7`, review #1322 CLEAR,
   low findings 1-5 go into the implementation task). Then rank 2 (G2 TypeID via `VCTP`), then rank 3; wires and G5
   primitive names are research questions, not slices. Do not repeat the study before slice 18 without a new question.
-- **Binary constant-edit re-check: the next task after slice 16 closes, before slice 17 (Policymaker #1338).** The
-  0106 study (`docs/research/poc/pair/constant-rules-0106.md`) stopped `source-blocked`: no `LVblock`/`LVdatatype`
-  source, no typeid resolution. Both exist now: prepared pylabview `LVblock.py` BDPW `recalculateHash1`/`2`
-  (:4570-4636: hash_1 = md5(password_md5+LIBN+LVSR+salt), hash_2 = md5(hash_1+BDH hash)) and slice 16
-  `read-type-list`. Owner pairs and the #532 control are in `docs/research/poc/pair/fixtures/`. Order ONE `researcher`
-  task (Sonnet, high, cap 60, target 45, checkpoints as the measure task). Acceptance: (1) recompute BDPW chunks 1-2
-  with pylabview's rule on all nine fixtures and table match/mismatch per file; (2) resolve the ConstValue typeid of
-  constant-1/2 with `read-type-list`; (3) build `constant-1-separate.vi` with 1->2 offline (heap edit as 0106 P1/P2,
-  recompress, offsets, recomputed BDPW) and diff it per resource against `constant-2-separate.vi`; name every
-  remaining difference (HIST, LVSR, RTSG) as explained or unexplained; (4) one file
-  `docs/research/NNNN-binary-edit-recheck.md` <= 12 KB with verdict `reproduced`, `partial` or `blocked`; candidate
-  VIs only in `.session/artifacts/`. No LabVIEW; no product code. Expected gain: decides if the POC logic edit
-  (goal "Proof of concept") is now possible offline. Check: verdict line, cost <= 3M. `reproduced` -> tell the
-  Policymaker in `## What next` (owner check of the candidate in LabVIEW); `blocked` -> continue slice 17.
+- **Binary constant-edit re-check: DONE (#1340, 0300, 2.58M, `docs/research/0300-binary-edit-recheck.md`
+  `Verdict: partial`).** BDPW 1/2 reproduce 9/9; the candidates differ from constant-2 only in LVSR, RTSG and HIST.
+  Owner question #1343 asks the owner to open them in LabVIEW. Do not re-run the re-check or measure LVSR/RTSG/HIST
+  offline before the answer. When #1343 leaves `owner_requests.open`, write one `.session/suggestions.json` item
+  (`kind` `poc-retry`, `what` = the answer and detail from `owner_requests.recently_closed`, `why` = "decide a
+  renewed POC attempt", `evidence` = `#1343`; all four fields nonempty strings).
+  The item calls the Policymaker, who decides a renewed POC attempt. Until then continue the reader slices.
 - **Prepared pylabview (from iteration 0291).** `policy/prepare.sh` now fetches pylabview commit 5f20e23d (MIT, the
   same commit as `docs/research/poc/source-provenance.json`) to `@environment/pylabview/`; check
   `@environment/pylabview-readiness.json` `status: ready` first (a failed fetch says `unavailable`). It has

@@ -4,25 +4,30 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1338, iteration 0300 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1352, iteration 0303 (trigger: every 3 iterations), pass 1
 
-- Considers records 0297-0299 and reports #1325-#1336. All closed accepted. Slice 15 impl #1326 2.32M + review
-  #1327 2.62M CLEAR. Slice 16 spec: measure #1330 2.95M + write #1331 1.15M = 4.10M (<= 5M MET, both done); spec
-  review #1332 3.17M (> 3M trigger by 6%); impl #1335 6.83M done (101 turns, <= 8M); review #1336 2.79M CLEAR.
-  Shapers #1325 0.60M, #1329 0.92M (spec-chain), #1334 0.77M: all checks MET; 0.8M near-miss rule not triggered.
-- #1332 overage: no new rule. It used pylabview as a second method without disagreement (against #1267's rule), but
-  its extra content variants found f1 (filter hides 12 mismatches). If the next spec review also exceeds 3M, add
-  "no second method without disagreement" to the reviewer SKILL itself (structural), not to the task text.
-- DIRECTION CHANGE (orchestrator SKILL "Binary constant-edit re-check"): the 0106 binary-edit study stopped
-  `source-blocked` (no LVblock/LVdatatype, typeid unresolved, `constant-rules-0106.md` P3/P6/P7). New facts since:
-  prepared pylabview LVblock.py BDPW recalculateHash1/2 (:4570-4636), slice 16 typeid join, #532 control fixture.
-  Ordered via SKILL: one researcher re-check after slice 16 closes, before slice 17. Expected: verdict
-  reproduced/partial/blocked, <= 3M. If `reproduced`: plan a renewed POC delivery (owner opens the candidate in
-  LabVIEW; a `question` request with steps). If `blocked`: continue reader slice 17.
-- Quota at 16:31Z 12-19: 5-hour 70% (resets 20:00Z); 7-day 30%. No params, profile, evaluator or audit change.
+- Considers records 0300-0302 and reports #1339-#1350. All closed accepted. Re-check #1340 2.58M (<= 3M MET)
+  `Verdict: partial` (BDPW 1/2 9/9; LVSR/RTSG/HIST unexplained). Shaper #1342 opened owner question #1343 (open the
+  two candidates in LabVIEW; nothing waits on it) and the slice 17 spec chain: measure #1344 0.11M visible (first
+  attempt lost in a quota park; unscored), write #1345 1.13M, review #1346 1.99M NOT-CLEAR (U11, U3), fix #1349
+  0.24M, fix review #1350 0.57M CLEAR. Slice 17 impl + review is next (shaper). Shapers #1339 0.801M (non-spec,
+  0.8M check missed by 0.1%: first of the two counted by the #1324 near-miss rule), #1342 1.16M (spec, MET), #1348 0.58M.
+- Quota: 5-hour window reached 100% at 17:09Z 12-19 (0301 parked about 3.5 h); 7-day 35% at 21:15Z (resets 12-22
+  19:00Z). No throttle needed.
+- Change: orchestrator SKILL re-check section -> DONE + rule: when #1343 leaves `open`, the shaper writes a
+  `poc-retry` suggestion (wakes the Policymaker via "new session suggestions"). Reason: the trigger facts carry no
+  owner requests, and a renewed POC attempt is a goal-level decision. Expected: at the next answer the Policymaker
+  runs in the next iteration. If the answer is positive (loads, no broken arrow, value 2): plan a renewed POC
+  (fresh agent describes + edits a VI with the reader tools and the 0300 rules; owner check by a `question`).
+- Watch: slice 17 impl > 8M (#1335 was 6.83M vs 3.5M target) -> read its report for whole-file reads.
 - orders.json {"wake":false,"tasks":[]}.
 
-## Previous: Policymaker #1324, iteration 0297 (full text: `git show aae6b14f:policy/working-memory.md`)
+## Previous: Policymaker #1338, iteration 0300 (full text: `git show 6686646a:policy/working-memory.md`)
+
+- Ordered via orchestrator SKILL the binary constant-edit re-check (done #1340, partial). #1332 overage: if the next
+  spec review also exceeds 3M, put "no second method without disagreement" into the reviewer SKILL (#1346 1.99M: not).
+
+## Earlier: Policymaker #1324, iteration 0297 (full text: `git show aae6b14f:policy/working-memory.md`)
 
 - Slice 15 spec chain met <= 5M (measure #1316 partial at cap with a complete file; #1320 resumed from its tag).
   Researcher SKILL: write done at once; Bash refuses $LABVIEW_ENVIRONMENT. Shaper 0.8M near-miss rule (raise to 0.9M
