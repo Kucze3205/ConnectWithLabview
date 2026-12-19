@@ -3,35 +3,33 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
-- 0303 / #1353: record 0302 accepted (1.39M). Fix #1349 done (20 turns, 0.24M, 38db1307; spec 21,715 B 1bc4abdb...2a,
-  M 11,188 B 818ccd04...5fab). Review #1350 opus done (23 turns, 0.57M) VERDICT CLEAR at 88903eaa, 6 changed lines
-  all map to f1-f4 + :136. Checks: fix <= 1M met; review <= 1.2M met. Owner #1343 still open.
+- 0304 / #1357: record 0303 accepted (5.71M). Impl #1354 done (59 turns, 3.15M <= 5M met, 0229a125; Ran 903 OK env,
+  866 OK skipped=73 no env). Review #1355 opus done (40 turns, 1.77M <= 3M met) VERDICT CLEAR at 48090f52; findings
+  nits/info only (heapvalues.py:203-204 private typelist._block; :176-186 repeats typelist.py:202-212; U5 hard-coded 1).
+- 0303 / #1353: record 0302 accepted (1.39M). Fix #1349 done (0.24M); review #1350 opus VERDICT CLEAR at 88903eaa.
 - 0302 / #1348: record 0301 accepted (4.39M). Measure #1344 done (8 turns after a quota pause; file from the first
   attempt, 74129755). Write #1345 done (50 turns, 1.13M, cd1ab820; spec 21,013 B f2f89161...9005, M 9db00c4c...0898;
   `read-heap-values --types`). Review #1346 opus (54 turns, 1.99M) VERDICT NOT-CLEAR: f1 major U11 skip/Ran counts
   (spec :103), f2 medium U3 matches by ref but --tag renumbers ref (:95), f3 low E5 tag/bytes (:113), f4 low wording
   (:37, M:19). Checks: write <= 1.8M met; review <= 3M met; measure cost unknown (first attempt lost in pause).
-- 0301 / #1342: record 0300 accepted (3.38M). Re-check #1340 done (74 turns, 2.58M <= 3M met, 712cc5bd):
-  docs/research/0300-binary-edit-recheck.md `Verdict: partial`. BDPW 1/2 match 9/9 (salt 0,0,0, no LIBN); ConstValue
-  typeid 4 -> NumInt32 (sibling inference); candidate A differs from constant-2 only in LVSR (byte 26 + 3 md5 regions),
-  RTSG GUID, HIST byte 11, name byte; candidate B (LVSR of constant-2) only RTSG/HIST/name. Candidates: release
-  iter-0300 assets 1340-candidate-constant-1-separate.vi (77b3730b...), 1340-candidate-b-lvsr2.vi (15c1819d...).
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
-- CLOSED reader slices 1-16 (slice 16 read-type-list: spec cf8d7b90, #1335 f944272c, review #1336 CLEAR, 878 tests, 0299).
+- CLOSED reader slices 1-17 (slice 17 read-heap-values --types: spec 1bc4abdb, #1354 0229a125, review #1355 CLEAR,
+  903 tests, 0303).
 - WAITING owner check of the binary edit (question request from #1342, 0301). Re-check #1340 `partial`: unexplained
   LVSR/RTSG/HIST. Follow-up = owner opens candidates A/B in LabVIEW (only LabVIEW can decide). No further offline
   measurement of LVSR/RTSG/HIST (do not chain measurements) unless the owner answer shows they are checked. Answer
   loads unbroken with 2 -> tell the Policymaker (POC logic edit retry); fails -> source question for those fields.
-- OPEN slice 17 (`read-heap-values --types`). Spec CLOSED: docs/research/0301-reading-slice17-spec.md 1bc4abdb...,
-  M 818ccd04... (#1346 NOT-CLEAR -> #1349 fix -> #1350 CLEAR). Impl + opus review ordered 0303. Review CLEAR -> slice
-  17 closed, next spec chain. NOT-CLEAR -> correction of named findings + changed-scope review in one graph.
-  Impl partial -> finisher from task/N per the stop kind. Next candidate after 17 (spec :138): (b) payload decoding
-  of cluster/array/named descriptors, or the smaller ConstValue typing by parent typeDesc (1,197 bDConstDCO nodes).
-- Slice 17 Files (spec :115-128) touch no file of a carried finding: none folded at 0303.
+- OPEN slice 18 spec chain (0304): typing OF__ConstValue rows by their parent's typeDesc (+ typed scalar value) under
+  `read-heap-values --types`; files docs/research/0304-reading-slice18-{measurements,spec}.md. Reason: slice 17 spec
+  :138 names it the smaller next candidate; constants serve goal task 1 (explain computations). (b) cluster/array/named
+  payload decoding stays the alternative. Review CLEAR -> one impl + opus review; NOT-CLEAR -> correction + review.
+- Carried from #1355 (nit/info, no action unless the slice 18 impl changes heapvalues.py): f1 :203-204 typelist._block,
+  f3 tests/test_read_heap_types_cli.py:222,225 hard-coded usage exit 1.
 - Ranked after slice 16 (0294 study): both heaps (rank 3, low value), wire decoding = research task after rank 2.
-  G5 needs a name source (capability). Do not repeat the study before slice 18 without a new question.
+  G5 needs a name source (capability). Ranks 1-2 done (slices 15-17): after slice 18 consider a new
+  direction study or the wire-decoding research task (serves goal task 1 most; no decoder in pinned source).
   #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
 - Carried small findings (fold into an impl task only if it already changes the file): #1336 f1
   (tests/test_read_type_list_cases.py:164-169 delete dead corpus_file); #1327 f1
@@ -52,15 +50,15 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0303: slice 17 implementation + review, one graph (.session/mkgraph.py, json.dumps; modelled on #1335/#1336).
-- impl-reader-slice17 (implementation Sonnet high, cap 150): spec Files only, U1-U12 + E1-E5, both suite runs,
-  exports reports 1346+1350. Verification: both spec pins + full unittest discover -s tests.
-- review-impl-slice17 (opus high, cap 100, blocked_by impl): pins, rules, tests, 3 probes, both suites; VERDICT.
+0304: slice 18 spec chain, one graph (.session/mkgraph.py, json.dumps; modelled on #1344/#1345/#1346 with a slice 17 digest).
+- spec-measure-slice18 (researcher Sonnet high, cap 60): measurements file only, decide scope by turn 10.
+- spec-write-slice18 (researcher, cap 30, blocked_by measure): spec <= 25 KB.
+- review-spec-slice18 (reviewer opus high, cap 100, blocked_by write): pins both, VERDICT.
 - Owner question #1343 still pending; not waited on (poc-retry suggestion when it leaves owner_requests.open).
-- Check next: impl done <= 5M (slice 16 was 6.83M for 98 tests; target 3.5M missed then); review <= 3M with VERDICT.
+- Check next: measure <= 3M, write <= 1.8M, sum <= 5M, both done; review <= 3M with VERDICT.
 
 ## Tried, do not repeat
-- Slice 17 spec CLOSED (#1344/#1345, #1346, fix #1349, #1350 CLEAR): do not re-measure, re-write or re-review.
+- Slice 17 CLOSED (spec #1344/#1345, #1346, fix #1349, #1350 CLEAR, impl #1354, review #1355 CLEAR): do not redo.
 - Binary edit re-check #1340 (0300): BDPW table and typeid probe settled for the 9 fixtures; do not rerun them.
 - Slice 16 CLOSED (spec #1330/#1331 + #1332 CLEAR, impl #1335, review #1336 CLEAR): do not redo any part.
 - Direction study 0294 done (#1313): do not repeat before slice 18 without a new question.
