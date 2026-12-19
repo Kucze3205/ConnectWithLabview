@@ -3,17 +3,18 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0292 / #1304: record 0291 status failed (quiet time; policy rolled back to d76ccffd). Correction #1300 merged
+  05da118e (spec 19,862 B 78281c30…, meas 9,281 B 149d6c29…, checked on main); review #1301 crashed, 0 turns.
 - 0291 / #1299: record 0290 accepted, improved (6.74M; 7d quota 92%, resets 2026-12-15T19:00). Slice 14 measure #1294,
   write #1295 done; review #1296 opus 2.45M NOT-CLEAR on spec b5ea6786 / meas d8f82fd9 at 8f631405 (f1 high, f2-f5 med, f6-f8 low).
 - 0290 / #1293: record 0289 accepted, improved (5.93M). Impl #1290 done (c87239cf, 691 tests); review #1291 CLEAR.
-- 0289 / #1289: record 0288 accepted (1.53M). Fix #1286 done; review #1287 CLEAR (spec b9f4209d…).
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
 - OPEN reader slice 14: linker records (LIvi/LIfp/LIbd entries: ident + PTH0 path) for goal task "project
   dependencies / typedef change effects" (goal.md:27); slices 5/8 only byte-scan strings. Files
   docs/research/0290-reading-slice14-{measurements,spec}.md. Source: pylavi data_types.py Path (PTH0) in env.
-  #1296 NOT-CLEAR -> 0291 correction + changed-scope review. After CLEAR: ONE impl (Sonnet, cap 150) + opus review;
+  #1296 NOT-CLEAR -> 0291 correction #1300 merged; changed-scope review re-ordered 0292 (#1301 never ran). After CLEAR: ONE impl (Sonnet, cap 150) + opus review;
   carry #1291 f1 and the four no-such-command list tests (incl. tests/test_read_heap_values_cli.py:138-139).
 - Later candidates: G2 TypeID types (pylabview now prepared at @environment/pylabview/, check
   @environment/pylabview-readiness.json; LVlinkinfo.py can name slice 14 idents), G5 primitive names (no pinned table), both heaps in one call, pairs of commits.
@@ -36,11 +37,11 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - Owner: #618 declined human C1; #532 approved; #430 declined. No open requests at 0282.
 
 ## This iteration
-0291: slice 14 spec correction, graph built by .session/scratch/mkgraph.py (template #1286/#1287, record 0288).
-- spec-fix-slice14 (researcher Sonnet, cap 40; inputs 1296-findings.md, 1296-rowsize.py; exports report 1296) ->
-  review-spec-fix-slice14 (reviewer opus, cap 40, diff vs 8f631405).
-- Check next: fix <= 0.8M, review <= 1M, both done, VERDICT CLEAR, new spec sha256 in the fix report.
-  CLEAR -> one impl + opus review in one graph. NOT-CLEAR -> correct only the remaining lines.
+0292: one task, copy of #1301's body (sessions/1301/task.md) with the #1300 pins; built by .session/scratch/mkgraph.py.
+- review-spec-fix-slice14 (reviewer opus high, cap 40; inputs 1296-findings.md, 1296-rowsize.py; exports reports
+  1296, 1300; diff vs 8f631405). No impl in this graph: an edge cannot wait on a CLEAR verdict.
+- Check next: review done, <= 1M cache_read, last line VERDICT. CLEAR -> one impl (Sonnet, cap 150) + opus review
+  in one graph, citing spec 78281c30… and this review. NOT-CLEAR -> correct only the named lines + changed-scope review.
 
 ## Tried, do not repeat
 - Slice 14 corpus counts and decoding rules reproduced by #1296 (probe.py): do not re-measure or re-review them.
