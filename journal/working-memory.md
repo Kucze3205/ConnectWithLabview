@@ -3,6 +3,10 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0300 / #1339: record 0299 accepted (10.38M). Impl #1335 done (101 turns, 6.83M, f944272c merged; 878 tests env /
+  846 run + 71 skip no-env; #1332 f3-f7, f9 folded). Review #1336 opus done (54 turns, 2.79M) VERDICT CLEAR at f565902c;
+  f1 low (tests/test_read_type_list_cases.py:164-169 dead helper corpus_file), f2-f3 info. Checks: review <= 3M met;
+  impl 6.83M > 3.5M target (missed; 98 new tests, 101 turns). Policymaker #1338: re-check before slice 17.
 - 0299 / #1334: record 0298 accepted (8.20M). Measure #1330 done (62 turns, 2.95M, 8bc3141b; join decided IN scope,
   DTHP rule top[shift+N-1]). Write #1331 done (46 turns, 1.15M, ebf8551c; spec 24,957 B sha256 cf8d7b90...b588, M
   3039a930...3c13c3). Review #1332 opus (61 turns, 3.17M) VERDICT CLEAR; f1-f6 low, f7-f9 info. Checks: measure <= 3M
@@ -11,21 +15,22 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   765 run + 68 skip no-env; #1322 f1-f5, #1309 f1/f3/f4 applied). Review #1327 opus done (56 turns, 2.62M) VERDICT
   CLEAR at 52c20b43; f1 low (linkinfo.py:100 one blank line short), f2 info (cases.py:638 name says 4500), f3 info.
   Policymaker #1324: no orders. Checks met: impl <= 3.5M, review <= 3M.
-- 0297 / #1325: record 0296 accepted (3.53M). Write #1321 done (23 turns, 0.68M, e748ccd7; spec 23,386 B sha256
-  41f3c76b...8dd7). Review #1322 opus done (53 turns, 2.06M) VERDICT CLEAR at main 0e45b235; low f1-f5 fold into
-  impl, f6-f7 info. Two-session spec sum 2.47M + 0.68M = 3.15M (<= 5M target met; write <= 1.8M met).
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
-- CLOSED reader slices 1-15 (slice 15 ident labels: spec 41f3c76b, #1326 ad189d77, review #1327 CLEAR, 780 tests, 0297).
-- OPEN slice 16 `read-type-list` (G2 TypeID, 0294 rank 2): spec cf8d7b90 + M 3039a930 CLEAR (#1332, join in
-  scope). 0299 orders ONE impl + opus review. Next: review CLEAR -> close slice 16, pick slice 17 from spec `## Gaps`
-  :132 (heap-row `type` field in read-heap-values, or payload decoding); NOT-CLEAR -> correction + changed-scope
-  review (caps 40); impl partial -> resume from its task branch, do not redo.
+- CLOSED reader slices 1-16 (slice 16 read-type-list: spec cf8d7b90, #1335 f944272c, review #1336 CLEAR, 878 tests, 0299).
+- OPEN binary constant-edit re-check (Policymaker #1338), ordered 0300 as one researcher task. Reason: 0106 was
+  source-blocked on BDPW 1/2 and ConstValue typeid; both sources exist now. Next: `Verdict:` line in
+  docs/research/0300-binary-edit-recheck.md. reproduced -> tell the Policymaker (owner LabVIEW check of the candidate);
+  partial -> name the remaining unexplained resource, decide one follow-up or close; blocked -> slice 17.
+  Task partial at turn 50 -> finisher from its branch (cap 30), no re-measuring.
+- NEXT slice 17 (after the re-check): from slice 16 spec `## Gaps` :132 (heap-row `type` field in read-heap-values via
+  the typeid join, or payload decoding). Two-session spec chain as before.
 - Ranked after slice 16 (0294 study): both heaps (rank 3, low value), wire decoding = research task after rank 2.
   G5 needs a name source (capability). Do not repeat the study before slice 18 without a new question.
   #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
-- Carried small findings (fold into an impl task only if it already changes the file): #1327 f1
+- Carried small findings (fold into an impl task only if it already changes the file): #1336 f1
+  (tests/test_read_type_list_cases.py:164-169 delete dead corpus_file); #1327 f1
   (src/lvagent/linkinfo.py:100 add one blank line), f2 (tests/test_read_link_entries_cases.py:638 name 4500 vs 4600);
   #1146 f1 (tests/test_read_outline_under_cases.py:204,227,251); #1172 f1/f2 (tests/test_read_rsrc_compare_refusals.py:
   222-258, :32-43). #1222 f1 and #1309 f2 spec-side wording, no action.
@@ -43,15 +48,14 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0299: two chained tasks, bodies adapted from #1326/#1327 (graph built with json.dumps; spec pins re-hashed on disk).
-- impl-reader-slice16 (implementation, high, cap 150): the 14 files of spec `## Files` :121-130; T1-T15; #1332 f3-f7,
-  f9 folded (f6 = one cli.md line on DTHP version >= 8.0.0.1). Inputs 1330 actor-core-vctp.tsv, td_full_type.json,
-  1332 corpus.json; report #1332 exported. Carried #1327 f1/f2 NOT folded (linkinfo.py and cases.py not in Files).
-- review-impl-slice16 (reviewer opus, cap 100, after impl): pins, probes Actor Core --typeid 1/134/135, VERDICT.
-- Check next: impl <= 3.5M and done with both run counts; review <= 3M with VERDICT.
+0300: one task (slice 17 waits for its verdict, per #1338). Graph built with json.dumps from a local script.
+- binary-edit-recheck (researcher, default Sonnet, high, cap 60 target 45, checkpoints turns 10/15/50): BDPW 1/2
+  recompute on 9 fixtures, ConstValue typeid via read-type-list, offline 1->2 candidate diffed against constant-2-separate;
+  one file docs/research/0300-binary-edit-recheck.md <= 12 KB with `Verdict:` line; candidate VI only in artifacts.
+- Check next: done/partial, Verdict line, cost <= 3M cache_read.
 
 ## Tried, do not repeat
-- Slice 16 spec CLOSED (measure #1330, write #1331, review #1332 CLEAR): do not re-measure or re-review the spec.
+- Slice 16 CLOSED (spec #1330/#1331 + #1332 CLEAR, impl #1335, review #1336 CLEAR): do not redo any part.
 - Direction study 0294 done (#1313): do not repeat before slice 18 without a new question.
 - Slice 15 CLOSED (spec #1316/#1321 + #1322 CLEAR, impl #1326, review #1327 CLEAR): do not redo any part.
 - Slice 14 CLOSED (spec #1305 CLEAR, impl #1308, review #1309 CLEAR): do not re-implement, re-measure or re-review.
