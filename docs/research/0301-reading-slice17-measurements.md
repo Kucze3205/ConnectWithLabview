@@ -16,7 +16,7 @@ Repository `0e1407b7`. Scripts and raw output: `.session/artifacts/` (`m3-second
 
 ## Layout
 
-Row = the `OF__typeDesc` leaf; "typed node" = its parent entry (pylabview `findAndStoreTD`: `self.parent.findChild(typeDesc)`, so a typed node reads the typeDesc that is its **own child**; the node is `enclosing[-1]` of the existing row, `ENCLOSING_LIMIT` 4). Offsets are entry starts in the decompressed heap, as `read-heap-values` reports.
+Row = the `OF__typeDesc` leaf; "typed node" = its parent entry (pylabview `HeapNodeTDDataFill.findAndStoreTD`, `LVheap.py:1969-1979`: `self.parent.findChild(typeDesc)` applied to the DataFill node; "typed node = parent" is this spec's label, not pylabview's statement; the node is `enclosing[-1]` of the existing row, `ENCLOSING_LIMIT` 4). Offsets are entry starts in the decompressed heap, as `read-heap-values` reports.
 
 | file / heap | row offset | typeid | top idx | flat idx | code, label | typed node (tag, class, uid, entry index) | prev / next sibling |
 |---|---:|---:|---:|---:|---|---|---|
