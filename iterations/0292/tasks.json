@@ -1,0 +1,33 @@
+[
+ {
+  "id": "review-spec-fix-slice14",
+  "title": "Changed-scope review of the slice 14 spec correction #1300",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1296,
+    "name": "findings.md"
+   },
+   {
+    "issue": 1296,
+    "name": "rowsize.py"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1296,
+     1300
+    ]
+   }
+  ],
+  "body": "## Goal\nChanged-scope review of the slice 14 spec correction #1300 (merged 05da118e in iteration 0291; spec 19,862 B sha256\n`78281c303716bf5e2e7b5ae4389abd426cf08b0cfce3197535d1e8ded79e40b0`, measurements 9,281 B sha256\n`149d6c290dc6a01f5ddc06f6da179d00d69809e9737d0c6ee8c88c5f86764315` on main) against the findings of review #1296.\nThis repeats review #1301, which never ran (iteration 0291 stalled outside policy). Report, do not fix. Expected gain: VERDICT CLEAR lets the next iteration order the one\nimplementation + its review; NOT-CLEAR names the remaining lines. Check: this review <= 1M cache_read.\n\n## Acceptance\n- [ ] Pin first: sha256 and byte size of `docs/research/0290-reading-slice14-spec.md` and `docs/research/0290-reading-slice14-measurements.md` on current main, and the main commit.\n- [ ] Diff both files against the #1296 pins (base 8f631405:\n  `git diff 8f631405 -- docs/research/0290-reading-slice14-spec.md docs/research/0290-reading-slice14-measurements.md`). Confirm only lines tied to f1-f8 changed.\n- [ ] f1: `## Files` names `tests/test_read_heap_values_cli.py:138-139` and the subparser position; Grep the four\n  list tests to confirm the stated tails. f2: declaration `attribute: null` and an exact LIMITS text are stated.\n  f3: run `.session/inputs/1296-rowsize.py` once (`python3 -I -B`) and check the per-row and per-page bounds hold for\n  its cases under `indent=2`. f4: T1 lists rows 620 and 418 in full. f5: the regex matches n = 10 and T5 has that row.\n  f6-f8 optional wording.\n- [ ] Do not re-run the corpus or re-check unchanged rules and tests: #1296 confirmed them.\n- [ ] Findings with file:line in `.session/report.md`, the last line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n  Evidence in `.session/artifacts/`, no repository file written.\n\n## Verification\n`python3 -c \"import os,sys; sys.exit(not (os.path.getsize('docs/research/0290-reading-slice14-spec.md') <= 25600 and os.path.getsize('docs/research/0290-reading-slice14-measurements.md') <= 12288))\"`\n\n## Context\n- #1296 report (staged via exports; check `.session/exports/manifest.json`): the eight findings and the pins.\n- `.session/inputs/1296-findings.md` and `1296-rowsize.py`: the earlier review's evidence and probe.\n- #1300 report (staged via exports): the correction's changed line ranges and hashes. Its author is Sonnet;\n  you are the other model.\n\n## Budget\nTurn cap: 40\n- Read the diff and the changed lines only; `src/lvagent/xmlread.py:75-100`; the four list-test lines; `cli.py`\n  `_emit` (Grep). No whole spec read beyond the diff context, no corpus run. Do not cat the issue or SKILL.\n",
+  "issue": 1305
+ }
+]
