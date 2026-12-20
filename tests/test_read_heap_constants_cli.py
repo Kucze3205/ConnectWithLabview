@@ -200,7 +200,7 @@ class FixtureRow(Case):
         row = rows[0]
         self.assertEqual((row["index"], row["offset"], row["kind"], row["state"]),
                          (106, 544, "const", "decoded"))
-        self.assertEqual(row["body"], struct.pack(">i", 2).hex())
+        self.assertEqual(row["body"]["hex"], struct.pack(">i", 2).hex())
         last = row["enclosing"][-1]
         self.assertEqual((last["name"], last["class_name"], last["index"]),
                          ("OF__dco", "SL__bDConstDCO", 34))
@@ -356,7 +356,7 @@ class Paging(Case):
     def parts(self):
         out = []
         for code, body in ((0x03, b"\x00\x00\x00\x01"), (0x21, b"\x01"), (0x0A, pack(0x0A, 2.0)),
-                           (0x30, b"\xaa\xbb"), (0x03, b"\x00\x00\x01"), (0x05, b"\x00\x00"),
+                           (0x30, b"\xaa\xbb"), (0x02, b"\x00\x00\x00"), (0x05, b"\x00\x00"),
                            (0x07, b"\xff\xff\xff\xff")):
             out.append(dco(td_leaf(td(code)), hs.leaf(172, b"\x00\x00\x00\x00"), const_leaf(body)))
         return out
@@ -396,7 +396,7 @@ class Paging(Case):
         self.assertEqual([r["type"]["reading_reason"] for r in rows],
                          [None, None, None, "type-not-scalar", None, None, None])
         self.assertEqual([r["type"]["reading"] and r["type"]["reading"]["value"] for r in rows],
-                         [1, True, 2.0, None, 1 if False else 0, 0, 4294967295])
+                         [1, True, 2.0, None, 0, 0, 4294967295])
 
 
 class LimitsAndNotes(Case):
