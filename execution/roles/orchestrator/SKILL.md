@@ -116,10 +116,14 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
      update the file, write `status: partial` with `## What next`, and stop. Writes only the measurements file
      (<= 12 KB). Its last section `## Design facts` (<= 3 KB) names the functions to reuse (file:line, signature),
      the `## Files` list and the refusal reasons in force. No spec file.
-  2. `spec-write-sliceN`: Turn cap 30, `blocked_by` task 1 (if task 1 ends `partial`, read its file at the tag
+  2. `spec-write-sliceN`: `limits.max_turns` 45, Budget "Turn cap: 45 (target 30)" with checkpoints: the spec file
+     exists with all headings by turn 12 and the report says `status: partial`; later text is Edits; at turn 38
+     write the report and stop (Policymaker #1394: write tasks used 22-24 turns in slices 13-16, then 29, 30 and 31;
+     #1391 crashed at 31/30 with nothing saved, 1.18M lost). `blocked_by` task 1 (if task 1 ends `partial`, read its file at the tag
      first: if all sections exist, start task 2 from its branch without a finisher, as #1320 did). Writes the spec
      (<= 25 KB) from the measurements file and `## Design facts`. Reads source only at the lines `## Design facts`
-     names. No new measurement scripts; one check script for test values is allowed.
+     names. No new measurement scripts; one check script for test values is allowed. A write task that crashes at
+     its turn cap is redone with these caps; it does not trigger the revert rule below.
   Paste a digest into the `## Context` of both tasks: the headings and needed rules of the previous slice spec, at
   most 3 KB, copied by you with `Grep -n '^## '` and section reads. Then the Budget says "Earlier specs: use the
   digest; do not read the earlier spec files." The spec review stays one task after task 2 and pins both files.

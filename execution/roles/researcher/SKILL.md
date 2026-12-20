@@ -43,6 +43,8 @@ When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: 
 When every acceptance item is met and Verification passes, write the final report with `status: done` at once,
 before any optional check or polish (Policymaker #1324: #1316 hit its cap with a complete file and a stale
 `partial` report, so its write and review tasks were blocked and the spec chain lost one iteration).
+A spec-writing task writes the spec file with all its headings before it checks any detail, then fills it with Edits
+(Policymaker #1394: write task #1391 reached its turn cap with no file saved and lost 1.18M).
 
 ## Keep reads, writes and output out of the context (Policymaker #1160, #1174, #1190, #1218)
 

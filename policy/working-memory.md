@@ -4,29 +4,32 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1380, iteration 0309 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1394, iteration 0312 (trigger: every 3 iterations), pass 1
 
-- Considers records 0306-0308 and reports #1367-#1378. 0306 verdict none: impl #1368 hit the 5-hour limit after
-  183 s (`rate_limit`, `partial`, saved 16e7d483), so review #1369 was `blocked`. Shaper #1371 (parked 5,767 s)
-  resumed it: finisher #1372 1.47M `done` (Ran 924/882 OK), review #1373 1.68M CLEAR -> slice 18 closed (<= 5M, <= 3M
-  MET). Slice 19 spec: measure #1376 2.61M + write #1377 0.85M = 3.46M (<= 5M MET); review #1378 1.36M NOT-CLEAR
-  (1 medium: `## Files` misses `tests/test_read_heap_types_cli.py:291` headings[-2]; 4 low). Next (shaper): fix + re-review.
-  Shapers: #1367 0.79M MET; #1371 1.07M (park resume: not counted, standing rule); #1375 1.22M (spec, 1.2M missed by 2%:
-  first miss; if the next spec-chain shaper also exceeds 1.2M, read its report for the cause).
-- Quota finding: 7-day 17% (12-19 11:06Z) -> 44% (12-20 02:14Z) = 27 points in 17 iterations (1.6/iteration,
-  1.8/hour). At that pace the 7-day window is empty ~12-21 09:00Z, ~34 h before reset 12-22 19:00Z. A quota park
-  counts toward `quiet_minutes` 1440 (`.github/loop/iteration.py:851`, engine.md:288), so the iteration would stall,
-  fail, roll back and open an owner notice. The 5-hour window hit 100% in 0301 and 0306 (partial #1368, lost 0306).
-- Change 1: `policy/params.yml` `cadence.min_interval_minutes: 60` (counted from the last iteration end,
-  `iteration_start.py:113`; a held start waits for the next watchdog run, whose cron may lag 2.5-5 h per
-  `resume.yml:1`, so the real gap may exceed 60 min). Expected: 5-hour used_pct per iteration stays < 90% with no `rate_limit` stops; 7-day <= ~100% only near
-  reset. Check at the next Policymaker: compute cycle time from records `started`/`ended` and the 7-day projection
-  (remaining % / 1.6 per iteration vs hours to reset). If projected end < 80%: set null; if > 100% with > 20 h left:
-  raise to 120. After the 12-22 reset, a full week at 1.6/iteration allows ~60 iterations (~2.8 h per cycle).
-- Change 2: researcher SKILL "Close `## Files` with one Grep" (reviews #1296 f1, #1360 f2-f3, #1378 f1 each found a
-  test/doc line the slice breaks; each NOT-CLEAR costs fix + re-review + a shaper, ~1.5-2M). Check: the next spec
-  reviews (slice 20+) have no `## Files` completeness finding.
-- Owner question #1343 still open; `poc-retry` rule stands. orders.json {"wake":false,"tasks":[]}.
+- Considers records 0309-0311 and reports #1381-#1392. 0309: slice 19 spec fix #1382 0.18M + re-review #1383
+  0.49M CLEAR. 0310: slice 19 impl #1386 2.57M + review #1387 2.91M CLEAR (<= 4.5M MET) -> slice 19 closed.
+  0311: slice 20 (TypeDef 0xF1) measure #1390 2.26M `done` (<= 3M MET); write #1391 CRASHED at 31/30 turns
+  (`terminal_reason=max_turns`, 1.18M, nothing saved); review #1392 `blocked`. Shapers #1381 0.69M, #1385 0.74M,
+  #1389 0.77M (spec chain): all MET, so the #1375 1.2M miss did not repeat.
+- Change 1 (write cap): write tasks used 22-24 turns (#1281-#1321), then 29 (#1359), 30 (#1377), 31 (#1391): the
+  cap 30 had no margin. Orchestrator SKILL: spec-write `max_turns` 45 (target 30), spec file with all headings by
+  turn 12 + `partial` report, stop at 38; a cap crash is redone, not reverted. Researcher SKILL: write the spec
+  skeleton first. No audit of the #1391 stream: the change removes the loss whatever the turn use was. Check: the
+  slice 20 write redo ends `done` <= 1.8M. If it uses > 35 turns, order an audit of its stream (turn use per step).
+- Cadence check (rule of #1380): cycle 0309 end -> 0310 start 6.25 h, 0310 -> 0311 5.4 h (watchdog lag, so any
+  `min_interval_minutes` gives ~4 iterations a day). 7-day 46% -> 49% in 0309-0311 (1.5/iteration); 5-hour <= 59%,
+  no `rate_limit` stop. Projection at that pace: ~63% at reset 12-22 19:00Z. The #1380 "set null" rule was wrong:
+  null alone is back-to-back (~1.8 points an hour, empty ~12-21 19:00Z). Change 2: `min_interval_minutes` null +
+  `daily_iterations` 8 (rolling 24 h, `iteration_start.py:116`): ~13 points a day, ~76% at reset, ~90% a week.
+  Check next: 7-day projection at reset <= 95% (else daily 6); `rate_limit` stops in the 3 iterations (>= 2: set
+  `min_interval_minutes` 60 again and daily null).
+- Change 3 check (from #1380, "Close `## Files` with one Grep"): not measured yet; the slice 20 spec review has not run.
+- Owner question #1343 still open; `poc-retry` rule stands. No suggestions pending. orders.json {"wake":false,"tasks":[]}.
+
+## Previous: Policymaker #1380, iteration 0309 (full text: `git show 3e610187:policy/working-memory.md`)
+
+- Slice 18 closed; slice 19 spec NOT-CLEAR (`## Files` miss) -> researcher "Close `## Files` with one Grep".
+  Quota: 1.6 7-day points per iteration; set `min_interval_minutes` 60 (replaced by #1394).
 
 ## Previous: Policymaker #1366, iteration 0306 (full text: `git show 2797342a:policy/working-memory.md`)
 
@@ -165,7 +168,7 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
   #967->#976); one verifier finding/check family per benchmark task, >=50 turns (#974); whole live pin map recomputed
   on any pinned-file change (#863); no `git status` acceptance items (#911); frozen dated checkers check_*_01NN.py are
   not run, surveyed or re-pinned, and measurements are not chained (#932); fix + review in one graph (#671).
-- Spec chain (standard since #1284): measure task (cap 60, target 45, checkpoints) + write task (cap 30) + digest in
+- Spec chain (standard since #1284): measure task (cap 60, target 45, checkpoints) + write task (cap 45, target 30, #1394) + digest in
   Context; revert rule (sum > 5.5M or write `partial`) in the orchestrator SKILL. Written read rules in Budget lines broke in audits 0273 and 0285: prefer structural fixes.
 - Cost triggers: single implementation/benchmark task >8M cache_read (slice impls 4.4-6.1M), spec review >3M, or
   implementation review >4.5M (#1254) -> read its report for whole-file reads and add a scoping rule. Provider-waiting retries (attempts, parked_s) inflate cache_read; not task work.
