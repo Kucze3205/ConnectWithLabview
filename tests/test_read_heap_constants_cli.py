@@ -41,13 +41,17 @@ NOTES = [
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
-    "reading is null unless the type code is a fixed-width scalar and the body matches its width",
+    "reading is null unless the type code is a fixed-width scalar, a String or a Path and the body matches its layout",
 ]
 CONST_LIMITS = (
     "Exception to the sentences above on the type of a constant and on the node a row types: the type "
     "of an OF__ConstValue row is its parent's first OF__typeDesc child, by the parser's rule. A reading "
     "is the parser's rule at the width of that type code, checked against the file. No LabVIEW meaning "
-    "of the value, of the constant or of the type is claimed.")
+    "of the value, of the constant or of the type is claimed. A String or Path reading is the parser's "
+    "byte rule (a 4-byte big-endian length and the bytes; PTH0, a total, a type and counted components) "
+    "checked against the file. Text is ASCII only: the code page is not read, so bytes above 0x7F are "
+    "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
+    "not claimed.")
 TYPE_DESC, CONST_VALUE = 283, 589
 DCO, DDO = 48, 52  # tag ids of OF__dco and OF__ddo (src/lvagent/heapnames.py)
 
@@ -59,7 +63,7 @@ FORMS = {
     0x0A: ("float64", 8, ">d"), 0x15: ("uint8", 1, ">B"), 0x16: ("uint16", 2, ">H"),
     0x17: ("uint32", 4, ">I"), 0x21: ("boolean", 1, None),
 }
-NOT_SCALAR = 0x30
+NOT_SCALAR = 0x70
 CODES = list(FORMS) + [NOT_SCALAR]  # the flat descriptors of the built files; typeid = index + 1
 
 
@@ -250,9 +254,9 @@ class BuiltForms(Case):
 
     def test_c4_each_reason_in_order(self):
         cases = [
-            (0x30, b"\x01\x02\x03", "type-not-scalar"),
-            (0x30, bytes(9), "type-not-scalar"),
-            (0x30, bytes(12), "type-not-scalar"),
+            (0x70, b"\x01\x02\x03", "type-not-scalar"),
+            (0x70, bytes(9), "type-not-scalar"),
+            (0x70, bytes(12), "type-not-scalar"),
             (0x03, b"\x00\x00\x01", "width-mismatch"),
             (0x03, b"\x00\x00\x00\x00\x01", "width-mismatch"),
             (0x03, b"\x01\x00\x00\x00\x00", "width-mismatch"),
@@ -281,7 +285,7 @@ class BuiltForms(Case):
 
     def test_c4_unresolved_types_have_no_reading(self):
         rows = self.consts([dco(td_leaf(b"\x00"), const_leaf(b"\x00\x00\x00\x02")),
-                            dco(td_leaf(b"\x05\x05"[:1] * 1 and bytes([len(CODES) + 1])),
+                            dco(td_leaf(bytes([len(CODES) + 1])),
                                 const_leaf(b"\x00\x00\x00\x02"))])
         self.assertEqual(rows[0]["type"], {**unresolved_type(0, "typeid-out-of-range", None),
                                            "reading": None, "reading_reason": "type-unresolved"})
@@ -298,11 +302,13 @@ class BuiltForms(Case):
         raw = hs.with_heap(self.raw, hs.forest(*parts), "BDHb")
         rows = self.rows(self.write("fixture-join.vi", raw), "--tag", "OF__ConstValue")
         self.assertEqual([r["type"]["requested"] for r in rows], [0, 5])
-        for row in rows:
+        for row, typeid in zip(rows, (0, 5)):
             self.assertFalse(row["type"]["resolved"])
             self.assertEqual((row["type"]["reading"], row["type"]["reading_reason"]),
                              (None, "type-unresolved"))
             self.assertEqual(row["type"]["unresolved_reason"], "typeid-out-of-range")
+            self.assertEqual(row["type"], {**unresolved_type(typeid, "typeid-out-of-range", None),
+                                           "reading": None, "reading_reason": "type-unresolved"})
 
     def test_c4_a_three_byte_int16_body_is_a_raw_row_with_a_reading(self):
         rows = self.consts([dco(td_leaf(td(0x02)), const_leaf(b"\x00\x00\x00"))])
@@ -356,7 +362,7 @@ class Paging(Case):
     def parts(self):
         out = []
         for code, body in ((0x03, b"\x00\x00\x00\x01"), (0x21, b"\x01"), (0x0A, pack(0x0A, 2.0)),
-                           (0x30, b"\xaa\xbb"), (0x02, b"\x00\x00\x00"), (0x05, b"\x00\x00"),
+                           (0x70, b"\xaa\xbb"), (0x02, b"\x00\x00\x00"), (0x05, b"\x00\x00"),
                            (0x07, b"\xff\xff\xff\xff")):
             out.append(dco(td_leaf(td(code)), hs.leaf(172, b"\x00\x00\x00\x00"), const_leaf(body)))
         return out
@@ -425,8 +431,9 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], self.HEADING)
+        self.assertEqual(headings[-2], self.HEADING)
         section = text[text.index(self.HEADING):]
+        section = section[:section.index("\n## ", 1)]
         for word in ("--types", "OF__ConstValue", "reading", "reading_reason", "type-not-scalar",
                      "width-mismatch", "boolean-range", "float-nonfinite", "type-unresolved",
                      "No LabVIEW"):
@@ -490,6 +497,8 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, "\n".join(lines[-15:]))
         s = _count(REPO / "tests" / "test_read_heap_constants_cases.py", with_set_up_class=True)
         f = _count(__file__)
+        s += _count(REPO / "tests" / "test_read_heap_strings_cases.py", with_set_up_class=True)
+        f += _count(REPO / "tests" / "test_read_heap_strings_cli.py")
         self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
         ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
         self.assertEqual(ran, 865 + f)

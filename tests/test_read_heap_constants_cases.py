@@ -27,9 +27,12 @@ ACTOR_CORE_SHA256_PREFIX = "135d50e68f002aea"
 HEAPS = ("BDHb", "FPHb")
 TYPE_KEYS = ["requested", "resolved", "unresolved_reason", "top_index", "flat_index", "type_code",
              "type_label", "size", "flags"]
-# M§Coverage: ConstValue rows per type code that has a reading (430 rows) and those that do not (767).
-READ_CODES = {0x02: 4, 0x03: 88, 0x05: 1, 0x07: 14, 0x0A: 20, 0x15: 28, 0x16: 13, 0x17: 23, 0x21: 239}
-NOT_SCALAR = {0x30: 376, 0x70: 128, 0xF1: 107, 0x32: 90, 0x40: 37, 0x50: 23, 0x53: 6}
+# M§Coverage: ConstValue rows per type code that has a reading (896 rows: 430 scalar, String 376, Path 90)
+# and those that do not (301).
+READ_CODES = {0x02: 4, 0x03: 88, 0x05: 1, 0x07: 14, 0x0A: 20, 0x15: 28, 0x16: 13, 0x17: 23, 0x21: 239,
+              0x30: 376, 0x32: 90}
+NOT_SCALAR = {0x70: 128, 0xF1: 107, 0x40: 37, 0x50: 23, 0x53: 6}
+STRING_PATH = (0x30, 0x32)  # slice 19: read by the byte rule of a String or a Path, not by a width
 # M§Second method: the codes pylabview's `parseRSRCContentDirect` reads (Boolean it does not).
 PYLABVIEW_CODES = {0x02: 4, 0x03: 88, 0x05: 1, 0x07: 14, 0x0A: 20, 0x15: 28, 0x16: 13, 0x17: 23}
 MAX_PER_FILE = 51
@@ -196,6 +199,8 @@ class Corpus(unittest.TestCase):
                         continue
                     readings += 1
                     states[row["state"]] += 1
+                    if kind["type_code"] in STRING_PATH:
+                        continue
                     if reading["body_width"] == reading["width"]:
                         at_width += 1
                     elif reading["body_width"] == reading["width"] + 1:
@@ -207,11 +212,11 @@ class Corpus(unittest.TestCase):
         self.assertEqual({code: codes[code] for code in READ_CODES}, READ_CODES)
         self.assertEqual({code: codes[code] for code in NOT_SCALAR}, NOT_SCALAR)
         self.assertEqual(sum(codes.values()), sum(READ_CODES.values()) + sum(NOT_SCALAR.values()))
-        self.assertEqual((readings, at_width, zero_form), (430, 309, 121))
+        self.assertEqual((readings, at_width, zero_form), (896, 309, 121))
         self.assertEqual(reasons["width-mismatch"], 0)
-        self.assertEqual(reasons["type-not-scalar"], 767)
-        self.assertEqual(reasons[None], 430)
-        self.assertEqual((states["decoded"], states["raw"]), (404, 26))
+        self.assertEqual(reasons["type-not-scalar"], 301)
+        self.assertEqual(reasons[None], 896)
+        self.assertEqual((states["decoded"], states["raw"]), (408, 488))
 
     def test_e2_the_second_method_agrees(self):
         with_rows = [p for p in self.files if any(self.rows(p).values())]
@@ -261,7 +266,7 @@ class Corpus(unittest.TestCase):
             self.assertEqual(len(rows), MAX_PER_FILE)
             nulled = [dict(row, type=None) for row in rows]
             grown = len(compact(rows)) - len(compact(nulled))
-            self.assertLessEqual(grown, MAX_PER_FILE * 250, str(path))
+            self.assertLessEqual(grown, MAX_PER_FILE * 850, str(path))
             print(f"\nE4 compact rows of {path.name}: {len(compact(nulled))} B with type null, "
                   f"{len(compact(rows))} B typed, +{grown} B", flush=True)
 

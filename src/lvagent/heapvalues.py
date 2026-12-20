@@ -43,14 +43,18 @@ CONST_LIMITS = (
     "Exception to the sentences above on the type of a constant and on the node a row types: the type "
     "of an OF__ConstValue row is its parent's first OF__typeDesc child, by the parser's rule. A reading "
     "is the parser's rule at the width of that type code, checked against the file. No LabVIEW meaning "
-    "of the value, of the constant or of the type is claimed.")
+    "of the value, of the constant or of the type is claimed. A String or Path reading is the parser's "
+    "byte rule (a 4-byte big-endian length and the bytes; PTH0, a total, a type and counted components) "
+    "checked against the file. Text is ASCII only: the code page is not read, so bytes above 0x7F are "
+    "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
+    "not claimed.")
 TYPES_NOTES = [
     next(n for n in typelist.NOTES if n.startswith("typeid rule:")),
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
-    "reading is null unless the type code is a fixed-width scalar and the body matches its width",
+    "reading is null unless the type code is a fixed-width scalar, a String or a Path and the body matches its layout",
 ]
 
 # type_code -> (form, width, struct format or None for the Boolean rule)
@@ -63,7 +67,7 @@ _FORMS = {
     0x15: ("uint8", 1, ">B"), 0x16: ("uint16", 2, ">H"), 0x17: ("uint32", 4, ">I"),
     0x21: ("boolean", 1, None),
 }
-BODY_KEEP = 9  # a reading needs at most width + 1 = 9 bytes
+BODY_KEEP = 256  # a scalar needs at most 9 bytes; a String or Path body is read up to 256
 _UNSET = object()
 
 # (name, tag, kind, decoded_when, source, widths)
@@ -198,8 +202,56 @@ def collect(h, tag, offset, limit, types=False):
     return framing, summary, block
 
 
+def _text_item(raw):
+    """`{"length", "text"}` of `raw`: ASCII text, else `text` null and a `hex` key."""
+    if max(raw, default=0) > 0x7F:
+        return {"length": len(raw), "text": None, "hex": raw.hex()}
+    return {"length": len(raw), "text": raw.decode("ascii")}
+
+
+def _string(body):
+    """`(reading, reason)` of a String body: `[u32 BE n][n bytes]`, or the 5-zero-byte zero form."""
+    if len(body) == 5 and not any(body):
+        n = 0
+    elif len(body) >= 4 and len(body) == 4 + int.from_bytes(body[:4], "big"):
+        n = len(body) - 4
+    else:
+        return None, "layout-mismatch"
+    value = _text_item(body[4:4 + n])
+    return {"form": "string", "width": n, "body_width": len(body), "value": value}, None
+
+
+def _path(body):
+    """`(reading, reason)` of a Path body: `PTH0`, `[u32 BE total][u16 BE type][u16 BE count]`, components."""
+    if len(body) < 12 or body[:4] != b"PTH0":
+        return None, "layout-mismatch"
+    total = int.from_bytes(body[4:8], "big")
+    path_type = int.from_bytes(body[8:10], "big")
+    count = int.from_bytes(body[10:12], "big")
+    if total != len(body) - 8:
+        return None, "layout-mismatch"
+    components, pos = [], 12
+    for _ in range(count):
+        if pos >= len(body):
+            return None, "layout-mismatch"
+        length = body[pos]
+        if pos + 1 + length > len(body):
+            return None, "layout-mismatch"
+        item = _text_item(body[pos + 1:pos + 1 + length])
+        components.append({"length": item.pop("length"), **item})
+        pos += 1 + length
+    if pos != len(body):
+        return None, "layout-mismatch"
+    value = {"ident": "PTH0", "path_type": path_type, "components": components}
+    return {"form": "path", "width": total, "body_width": len(body), "value": value}, None
+
+
 def _reading(code, body):
     """`(reading, reading_reason)` of `body` (bytes, or None when longer than `BODY_KEEP`) at `code`."""
+    if code in (0x30, 0x32):
+        if body is None:
+            return None, "body-too-long"
+        return _string(body) if code == 0x30 else _path(body)
     form = _FORMS.get(code)
     if form is None:
         return None, "type-not-scalar"
