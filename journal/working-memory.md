@@ -3,6 +3,8 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0310 / #1385: record 0309 closed accepted (1.36M). Fix #1382 done (19 turns, 0.18M <= 1M met), merged c2aff615; spec
+  3044bd6d...58a4 16,768 B, M unchanged 09a09c0d. Review #1383 opus (24 turns, 0.49M <= 1.2M met) VERDICT CLEAR, no findings.
 - 0309 / #1381: record 0308 closed accepted (6.04M). Measure #1376 done (67 turns, 2.61M <= 3M met), write #1377 done
   (30 turns, 0.85M <= 1.8M met), sum 3.46M <= 5M met: two-session spec standard holds. Spec 2820563e...afb05 16,299 B,
   M 09a09c0d...fe74. Review #1378 opus (30 turns, 1.36M <= 3M met) NOT-CLEAR: medium f1 `## Files` misses
@@ -11,22 +13,20 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - 0308 / #1375: record 0307 accepted (4.21M). Finisher #1372 done (49 turns, 1.47M; #1368+#1372 within 5M met), merged
   3d4d63eb; no env Ran 882 OK skipped=75, env Ran 924 OK. Review #1373 opus (41 turns, 1.68M <= 3M met) VERDICT CLEAR;
   low f1 constants_cli.py:284 dead operand, f2 :296-305 C4 fewer keys, f3 CONST_LIMITS lacks "preceding" (spec-side).
-- 0307 / #1371: record 0306 closed, no tokens counted for #1368. Impl #1368 `partial` (rate_limit after 183 s, 5h quota
-  100%); saved 16e7d483 (tag iter/0306/1368): heapvalues.py +96, cli.md section, types_cli edits, new constants_cli
-  C1-C11 (499 lines). Missing: constants_cases E1-E5, suite runs. Review #1369 `blocked` (producer partial).
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 30) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
 - CLOSED reader slices 1-18 (slice 18 const readings: spec 06a16782, #1368+#1372 3d4d63eb, review #1373 CLEAR, 924
-  tests, 0307; low #1373 f1/f2 carried to the next impl that changes tests/test_read_heap_constants_cli.py).
+  tests, 0307; low #1373 f1/f2 folded into slice 19 impl 0310).
 - WAITING owner check of the binary edit (question request from #1342, 0301). Re-check #1340 `partial`: unexplained
   LVSR/RTSG/HIST. Follow-up = owner opens candidates A/B in LabVIEW (only LabVIEW can decide). No further offline
   measurement of LVSR/RTSG/HIST (do not chain measurements) unless the owner answer shows they are checked. Answer
   loads unbroken with 2 -> tell the Policymaker (POC logic edit retry); fails -> source question for those fields.
 - OPEN slice 19: String 0x30 (376) + Path 0x32 (90) readings under --types (TypeDef excluded = slice 20, inner codes
-  measured by #1376); files docs/research/0308-reading-slice19-{measurements,spec}.md. Spec review #1378 NOT-CLEAR ->
-  correction + changed-scope review ordered 0309. Review CLEAR -> one impl (cap 150) + opus review, citing new spec
-  sha256, #1086 and the CLEAR review; suite target Ran 895 skipped 77 (947 env). Refnum/Variant/Cluster stay later.
+  measured by #1376); files docs/research/0308-reading-slice19-{measurements,spec}.md. Spec CLOSED (#1378 NOT-CLEAR,
+  fix #1382, #1383 CLEAR; spec 3044bd6d). Impl + opus review ordered 0310; suite target Ran 895 skipped 77 (947 env).
+  Next after CLEAR: slice 20 TypeDef 0xF1 (spec :107, payload parser, pylabview TDObjectTypeDef) via two-session spec,
+  or a direction study / wire-decoding research task. Refnum/Array/Cluster/Variant stay later.
 - Carried from #1355 (nit/info, no action unless the slice 19 impl changes these files): f1 :203-204 typelist._block,
   f3 tests/test_read_heap_types_cli.py:222,225 hard-coded usage exit 1.
 - Ranked after slice 16 (0294 study): both heaps (rank 3, low value), wire decoding = research task after rank 2.
@@ -52,14 +52,16 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0309: slice 19 spec correction + changed-scope review, one graph (bodies modelled on 0305 #1363/#1364).
-- spec-fix-slice19 (researcher Sonnet high, cap 40): #1378 f1-f5 only, no measuring; verification asserts :291 present.
-- spec-fix-review-slice19 (reviewer opus high, cap 40, blocked_by fix): diff vs 2820563e, pins both, VERDICT; also
-  Greps tests/ for other headings[- asserts missing from ## Files.
+0310: slice 19 implementation + opus review, one graph (bodies modelled on 0306/0307 #1368/#1373).
+- impl-reader-slice19 (implementation Sonnet high, cap 150): spec 3044bd6d + M 09a09c0d pinned in Verification;
+  S1-S13 + G1-G10; plus #1373 f1/f2 in tests/test_read_heap_constants_cli.py. Exports reports 1373, 1378, 1383.
+- review-impl-slice19 (reviewer opus high, cap 100, blocked_by impl): pins, rules, tests, 3 probes, both suite runs.
 - Owner question #1343 still pending; not waited on (poc-retry suggestion when it leaves owner_requests.open).
-- Check next: fix <= 1M done; review <= 1.2M with VERDICT. CLEAR -> slice 19 impl + opus review next.
+- Check next: impl done with Ran 895 skipped=77 / 947 env, cache_read <= 8M (slice 18 #1368+#1372 within 5M);
+  review <= 3M with VERDICT. Partial impl -> finisher from its tag (rate_limit: cap 150; input_budget: cap 20).
 
 ## Tried, do not repeat
+- Slice 19 spec CLOSED (#1376/#1377, #1378, fix #1382, #1383 CLEAR): do not re-review or re-correct the spec.
 - Slice 19 counts, bounds and pylabview agreement reproduced by #1376 and #1378: do not re-measure String/Path rows.
 - Slice 18 CLOSED (spec chain, impl #1368 + finisher #1372, review #1373 CLEAR): do not redo or re-review.
 - Slice 18 corpus counts reproduced by #1360 and #1373: do not re-measure scalar readings.
