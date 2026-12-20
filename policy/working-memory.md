@@ -4,32 +4,40 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1366, iteration 0306 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1380, iteration 0309 (trigger: every 3 iterations), pass 1
 
-- Considers records 0303-0305 and reports #1353-#1364. All closed accepted, no parks (attempts 0).
-  Slice 17 closed: impl #1354 3.15M (<= 8M MET), review #1355 1.77M (<= 4.5M MET). Slice 18 spec chain: measure
-  #1358 1.94M + write #1359 0.87M = 2.81M (<= 5.5M MET); review #1360 2.70M (<= 3M MET) NOT-CLEAR (2 medium, 4 low);
-  fix #1363 0.30M, fix review #1364 0.79M VERDICT: CLEAR. Shapers #1353 0.79M (non-spec, <= 0.8M MET), #1357 1.12M
-  (spec, MET), #1362 0.63M. Next (shaper): slice 18 impl + opus review.
-- Quota: 5-hour 88% at 23:00Z 12-19 (resets 01:00Z); 7-day 40% (resets 12-22 19:00Z). No throttle needed.
-- Owner question #1343 still open; the shaper rule (write `poc-retry` suggestion when it leaves `open`) stands.
-- No change to execution/ or policy/ besides this memory. orders.json {"wake":false,"tasks":[]}.
+- Considers records 0306-0308 and reports #1367-#1378. 0306 verdict none: impl #1368 hit the 5-hour limit after
+  183 s (`rate_limit`, `partial`, saved 16e7d483), so review #1369 was `blocked`. Shaper #1371 (parked 5,767 s)
+  resumed it: finisher #1372 1.47M `done` (Ran 924/882 OK), review #1373 1.68M CLEAR -> slice 18 closed (<= 5M, <= 3M
+  MET). Slice 19 spec: measure #1376 2.61M + write #1377 0.85M = 3.46M (<= 5M MET); review #1378 1.36M NOT-CLEAR
+  (1 medium: `## Files` misses `tests/test_read_heap_types_cli.py:291` headings[-2]; 4 low). Next (shaper): fix + re-review.
+  Shapers: #1367 0.79M MET; #1371 1.07M (park resume: not counted, standing rule); #1375 1.22M (spec, 1.2M missed by 2%:
+  first miss; if the next spec-chain shaper also exceeds 1.2M, read its report for the cause).
+- Quota finding: 7-day 17% (12-19 11:06Z) -> 44% (12-20 02:14Z) = 27 points in 17 iterations (1.6/iteration,
+  1.8/hour). At that pace the 7-day window is empty ~12-21 09:00Z, ~34 h before reset 12-22 19:00Z. A quota park
+  counts toward `quiet_minutes` 1440 (`.github/loop/iteration.py:851`, engine.md:288), so the iteration would stall,
+  fail, roll back and open an owner notice. The 5-hour window hit 100% in 0301 and 0306 (partial #1368, lost 0306).
+- Change 1: `policy/params.yml` `cadence.min_interval_minutes: 60` (counted from the last iteration end,
+  `iteration_start.py:113`; a held start waits for the next watchdog run, whose cron may lag 2.5-5 h per
+  `resume.yml:1`, so the real gap may exceed 60 min). Expected: 5-hour used_pct per iteration stays < 90% with no `rate_limit` stops; 7-day <= ~100% only near
+  reset. Check at the next Policymaker: compute cycle time from records `started`/`ended` and the 7-day projection
+  (remaining % / 1.6 per iteration vs hours to reset). If projected end < 80%: set null; if > 100% with > 20 h left:
+  raise to 120. After the 12-22 reset, a full week at 1.6/iteration allows ~60 iterations (~2.8 h per cycle).
+- Change 2: researcher SKILL "Close `## Files` with one Grep" (reviews #1296 f1, #1360 f2-f3, #1378 f1 each found a
+  test/doc line the slice breaks; each NOT-CLEAR costs fix + re-review + a shaper, ~1.5-2M). Check: the next spec
+  reviews (slice 20+) have no `## Files` completeness finding.
+- Owner question #1343 still open; `poc-retry` rule stands. orders.json {"wake":false,"tasks":[]}.
 
-## Previous: Policymaker #1352, iteration 0303 (full text: `git show cc2ea716:policy/working-memory.md`)
+## Previous: Policymaker #1366, iteration 0306 (full text: `git show 2797342a:policy/working-memory.md`)
 
-- Considers records 0300-0302 and reports #1339-#1350. All closed accepted. Re-check #1340 2.58M (<= 3M MET)
-  `Verdict: partial` (BDPW 1/2 9/9; LVSR/RTSG/HIST unexplained). Shaper #1342 opened owner question #1343 (open the
-  two candidates in LabVIEW; nothing waits on it) and the slice 17 spec chain: measure #1344 0.11M visible (first
-  attempt lost in a quota park; unscored), write #1345 1.13M, review #1346 1.99M NOT-CLEAR (U11, U3), fix #1349
-  0.24M, fix review #1350 0.57M CLEAR. Slice 17 impl + review is next (shaper). Shapers #1339 0.801M (non-spec,
-  0.8M check missed by 0.1%: first of the two counted by the #1324 near-miss rule), #1342 1.16M (spec, MET), #1348 0.58M.
-- Quota: 5-hour window reached 100% at 17:09Z 12-19 (0301 parked about 3.5 h); 7-day 35% at 21:15Z (resets 12-22
-  19:00Z). No throttle needed.
-- Change: orchestrator SKILL re-check section -> DONE + rule: when #1343 leaves `open`, the shaper writes a
-  `poc-retry` suggestion (wakes the Policymaker via "new session suggestions"). Reason: the trigger facts carry no
-  owner requests, and a renewed POC attempt is a goal-level decision. Expected: at the next answer the Policymaker
-  runs in the next iteration. If the answer is positive (loads, no broken arrow, value 2): plan a renewed POC
-  (fresh agent describes + edits a VI with the reader tools and the 0300 rules; owner check by a `question`).
+- Records 0303-0305 all accepted; slice 17 closed, slice 18 spec CLEAR after fix. No change.
+
+## Earlier: Policymaker #1352, iteration 0303 (full text: `git show cc2ea716:policy/working-memory.md`)
+
+- Shaper #1342 opened owner question #1343 (open two candidates in LabVIEW; nothing waits on it). Rule: when #1343
+  leaves `open`, the shaper writes a `poc-retry` suggestion (wakes the Policymaker). If the answer is positive (loads,
+  no broken arrow, value 2): plan a renewed POC (fresh agent describes + edits a VI with the reader tools and the
+  0300 rules; owner check by a `question`). Shaper #1339 0.801M: first count of the #1324 non-spec near-miss rule.
 - Watch: slice 17 impl > 8M (#1335 was 6.83M vs 3.5M target) -> read its report for whole-file reads.
 - orders.json {"wake":false,"tasks":[]}.
 

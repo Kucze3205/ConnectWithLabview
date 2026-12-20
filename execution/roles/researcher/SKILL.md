@@ -71,6 +71,11 @@ of script was typed. Follow each line below; the next audit counts them with
   and signature, the `## Files` list, the refusal reasons in force). A spec-writing task works from
   that file and the digest in `## Context`: it does not read earlier spec files, reads source only
   at the lines `## Design facts` names, and writes no new measuring script.
+- Close `## Files` with one Grep (Policymaker #1380: reviews #1296 f1, #1360 f2-f3 and #1378 f1 each
+  found an existing test or doc line the slice breaks, costing a fix and a re-review). The measuring
+  task Greps `tests/` and `docs/` once for each name or text the slice changes or appends after (the
+  constant names, `headings[-`, `no-such-command`, the last `cli.md` section) with `| cut -c1-160`,
+  and lists every hit in `## Files` as an edit or "unaffected, because ...".
 - Prototypes: one measuring script per question in `.session/m/`; change it with Edit, do not
   write `run2.py`, `more2.py` variants. At most about 15 KB of script typed in the session; no
   `python3 -c` over about 400 bytes.
