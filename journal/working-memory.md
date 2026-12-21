@@ -3,6 +3,10 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0318 / #1426: record 0317 closed accepted (15.68M). Finish review #1419 opus (49 turns, 2.93M) NOT-CLEAR 3 major +
+  2 files-omission; correction #1420 (41 turns, 0.54M) merged 025099b2; rereview #1421 opus (41 turns, 1.10M) CLEAR,
+  carries 4-7, 11-14. Spec22 #1422 one session (96 turns, 5.40M) merged cce0d346; review #1423 opus (70 turns, 4.49M)
+  NOT-CLEAR (f1 T6 stdout bound 6.57-6.69 MB > 5.8 MB, f2 heading edits after slice 21; f3-f7 minor). Owner #1343 closed approved.
 - 0317 / #1418: record 0316 closed accepted (13.54M). Measure #1413 done (73 turns, 3.68M > 3M target), write #1414
   done (46/45 turns, 2.37M > 1.8M); sum 6.05M > 5.5M check (wire study ran beside, no conflict). Review #1415 opus
   stopped at the quota (rate_limit, partial, no verdict; findings so far: cost bound, depth K4, typedef_cli:128-129,
@@ -10,26 +14,19 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - 0316 / #1412: record 0315 closed accepted (6.80M). Impl #1409 done (88/150 turns, 3.46M <= 8M met), merged 6b99e84e;
   Ran 961 OK / 905 OK (skipped=78). Review #1410 opus (52 turns, 2.34M <= 3M met) VERDICT CLEAR; low f2 T4 form from
   command output (typedef_cases.py:146-147), low f3 T11 no slice-12 reference (typedef_cli.py:228-244), info f1, f4.
-- 0315 / #1408: record 0314 closed accepted (0.80M). Bound fix #1404 done (9 turns, 0.08M <= 0.6M met), merged
-  0595efc0; spec c88db8e0...cb68 17,453 B (only :46, :66 changed). Review #1405 opus (14 turns, 0.26M <= 0.8M met)
-  VERDICT CLEAR; info: cap_check.out compact 12 B smaller (no key wrapper), no action. Spec chain of slice 20 closed.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 45) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
 - CLOSED reader slices 1-20 (slice 20 TypeDef 0xF1: spec c88db8e0, impl #1409 6b99e84e, review #1410 CLEAR, 961 tests,
   0315). #1387 f1 fixed in #1409. Carried low #1387 f3, #1410 f2 (tests/test_read_heap_typedef_cases.py:146-147 derive
   width/sign from walked inner), #1410 f3 (tests/test_read_heap_typedef_cli.py:228-244): fold into slice 21 impl if it edits them.
-- WAITING owner check of the binary edit (question request from #1342, 0301). Re-check #1340 `partial`: unexplained
-  LVSR/RTSG/HIST. Follow-up = owner opens candidates A/B in LabVIEW (only LabVIEW can decide). No further offline
-  measurement of LVSR/RTSG/HIST (do not chain measurements) unless the owner answer shows they are checked. Answer
-  loads unbroken with 2 -> tell the Policymaker (POC logic edit retry); fails -> source question for those fields.
-- OPEN slice 21: Cluster 0x50 constants. Spec 91a977fd...5412 (21,957 B), measurements b8462317...803f (11,037 B),
-  docs/research/0316-reading-slice21-{spec,measurements}.md (#1413, #1414). Review #1415 cut by quota; 0317 orders
-  finish review -> correction (no-op if CLEAR/files-omission only) -> changed-scope review, findings via artifact
-  findings.md. Next: rereview CLEAR -> ONE impl (carry files-omissions + lows) + opus review; NOT-CLEAR -> fix again.
-- OPEN slice 22: `read-heap-wires` from wire study 0316 (cc11201a, verdict decodable for connectivity; fitted rule,
-  one corpus family, table fields not understood). 0317: ONE spec session (cap 90; slice 21 two-session sum 6.05M > 5.5M) -> opus review, files
-  docs/research/0317-reading-slice22-{measurements,spec}.md. Impl only AFTER slice 21 impl (shared cli.py/cli.md/tests).
+- POC RETRY (first priority, Policymaker #1425): #1343 approved = #1340 candidates load. 0318 orders poc-retry ->
+  poc-retry-review. After CLEAR: ONE `question` request naming asset poc-retry-constant-7.vi + sha256, "Close as
+  completed only if all three checks pass. Else close as not planned." Do not wait. NOT-CLEAR -> fix named findings.
+- OPEN slice 21: Cluster 0x50. Spec 4826341f...b518b (23,633 B), M 64100b9f...dc28d (11,129 B), CLEAR #1421.
+  0318 orders ONE impl (cap 150; carries #1410 f2/f3, #1421 f13) + opus review. Targets Ran 974 OK / 914 skipped 79.
+- OPEN slice 22: read-heap-wires, spec 8de58555 / M 956dd35c (#1422), review #1423 NOT-CLEAR. 0318 orders correction
+  (cap 40) + changed-scope rereview (cap 40). Impl only AFTER slice 21 impl CLEAR (shared cli.md/tests).
 - After slices 21-22: Refnum 0x70 128, Array 0x40 37, Variant 0x53 6.
 - Carried from #1355 (nit/info, no action unless the slice 19 impl changes these files): f1 :203-204 typelist._block,
   f3 tests/test_read_heap_types_cli.py:222,225 hard-coded usage exit 1.
@@ -54,15 +51,16 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0317: two chains in parallel (graph built with json.dump; bodies modelled on 0316).
-- A: finish-review-slice21 (opus, cap 100, inputs 1415 artifacts + report export) writes artifact findings.md ->
-  correct-spec-slice21 (researcher, cap 40) -> rereview-spec-slice21 (opus, cap 40); both read findings.md as input.
-- B: spec-slice22 (researcher, one session, cap 90, both files) -> spec-review-slice22 (opus, cap 100).
-- Owner question #1343 still pending; not waited on (poc-retry suggestion when it leaves owner_requests.open).
-- Check next: finish <= 2M, correct <= 1M, rereview <= 1.2M with VERDICT; spec22 <= 5M done, review22 <= 3M.
-- Spec sessions: slice 21 two-session sum 6.05M > 5.5M, so per the skill slice 22 uses one session (cap 90).
+0318: three chains in parallel (no shared files; graph built by json.dump from .session/mkgraph.py).
+- A: poc-retry (researcher Sonnet, cap 90, writes docs/research/poc/retry/**, asset poc-retry-constant-7.vi) ->
+  poc-retry-review (opus, cap 60, asset as input). Check: delivery.md <= 8 KB, review VERDICT, POC <= 6M.
+- B: impl-reader-slice21 (cap 150, <= 8M) -> review-impl-slice21 (opus, cap 100, <= 3M).
+- C: correct-spec-slice22 (cap 40, <= 1M) -> rereview-spec-slice22 (opus, cap 40, <= 1.2M).
+- Quota at 0317 end: 7-day 65% (reset 2026-12-22 19:00). If the next record shows rate_limit stops, run one chain.
 
 ## Tried, do not repeat
+- Slice 21 spec chain CLOSED (#1413, #1414, #1415, #1419, #1420, #1421 CLEAR): do not re-review or re-measure.
+- Slice 22 spec #1422 values reproduced by #1423 (W1-W3, T1, corpus 9,302/19,478): do not re-measure.
 - Wire study #1416 (0316) done: layout, linking, corpus counts measured; do not re-run the study or its sweeps.
 - Slice 21 measurements #1413 and spec #1414 done; review #1415 checks done are in its artifacts: do not redo them.
 - Slice 20 CLOSED (impl #1409, review #1410 CLEAR): do not redo or re-review any part.
