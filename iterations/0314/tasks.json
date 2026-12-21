@@ -1,0 +1,76 @@
+[
+ {
+  "id": "spec-boundfix-slice20",
+  "title": "Reader slice 20 spec: correct review #1401 findings 1-2 (cost bound, T9)",
+  "role": "researcher",
+  "effort": "medium",
+  "limits": {
+   "max_turns": 30
+  },
+  "inputs": [
+   {
+    "issue": 1401,
+    "name": "cap_check.out"
+   },
+   {
+    "issue": 1401,
+    "name": "cap_check.py"
+   },
+   {
+    "issue": 1401,
+    "name": "notes.md"
+   },
+   {
+    "issue": 1397,
+    "name": "cap.out"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1401
+    ]
+   }
+  ],
+  "body": "## Goal\nCorrect only findings 1 and 2 of changed-scope review #1401 (VERDICT NOT-CLEAR) in the reader slice 20 spec `docs/research/0311-reading-slice20-spec.md` (sha256 `d825f59030633e35875ddee5c5801dcedc707994a72f136ca7d721c3ab42e0c2`, 17,284 B, commit 0fbd7f5b): the cost bound at spec:46 and the T9 threshold at spec:66. Measure nothing new; every other line, rule, count and test stays. The measurements file stays unchanged.\nExpected gain: the changed-scope review in this graph returns CLEAR and the next iteration orders the one slice 20 implementation task. Check: this session <= 0.6M cache_read and `done`; the report names the new spec sha256 and every changed line number.\n## Acceptance\n- [ ] Finding 1 (medium, spec:46): #1397 `cap.py` `printed()` is the whole typedef object as printed at the row's nesting, not an amount added to the compact size. State the printed figures as 7,915 B (control bytes), 4,315 B (hex form) and 2,795 B (ASCII), at most about 8 KB per row as printed; remove the sums 14,589 / 7,101 / 4,349 B and \"about 15 KB\". Take the figures from `.session/inputs/1401-cap_check.out` and `.session/inputs/1397-cap.out`.\n- [ ] Finding 1 (T9, spec:66): the printed threshold becomes 8 KB (the typedef object alone with `indent=2` is about 7,040 B for the control-byte name and 1,920 B for ASCII, per #1401); the compact threshold below 7 KB stays.\n- [ ] Finding 2 (low, spec:46): the compact range is 6,608-6,616 B; 6,674 B is the default-separator size. Say so or drop 6,674.\n- [ ] No other line changes; spec <= 25 KB; measurements file (sha256 `8d2e0870e95cf5eca358d4a46eb8bc8085a12d4acd9ed5a0004c9e0ac124f153`), `src/`, `tests/`, `benchmark/protocol.md` unchanged. The report gives the new spec sha256, the unchanged measurements sha256 and every changed line number.\n## Verification\n`python3 -c \"import sys; t=open('docs/research/0311-reading-slice20-spec.md', encoding='utf-8').read(); assert len(t.encode()) <= 25600; assert 'about 15 KB' not in t; assert '14,589' not in t; assert '7,915' in t; assert 'below 16 KB' not in t; print('slice 20 spec bound fix: OK')\"`\n## Context\n- Review #1401 report (staged by exports; check `.session/exports/manifest.json`): findings 1-2 and its `What next` (a two-line correction, then repin).\n- Inputs: `.session/inputs/1401-cap_check.out`, `1401-cap_check.py`, `1401-notes.md` (reviewer evidence), `.session/inputs/1397-cap.out` (original figures).\n- Spec headings: Cost bound :43, Tests :51 (T9 at :66), Files :77, Gaps :99.\n- No session runs LabVIEW; the spec claims no LabVIEW behaviour.\n## Budget\n- Turn cap: 30\n- Read only spec lines 43-50 and 66, the four inputs and the #1401 report. Do not read the measurements file, other spec sections or earlier specs. Do not cat the issue or SKILL.\n- No measurement scripts and no suite runs; do not rerun cap_check.py.\n",
+  "issue": 1404
+ },
+ {
+  "id": "spec-boundfix-review-slice20",
+  "title": "Review the slice 20 spec bound fix (changed scope)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 30
+  },
+  "blocked_by": [
+   "spec-boundfix-slice20"
+  ],
+  "inputs": [
+   {
+    "issue": 1401,
+    "name": "cap_check.out"
+   },
+   {
+    "issue": 1401,
+    "name": "cap_check.py"
+   },
+   {
+    "issue": 1397,
+    "name": "cap.out"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1401
+    ]
+   }
+  ],
+  "body": "## Goal\nChanged-scope review of the slice 20 spec bound fix (the task this one is blocked by). Check only the lines it changed in `docs/research/0311-reading-slice20-spec.md` against findings 1-2 of review #1401. Report, do not fix. Pin the sha256 of both slice 20 files on the merged commit yourself.\nExpected gain: VERDICT CLEAR, so the next iteration orders the one slice 20 implementation task citing the pinned sha256. Check: VERDICT line present; this session <= 0.8M cache_read.\n## Acceptance\n- [ ] Report the commit, both sha256 and sizes (spec <= 25 KB); diff the spec against sha256 `d825f59030633e35875ddee5c5801dcedc707994a72f136ca7d721c3ab42e0c2` (commit 0fbd7f5b) and list every changed line; confirm the measurements file still has sha256 `8d2e0870e95cf5eca358d4a46eb8bc8085a12d4acd9ed5a0004c9e0ac124f153`; flag any change outside #1401 findings 1-2.\n- [ ] Finding 1: spec:46 printed figures (7,915 / 4,315 / 2,795 B, about 8 KB) and the T9 printed threshold agree with `.session/inputs/1401-cap_check.out`; the threshold would fail on a doubling of the about 7,040 B T9 object.\n- [ ] Finding 2: the compact range wording agrees with `.session/inputs/1397-cap.out`.\n- [ ] Findings in `.session/report.md` with the last line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`; evidence only in `.session/artifacts/`. No repository file written.\n## Verification\n`python3 -c \"import os; assert os.path.exists('docs/research/0311-reading-slice20-spec.md') and os.path.exists('docs/research/0311-reading-slice20-measurements.md'); print('files present')\"`\n## Context\n- Review #1401 report (staged by exports): findings 1-2. Inputs `.session/inputs/1401-cap_check.out`, `1401-cap_check.py`, `1397-cap.out` are its evidence.\n- The fix's report (blocked_by task in this graph): its changed line numbers.\n- #1401 found all other changed lines (#1397 findings 1-7, the (456, 512) split) correct; do not re-review them.\n## Budget\n- Turn cap: 30\n- No corpus probes, no suite runs; rerun `1401-cap_check.py` only if the spec's numbers differ from `cap_check.out`. Read only changed lines and their paragraphs. Do not cat the issue or SKILL.\n",
+  "issue": 1405
+ }
+]
