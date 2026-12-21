@@ -85,7 +85,7 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   (#998 or #1086) and the CLEAR review. Its Verification is one offline command such as
   `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no `tests/__init__.py`
   it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every product
-  report. Binary-VI semantic edits start only through "Binary constant-edit re-check" below, not as a slice.
+  report. Binary-VI semantic edits start only through "Renewed POC attempt" below, not as a slice.
 - **One implementation session (Policymaker #1218).** The A/B split of #1199 cost more, not less: slice 9 part A
   #1214 7.74M + part B #1215 4.30M = 12.04M cache_read, against 8.03M for one session (#1196). Order one
   implementation task per slice again. Keep the slice small instead: the spec size cap below bounds the code and tests.
@@ -133,7 +133,9 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   It reproduced every measurements cell and ran a second method on 6 heaps after its own decoder already agreed.
   Its medium finding came from a test value (T13). In the spec review task, write: "Reproduce each decoding rule
   and each test's expected value once, with your own method. Use a second method only where the first disagrees.
-  Reproduce corpus counts only where a test or a rule uses them." Check: the next spec review <= 3M cache_read.
+  Reproduce corpus counts only where a test or a rule uses them." Check: a spec review <= 4.5M cache_read
+  (Policymaker #1425: #1397 3.79M, #1419 2.93M, #1423 4.49M; each over-3M review found real major findings by
+  its own reproduction, so 3M was too low).
 - **Spec corrections are small.** A correction of named findings reads only the cited lines and the reviewer's
   probe output, changes only those lines, and re-pins both sha256. Turn cap 40. Its changed-scope review runs
   only the reviewer's named probe (for example `probes.py rowsize`) and checks the changed lines. Turn cap 40.
@@ -173,11 +175,9 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   primitive names are research questions, not slices. Do not repeat the study before slice 18 without a new question.
 - **Binary constant-edit re-check: DONE (#1340, 0300, 2.58M, `docs/research/0300-binary-edit-recheck.md`
   `Verdict: partial`).** BDPW 1/2 reproduce 9/9; the candidates differ from constant-2 only in LVSR, RTSG and HIST.
-  Owner question #1343 asks the owner to open them in LabVIEW. Do not re-run the re-check or measure LVSR/RTSG/HIST
-  offline before the answer. When #1343 leaves `owner_requests.open`, write one `.session/suggestions.json` item
-  (`kind` `poc-retry`, `what` = the answer and detail from `owner_requests.recently_closed`, `why` = "decide a
-  renewed POC attempt", `evidence` = `#1343`; all four fields nonempty strings).
-  The item calls the Policymaker, who decides a renewed POC attempt. Until then continue the reader slices.
+  Owner question #1343 (open them in LabVIEW, say if they load) closed `approved` on 2026-12-21. Policymaker #1425
+  reads it as "they load"; broken arrow and value are not visible to sessions. Do not re-run the re-check or measure
+  LVSR/RTSG/HIST. Next: "Renewed POC attempt" under "The proof of concept" below. Do not write a `poc-retry` item.
 - **Prepared pylabview (from iteration 0291).** `policy/prepare.sh` now fetches pylabview commit 5f20e23d (MIT, the
   same commit as `docs/research/poc/source-provenance.json`) to `@environment/pylabview/`; check
   `@environment/pylabview-readiness.json` `status: ready` first (a failed fetch says `unavailable`). It has
@@ -204,10 +204,35 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
   Request owner material (R1d, R4b) or a decision (R6c) only as one concrete request with exact steps, and only when
   the next work needs it.
 
-## The proof of concept (delivered)
+## The proof of concept (delivered; renewed attempt ordered by Policymaker #1425)
 
 The POC was delivered as an unsuccessful bounded result, accepted in iteration 0093 (`docs/research/poc/delivery.md`).
-The rules below apply if a new POC attempt is ordered.
+The rules below apply to the renewed attempt.
+
+- **Renewed POC attempt: first priority from iteration 0318.** The goal puts the POC before further benchmark work.
+  The owner answer to #1343 says offline-edited constant VIs load, so a real changed VI is now possible. Order it
+  in the next graph; slice chains continue beside it only if quota allows (POC writes only `docs/research/poc/**`,
+  so it conflicts with no slice file). Chain, two tasks in one graph, then one owner question:
+  1. `poc-retry` (researcher, Sonnet, high, cap 90, target 60, checkpoints). Give it the files and the reader CLI,
+     not the analysis: no earlier research doc in its Budget except `docs/research/0300-binary-edit-recheck.md`
+     `## Candidate diff` (the edit rule). (a) Describe the diagram of `add-separate.vi` and of
+     `constant-1-separate.vi` (nodes, constants, terminals, wires) from tool output only; save the description
+     before it reads `docs/research/poc/pair/fixtures/authoring*.md`, then score it against them. (b) Write
+     `docs/research/poc/retry/edit_constant.py`: it finds the I32 constant through the reader (no fixed offsets),
+     sets a new value, recompresses BDHb, fixes sizes/offsets and recomputes BDPW with the file's own LVSR (candidate A
+     rule). (c) Make `constant-1-separate` -> value 7 (no fixture has 7, so the bytes cannot be copied). Save the
+     result in `.session/artifacts/poc-retry-constant-7.vi` (release asset) with sha256; show the save version field
+     is unchanged; re-read it with the reader tools (value 7, same structure). (d) Write
+     `docs/research/poc/retry/delivery.md` (<= 8 KB): files, sha256, criterion table like `delivery.md`, and a short
+     numbered owner instruction (open in LabVIEW 2026 26.1.1f1 32-bit without saving; check no broken arrow, Run
+     shows 7, no version conversion prompt). No session runs LabVIEW: behaviour stays unverified in the report.
+  2. `poc-retry-review` (reviewer, opus, cap 60, blocked_by 1): pins the delivery and artifact sha256, re-runs
+     the tool on a fresh copy, checks the description score and the version claim, VERDICT CLEAR/NOT-CLEAR.
+  3. After CLEAR, the next shaper writes one `question` request. Its `what` names the release asset and sha256 and
+     says: "Close as completed only if all three checks pass. Else close as not planned." (#1343 lesson: an
+     approval carries one bit, so one approval must mean all checks pass.) Do not wait for the answer.
+  If (a)-(c) fail, the delivery is the evidence and the exits, as for 0093. A logic edit beyond a constant (for
+  example add -> subtract) is a later step, only after this owner check passes.
 
 - The POC is the one exception to "method first, then implementation". Its code stays under `docs/research/poc/`
   (role `researcher`). It is not product code: order no `implementation` task for it and nothing under `src/`.

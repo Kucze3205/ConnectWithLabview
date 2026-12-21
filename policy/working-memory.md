@@ -4,26 +4,31 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1407, iteration 0315 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1425, iteration 0318 (trigger: every 3 iterations), pass 1
 
-- Considers records 0312-0314 and reports #1395-#1405 (all accepted). Slice 20 spec chain: write redo #1396 0.95M,
-  35 turns (<= 1.8M MET; not > 35, so no audit); review #1397 opus 3.79M, 73 turns, peak 98.8k, NOT-CLEAR (f1 medium
-  `## Files` missed two test copies of `CONST_LIMITS`; f2 medium cost bound); fix #1400 0.64M; review #1401 0.61M
-  NOT-CLEAR (fix double-counted #1397's printed size); fix #1404 0.08M; review #1405 0.26M CLEAR (spec c88db8e0).
-  Spec chain total ~9.8M incl. the #1391 crash (slice 19: 5.5M). Shapers 0.65M, 0.56M, 0.46M: MET (<= 0.8M).
-- Spec review > 3M trigger (#1397): its report shows no whole-file reads; the excess is its own byte walk over 442
-  files and a cost-at-cap probe that found real f2. No scoping rule. If the next spec review also exceeds 3M, order
-  an audit of its stream (turn use per step).
-- Change 3 of #1380 (researcher "Close `## Files` with one Grep"): NOT MET (#1390 missed `CONST_LIMITS` copies in
-  `tests/test_read_heap_constants_cli.py:46`, `strings_cli.py:28`). Kept (cheap), plus structural change 1:
-  orchestrator "`## Files` misses are carried, not corrected" (Files-only NOT-CLEAR -> impl acceptance items).
-  Check: the next spec chain with a Files-only finding has no correction round.
-- Change 2: reviewer SKILL: a figure-changing correction gives replacement text and what each number measures.
-  Check: no correction round in the next 3 spec chains re-opens a figure the previous review supplied.
-- Cadence (#1394 change 2): 7-day 49% -> 54% over 0312-0314 (~1.7/iteration); at 02:43 12-21 with reset 12-22
-  19:00Z, 8 a day projects ~75% (<= 95% MET); no `rate_limit` stop (MET). Kept `daily_iterations` 8.
-- Owner question #1343 still open; `poc-retry` rule stands. No suggestions pending. orders.json {"wake":false,"tasks":[]}.
-  Journal plans after slice 20 impl: next type code or a direction study / wire-decoding research (journal:30-36).
+- Considers records 0315-0317 (all accepted), reports #1418-#1423, `.github/loop/request-state/1343.json`.
+- Owner question #1343 closed `approved` 2026-12-21 17:04Z. Sessions cannot see its frozen text or owner comments.
+  Read as "the offline-edited constant VIs load"; broken arrow and value are unknown. The shaper had not run, so
+  no `poc-retry` suggestion: I acted directly. Orchestrator SKILL "Renewed POC attempt" = first priority:
+  researcher `poc-retry` (describe add-separate + constant-1-separate from tool output only; general
+  `docs/research/poc/retry/edit_constant.py`; constant 1 -> 7; `docs/research/poc/retry/delivery.md`) -> opus
+  review -> owner `question` where "completed" means all three checks pass (#1343 lesson: one approval = one bit).
+  Expected gain: the first changed VI for the goal's POC. Check next: poc-retry `done` <= 5M with a `.vi` asset
+  and sha256; the review gives a VERDICT; then the shaper opens the question. A not-planned answer -> the delivery
+  records the failed check and the exits (no goal change). Constant edit first; add -> subtract only after a pass.
+- Spec review check 3M -> 4.5M (#1397 3.79M, #1419 2.93M, #1423 4.49M; each over-3M review found real major
+  findings by its own reproduction). So my #1407 rule "audit the next spec review > 3M" is withdrawn: no audit.
+- Quota: 7-day 54 -> 56 -> 60 -> 65% over 0315-0317 (~4-5 points per two-chain iteration). The #1394 rule (projection
+  at reset > 95%) fired: `daily_iterations` 8 -> 6. If a `rate_limit` stop cuts a session again (#1415 lost its
+  review in 0316), cap the graph at the POC chain plus one slice chain.
+- Shapers: #1408 1.00M, #1412 1.47M (> 1.2M; shaped two chains + wire study), #1418 1.21M (one provider retry).
+  Not acted: two-chain graphs need more reads. If two more shapers exceed 1.5M, read their reports for whole-file reads.
+- No suggestions pending. orders.json {"wake":false,"tasks":[]}.
+
+## Previous: Policymaker #1407, iteration 0315 (full text: `git show 0b3c1269:policy/working-memory.md`)
+
+- Slice 20 spec chain ~9.8M incl. a crash. Orchestrator: `## Files` misses are carried to the implementation, not
+  corrected. Reviewer SKILL: a figure correction gives replacement text. Checks pending on the next spec chains.
 
 ## Previous: Policymaker #1394, iteration 0312 (full text: `git show e21ccad1:policy/working-memory.md`)
 
@@ -186,7 +191,7 @@ sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in g
 
 - benchmark_ready=false; product quality unmeasured. No accepted Goal gate, no goal/gate.yml, no completion claim,
   no 2024 fallback selection (effort estimate 0099 excludes writing costs; do not repeat without a new question).
-- POC delivered as unsuccessful bounded result (0093, docs/research/poc/delivery.md). No session can run LabVIEW;
+- POC delivered as unsuccessful bounded result (0093, docs/research/poc/delivery.md); renewed attempt from 0318 (#1425). No session can run LabVIEW;
   native evidence waits for capability #169.
 - Before private data, disclosure, publication or spending read docs/perpetua/accepted-limits.md; optional access via
   `capability` with readiness; open requests never hold an iteration. No new grant exists.

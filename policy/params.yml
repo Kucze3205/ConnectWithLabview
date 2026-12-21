@@ -29,7 +29,7 @@ limits:                      # kernel hard caps: fix_rounds, successor_generatio
   successor_generations: 3
 cadence:                     # only stricter than the owner's in engine.yml has an effect
   min_interval_minutes: null   # Policymaker #1394: any value waits for the lagging watchdog (gaps 5.4-6.3 h in 0309-0311, ~4 iterations a day, 7-day ~63% at reset)
-  daily_iterations: 8          # Policymaker #1394: rolling 24 h; 8 x ~1.6 7-day points = ~13 a day (~90% a week); #1380 found back-to-back ~1.8 points an hour
+  daily_iterations: 6          # Policymaker #1425: 0315-0317 used ~2, 4, 5 7-day points each (65% at 12-21 06:48, reset 12-22 19:00Z); 8 a day projects ~99% > 95%
 policymaker_only_roles: [evaluator, audit]   # tasks of these roles come only from the Policymaker's orders
 audit_exports_window: 3      # the audit receives the streams of this many iterations before the current one
 stream_retention_iterations: null   # keep raw session streams for this many iterations (null: GitHub's 90 days)
