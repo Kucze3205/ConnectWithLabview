@@ -11,7 +11,7 @@ Corpus: 442 files of `cache_vi_files()`; all 58 cluster rows are BDHb, in 43 fil
 ## Choice
 Scope: under `--types`, a const row whose type is 0x50, or 0xF1 with inner 0x50, is read as the ordered element readings; each element by `_reading` (scalar, String, Path), a TypeDef element by its inner code, a Cluster element by recursion.
 - (a) `reading` = `{form: "cluster", width, body_width, value: {count, elements: [{type_code, type_label, reading, reading_reason}]}}`; an element's `reading` has the slice 18-20 shape (nested cluster: the same shape). All or nothing: when any element has no rule the cluster `reading` is null with new reason `element-unread`. Reason: after an unread element the next offset is unknown, and only 6 of the 16 unread rows have a readable first element.
-- (b) Recurse, depth cap 4, element cap 64 per cluster and 256 per row: the corpus has depth 2 in 4 rows, at most 30 elements, and every one of the 406 element refs points to a lower flat index (0 forward or self refs), so the caps only guard malformed files (`cluster-layout`).
+- (b) Recurse, depth cap 4, element cap 64 per cluster and 256 per row: the corpus has 3 levels in 3 rows and 2 in 5 (row cluster = level 1), at most 30 elements, and every one of the 406 element refs points to a lower flat index (0 forward or self refs), so the caps only guard malformed files (`cluster-layout`).
 - (c) New `CLUSTER_KEEP` 4096 for cluster bodies only (`BODY_KEEP` 256 stays for scalar, String, Path rows): it reads the 5 exact bodies of 360 B (30 Path elements); the 3 bodies above 360 (3118, 3228, 3228 B) hold an Array and stay `element-unread` either way. Above 4096: `body-too-long`.
 
 ## Layout
@@ -31,7 +31,7 @@ Rows: 58 = 23 direct + 35 via 0xF1 (all inner 0x50). Elements: 406 at top level.
 | 0x03 | 44 | | 0x02 / 0x05 / 0x07 / 0x33 Picture | 6 / 1 / 1 / 1 |
 | 0x40 Array | 17 | | | |
 
-Elements per row: 0:1, 1:2, 2:9, 3:22, 4:2, 5:2, 6:5, 10:1, 12:7, 14:2, 30:5. Nesting depth: 0 in 1 row (empty cluster, body `00`), 1 in 53, 2 in 4, deeper 0.
+Elements per row: 0:1, 1:2, 2:9, 3:22, 4:2, 5:2, 6:5, 10:1, 12:7, 14:2, 30:5. Nesting levels (row cluster = 1): 1 in 50 rows (incl. the empty cluster, body `00`), 2 in 5, 3 in 3, deeper 0.
 
 | result of the byte walk | direct | typedef | body bytes (min-max) | above 256 |
 |---|---|---|---|---|
@@ -67,4 +67,4 @@ Smallest sound slice: clusters whose elements are all scalar, String, Path, Type
 - New in the spec: `CLUSTER_KEEP = 4096`, `CLUSTER_MAX_DEPTH = 4`, `CLUSTER_MAX_ELEMENTS = 64`, `CLUSTER_MAX_ROW = 256`; `_cluster(parsed, flat, body, depth)` returning `(reading, reason)`; a helper giving the nested payload start of a 0xF1 descriptor.
 - `## Files`: `src/lvagent/heapvalues.py`; `docs/product/cli.md` new last section `## Reading slice 21: cluster constants` after :750; new `tests/test_read_heap_cluster_cases.py` and `_cli.py`; the test edits above. `src/lvagent/typelist.py` unchanged; `benchmark/protocol.md` unchanged.
 - Refusals: none new (all in `reading_reason`). Reading reasons in force: `type-unresolved`, `type-not-scalar`, `width-mismatch`, `boolean-range`, `float-nonfinite`, `layout-mismatch`, `body-too-long`, `typedef-layout`; new `element-unread`, `cluster-layout`.
-- Test values from here: 58 rows (23 + 35), 43 files; 42 read (16 direct, 26 typedef: 23 exact + 19 zero form), 16 unread (10 Array, 5 Refnum, 1 Picture); depth 2 in 4 rows; 5 bodies of 360 B read only with `CLUSTER_KEEP`.
+- Test values from here: 58 rows (23 + 35), 43 files; 42 read (16 direct, 26 typedef: 23 exact + 19 zero form), 16 unread (10 Array, 5 Refnum, 1 Picture); nesting levels 1 in 50 rows, 2 in 5, 3 in 3; 5 bodies of 360 B read only with `CLUSTER_KEEP`.
