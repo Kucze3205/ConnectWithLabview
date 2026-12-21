@@ -3,6 +3,9 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0316 / #1412: record 0315 closed accepted (6.80M). Impl #1409 done (88/150 turns, 3.46M <= 8M met), merged 6b99e84e;
+  Ran 961 OK / 905 OK (skipped=78). Review #1410 opus (52 turns, 2.34M <= 3M met) VERDICT CLEAR; low f2 T4 form from
+  command output (typedef_cases.py:146-147), low f3 T11 no slice-12 reference (typedef_cli.py:228-244), info f1, f4.
 - 0315 / #1408: record 0314 closed accepted (0.80M). Bound fix #1404 done (9 turns, 0.08M <= 0.6M met), merged
   0595efc0; spec c88db8e0...cb68 17,453 B (only :46, :66 changed). Review #1405 opus (14 turns, 0.26M <= 0.8M met)
   VERDICT CLEAR; info: cap_check.out compact 12 B smaller (no key wrapper), no action. Spec chain of slice 20 closed.
@@ -10,29 +13,27 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   spec d825f590...e0c2 17,284 B, M unchanged. Review #1401 opus (27 turns, 0.61M <= 1.2M met) VERDICT NOT-CLEAR:
   medium f1 spec:46 bound double-counts (printed = 7,915/4,315/2,795 B, ~8 KB, not ~15 KB), T9 16 KB too loose
   (object ~7,040 B -> 8 KB); low f2 compact 6,608-6,616 not 6,674. All other changed lines checked correct.
-- 0313 / #1399: record 0312 closed accepted (5.40M). Write redo #1396 done (35/45 turns, 0.95M <= 1.8M met; measure+write
-  3.21M <= 5M met), merged 6ae0eac9; spec c15a709b...efd 16,481 B. Review #1397 opus (73 turns, 3.79M > 3M missed)
-  VERDICT NOT-CLEAR: medium f1 CONST_LIMITS copies missing in ## Files, f2 cost bound ~8 KB not 3 KB; low f3-f7; state split 48/24.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 45) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
-- CLOSED reader slices 1-19 (slice 19 String/Path readings: spec 3044bd6d, impl #1386 eeae55c6, review #1387 CLEAR,
-  947 tests, 0310). Carried low #1387 f1 (heapvalues.py:241 `components.append(item)`), f3 (S7 pre-slice reference).
+- CLOSED reader slices 1-20 (slice 20 TypeDef 0xF1: spec c88db8e0, impl #1409 6b99e84e, review #1410 CLEAR, 961 tests,
+  0315). #1387 f1 fixed in #1409. Carried low #1387 f3, #1410 f2 (tests/test_read_heap_typedef_cases.py:146-147 derive
+  width/sign from walked inner), #1410 f3 (tests/test_read_heap_typedef_cli.py:228-244): fold into slice 21 impl if it edits them.
 - WAITING owner check of the binary edit (question request from #1342, 0301). Re-check #1340 `partial`: unexplained
   LVSR/RTSG/HIST. Follow-up = owner opens candidates A/B in LabVIEW (only LabVIEW can decide). No further offline
   measurement of LVSR/RTSG/HIST (do not chain measurements) unless the owner answer shows they are checked. Answer
   loads unbroken with 2 -> tell the Policymaker (POC logic edit retry); fails -> source question for those fields.
-- OPEN slice 20: TypeDef 0xF1 (107 rows, 72 files) under --types. Spec chain CLOSED: spec
-  docs/research/0311-reading-slice20-spec.md c88db8e0...cb68 (#1405 CLEAR), M 8d2e0870...f153. Impl + opus review
-  ordered 0315 (#1387 f1 and E4 report folded in). Next: review CLEAR -> close slice 20; NOT-CLEAR -> correct named
-  findings only + changed-scope review. After slice 20: spec :108 names slice 21 Cluster 0x50 via typedef (35 rows,
-  8 above 256 B: BODY_KEEP/cost decision), then Refnum 128, Array 37, Variant 6; or a direction study / wire decoding.
+- OPEN slice 21: Cluster 0x50 constants (35 via typedef, 8 bodies > 256 B up to 3,228 B; 23 direct) under --types.
+  Spec chain ordered 0316 (measure -> write -> opus review), files docs/research/0316-reading-slice21-{measurements,spec}.md.
+  Next: CLEAR (or only files-omission findings, #1407) -> one impl + opus review; NOT-CLEAR -> correction + changed-scope
+  review. After slice 21: Refnum 0x70 128, Array 0x40 37, Variant 0x53 6.
+- OPEN wire-decoding study (0316, docs/research/0316-wire-decoding-study.md): OF__compressedWireTable -> signal/terminal
+  links (goal task 1). Verdict decodable -> wire reader slice chain (may take priority over Refnum/Array); partial ->
+  one named next question; not decodable offline -> record the needed source, return to constants slices.
 - Carried from #1355 (nit/info, no action unless the slice 19 impl changes these files): f1 :203-204 typelist._block,
   f3 tests/test_read_heap_types_cli.py:222,225 hard-coded usage exit 1.
-- Ranked after slice 16 (0294 study): both heaps (rank 3, low value), wire decoding = research task after rank 2.
-  G5 needs a name source (capability). Ranks 1-2 done (slices 15-18): after slice 19 consider a new
-  direction study or the wire-decoding research task (serves goal task 1 most; no decoder in pinned source).
-  #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
+- Ranked after slice 16 (0294 study): both heaps (rank 3, low value); wire decoding study ordered 0316.
+  G5 needs a name source (capability). #1271 f1 (third check-prologue copy): shared helper only at a fourth. Corpus has 0 .vit/.ctt/.gbl/.llb, 5 .mnu.
 - Carried small findings (fold into an impl task only if it already changes the file): #1336 f1
   (tests/test_read_type_list_cases.py:164-169 delete dead corpus_file); #1327 f1
   (src/lvagent/linkinfo.py:100 add one blank line), f2 (tests/test_read_link_entries_cases.py:638 name 4500 vs 4600);
@@ -52,15 +53,16 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0315: slice 20 implementation + review (bodies modelled on 0310 #1386/#1387; exports reports 1387, 1397, 1405).
-- impl-reader-slice20 (implementation Sonnet high, cap 150): spec ## Files :77-98 only + #1387 f1 (heapvalues.py:241);
-  T1-T4 [env], T6-T15 [fix]; Verification pins spec c88db8e0 + M 8d2e0870 and runs the suite.
-- review-impl-slice20 (reviewer opus high, cap 100, blocked_by impl): pins tree, rules, tests, 3 probes, VERDICT.
+0316: slice 21 spec chain + wire study in parallel (bodies modelled on 0311 #1390/#1396/#1397; digest of slice 20 spec).
+- spec-measure-slice21 (researcher Sonnet high, cap 60): M <= 12 KB, decisions a-c (form, nesting, BODY_KEEP) by turn 10.
+- spec-write-slice21 (researcher, cap 45, blocked_by measure): spec <= 25 KB, C11 from Ran 905/skipped 78.
+- spec-review-slice21 (reviewer opus high, cap 100, blocked_by write): pins both, marks files-omission findings.
+- wire-decoding-study (researcher Sonnet high, cap 120, stop 100; parallel, own file only): verdict in ## Verdict.
 - Owner question #1343 still pending; not waited on (poc-retry suggestion when it leaves owner_requests.open).
-- Check next: impl done, with env Ran 961 OK (spec :75), cache_read <= 8M (slice 19 #1386 for comparison);
-  review VERDICT line, <= 3M.
+- Check next: measure <= 3M, write <= 1.8M, sum <= 5M, both done; review VERDICT, <= 3M; study done, <= 3.5M, verdict word.
 
 ## Tried, do not repeat
+- Slice 20 CLOSED (impl #1409, review #1410 CLEAR): do not redo or re-review any part.
 - Slice 20 spec chain CLOSED (#1390, #1396, #1397, #1400, #1401, #1404, #1405 CLEAR): do not re-review or re-fix the spec.
 - Slice 20 cost figures reproduced by #1401 (cap_check.out): printed object 7,915 B max; do not re-measure.
 - Slice 20 rules, counts and test values reproduced by #1397 (analyse_f1.out): correct wording only, no re-measuring.
