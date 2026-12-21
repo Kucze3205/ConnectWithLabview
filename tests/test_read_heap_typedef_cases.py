@@ -17,9 +17,11 @@ import test_read_heap_constants_cases as cases
 from lvagent import heapread, rsrcread
 
 EXAMPLE = "actor-framework/Core/AFDebug/Register Actor Msg/Send Register Actor.vi"
-# M§Coverage: inner codes of the 107 rows, and the forms of the 72 that are read.
+# M§Coverage: inner codes of the 107 rows, and the forms of the 98 that are read.
 INNER_CODES = {0x16: 65, 0x03: 6, 0x06: 1, 0x50: 35}
-FORMS = {"uint16": 66, "int32": 6}
+FORMS = {"uint16": 66, "int32": 6, "cluster": 26}
+# width, signedness and form name of the scalar inner codes of the TypeDef rows, by the test's own table
+INNER_SCALARS = {0x16: (2, False, "uint16"), 0x06: (2, False, "uint16"), 0x03: (4, True, "int32")}
 
 
 def vctp_data(raw):
@@ -76,9 +78,9 @@ class TypedefCorpus(unittest.TestCase):
         self.assertEqual(len({path for path, _, _ in self.rows}), 72)
         self.assertEqual({heap for _, heap, _ in self.rows}, {"BDHb"})
         reasons = collections.Counter(row["type"]["reading_reason"] for _, _, row in self.rows)
-        self.assertEqual(dict(reasons), {None: 72, "type-not-scalar": 35})
-        self.assertEqual(sum(1 for _, _, row in self.rows if row["type"]["reading"] is not None), 72)
-        self.assertEqual(sum(1 for _, _, row in self.rows if row["type"]["reading"] is None), 35)
+        self.assertEqual(dict(reasons), {None: 98, "element-unread": 9})
+        self.assertEqual(sum(1 for _, _, row in self.rows if row["type"]["reading"] is not None), 98)
+        self.assertEqual(sum(1 for _, _, row in self.rows if row["type"]["reading"] is None), 9)
         for _, _, row in self.rows:
             self.assertIsNotNone(row["type"]["typedef"])
             self.assertEqual(list(row["type"])[9], "typedef")
@@ -139,12 +141,12 @@ class TypedefCorpus(unittest.TestCase):
             self.assertEqual([item["text"].encode("ascii") for item in typedef["name"]], names, str(path))
             checked += 1
             reading = kind["reading"]
-            if reading is None:
+            if reading is None or reading["form"] == "cluster":
                 self.assertEqual(inner, 0x50)
                 continue
             body = bytes.fromhex(row["body"]["hex"])
-            width = {"uint16": 2, "int32": 4}[reading["form"]]
-            signed = reading["form"] == "int32"
+            width, signed, form = INNER_SCALARS[inner]
+            self.assertEqual(reading["form"], form, str(path))
             if len(body) == width + 1:
                 self.assertFalse(any(body), str(path))  # the zero form
             else:

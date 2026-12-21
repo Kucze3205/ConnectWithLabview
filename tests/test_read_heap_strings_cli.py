@@ -35,10 +35,17 @@ CONST_LIMITS = (
     "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
     "not claimed. A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, not "
     "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag and the nested "
-    "descriptor payload are not decoded.")
+    "descriptor payload are not decoded."
+    " Except for the count, element references and label length of a Cluster descriptor, which are read, a "
+    "Cluster constant (type code 0x50, or a TypeDef of one) is read as the parser's byte rule of its elements "
+    "in order, with no padding and with the count taken from the descriptor and the element references and the "
+    "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
+    "claimed, and an element without a rule leaves the whole cluster unread.")
 LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose "
              "inner type is one of these (typedef-layout when the descriptor does not fit) and the body "
-             "matches its layout")
+             "matches its layout; a Cluster, or a TypeDef whose inner type is a Cluster, is read when every "
+             "element is one of these or a Cluster (element-unread when one is not, cluster-layout when the "
+             "descriptor does not fit)")
 
 
 def sbody(raw):
@@ -191,7 +198,7 @@ class BodyBound(Strings):
     def test_s6_other_codes_stay_not_scalar(self):
         got = self.readings(0x70, [b"\x01\x02"]) + self.readings(0x40, [bytes(4)]) \
             + self.readings(0x50, [b"\x00"]) + self.readings(0x53, [b"\x00\x01"])
-        self.assertEqual(got, [(None, "type-not-scalar")] * 4)
+        self.assertEqual(got, [(None, "type-not-scalar")] * 2 + [(None, "cluster-layout"), (None, "type-not-scalar")])
         # slice 20: a 0xF1 descriptor with an empty payload does not fit the typedef layout
         self.assertEqual(self.readings(0xF1, [bytes(8)]), [(None, "typedef-layout")])
         rows = self.consts([base.dco(base.td_leaf(b"\x00"), base.const_leaf(sbody(b"a"))),
@@ -267,8 +274,9 @@ class Cost(Strings):
             self.assertLessEqual(len(json.dumps(kind["reading"])), 7000)
         self.assertEqual(len(got[1]["reading"]["value"]["components"]), 244)
         self.assertEqual(got[0]["reading"]["value"]["text"], "\x01" * 252)
-        # the kept body: 256 B stays in `_body` before `attach_types` pops it, 257 B does not
-        for body, kept in ((worst_string, True), (sbody(b"\x01" * 253), False)):
+        # the kept body (slice 21): `collect` keeps up to CLUSTER_KEEP (4096) B in `_body`; `attach_types` passes
+        # a non-cluster row's body to `_reading` only up to BODY_KEEP (256), so a 257 B String stays body-too-long
+        for body, kept in ((worst_string, True), (sbody(b"\x01" * 253), True), (sbody(b"\x01" * 4093), False)):
             raw = hs.with_heap(self.raw, hs.forest(self.const(STRING, body)), "BDHb")
             _framing, _summary, block = heapvalues.collect(hs.heap_of(raw, "BDHb"), "OF__ConstValue",
                                                            0, 10, types=True)
@@ -284,7 +292,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-2], self.HEADING)
+        self.assertEqual(headings[-3], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "String", "Path", "layout-mismatch", "body-too-long",
                      "type-not-scalar", "No LabVIEW", "corpus-scale estimate",

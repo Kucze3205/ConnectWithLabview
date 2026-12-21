@@ -49,7 +49,12 @@ CONST_LIMITS = (
     "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
     "not claimed. A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, not "
     "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag and the nested "
-    "descriptor payload are not decoded.")
+    "descriptor payload are not decoded."
+    " Except for the count, element references and label length of a Cluster descriptor, which are read, a "
+    "Cluster constant (type code 0x50, or a TypeDef of one) is read as the parser's byte rule of its elements "
+    "in order, with no padding and with the count taken from the descriptor and the element references and the "
+    "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
+    "claimed, and an element without a rule leaves the whole cluster unread.")
 TYPES_NOTES = [
     next(n for n in typelist.NOTES if n.startswith("typeid rule:")),
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
@@ -57,7 +62,9 @@ TYPES_NOTES = [
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
     "reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose inner type is "
-    "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout",
+    "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout; "
+    "a Cluster, or a TypeDef whose inner type is a Cluster, is read when every element is one of these or a "
+    "Cluster (element-unread when one is not, cluster-layout when the descriptor does not fit)",
 ]
 TYPEDEF_MAX_PARTS = 16
 TYPEDEF_MAX_NAME_BYTES = 1024
@@ -73,6 +80,10 @@ _FORMS = {
     0x21: ("boolean", 1, None),
 }
 BODY_KEEP = 256  # a scalar needs at most 9 bytes; a String or Path body is read up to 256
+CLUSTER_KEEP = 4096  # a Cluster body is read up to 4096 bytes
+CLUSTER_MAX_DEPTH = 4
+CLUSTER_MAX_ELEMENTS = 64
+CLUSTER_MAX_ROW = 256
 _UNSET = object()
 
 # (name, tag, kind, decoded_when, source, widths)
@@ -189,7 +200,7 @@ def collect(h, tag, offset, limit, types=False):
                    "value": value, "enclosing": enclosing}
             if types and kind == "const":
                 row["_td"] = stack[-1][6] if stack else _UNSET
-                row["_body"] = bytes(body) if len(body) <= BODY_KEEP else None
+                row["_body"] = bytes(body) if len(body) <= CLUSTER_KEEP else None
             rows.append(row)
         ref += 1
     total = ref
@@ -309,6 +320,162 @@ def _typedef(payload):
              "inner_label": typenames.label(inner_code)}, inner_code, None)
 
 
+def _nested_start(payload):
+    """Offset in the payload of a 0xF1 descriptor of its nested descriptor header (after the name parts, as
+    `_typedef` skips them), or None when the payload does not fit."""
+    if len(payload) < 12:
+        return None
+    count = int.from_bytes(payload[4:8], "big")
+    if count > TYPEDEF_MAX_PARTS:
+        return None
+    pos = 8
+    for _ in range(count):
+        if pos >= len(payload):
+            return None
+        pos += 1 + payload[pos]
+    return pos if pos < len(payload) else None
+
+
+class _ClusterStop(Exception):
+    """A structural error of the cluster plan; `reason` is the `reading_reason`."""
+
+    def __init__(self, reason):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class _Plan:
+    """Counters of one row's plan: element objects seen and whether an element has no rule."""
+
+    def __init__(self):
+        self.objects = 0
+        self.unread = False
+
+
+def _descriptor(parsed, index):
+    """`(code, flags, payload)` of the VCTP descriptor `index`."""
+    start = parsed.offsets[index]
+    size, field = typelist._u2p2(parsed.data, start, "descriptor")
+    return (parsed.data[start + field + 1], parsed.data[start + field],
+            parsed.data[start + field + 2:start + size])
+
+
+def _plan_cluster(parsed, index, level, plan):
+    """The element nodes `(type_code, read_code, children)` of the Cluster (or TypeDef of one) at VCTP row
+    `index`: `read_code` is None for an element without a rule, `children` is the list of a Cluster."""
+    if level > CLUSTER_MAX_DEPTH:
+        raise _ClusterStop("cluster-layout")
+    code, flags, payload = _descriptor(parsed, index)
+    if code == 0xF1:
+        nested = _nested_start(payload)
+        if nested is None or _typedef(payload)[2] is not None:
+            raise _ClusterStop("typedef-layout")
+        field = typelist._u2p2(payload, nested, "nested descriptor")[1]
+        flags, payload = payload[nested + field], payload[nested + field + 2:]
+    count, field = typelist._u2p2(payload, 0, "cluster count")
+    if count > CLUSTER_MAX_ELEMENTS:
+        raise _ClusterStop("cluster-layout")
+    pos, refs = field, []
+    for _ in range(count):
+        ref, field = typelist._u2p2(payload, pos, "cluster element")
+        if ref >= index:
+            raise _ClusterStop("cluster-layout")
+        refs.append(ref)
+        pos += field
+    if flags & 0x40:
+        if pos >= len(payload):
+            raise _ClusterStop("cluster-layout")
+        label = 1 + payload[pos]
+        pos += label + (label & 1)
+    if pos != len(payload):
+        raise _ClusterStop("cluster-layout")
+    nodes = []
+    for ref in refs:
+        plan.objects += 1
+        if plan.objects > CLUSTER_MAX_ROW:
+            raise _ClusterStop("cluster-layout")
+        code, _flags, payload = _descriptor(parsed, ref)
+        inner = code
+        if code == 0xF1:
+            inner = _typedef(payload)[1]
+            if inner is None:
+                raise _ClusterStop("typedef-layout")
+        if inner == 0x50:
+            nodes.append((code, 0x50, _plan_cluster(parsed, ref, level + 1, plan)))
+        elif inner in _FORMS or inner in (0x30, 0x32):
+            nodes.append((code, inner, None))
+        else:
+            plan.unread = True
+            nodes.append((code, None, None))
+    return nodes
+
+
+def _piece(code, body, pos):
+    """The bytes of one element at `code` from `pos`, or None when they do not fit."""
+    if code == 0x30:
+        if pos + 4 > len(body):
+            return None
+        width = 4 + int.from_bytes(body[pos:pos + 4], "big")
+    elif code == 0x32:
+        if pos + 8 > len(body) or body[pos:pos + 4] != b"PTH0":
+            return None
+        width = 8 + int.from_bytes(body[pos + 4:pos + 8], "big")
+    else:
+        width = _FORMS[code][1]
+    return body[pos:pos + width] if pos + width <= len(body) else None
+
+
+def _walk(nodes, body, pos):
+    """`(elements, end, reason)` of reading `nodes` from `body[pos:]`, elements in order, no padding."""
+    elements = []
+    for type_code, read_code, children in nodes:
+        if children is not None:
+            sub, end, reason = _walk(children, body, pos)
+            if reason is not None:
+                return None, pos, reason
+            reading = {"form": "cluster", "width": end - pos, "body_width": end - pos,
+                       "value": {"count": len(sub), "elements": sub}}
+            pos = end
+        else:
+            piece = _piece(read_code, body, pos)
+            if piece is None:
+                return None, pos, "layout-mismatch"
+            reading, reason = _reading(read_code, piece)
+            if reason is not None:
+                return None, pos, reason
+            pos += len(piece)
+        elements.append({"type_code": type_code, "type_label": typenames.label(type_code),
+                         "reading": reading, "reading_reason": None})
+    return elements, pos, None
+
+
+def _cluster_row(parsed, flat, body):
+    """`(reading, reading_reason)` of a Cluster const row at VCTP row `flat` (code 0x50, or 0xF1 with inner
+    0x50): the ordered readings of its elements, all or nothing; `body` is None above `CLUSTER_KEEP`."""
+    plan = _Plan()
+    try:
+        nodes = _plan_cluster(parsed, flat, 1, plan)
+    except _ClusterStop as stop:
+        return None, stop.reason
+    except typelist.Malformed:
+        return None, "cluster-layout"
+    if plan.unread:
+        return None, "element-unread"
+    if body is None:
+        return None, "body-too-long"
+    elements, used, reason = _walk(nodes, body, 0)
+    if reason is not None:
+        return None, reason
+    if used == len(body):
+        body_width = used
+    elif used == len(body) - 1 and not any(body):
+        body_width = used + 1
+    else:
+        return None, "layout-mismatch"
+    return {"form": "cluster", "width": used, "body_width": body_width,
+            "value": {"count": len(elements), "elements": elements}}, None
+
+
 def attach_types(raw, blocks, rows):
     """Set `type` on every row of the page and return the `types` object; raises `rsrcread.Refusal`
     for a VCTP or DTHP the slice 16 reader refuses."""
@@ -347,6 +514,7 @@ def attach_types(raw, blocks, rows):
                        "size": found["size"] if found else None,
                        "flags": found["flags"] if found else None}
         if row["kind"] == "const":
+            short = body if body is not None and len(body) <= BODY_KEEP else None
             if not joined["resolved"]:
                 reading, reason = None, "type-unresolved"
             elif row["type"]["type_code"] == 0xF1:
@@ -355,10 +523,14 @@ def attach_types(raw, blocks, rows):
                 typedef, inner, reason = _typedef(parsed.data[start + header:start + found["size"]])
                 row["type"]["typedef"] = typedef
                 reading = None
-                if reason is None:
-                    reading, reason = _reading(inner, body)
+                if reason is None and inner == 0x50:
+                    reading, reason = _cluster_row(parsed, flat, body)
+                elif reason is None:
+                    reading, reason = _reading(inner, short)
+            elif row["type"]["type_code"] == 0x50:
+                reading, reason = _cluster_row(parsed, flat, body)
             else:
-                reading, reason = _reading(row["type"]["type_code"], body)
+                reading, reason = _reading(row["type"]["type_code"], short)
             row["type"]["reading"] = reading
             row["type"]["reading_reason"] = reason
     return {

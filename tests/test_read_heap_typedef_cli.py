@@ -26,7 +26,9 @@ READING_KEYS = ["form", "width", "body_width", "value"]
 TYPEDEF_KEYS = ["flag", "name", "inner_code", "inner_label"]
 LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose "
              "inner type is one of these (typedef-layout when the descriptor does not fit) and the body "
-             "matches its layout")
+             "matches its layout; a Cluster, or a TypeDef whose inner type is a Cluster, is read when every "
+             "element is one of these or a Cluster (element-unread when one is not, cluster-layout when the "
+             "descriptor does not fit)")
 NEW_SENTENCE = ("A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, "
                 "not LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef "
                 "flag and the nested descriptor payload are not decoded.")
@@ -125,8 +127,10 @@ class InnerStringAndPath(Typedefs):
                          (strings.path_reading(9, 17, 1,
                                                [{"length": 1, "text": "a"}, {"length": 2, "text": "bc"}]), None))
         self.assertEqual((got[2]["reading"], got[2]["reading_reason"]), (None, "body-too-long"))
-        self.assertEqual((got[3]["reading"], got[3]["reading_reason"]), (None, "type-not-scalar"))
-        self.assertEqual((got[4]["reading"], got[4]["reading_reason"]), (None, "type-not-scalar"))
+        self.assertEqual((got[3]["reading"], got[3]["reading_reason"]), (None, "layout-mismatch"))
+        self.assertEqual((got[4]["reading"], got[4]["reading_reason"]),
+                         ({"form": "cluster", "width": 0, "body_width": 1,
+                           "value": {"count": 0, "elements": []}}, None))
         self.assertEqual((got[5]["reading"], got[5]["reading_reason"]), (None, "type-not-scalar"))
         self.assertEqual((got[6]["reading"], got[6]["reading_reason"]), (None, "layout-mismatch"))
         for kind in got:
@@ -233,6 +237,14 @@ class OtherRows(Typedefs):
             self.assertNotIn(word, text)
         plain = json.loads(text)
         self.assertEqual(plain["limits"], hs.VALUES_LIMITS)
+        # the plain const rows against the bodies packed by this test, not against the typed output
+        bodies = [struct.pack(">i", 5), b"\x01", strings.sbody(b"x"), b"\x00", b"\x00\x02"]
+        plain_consts = [r for r in plain["heap_values"]["values"]["rows"] if r["kind"] == "const"]
+        self.assertEqual([r["body"]["hex"] for r in plain_consts], [b.hex() for b in bodies])
+        for row, body in zip(plain_consts, bodies):
+            self.assertEqual(row["value"], None if row["state"] == "raw" else
+                             {"be_signed": int.from_bytes(body, "big", signed=True),
+                              "be_unsigned": int.from_bytes(body, "big")})
         for row in plain["heap_values"]["values"]["rows"]:
             self.assertEqual(list(row), hs.VALUES_ROW_KEYS)
         # with --types only `type`, `types` and `limits` are added
@@ -252,7 +264,7 @@ class NotesAndLimits(Typedefs):
         self.assertEqual(notes[-1], LAST_NOTE)
         self.assertEqual(notes[:5], base.NOTES[:5])
         self.assertEqual(notes, list(heapvalues.TYPES_NOTES))
-        self.assertTrue(result["limits"].endswith(" " + NEW_SENTENCE))
+        self.assertIn(" " + NEW_SENTENCE + " ", result["limits"])
         self.assertEqual(result["limits"],
                          hs.VALUES_LIMITS + " " + heapvalues.TYPES_LIMITS + " " + heapvalues.CONST_LIMITS)
         self.assertEqual(heapvalues.CONST_LIMITS, base.CONST_LIMITS)
@@ -266,7 +278,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], self.HEADING)
+        self.assertEqual(headings[-2], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "typedef", "typedef-layout", "inner_code", "16 parts", "1024 bytes",
                      "type-not-scalar", "No LabVIEW"):
