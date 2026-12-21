@@ -33,9 +33,12 @@ CONST_LIMITS = (
     "byte rule (a 4-byte big-endian length and the bytes; PTH0, a total, a type and counted components) "
     "checked against the file. Text is ASCII only: the code page is not read, so bytes above 0x7F are "
     "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
-    "not claimed.")
-LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String or a Path and the "
-             "body matches its layout")
+    "not claimed. A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, not "
+    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag and the nested "
+    "descriptor payload are not decoded.")
+LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose "
+             "inner type is one of these (typedef-layout when the descriptor does not fit) and the body "
+             "matches its layout")
 
 
 def sbody(raw):
@@ -186,10 +189,11 @@ class BodyBound(Strings):
                          (None, "type-not-scalar"))
 
     def test_s6_other_codes_stay_not_scalar(self):
-        got = self.readings(0x70, [b"\x01\x02"]) + self.readings(0xF1, [bytes(8)]) \
-            + self.readings(0x40, [bytes(4)]) + self.readings(0x50, [b"\x00"]) \
-            + self.readings(0x53, [b"\x00\x01"])
-        self.assertEqual(got, [(None, "type-not-scalar")] * 5)
+        got = self.readings(0x70, [b"\x01\x02"]) + self.readings(0x40, [bytes(4)]) \
+            + self.readings(0x50, [b"\x00"]) + self.readings(0x53, [b"\x00\x01"])
+        self.assertEqual(got, [(None, "type-not-scalar")] * 4)
+        # slice 20: a 0xF1 descriptor with an empty payload does not fit the typedef layout
+        self.assertEqual(self.readings(0xF1, [bytes(8)]), [(None, "typedef-layout")])
         rows = self.consts([base.dco(base.td_leaf(b"\x00"), base.const_leaf(sbody(b"a"))),
                             base.dco(base.td_leaf(bytes([len(CODES) + 1])), base.const_leaf(sbody(b"a")))])
         for row in rows:
@@ -280,7 +284,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], self.HEADING)
+        self.assertEqual(headings[-2], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "String", "Path", "layout-mismatch", "body-too-long",
                      "type-not-scalar", "No LabVIEW", "corpus-scale estimate",

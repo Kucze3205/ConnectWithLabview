@@ -22,6 +22,7 @@ STRING, PATH = 0x30, 0x32
 # M§Coverage: String 376 rows (330 n > 0, 46 zero form), Path 90 rows; the scalar codes of slice 18.
 SCALAR_CODES = {code: n for code, n in cases.READ_CODES.items() if code not in (STRING, PATH)}
 NOT_SCALAR = {0x70: 128, 0xF1: 107, 0x40: 37, 0x50: 23, 0x53: 6}
+TYPEDEF_READINGS = 72  # slice 20: the 0xF1 rows whose inner type is read (66 uint16, 6 int32)
 
 # pylabview's own parse of String and Path bodies (M§Second method): stdin is a JSON list of
 # `[code, body hex]`; stdout a list of `[value hex]` (String) or `[ident, type, [component hex ...]]`.
@@ -93,8 +94,8 @@ class StringPathCorpus(unittest.TestCase):
                 readings += 1
                 states[row["state"]] += 1
         self.assertEqual((sum(per_heap.values()), per_heap["BDHb"], per_heap["FPHb"]), (1197, 1197, 0))
-        self.assertEqual(readings, 896)
-        self.assertEqual(readings, sum(SCALAR_CODES.values()) + 376 + 90)
+        self.assertEqual(readings, 968)
+        self.assertEqual(readings, sum(SCALAR_CODES.values()) + 376 + 90 + TYPEDEF_READINGS)
         self.assertEqual({code: codes[code] for code in cases.READ_CODES}, cases.READ_CODES)
         self.assertEqual({code: codes[code] for code in NOT_SCALAR}, NOT_SCALAR)
         strings = self.of_code(STRING)
@@ -102,8 +103,8 @@ class StringPathCorpus(unittest.TestCase):
         self.assertEqual(sum(1 for r in strings if r["type"]["reading"]["width"] > 0), 330)
         self.assertEqual(sum(1 for r in strings if r["type"]["reading"]["width"] == 0), 46)
         self.assertEqual((reasons["layout-mismatch"], reasons["body-too-long"]), (0, 0))
-        self.assertEqual(reasons["type-not-scalar"], 301)
-        self.assertEqual((states["decoded"], states["raw"]), (408, 488))
+        self.assertEqual(reasons["type-not-scalar"], 229)
+        self.assertEqual((states["decoded"], states["raw"]), (456, 512))
 
     def test_g2_string_text(self):
         strings = [r for r in self.of_code(STRING) if r["type"]["reading"]["width"] > 0]

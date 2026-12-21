@@ -41,7 +41,8 @@ NOTES = [
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
-    "reading is null unless the type code is a fixed-width scalar, a String or a Path and the body matches its layout",
+    "reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose inner type is "
+    "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout",
 ]
 CONST_LIMITS = (
     "Exception to the sentences above on the type of a constant and on the node a row types: the type "
@@ -51,7 +52,9 @@ CONST_LIMITS = (
     "byte rule (a 4-byte big-endian length and the bytes; PTH0, a total, a type and counted components) "
     "checked against the file. Text is ASCII only: the code page is not read, so bytes above 0x7F are "
     "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
-    "not claimed.")
+    "not claimed. A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, not "
+    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag and the nested "
+    "descriptor payload are not decoded.")
 TYPE_DESC, CONST_VALUE = 283, 589
 DCO, DDO = 48, 52  # tag ids of OF__dco and OF__ddo (src/lvagent/heapnames.py)
 
@@ -431,7 +434,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-2], self.HEADING)
+        self.assertEqual(headings[-3], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "OF__ConstValue", "reading", "reading_reason", "type-not-scalar",
@@ -499,6 +502,8 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         f = _count(__file__)
         s += _count(REPO / "tests" / "test_read_heap_strings_cases.py", with_set_up_class=True)
         f += _count(REPO / "tests" / "test_read_heap_strings_cli.py")
+        s += _count(REPO / "tests" / "test_read_heap_typedef_cases.py", with_set_up_class=True)
+        f += _count(REPO / "tests" / "test_read_heap_typedef_cli.py")
         self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
         ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
         self.assertEqual(ran, 865 + f)

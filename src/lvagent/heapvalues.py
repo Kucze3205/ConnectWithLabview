@@ -47,15 +47,20 @@ CONST_LIMITS = (
     "byte rule (a 4-byte big-endian length and the bytes; PTH0, a total, a type and counted components) "
     "checked against the file. Text is ASCII only: the code page is not read, so bytes above 0x7F are "
     "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
-    "not claimed.")
+    "not claimed. A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, not "
+    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag and the nested "
+    "descriptor payload are not decoded.")
 TYPES_NOTES = [
     next(n for n in typelist.NOTES if n.startswith("typeid rule:")),
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
-    "reading is null unless the type code is a fixed-width scalar, a String or a Path and the body matches its layout",
+    "reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose inner type is "
+    "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout",
 ]
+TYPEDEF_MAX_PARTS = 16
+TYPEDEF_MAX_NAME_BYTES = 1024
 
 # type_code -> (form, width, struct format or None for the Boolean rule)
 _FORMS = {
@@ -238,7 +243,7 @@ def _path(body):
         if pos + 1 + length > len(body):
             return None, "layout-mismatch"
         item = _text_item(body[pos + 1:pos + 1 + length])
-        components.append({"length": item.pop("length"), **item})
+        components.append(item)
         pos += 1 + length
     if pos != len(body):
         return None, "layout-mismatch"
@@ -271,6 +276,37 @@ def _reading(code, body):
         if isinstance(value, float) and not math.isfinite(value):
             return None, "float-nonfinite"
     return {"form": name, "width": width, "body_width": len(body), "value": value}, None
+
+
+def _typedef(payload):
+    """`(typedef, inner_code, reason)` of the payload of a 0xF1 descriptor: `[u32 flag][u32 n]`, n parts of
+    `[u8 length][bytes]`, then the nested descriptor `[u2p2 S][u8 flags][u8 code][rest]` whose `S - 4` is
+    the bytes left. `typedef` is None and `reason` is `typedef-layout` when the payload does not fit."""
+    bad = None, None, "typedef-layout"
+    if len(payload) < 12:
+        return bad
+    count = int.from_bytes(payload[4:8], "big")
+    if count > TYPEDEF_MAX_PARTS:
+        return bad
+    parts, pos, total = [], 8, 0
+    for _ in range(count):
+        if pos >= len(payload):
+            return bad
+        length = payload[pos]
+        total += length
+        if total > TYPEDEF_MAX_NAME_BYTES or pos + 1 + length > len(payload):
+            return bad
+        parts.append(_text_item(payload[pos + 1:pos + 1 + length]))
+        pos += 1 + length
+    try:
+        size, field = typelist._u2p2(payload, pos, "nested descriptor")
+    except typelist.Malformed:
+        return bad
+    if pos + field + 2 > len(payload) or size - 4 != len(payload) - pos:
+        return bad
+    inner_code = payload[pos + field + 1]
+    return ({"flag": int.from_bytes(payload[:4], "big"), "name": parts, "inner_code": inner_code,
+             "inner_label": typenames.label(inner_code)}, inner_code, None)
 
 
 def attach_types(raw, blocks, rows):
@@ -313,6 +349,14 @@ def attach_types(raw, blocks, rows):
         if row["kind"] == "const":
             if not joined["resolved"]:
                 reading, reason = None, "type-unresolved"
+            elif row["type"]["type_code"] == 0xF1:
+                start = parsed.offsets[flat]
+                header = typelist._u2p2(parsed.data, start, "descriptor")[1] + 2
+                typedef, inner, reason = _typedef(parsed.data[start + header:start + found["size"]])
+                row["type"]["typedef"] = typedef
+                reading = None
+                if reason is None:
+                    reading, reason = _reading(inner, body)
             else:
                 reading, reason = _reading(row["type"]["type_code"], body)
             row["type"]["reading"] = reading

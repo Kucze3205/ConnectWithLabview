@@ -212,11 +212,11 @@ class Corpus(unittest.TestCase):
         self.assertEqual({code: codes[code] for code in READ_CODES}, READ_CODES)
         self.assertEqual({code: codes[code] for code in NOT_SCALAR}, NOT_SCALAR)
         self.assertEqual(sum(codes.values()), sum(READ_CODES.values()) + sum(NOT_SCALAR.values()))
-        self.assertEqual((readings, at_width, zero_form), (896, 309, 121))
+        self.assertEqual((readings, at_width, zero_form), (968, 357, 145))
         self.assertEqual(reasons["width-mismatch"], 0)
-        self.assertEqual(reasons["type-not-scalar"], 301)
-        self.assertEqual(reasons[None], 896)
-        self.assertEqual((states["decoded"], states["raw"]), (408, 488))
+        self.assertEqual(reasons["type-not-scalar"], 229)
+        self.assertEqual(reasons[None], 968)
+        self.assertEqual((states["decoded"], states["raw"]), (456, 512))
 
     def test_e2_the_second_method_agrees(self):
         with_rows = [p for p in self.files if any(self.rows(p).values())]

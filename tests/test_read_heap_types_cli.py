@@ -36,7 +36,8 @@ NOTES = [
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
-    "reading is null unless the type code is a fixed-width scalar, a String or a Path and the body matches its layout",
+    "reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose inner type is "
+    "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout",
 ]
 # The spec's row table: (heap, offset) -> (typeid, top, flat, code, label, size, flags,
 # enclosing[-1] name, class_name, uid, index).
@@ -288,7 +289,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-3], self.HEADING)
+        self.assertEqual(headings[-4], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "read-heap-values", "type", "heap_values.types",
