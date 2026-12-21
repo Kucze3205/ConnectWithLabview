@@ -1,0 +1,142 @@
+[
+ {
+  "id": "poc-retry",
+  "title": "Renewed POC: describe two VIs blind and set the constant of constant-1-separate to 7",
+  "role": "researcher",
+  "effort": "high",
+  "limits": {
+   "max_turns": 90
+  },
+  "body": "## Goal\nRenewed POC attempt (goal section `## Proof of concept`; Policymaker #1425). The owner answered #1343 (closed\n`approved`, 2026-12-21): the offline-edited constant VIs of #1340 load in LabVIEW. So a real changed VI is now possible.\n(a) Describe the block diagram of two VIs you have not seen, from tool output only. (b) Write a tool that changes the\nvalue of an I32 constant. (c) Use it to make `constant-1-separate.vi` return 7. (d) Deliver files, a report and a short\nowner instruction. No session can run LabVIEW: claim no LabVIEW behaviour; \"loads\", \"no broken arrow\" and \"Run shows 7\"\nstay unverified until the owner checks.\nExpected gain: `docs/research/poc/retry/delivery.md` with a criterion table and an owner instruction, plus the release\nasset `poc-retry-constant-7.vi` with its sha256. The next shaper reads the table and the review VERDICT and then asks\nthe owner one question.\n\n## Acceptance\n- [ ] First, record pylabview readiness: get the path with `python3 -c \"import os; print(os.environ['LABVIEW_ENVIRONMENT'])\"`\n  and read `pylabview-readiness.json` there by absolute path; report its `status` (pylabview is optional here).\n- [ ] (a) Blind description. Describe the diagram of `docs/research/poc/pair/fixtures/add-separate.vi` and of\n  `docs/research/poc/pair/fixtures/constant-1-separate.vi`: nodes, constants and their values, terminals, wires\n  (what feeds what). Use only the output of the reader commands (`docs/product/cli.md`) and your own byte reads.\n  Save it as `.session/artifacts/description-blind.md` and record its sha256 in the report BEFORE you open\n  `docs/research/poc/pair/fixtures/authoring*.md` or any `docs/research/poc/pair/*.json`. Then copy it to\n  `docs/research/poc/retry/description.md`, score it against the authoring files (one row per claim: right, wrong,\n  missing), and append the score. Do not edit the blind text after the hash.\n- [ ] (b) `docs/research/poc/retry/edit_constant.py FILE --value N --out OUT` finds the I32 constant through the\n  reader code in `src/lvagent/` (no fixed offsets). It sets the new value, recompresses BDHb, fixes block sizes and\n  offsets, and recomputes BDPW with the file's own LVSR (candidate A rule, `docs/research/0300-binary-edit-recheck.md`\n  `## Candidate diff` :44-62). It refuses (exit nonzero, a message) anything it cannot handle. Self-check first:\n  with `--value 2` it must give the decompressed BDHb of `constant-2-separate.vi` byte for byte, and candidate A's\n  sha256 `77b3730b...`. Report the full hash it gives and whether the prefix matches.\n- [ ] (c) Run it on `constant-1-separate.vi` (sha256 `5fb16358439de9b2b49ae3eb829bba227565ec6e86993f7b7a1a8fcdc352e6d8`) with\n  `--value 7`. No fixture holds 7, so the bytes cannot be copied. Save `.session/artifacts/poc-retry-constant-7.vi`\n  and report its sha256. Show that the save-version field is unchanged (bytes and offset). Re-read the result with the\n  reader commands: the value is 7 and the structure matches the original (same objects, uids, labels and wiring\n  rows; only the value bytes and dependent sizes, BDPW and offsets differ). Save the outputs as artifacts.\n- [ ] (d) `docs/research/poc/retry/delivery.md` (at most 8 KB): files and sha256 (original, tool, asset); a criterion\n  table like `docs/research/poc/delivery.md` (describe, change, opens without broken arrow, behaves as asked, keeps\n  save version; each row says measured offline or unverified, with evidence). End it with a short numbered owner\n  instruction: download the asset; open it in LabVIEW 2026 26.1.1f1 32-bit and do not save; check there is no broken\n  arrow, Run shows 7 at the indicator, and no version-conversion prompt. State which file name to use, and why, if the\n  internal name table keeps `constant-1-separate`.\n- [ ] If (a)-(c) fail, the delivery holds the evidence and the possible exits instead, as `docs/research/poc/delivery.md`\n  did for 0093; the status is still `done` when (d) is written. A logic edit beyond a constant is out of scope.\n- [ ] Write only under `docs/research/poc/retry/` and `.session/artifacts/`. Run repository Python with `python3 -B`;\n  do not run `git commit`.\n\n## Verification\npython3 -c \"import os,sys; p='docs/research/poc/retry/'; ok=os.path.isfile(p+'edit_constant.py') and os.path.isfile(p+'description.md') and 0<os.path.getsize(p+'delivery.md')<=8192; print('poc retry files:', ok); sys.exit(not ok)\"\n\n## Context\n- Goal `## Proof of concept`: a describing agent that has not seen the VI, a logic change without LabVIEW, the result\n  opens without a broken arrow, behaves as asked, keeps its save version; files, report and owner instruction.\n- `docs/research/0300-binary-edit-recheck.md` `## Candidate diff` :44-62: the edit rule for the 1 -> 2 constant (heap\n  offsets, zlib level 6, padding, offsets, BDPW). Candidate A kept LVSR, RTSG and HIST from constant-1, and the owner\n  says it loads (#1343). Do not measure LVSR, RTSG or HIST again.\n- Reader CLI: `docs/product/cli.md`, run as `PYTHONPATH=src python3 -B -m lvagent COMMAND ...` (:18-25). The useful\n  sections are `## Reading slice 5` (:313), 9 heap tree (:444), 11 uid references (:509), 12 body values (:550),\n  13 text labels (:606), 16 type list (:652) and the later slices. Grep `^## ` first.\n- The fixtures are in `docs/research/poc/pair/fixtures/` (add-separate.vi 4,128 B; constant-1-separate.vi 3,919 B;\n  constant-2-separate.vi for the self-check).\n- No LabVIEW is available to any session.\n\n## Budget\nTurn cap: 90 (target 60). Checkpoints: the blind description is saved and hashed by turn 25; edit_constant.py exists\nby turn 45; at turn 80 write delivery.md with what you have, set the report, and stop.\n- No earlier research doc except `docs/research/0300-binary-edit-recheck.md` `## Candidate diff` (:44-62).\n  `docs/research/poc/delivery.md` is a format model only, and you read it after the blind hash.\n- `docs/product/cli.md` by Grep `^## `, then one section at a time; `src/lvagent/` by Grep and line ranges.\n- No Glob `*`; do not cat the issue or SKILL; keep command output short (hex dumps to files).\n",
+  "issue": 1427
+ },
+ {
+  "id": "poc-retry-review",
+  "title": "Review the renewed POC delivery and the constant-7 VI",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 60
+  },
+  "blocked_by": [
+   "poc-retry"
+  ],
+  "inputs": [
+   {
+    "from": "poc-retry",
+    "name": "poc-retry-constant-7.vi"
+   }
+  ],
+  "body": "## Goal\nIndependently review the renewed POC attempt (task `poc-retry` in this graph, merged before this session starts):\n`docs/research/poc/retry/delivery.md`, `description.md`, `edit_constant.py` and the release asset\n`poc-retry-constant-7.vi` (staged as an input). Report, do not fix.\nExpected gain: one `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line with numbered findings (severity, file:line). After\nCLEAR, the next shaper sends the owner one question that names the asset and its sha256.\n\n## Acceptance\n- [ ] Pin: main HEAD and the sha256 of the three repository files and of the staged asset; check the asset hash against\n  the one in delivery.md.\n- [ ] Re-run `edit_constant.py` on a fresh copy of `docs/research/poc/pair/fixtures/constant-1-separate.vi` with value 7.\n  The output must be byte-identical to the asset. Run it with value 2 and compare to the self-check claim\n  (constant-2's BDHb; candidate A prefix `77b3730b`).\n- [ ] Check with your own byte reads, not with the tool's output: the I32 value is 7; the save-version field is\n  unchanged; BDPW was recomputed by the candidate A rule (`docs/research/0300-binary-edit-recheck.md` :44-62); every other\n  resource matches the original except the stated dependent fields. List each differing byte range.\n- [ ] Check the tool finds the constant through the reader, with no fixed offsets. It must refuse a file with no I32\n  constant: try `add-separate.vi`.\n- [ ] Check `description.md`: the blind hash in its author's report predates the authoring reads (the report order),\n  and the score rows are right against `docs/research/poc/pair/fixtures/authoring*.md`.\n- [ ] Check delivery.md: at most 8 KB; each criterion row says measured or unverified, matching the evidence; the owner\n  instruction is short, numbered and complete (file name, LabVIEW 2026 26.1.1f1 32-bit, no save, broken arrow, Run\n  shows 7, no conversion prompt). No LabVIEW behaviour is claimed.\n- [ ] Write no repository file: findings in `.session/report.md`, evidence in `.session/artifacts/`. The report ends\n  with `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n\n## Verification\npython3 -c \"import os,sys; p='docs/research/poc/retry/'; ok=os.path.isfile(p+'edit_constant.py') and os.path.isfile(p+'description.md') and 0<os.path.getsize(p+'delivery.md')<=8192; print('poc retry files:', ok); sys.exit(not ok)\"\n\n## Context\n- The goal `## Proof of concept` lists the criteria. No session can run LabVIEW: behaviour stays an unverified gap.\n- Owner answer #1343 (approved 2026-12-21): the #1340 constant candidates load. Policymaker #1425 ordered this retry.\n- The author is Sonnet; you are the other model. The author's report is not staged (its issue number is unknown\n  when this graph is written): review the merged files and the asset, not the claims.\n\n## Budget\nTurn cap: 60\n- delivery.md, description.md and edit_constant.py whole (each is small); `0300-binary-edit-recheck.md` :44-62 only;\n  the authoring files after your byte checks.\n- `src/lvagent/` by Grep and line ranges. No Glob `*`; do not cat the issue or SKILL; short command output.\n",
+  "issue": 1428
+ },
+ {
+  "id": "impl-reader-slice21",
+  "title": "Implement reader slice 21: Cluster 0x50 constants in read-heap-values --types",
+  "role": "implementation",
+  "effort": "high",
+  "limits": {
+   "max_turns": 150
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1410,
+     1419,
+     1421
+    ]
+   }
+  ],
+  "body": "## Goal\nImplement reader slice 21: `read-heap-values --types` reads `OF__ConstValue` rows of type code 0x50 (Cluster) as\n`form: cluster` with nested element readings, the reasons `element-unread` and `cluster-layout`, the new\n`CONST_LIMITS` sentence and the replaced last `TYPES_NOTES` item, exactly as specified in `docs/research/0316-reading-slice21-spec.md` (sha256 `4826341f04108c8062d9d2032a1f09a0f5d8c9b1555a70d270b014ee86bd518b`, 23,633 B;\nmeasurements `docs/research/0316-reading-slice21-measurements.md` sha256 `64100b9fc64169b11c2bc73ddf701051e1448fef4ea2b3413f7285a83f4dc28d`, 11,129 B).\nSpec chain: measure #1413, write #1414, review #1415 (quota stop) finished by #1419 NOT-CLEAR, correction #1420\n(025099b2), changed-scope review #1421 opus VERDICT CLEAR. The reading method design is owner-accepted (#1086,\n`benchmark/protocol.md` `## Reading method: owner acceptance`). That acceptance accepts no reader, so this slice needs\nits own tests and the review that follows it in this graph.\nExpected gain: the next shaper reads this report's suite counts (spec :110-113: with the environment Ran 974 OK;\nwithout it Ran 914, skipped 79) and the follow-up review's VERDICT. ONE session implements the whole slice (Policymaker\n#1218). Do not edit the spec or M. No session can run LabVIEW: claim no LabVIEW behaviour; list spec `## Gaps` (:136)\nas unverified.\n\n## Acceptance\n- [ ] Record pylabview readiness first: get the path with `python3 -c \"import os; print(os.environ['LABVIEW_ENVIRONMENT'])\"`\n  and read `pylabview-readiness.json` there by absolute path; report its `status`. If it is `unavailable`, report\n  `blocked` with the error.\n- [ ] Change only the files and lines in spec `## Files` (:117-134): `src/lvagent/heapvalues.py`, `docs/product/cli.md`\n  (one new last section `## Reading slice 21: cluster constants`; no existing line edited), new\n  `tests/test_read_heap_cluster_cases.py` [env] and `tests/test_read_heap_cluster_cli.py` [fix], and every named edit\n  of the existing tests at :128-134, including the #1419 files-omissions now in the spec (`test_read_heap_typedef_cases.py`\n  :142 and :20; `test_read_heap_typedef_cli.py` :255 `assertIn`). Leave unchanged: `cli.py`, `typelist.py`, other\n  `src/` and tests, `benchmark/protocol.md`, the spec and M.\n- [ ] Carried low findings, in files this slice already changes (behaviour of other rows unchanged): #1410 f2\n  (`tests/test_read_heap_typedef_cases.py:146-147`: derive width and sign from the walked inner type, not from a fixed\n  map) and #1410 f3 (`tests/test_read_heap_typedef_cli.py:228-244`: the fix that report names). The staged report #1410\n  has the exact text. #1421 finding 13: F4 may use the 256-object worst shape (252 Boolean + Path of 3,832 components,\n  805,340 / 121,873 B), still under the 810,000 / 125,000 B bound; say which shape you used.\n- [ ] Spec tests K1-K4 (cases file, [env]) and F1-F7 (cli file, [fix]) exist with the spec's expected values\n  (`## Tests` :86-115). Take each value from the spec, M, a test-side byte walk or the pylabview second method in a\n  `-I -B` child, never from the output of the command under test. F4 asserts the per-row bound of `## Cost bound`\n  (:64-84); if a measured size exceeds it, report the number and do not widen it. C11 follows spec :107-108.\n- [ ] `[env]` tests skip as a whole with a class-level `setUpClass` SkipTest when `LABVIEW_ENVIRONMENT` is unset (#1096);\n  `[fix]` tests never skip.\n- [ ] Run the Verification command once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it. Report the\n  run/skip/failure counts of both (spec :110-113).\n- [ ] No `__pycache__` committed: run repository Python only with `python3 -B`;\n  `python3 -c \"import pathlib; assert not [p for d in ('src','tests','docs') for p in pathlib.Path(d).rglob('__pycache__')]\"` passes.\n- [ ] Write code and tests early and save progress often; do not run `git commit` (the engine imports the files).\n- [ ] The report states that no LabVIEW was run and lists the unverified gaps (spec `## Gaps` :136).\n\n## Verification\npython3 -B -c \"import hashlib,subprocess,sys; s=lambda f: hashlib.sha256(open(f,'rb').read()).hexdigest(); ok=s('docs/research/0316-reading-slice21-spec.md')=='4826341f04108c8062d9d2032a1f09a0f5d8c9b1555a70d270b014ee86bd518b' and s('docs/research/0316-reading-slice21-measurements.md')=='64100b9fc64169b11c2bc73ddf701051e1448fef4ea2b3413f7285a83f4dc28d'; print('spec pins:', ok); sys.exit(0 if ok and subprocess.call([sys.executable,'-B','-m','unittest','discover','-s','tests'])==0 else 1)\"\n\n## Context\n- `docs/research/0316-reading-slice21-spec.md`: the contract (`## Scope` :5, `## Interface` :14, `## Refusals` :47, `## Cost bound` :64, `## Tests` :86,\n  `## Files` :117, `## Gaps` :136).\n- `docs/research/0316-reading-slice21-measurements.md`: cited as M by section. Its `## Design facts` (last section) names the functions to reuse (file:line);\n  pylabview `DataFillCluster` is the second-method source.\n- Staged reports: #1419 (findings 1-11), #1421 (CLEAR; carries 4-7, 11-14 with file:line) and #1410 (slice 20 impl\n  review, lows f2 and f3). Check `.session/exports/manifest.json` first.\n- Patterns: slice 20 (6b99e84e): `src/lvagent/heapvalues.py` `_reading`, `attach_types`;\n  `tests/test_read_heap_typedef_cases.py` and `tests/test_read_heap_typedef_cli.py`.\n- pylabview at `$LABVIEW_ENVIRONMENT/pylabview/` (commit 5f20e23d): Grep `DataFillCluster`, `TDObjectCluster`; never\n  read `LVblock.py`, `LVheap.py` or `LVdatatype.py` whole.\n- Slice 22 (`read-heap-wires`) is specified separately and lands after this slice; do not touch its files.\n\n## Budget\nTurn cap: 150\n- The spec once (24 KB); M only by Grep `^## ` then one section at a time.\n- `.session/exports/manifest.json`, then staged reports #1419, #1421 and #1410 only.\n- `src/lvagent/` and `tests/` by Grep and line ranges; `docs/product/cli.md` only from :750 on.\n- Do not read large test, corpus or pylabview files whole; no Glob `*`; do not cat the issue or SKILL. Keep command\n  output short; write code and tests early, then run the suites.\n",
+  "issue": 1429
+ },
+ {
+  "id": "review-impl-slice21",
+  "title": "Review the reader slice 21 implementation (Cluster 0x50)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 100
+  },
+  "blocked_by": [
+   "impl-reader-slice21"
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1410,
+     1419,
+     1421
+    ]
+   }
+  ],
+  "body": "## Goal\nIndependently review the reader slice 21 implementation (`read-heap-values --types` Cluster 0x50 readings; task\n`impl-reader-slice21` in this graph, merged to main before this session starts) against `docs/research/0316-reading-slice21-spec.md` (sha256 `4826341f04108c8062d9d2032a1f09a0f5d8c9b1555a70d270b014ee86bd518b`, review\n#1421 CLEAR) and `docs/research/0316-reading-slice21-measurements.md` (sha256 `64100b9fc64169b11c2bc73ddf701051e1448fef4ea2b3413f7285a83f4dc28d`). Report, do not fix.\nExpected gain: one `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line with numbered findings (severity, file:line). The next\nshaper reads it to close slice 21 or to order a correction of the named findings only.\n\n## Acceptance\n- [ ] Pin the reviewed tree: main HEAD, the implementation commit(s) (`git log` on `src/lvagent` and `tests`), and the\n  sha256 of every changed file under `src/`, `tests/` and `docs/product/cli.md`. Confirm both spec pins. Confirm no file\n  or line changed outside spec `## Files` (:117-134), except the allowed carried edits #1410 f2/f3\n  (`tests/test_read_heap_typedef_cases.py:146-147`, `tests/test_read_heap_typedef_cli.py:228-244`); check those too.\n- [ ] Check each rule of `## Interface` (incl. the exact `CONST_LIMITS` sentence and the last `TYPES_NOTES` item),\n  `## Refusals`, `## Cost bound` and each spec test K1-K4, F1-F7 against the code. Each must be present and assert\n  what the spec says, with expected values not taken from the command's own output. `[env]` tests skip as a whole.\n  C11 follows spec :107-113.\n- [ ] Reproduce each reading rule and each test's expected value once, with your own method. Use a second method only\n  where the first disagrees. Reproduce corpus counts only where a test or a rule uses them; do not re-run corpus sweeps\n  the tests already run. The cost bound was reproduced by #1419 and #1421: check only that F4 asserts it.\n- [ ] Run at least three own CLI probes and save them: a corpus file with 0x50 rows `--types --tag OF__ConstValue`\n  (reading checked against your own byte read); one built `cluster-layout` case; and one `read-heap-values` output\n  without `--types` that is byte-identical to main before the implementation.\n- [ ] Run `python3 -B -m unittest discover -s tests` with and without `LABVIEW_ENVIRONMENT` (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`); report\n  run/skip/failure counts of both and whether `[env]` tests skip whole.\n- [ ] Do not re-review the spec: #1419 and #1421 closed it. A spec defect you meet is a finding marked spec-side.\n- [ ] Write no repository file: findings in `.session/report.md`, evidence and probes in `.session/artifacts/` (plain\n  file names). No LabVIEW was run; state LabVIEW behaviour as an unverified gap. Use `python3 -B`.\n- [ ] The report ends with `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n\n## Verification\npython3 -B -c \"import hashlib,subprocess,sys; s=lambda f: hashlib.sha256(open(f,'rb').read()).hexdigest(); ok=s('docs/research/0316-reading-slice21-spec.md')=='4826341f04108c8062d9d2032a1f09a0f5d8c9b1555a70d270b014ee86bd518b' and s('docs/research/0316-reading-slice21-measurements.md')=='64100b9fc64169b11c2bc73ddf701051e1448fef4ea2b3413f7285a83f4dc28d'; print('spec pins:', ok); sys.exit(0 if ok and subprocess.call([sys.executable,'-B','-m','unittest','discover','-s','tests'])==0 else 1)\"\n\n## Context\n- `docs/research/0316-reading-slice21-spec.md`: `## Interface` :14, `## Refusals` :47, `## Cost bound` :64, `## Tests` :86, `## Files` :117, `## Gaps` :136.\n- Staged reports #1419 (spec findings, reproduced values), #1421 (CLEAR changed-scope review, carries) and #1410\n  (slice 20 impl review, f2/f3 folded into this implementation).\n- The implementation report is not staged (its issue number is unknown when this graph is written): review the merged\n  code, not its claims. The author is Sonnet; you are the other model.\n- pylabview at `$LABVIEW_ENVIRONMENT/pylabview/` (5f20e23d); Grep `DataFillCluster`; never read `LVblock.py`,\n  `LVheap.py` or `LVdatatype.py` whole.\n\n## Budget\nTurn cap: 100\n- The spec by section; M only by Grep `^## ` then one section.\n- `.session/exports/manifest.json`, then staged reports #1419, #1421 and #1410 only.\n- `git log`/`git show --stat` of the implementation commits; changed files read by section.\n- Do not read large corpus or test files whole; no Glob `*`; do not cat the issue or SKILL. Short command output;\n  save the verdict to the report early and refine it.\n",
+  "issue": 1430
+ },
+ {
+  "id": "correct-spec-slice22",
+  "title": "Correct the reader slice 22 spec findings of #1423 (read-heap-wires)",
+  "role": "researcher",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1423,
+    "name": "caser_out.txt"
+   },
+   {
+    "issue": 1423,
+    "name": "overhead.txt"
+   },
+   {
+    "issue": 1423,
+    "name": "notes.md"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1423
+    ]
+   }
+  ],
+  "body": "## Goal\nCorrect the findings of spec review #1423 (VERDICT NOT-CLEAR) in `docs/research/0317-reading-slice22-spec.md` (sha256 `8de585554c9f40b20b1f33251d1cade4140ab9a5f6d70f909c7eb38fc02f31d7`, 22,736 B)\nand `docs/research/0317-reading-slice22-measurements.md` (sha256 `956dd35cd2835f098512030135d5bdeb1a2d07583452d57cc391c4c919e4c088`, 9,122 B). Change only the cited\nlines, using the replacement texts #1423 gives. Do not re-measure: the values come from #1423's staged artifacts.\nExpected gain: corrected files whose new sha256 values the changed-scope review in this graph pins.\n\n## Acceptance\n- [ ] Check `.session/exports/manifest.json` and read the staged report #1423 (`## Spec findings` 1-7 and\n  `## Discoveries`). Recompute both sha256 first; if either differs from the values above, report `blocked`.\n- [ ] Finding 1 (major, spec :54-55, :73 T6; M :48-52): the bound as nested in the CLI output. Use the replacement\n  text for :54, set T6 to stdout at most 6,800,000 B, and pin case R's node class and objFlags bytes. The values are in\n  `.session/inputs/1423-caser_out.txt` and `1423-overhead.txt`.\n- [ ] Finding 2 (major, spec :89): heading edits after slice 21 (constants `[-4]->[-5]`, strings `[-3]->[-4]`, typedef\n  `[-2]->[-3]`, types `[-5]->[-6]`). Add the slice 21 docs test F6 in `tests/test_read_heap_cluster_cli.py`\n  (`headings[-1]` -> `[-2]`) to `## Files`. Check the C11 totals at the spec's `## Tests` start from slice 21's totals\n  (`docs/research/0316-reading-slice21-spec.md` :110-113: Ran 914 / skipped 79 without the environment, Ran 974 with it).\n- [ ] Findings 3-6 (minor/nit, spec :86, :64, :26, :28): apply the replacement texts. Finding 7 (low, :53, memory\n  bound unmeasured): state it as unmeasured in `## Gaps`; do not measure. Discovery: T9 says `heapwires.py` imports no\n  `zlib` (`tests/test_read_heap_cli.py:133`).\n- [ ] Spec at most 25 KB and M at most 12 KB after the edits. Report the new sha256 of both and the changed line\n  ranges per finding. `src/`, `tests/` and `benchmark/protocol.md` stay unchanged.\n\n## Verification\npython3 -c \"import os,sys; a=os.path.getsize('docs/research/0317-reading-slice22-spec.md'); b=os.path.getsize('docs/research/0317-reading-slice22-measurements.md'); print(a,b); sys.exit(not (a<=25600 and b<=12288))\"\n\n## Context\n- Staged report #1423: findings with exact replacement texts; artifacts `caser_out.txt`, `overhead.txt`, `notes.md`\n  are staged as inputs.\n- The slice 21 implementation runs in parallel in this graph and changes `src/` and `tests/`. Change neither.\n\n## Budget\nTurn cap: 40\n- The staged report #1423 and its three staged artifacts; the spec and M only at the cited lines (Grep `^## `, then\n  line ranges); slice 21 spec :100-134 only.\n- No new measurement scripts; no Glob `*`; do not cat the issue or SKILL.\n",
+  "issue": 1431
+ },
+ {
+  "id": "rereview-spec-slice22",
+  "title": "Changed-scope review of the corrected reader slice 22 spec",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "blocked_by": [
+   "correct-spec-slice22"
+  ],
+  "inputs": [
+   {
+    "issue": 1423,
+    "name": "caser.py"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1423
+    ]
+   }
+  ],
+  "body": "## Goal\nChanged-scope review of the corrected reader slice 22 spec (`docs/research/0317-reading-slice22-spec.md`, `docs/research/0317-reading-slice22-measurements.md`; task `correct-spec-slice22` in this graph,\nmerged before this session starts) against the findings of #1423. Report, do not fix.\nExpected gain: one `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR` line. After CLEAR, slice 22 is ready for ONE implementation\ntask once slice 21's implementation is CLEAR.\n\n## Acceptance\n- [ ] Pin main HEAD and the new sha256 of both files. Show `git diff` against the #1423 pins (spec `8de58555...`,\n  M `956dd35c...`) and confirm only the cited lines changed.\n- [ ] Re-run only #1423's probe `caser.py` (staged as `.session/inputs/1423-caser.py`) and check the new T6 bound\n  and case R pins against it. Check findings 2 and 5 against `docs/research/0316-reading-slice21-spec.md` :100-134 and\n  the LIMITS text. Check findings 3, 4, 6 and 7 and the discovery against the cited code lines.\n- [ ] Report each #1423 finding as fixed, partly fixed or not fixed, plus new findings in the changed lines only\n  (severity, file:line). Mark `files-omission` findings as such.\n- [ ] Write no repository file: findings in `.session/report.md`, evidence in `.session/artifacts/`. The report ends\n  with `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`.\n\n## Verification\npython3 -c \"import os,sys; a=os.path.getsize('docs/research/0317-reading-slice22-spec.md'); b=os.path.getsize('docs/research/0317-reading-slice22-measurements.md'); print(a,b); sys.exit(not (a<=25600 and b<=12288))\"\n\n## Context\n- Staged report #1423: original findings and replacement texts. The correction's report is not staged; review the\n  merged diff.\n- The author of the spec and of the correction is Sonnet; you are the other model.\n\n## Budget\nTurn cap: 40\n- The diff and the cited lines only; the staged #1423 report and probe. No corpus sweeps; no Glob `*`; do not cat the\n  issue or SKILL.\n",
+  "issue": 1432
+ }
+]
