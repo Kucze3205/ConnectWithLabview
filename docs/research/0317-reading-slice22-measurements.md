@@ -47,9 +47,13 @@ Bound: O(entries) time (about 1M entries/s untraced), memory O(term definitions 
 
 | Output at `--limit 1000` (case R: 1,000 signals x 100 refs, 70-byte wire body, uids near 2^31) | `indent=2` | compact |
 |---|---|---|
-| one row at the caps (16 terminals, 64-byte hex) | 4,782 B | 3,061 B |
-| page of 1,000 such rows | 5,698,126 B | 3,072,018 B |
-| typical page (case A, 2 terminals) | 994,380 B | 538,272 B |
+| one row at the caps (16 terminals, 64-byte hex), top-level dump | 4,782 B | 3,061 B |
+| page of 1,000 such rows, top-level dump (not the CLI nesting) | 5,698,126 B | 3,072,018 B |
+| page of 1,000 such rows, as nested in the CLI output (rows at indent 10), by case R node and objFlags: `sRN` no objFlags / objFlags `00008000` / `ffffffff` / `ffffffff` with node class 47 `SL__prim` | 6,569,139 / 6,586,148 / 6,666,148 / 6,682,148 B | 3,039,132 / 3,056,141 / 3,136,141 / 3,152,141 B |
+| other fields of the result (`read-heap-refs` with 0 rows: 3,879 B; `limits` 356 B, `rule` 227 B) | about 5 KB | |
+| typical page (case A, 2 terminals), top-level dump | 994,380 B | 538,272 B |
+
+The nested page adds about 900 KB over the top-level dump (226 lines per row at 4 more indent levels; review #1423, `caser_out.txt`, `overhead.txt`). The test bound is stdout at most 6,800,000 B, compact at most 3,200,000 B.
 
 With 64 terminals per row the same page was 21.3 MB indented: that is why the cap is 16.
 
