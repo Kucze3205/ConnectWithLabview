@@ -3,15 +3,16 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0314 / #1403: record 0313 closed accepted (1.81M). Fix #1400 done (34 turns, 0.64M <= 1M met), merged 0fbd7f5b;
+  spec d825f590...e0c2 17,284 B, M unchanged. Review #1401 opus (27 turns, 0.61M <= 1.2M met) VERDICT NOT-CLEAR:
+  medium f1 spec:46 bound double-counts (printed = 7,915/4,315/2,795 B, ~8 KB, not ~15 KB), T9 16 KB too loose
+  (object ~7,040 B -> 8 KB); low f2 compact 6,608-6,616 not 6,674. All other changed lines checked correct.
 - 0313 / #1399: record 0312 closed accepted (5.40M). Write redo #1396 done (35/45 turns, 0.95M <= 1.8M met; measure+write
   3.21M <= 5M met), merged 6ae0eac9; spec c15a709b...efd 16,481 B. Review #1397 opus (73 turns, 3.79M > 3M missed)
   VERDICT NOT-CLEAR: medium f1 CONST_LIMITS copies missing in ## Files, f2 cost bound ~8 KB not 3 KB; low f3-f7; state split 48/24.
 - 0312 / #1395: record 0311 closed accepted (4.22M). Measure #1390 done (60/60 turns, 2.26M <= 3M met), merged b2b9b1cf;
   measurements 9,612 B sha256 8d2e0870...f153, 7 headings, `## Design facts` last. Write #1391 CRASHED at 31/30
   (1.18M, no branch, nothing saved). Review #1392 blocked (producer crashed). Policymaker #1394 raised write cap to 45.
-- 0311 / #1389: record 0310 closed accepted (6.22M). Impl #1386 done (52 turns, 2.57M <= 8M met), merged eeae55c6;
-  no env Ran 895 OK skipped=77, env Ran 947 OK. Review #1387 opus (59 turns, 2.91M <= 3M met) VERDICT CLEAR; low f1
-  heapvalues.py:241 redundant dict rebuild, f3 strings_cli.py:201-214 S7 no pre-slice reference; f2/f4/f5 info.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 45) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
@@ -22,8 +23,8 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   measurement of LVSR/RTSG/HIST (do not chain measurements) unless the owner answer shows they are checked. Answer
   loads unbroken with 2 -> tell the Policymaker (POC logic edit retry); fails -> source question for those fields.
 - OPEN slice 20: TypeDef 0xF1 (107 rows, 72 files) under --types via the TypeDef payload (pylabview TDObjectTypeDef
-  :1829-1884). Files docs/research/0311-reading-slice20-{measurements,spec}.md; M 8d2e0870 (unchanged), spec c15a709b
-  NOT-CLEAR (#1397). Correction + changed-scope review ordered 0313. Next: CLEAR -> one impl (Sonnet, cap 150) + opus
+  :1829-1884). Files docs/research/0311-reading-slice20-{measurements,spec}.md; M 8d2e0870 (unchanged), spec d825f590
+  NOT-CLEAR (#1401, cost bound only). Bound fix + changed-scope review ordered 0314. Next: CLEAR -> one impl (Sonnet, cap 150) + opus
   review, citing the new spec sha256, #1086 and the CLEAR review; fold #1387 f1 if heapvalues.py changes; #1397 notes:
   E4 (constants_cases.py:269, 850 B/row) unchecked on the largest page, M:23/M:58 wording errata (spec-side, no action).
   NOT-CLEAR again -> correct only named lines. After slice 20: Refnum 128, Array 37, Cluster 23, Variant 6, or a
@@ -53,13 +54,15 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0313: slice 20 spec correction + changed-scope review (bodies modelled on 0309 #1382/#1383).
-- spec-fix-slice20 (researcher Sonnet high, cap 40): findings 1-7 of #1397 + state split (456, 512); M unchanged.
-- spec-fix-review-slice20 (reviewer opus high, cap 40, blocked_by fix): changed lines only, pins both sha256, VERDICT.
+0314: slice 20 spec bound fix + changed-scope review (bodies modelled on 0313 #1400/#1401).
+- spec-boundfix-slice20 (researcher Sonnet medium, cap 30): #1401 f1 (spec:46 ~8 KB, T9 printed 8 KB) + f2; M unchanged.
+- spec-boundfix-review-slice20 (reviewer opus high, cap 30, blocked_by fix): changed lines only, pins both sha256.
 - Owner question #1343 still pending; not waited on (poc-retry suggestion when it leaves owner_requests.open).
-- Check next: fix done <= 1M; review <= 1.2M with VERDICT. CLEAR -> order the slice 20 impl + opus review.
+- Check next: fix done <= 0.6M; review <= 0.8M with VERDICT. CLEAR -> order the slice 20 impl + opus review.
+  NOT-CLEAR a third time on the cost bound -> let the impl task own the T9 threshold (fold the finding into its acceptance).
 
 ## Tried, do not repeat
+- Slice 20 cost figures reproduced by #1401 (cap_check.out): printed object 7,915 B max; do not re-measure.
 - Slice 20 rules, counts and test values reproduced by #1397 (analyse_f1.out): correct wording only, no re-measuring.
 - Slice 20 measurements (#1390, b2b9b1cf) done: do not re-measure 0xF1 layout, coverage or second method.
 - Spec write at cap 30 crashed with nothing saved (#1391): use cap 45 + checkpoints (Policymaker #1394).
