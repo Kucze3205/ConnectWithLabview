@@ -1,0 +1,72 @@
+[
+ {
+  "id": "spec-fix-slice20",
+  "title": "Reader slice 20 spec: correct review #1397 findings 1-7",
+  "role": "researcher",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "inputs": [
+   {
+    "issue": 1397,
+    "name": "notes.md"
+   },
+   {
+    "issue": 1397,
+    "name": "cap.out"
+   },
+   {
+    "issue": 1397,
+    "name": "analyse_f1.out"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1397
+    ]
+   }
+  ],
+  "body": "## Goal\nCorrect only the findings of spec review #1397 (VERDICT NOT-CLEAR) in the reader slice 20 spec `docs/research/0311-reading-slice20-spec.md` (sha256 `c15a709bf9b113cde6879d0675467ff40200f1bc15545fdf928e4c2bfbd1befd`, 16,481 B, commit 6ae0eac9), so that the implementation's closed `## Files` list does not break the suite and the cost bound is true. The review reproduced every decoding rule, corpus count and test value; do not change them. Measure nothing new. The measurements file `docs/research/0311-reading-slice20-measurements.md` stays unchanged.\nExpected gain: the changed-scope review in this graph returns CLEAR and the next iteration orders the one slice 20 implementation task. Check: this session <= 1M cache_read and `done`; the report names the new spec sha256 and every changed line number.\n## Acceptance\n- [ ] Finding 1 (medium, spec `## Files` :89-95): name both `CONST_LIMITS` copies and their checks under \"Changed existing tests\": `tests/test_read_heap_constants_cli.py:46-54` (checked by `endswith` at :188 and :414) and `tests/test_read_heap_strings_cli.py:28-36` (exact equality at :245-247). Check these lines in the two files yourself.\n- [ ] Finding 2 (medium, spec :45-46 and T9 :66): restate the per-row bound as about 8 KB as printed (`cli.py:576` uses `indent=2`; control bytes 0x00-0x1F become 6-character `\\u00XX` escapes), using the reviewer's figures in `.session/inputs/1397-cap.out`; T9 states whether it measures compact or indented JSON and includes a control-byte name, with a threshold consistent with those figures.\n- [ ] Finding 3 (low, spec :92): the strings_cli :189 fixture payload is empty (`base.desc(c)`, `strings_cli.py:85`), not one byte; the outcome `typedef-layout` stays.\n- [ ] Finding 4 (low, spec :7 and :102): use pylabview's names (0x16 `UnitUInt16`, `LVdatatype.py:70`, kind \"Enum/Units\" :32; 0x06 `NumUInt16`); claim no LabVIEW meaning beyond them.\n- [ ] Finding 5 (low, `## Gaps`): add the version gap: before 8.0.0.4 the name is a u16 PStr (`LVdatatype.py:1847-1851`); before 8.0.0.1 the nested size is not +4 (:929-934); such files most likely end `typedef-layout`, unverified.\n- [ ] Finding 6 (low, spec :29): drop the `type-unresolved` clause (a 0xF1 row cannot be unresolved, `heapvalues.py:304-312`).\n- [ ] Finding 7 (low, T5 :60): either drop T5 or keep it, say which and why; if dropped, every test count in the spec (Ran 905 skipped 78 without the environment, 962 with it) is updated consistently.\n- [ ] Gap (a) is closed: the 72 new readings are 48 `decoded` and 24 `raw` (#1397 `analyse_f1.out`), so `(states[\"decoded\"], states[\"raw\"])` becomes (456, 512); write this into the spec and remove gap (a).\n- [ ] No other line changes; spec stays <= 25 KB; measurements file (sha256 `8d2e0870e95cf5eca358d4a46eb8bc8085a12d4acd9ed5a0004c9e0ac124f153`), `src/`, `tests/`, `benchmark/protocol.md` unchanged. The report gives the new spec sha256, the unchanged measurements sha256 and every changed line number.\n## Verification\n`python3 -c \"import sys; t=open('docs/research/0311-reading-slice20-spec.md', encoding='utf-8').read(); assert len(t.encode()) <= 25600; assert 'test_read_heap_strings_cli.py:28' in t; assert 'about 3 KB' not in t; assert 'UnitUInt16' in t; print('slice 20 spec correction: OK')\"`\n## Context\n- Review #1397 report (staged by exports; check `.session/exports/manifest.json`): findings 1-7 and the (456, 512) discovery, quoted above. Its `What next`: a short correction, no re-measuring.\n- Inputs `.session/inputs/1397-notes.md` (line checks) and `.session/inputs/1397-cap.out` (cost figures), `.session/inputs/1397-analyse_f1.out` (state split).\n- Spec headings: Scope :5, Interface :13, Refusals :39, Cost bound :43, Tests :51, Files :77, Gaps :99.\n- pylabview: check `@environment/pylabview-readiness.json` `status: ready` before reading `LVdatatype.py` (findings 4-5 only, the cited lines).\n- No session runs LabVIEW; the spec claims no LabVIEW behaviour.\n## Budget\n- Turn cap: 40\n- Read only the cited spec lines and their paragraphs, the cited test lines (`tests/test_read_heap_constants_cli.py:44-56,186-190,412-416`, `tests/test_read_heap_strings_cli.py:26-38,243-248`), the three inputs and the #1397 report. Do not read the whole measurements file or earlier slice specs. Do not cat the issue or SKILL.\n- No measurement scripts and no suite runs.\n",
+  "issue": 1400
+ },
+ {
+  "id": "spec-fix-review-slice20",
+  "title": "Review the slice 20 spec correction (changed scope)",
+  "role": "reviewer",
+  "model": "opus",
+  "effort": "high",
+  "limits": {
+   "max_turns": 40
+  },
+  "blocked_by": [
+   "spec-fix-slice20"
+  ],
+  "inputs": [
+   {
+    "issue": 1397,
+    "name": "notes.md"
+   },
+   {
+    "issue": 1397,
+    "name": "cap.py"
+   },
+   {
+    "issue": 1397,
+    "name": "cap.out"
+   }
+  ],
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1397
+    ]
+   }
+  ],
+  "body": "## Goal\nChanged-scope review of the slice 20 spec correction (the task this one is blocked by). Check only the lines the correction changed in `docs/research/0311-reading-slice20-spec.md` against findings 1-7 and the (456, 512) state split of review #1397. Report, do not fix. Pin the sha256 of both slice 20 files on the merged commit yourself.\nExpected gain: VERDICT CLEAR, so the next iteration orders the one slice 20 implementation task citing the pinned sha256. Check: VERDICT line present; this session <= 1.2M cache_read.\n## Acceptance\n- [ ] Report the commit, both sha256 and sizes (spec <= 25 KB); diff the spec against sha256 `c15a709bf9b113cde6879d0675467ff40200f1bc15545fdf928e4c2bfbd1befd` (commit 6ae0eac9) and list every changed line; confirm the measurements file still has sha256 `8d2e0870e95cf5eca358d4a46eb8bc8085a12d4acd9ed5a0004c9e0ac124f153`; flag any change outside findings 1-7 and gap (a).\n- [ ] Finding 1: `## Files` names both `CONST_LIMITS` copies and their checks; check against the two test files. Grep `CONST_LIMITS` in `tests/` once to confirm no third copy is missing.\n- [ ] Finding 2: the restated bound and T9 agree with your own `cap.py` figures (input `.session/inputs/1397-cap.out`; rerun `.session/inputs/1397-cap.py` only if the spec's numbers differ from it).\n- [ ] Findings 3-7 and the (456, 512) split: wording and test-count arithmetic consistent (T5 kept or dropped).\n- [ ] Findings in `.session/report.md` with the last line `VERDICT: CLEAR` or `VERDICT: NOT-CLEAR`; evidence only in `.session/artifacts/`. No repository file written.\n## Verification\n`python3 -c \"import os; assert os.path.exists('docs/research/0311-reading-slice20-spec.md') and os.path.exists('docs/research/0311-reading-slice20-measurements.md'); print('files present')\"`\n## Context\n- Review #1397 report (staged by exports): findings 1-7. Inputs `.session/inputs/1397-notes.md`, `1397-cap.py`, `1397-cap.out` are its evidence.\n- The correction's report (blocked_by task in this graph): its changed line numbers.\n- pylabview: check `@environment/pylabview-readiness.json` `status: ready` before reading `LVdatatype.py` (findings 4-5 only).\n## Budget\n- Turn cap: 40\n- No corpus probes and no suite runs: every count was reproduced by #1397 (`analyse_f1.out`). Do not re-review unchanged rules, rows, counts or tests. Read only changed lines and their paragraphs. Do not cat the issue or SKILL.\n",
+  "issue": 1401
+ }
+]
