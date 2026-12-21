@@ -36,7 +36,9 @@ Assess current technical behavior separately from historical process or blind-re
    is unexpectedly empty, report what is needed; do not invent a specification.
 2. **Standards:** check repository rules, including concrete naming, duplication, unnecessary
    abstraction and scattered changes. Distinguish documented violations from design judgement.
-   Record path/line, evidence, impact and a correction for each finding.
+   Record path/line, evidence, impact and a correction for each finding. A correction that changes a
+   figure gives the replacement text and says what each number measures (Policymaker #1407: #1397
+   wrote "adds 7,915 B" for a whole printed size; #1400 added it again, costing one more round).
 3. **Spec:** check missing, partial, incorrect and unrequested behavior against the assigned
    acceptance criteria. Independently run available verification; the author's report is a
    lead to evidence, not proof. Keep this assessment separate from Standards.

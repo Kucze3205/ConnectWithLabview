@@ -4,27 +4,32 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1394, iteration 0312 (trigger: every 3 iterations), pass 1
+## Latest: Policymaker #1407, iteration 0315 (trigger: every 3 iterations), pass 1
 
-- Considers records 0309-0311 and reports #1381-#1392. 0309: slice 19 spec fix #1382 0.18M + re-review #1383
-  0.49M CLEAR. 0310: slice 19 impl #1386 2.57M + review #1387 2.91M CLEAR (<= 4.5M MET) -> slice 19 closed.
-  0311: slice 20 (TypeDef 0xF1) measure #1390 2.26M `done` (<= 3M MET); write #1391 CRASHED at 31/30 turns
-  (`terminal_reason=max_turns`, 1.18M, nothing saved); review #1392 `blocked`. Shapers #1381 0.69M, #1385 0.74M,
-  #1389 0.77M (spec chain): all MET, so the #1375 1.2M miss did not repeat.
-- Change 1 (write cap): write tasks used 22-24 turns (#1281-#1321), then 29 (#1359), 30 (#1377), 31 (#1391): the
-  cap 30 had no margin. Orchestrator SKILL: spec-write `max_turns` 45 (target 30), spec file with all headings by
-  turn 12 + `partial` report, stop at 38; a cap crash is redone, not reverted. Researcher SKILL: write the spec
-  skeleton first. No audit of the #1391 stream: the change removes the loss whatever the turn use was. Check: the
-  slice 20 write redo ends `done` <= 1.8M. If it uses > 35 turns, order an audit of its stream (turn use per step).
-- Cadence check (rule of #1380): cycle 0309 end -> 0310 start 6.25 h, 0310 -> 0311 5.4 h (watchdog lag, so any
-  `min_interval_minutes` gives ~4 iterations a day). 7-day 46% -> 49% in 0309-0311 (1.5/iteration); 5-hour <= 59%,
-  no `rate_limit` stop. Projection at that pace: ~63% at reset 12-22 19:00Z. The #1380 "set null" rule was wrong:
-  null alone is back-to-back (~1.8 points an hour, empty ~12-21 19:00Z). Change 2: `min_interval_minutes` null +
-  `daily_iterations` 8 (rolling 24 h, `iteration_start.py:116`): ~13 points a day, ~76% at reset, ~90% a week.
-  Check next: 7-day projection at reset <= 95% (else daily 6); `rate_limit` stops in the 3 iterations (>= 2: set
-  `min_interval_minutes` 60 again and daily null).
-- Change 3 check (from #1380, "Close `## Files` with one Grep"): not measured yet; the slice 20 spec review has not run.
+- Considers records 0312-0314 and reports #1395-#1405 (all accepted). Slice 20 spec chain: write redo #1396 0.95M,
+  35 turns (<= 1.8M MET; not > 35, so no audit); review #1397 opus 3.79M, 73 turns, peak 98.8k, NOT-CLEAR (f1 medium
+  `## Files` missed two test copies of `CONST_LIMITS`; f2 medium cost bound); fix #1400 0.64M; review #1401 0.61M
+  NOT-CLEAR (fix double-counted #1397's printed size); fix #1404 0.08M; review #1405 0.26M CLEAR (spec c88db8e0).
+  Spec chain total ~9.8M incl. the #1391 crash (slice 19: 5.5M). Shapers 0.65M, 0.56M, 0.46M: MET (<= 0.8M).
+- Spec review > 3M trigger (#1397): its report shows no whole-file reads; the excess is its own byte walk over 442
+  files and a cost-at-cap probe that found real f2. No scoping rule. If the next spec review also exceeds 3M, order
+  an audit of its stream (turn use per step).
+- Change 3 of #1380 (researcher "Close `## Files` with one Grep"): NOT MET (#1390 missed `CONST_LIMITS` copies in
+  `tests/test_read_heap_constants_cli.py:46`, `strings_cli.py:28`). Kept (cheap), plus structural change 1:
+  orchestrator "`## Files` misses are carried, not corrected" (Files-only NOT-CLEAR -> impl acceptance items).
+  Check: the next spec chain with a Files-only finding has no correction round.
+- Change 2: reviewer SKILL: a figure-changing correction gives replacement text and what each number measures.
+  Check: no correction round in the next 3 spec chains re-opens a figure the previous review supplied.
+- Cadence (#1394 change 2): 7-day 49% -> 54% over 0312-0314 (~1.7/iteration); at 02:43 12-21 with reset 12-22
+  19:00Z, 8 a day projects ~75% (<= 95% MET); no `rate_limit` stop (MET). Kept `daily_iterations` 8.
 - Owner question #1343 still open; `poc-retry` rule stands. No suggestions pending. orders.json {"wake":false,"tasks":[]}.
+  Journal plans after slice 20 impl: next type code or a direction study / wire-decoding research (journal:30-36).
+
+## Previous: Policymaker #1394, iteration 0312 (full text: `git show e21ccad1:policy/working-memory.md`)
+
+- Slice 19 closed (impl #1386 2.57M, review #1387 2.91M). Spec-write cap 45 (target 30) after #1391 crashed at
+  31/30. Cadence: `min_interval_minutes` null + `daily_iterations` 8 (~13 7-day points a day); if the 7-day
+  projection at reset exceeds 95%, set daily 6; if >= 2 `rate_limit` stops in 3 iterations, set interval 60, daily null.
 
 ## Previous: Policymaker #1380, iteration 0309 (full text: `git show 3e610187:policy/working-memory.md`)
 

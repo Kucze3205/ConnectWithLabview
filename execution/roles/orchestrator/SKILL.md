@@ -137,6 +137,11 @@ spec, offline tests and an independent review. `benchmark_ready` stays false; pr
 - **Spec corrections are small.** A correction of named findings reads only the cited lines and the reviewer's
   probe output, changes only those lines, and re-pins both sha256. Turn cap 40. Its changed-scope review runs
   only the reviewer's named probe (for example `probes.py rowsize`) and checks the changed lines. Turn cap 40.
+- **`## Files` misses are carried, not corrected (Policymaker #1407).** Four first spec reviews in a row found an
+  existing test or doc line the slice breaks (#1296, #1360, #1378, #1397), despite the researcher's Grep rule; slice
+  19 paid a correction and re-review (0.67M, one iteration) for that alone. If every medium-or-higher finding of a
+  spec review is such an omission with exact file:line, treat the review as CLEAR: order the implementation task and
+  add the named lines to its acceptance ("also update ..."). Other findings still get a correction round.
 - **The epilogue runs Verification without `LABVIEW_ENVIRONMENT` (#1096).** Sessions have it; the epilogue does not.
   A test that needs it must skip as a whole (`self.skipTest`), never skip subtests and then assert a total. Put this
   acceptance item in every implementation task: "run the Verification command once with `LABVIEW_ENVIRONMENT` removed
