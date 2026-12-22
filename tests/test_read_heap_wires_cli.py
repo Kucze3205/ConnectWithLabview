@@ -229,11 +229,12 @@ class Wires(hs.HeapWorkspace, unittest.TestCase):
 
     def part_t3_other_tag(self):
         h = hs.forest(hs.node(268, term(7, tag=-5)), signal(1, [7]),
-                      signal(2, [7], tag=-5))
+                      signal(2, [7], tag=-5), term(8, cls=22, tag=-5), signal(3, [8]))
         wires = self.read(h)
-        self.assertEqual(wires["summary"]["signals"], 1)
-        t = wires["signals"]["signals"][0]["terminals"][0]
-        self.assertEqual((t["state"], t["class_name"]), ("unresolved", None))
+        self.assertEqual(wires["summary"]["signals"], 2)
+        for row in wires["signals"]["signals"]:
+            t = row["terminals"][0]
+            self.assertEqual((t["state"], t["class_name"]), ("unresolved", None))
         self.check_second(h, wires)
 
     def part_t3_five_bytes(self):
@@ -392,10 +393,10 @@ COMPACT_BOUND = 3200000
 def case_r_heap():
     """100 nodes of class 47 with one term each (objFlags `ffffffff`, uids 2000000000 + i) and
     1,000 signals that reference the 100 terminals, each with a 70-byte wire body."""
-    nodes = [holder(1000 + i, 47, term(2000000000 + i, b"\xff\xff\xff\xff"))
+    nodes = [holder(2000001000 + i, 47, term(2000000000 + i, b"\xff\xff\xff\xff"))
              for i in range(CASE_R_NODES)]
     refs = [2000000000 + i for i in range(CASE_R_NODES)]
-    signals = [signal(5000 + i, refs, bytes(70)) for i in range(CASE_R_SIGNALS)]
+    signals = [signal(2000005000 + i, refs, bytes(70)) for i in range(CASE_R_SIGNALS)]
     return hs.forest(*nodes, *signals)
 
 
@@ -459,7 +460,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], self.HEADING)
+        self.assertEqual(headings[-2], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("read-heap-wires", "indent=2", "6,800,000", "3,200,000", "2,000,000",
                      "16 terminals", "64 hex bytes", "No LabVIEW was run", "a byte rule",

@@ -54,15 +54,20 @@ CONST_LIMITS = (
     "Cluster constant (type code 0x50, or a TypeDef of one) is read as the parser's byte rule of its elements "
     "in order, with no padding and with the count taken from the descriptor and the element references and the "
     "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
-    "claimed, and an element without a rule leaves the whole cluster unread.")
+    "claimed, and an element without a rule leaves the whole cluster unread."
+    " Except for the kind, its first 2 bytes, a Refnum descriptor payload (also one nested in a TypeDef or a "
+    "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
+    "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
+    "names or the version is claimed, and other kinds are not read.")
 TYPES_NOTES = [
     next(n for n in typelist.NOTES if n.startswith("typeid rule:")),
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
-    "reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose inner type is "
-    "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout; "
+    "reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of kind 8 or 30, or a "
+    "TypeDef whose inner type is one of these (typedef-layout when the descriptor does not fit) and the body matches "
+    "its layout; "
     "a Cluster, or a TypeDef whose inner type is a Cluster, is read when every element is one of these or a "
     "Cluster (element-unread when one is not, cluster-layout when the descriptor does not fit)",
 ]
@@ -78,7 +83,9 @@ _FORMS = {
     0x09: ("float32", 4, ">f"), 0x0A: ("float64", 8, ">d"),
     0x15: ("uint8", 1, ">B"), 0x16: ("uint16", 2, ">H"), 0x17: ("uint32", 4, ">I"),
     0x21: ("boolean", 1, None),
+    0x7008: ("control-refnum", 4, ">I"),  # pseudo code of `_read_code`: a descriptor code is one byte
 }
+_CLASS_REFNUM = 0x701E  # pseudo code of `_read_code`: a class refnum has a variable width
 BODY_KEEP = 256  # a scalar needs at most 9 bytes; a String or Path body is read up to 256
 CLUSTER_KEEP = 4096  # a Cluster body is read up to 4096 bytes
 CLUSTER_MAX_DEPTH = 4
@@ -262,12 +269,38 @@ def _path(body):
     return {"form": "path", "width": total, "body_width": len(body), "value": value}, None
 
 
+def _class_width(body, pos):
+    """The width of a class refnum body from `pos`, by its name block length; needs 5 bytes at `pos`."""
+    return 4 + (1 + body[pos + 4] + 3) // 4 * 4 + 8
+
+
+def _class_refnum(body):
+    """`(reading, reason)` of a class refnum body: `[u32 BE 1][u8 L][name block][zero pad][8 zero bytes]`."""
+    bad = None, "layout-mismatch"
+    if len(body) < 5 or len(body) != _class_width(body, 0) or int.from_bytes(body[:4], "big") != 1:
+        return bad
+    block = body[5:5 + body[4]]
+    names, pos = [], 0
+    while pos < len(block) - 1:
+        length = block[pos]
+        if length < 1 or pos + 1 + length > len(block) - 1:
+            return bad
+        names.append(_text_item(block[pos + 1:pos + 1 + length]))
+        pos += 1 + length
+    if not names or block[-1] != 0 or any(body[5 + len(block):]):
+        return bad
+    value = {"names": names, "version": [0, 0, 0, 0]}
+    return {"form": "class-refnum", "width": len(body), "body_width": len(body), "value": value}, None
+
+
 def _reading(code, body):
     """`(reading, reading_reason)` of `body` (bytes, or None when longer than `BODY_KEEP`) at `code`."""
     if code in (0x30, 0x32):
         if body is None:
             return None, "body-too-long"
         return _string(body) if code == 0x30 else _path(body)
+    if code == _CLASS_REFNUM:
+        return (None, "body-too-long") if body is None else _class_refnum(body)
     form = _FORMS.get(code)
     if form is None:
         return None, "type-not-scalar"
@@ -360,6 +393,20 @@ def _descriptor(parsed, index):
             parsed.data[start + field + 2:start + size])
 
 
+def _read_code(code, payload):
+    """The code a constant is read at: a pseudo code for a Refnum of kind 8 or 30, else `code`."""
+    if code != 0x70:
+        return code
+    return {b"\x00\x08": 0x7008, b"\x00\x1e": _CLASS_REFNUM}.get(bytes(payload[:2]), code)
+
+
+def _nested_payload(payload):
+    """The payload of the nested descriptor of a 0xF1 payload that `_typedef` accepts."""
+    nested = _nested_start(payload)
+    field = typelist._u2p2(payload, nested, "nested descriptor")[1]
+    return payload[nested + field + 2:]
+
+
 def _plan_cluster(parsed, index, level, plan):
     """The element nodes `(type_code, read_code, children)` of the Cluster (or TypeDef of one) at VCTP row
     `index`: `read_code` is None for an element without a rule, `children` is the list of a Cluster."""
@@ -402,11 +449,13 @@ def _plan_cluster(parsed, index, level, plan):
                 raise _ClusterStop("typedef-layout")
         if inner == 0x50:
             nodes.append((code, 0x50, _plan_cluster(parsed, ref, level + 1, plan)))
-        elif inner in _FORMS or inner in (0x30, 0x32):
-            nodes.append((code, inner, None))
         else:
-            plan.unread = True
-            nodes.append((code, None, None))
+            read_code = _read_code(inner, _nested_payload(payload) if code == 0xF1 else payload)
+            if read_code in _FORMS or read_code in (0x30, 0x32, _CLASS_REFNUM):
+                nodes.append((code, read_code, None))
+            else:
+                plan.unread = True
+                nodes.append((code, None, None))
     return nodes
 
 
@@ -420,6 +469,10 @@ def _piece(code, body, pos):
         if pos + 8 > len(body) or body[pos:pos + 4] != b"PTH0":
             return None
         width = 8 + int.from_bytes(body[pos + 4:pos + 8], "big")
+    elif code == _CLASS_REFNUM:
+        if pos + 5 > len(body):
+            return None
+        width = _class_width(body, pos)
     else:
         width = _FORMS[code][1]
     return body[pos:pos + width] if pos + width <= len(body) else None
@@ -520,17 +573,19 @@ def attach_types(raw, blocks, rows):
             elif row["type"]["type_code"] == 0xF1:
                 start = parsed.offsets[flat]
                 header = typelist._u2p2(parsed.data, start, "descriptor")[1] + 2
-                typedef, inner, reason = _typedef(parsed.data[start + header:start + found["size"]])
+                payload = parsed.data[start + header:start + found["size"]]
+                typedef, inner, reason = _typedef(payload)
                 row["type"]["typedef"] = typedef
                 reading = None
                 if reason is None and inner == 0x50:
                     reading, reason = _cluster_row(parsed, flat, body)
                 elif reason is None:
-                    reading, reason = _reading(inner, short)
+                    reading, reason = _reading(_read_code(inner, _nested_payload(payload)), short)
             elif row["type"]["type_code"] == 0x50:
                 reading, reason = _cluster_row(parsed, flat, body)
             else:
-                reading, reason = _reading(row["type"]["type_code"], short)
+                code, _flags, payload = _descriptor(parsed, flat)
+                reading, reason = _reading(_read_code(code, payload), short)
             row["type"]["reading"] = reading
             row["type"]["reading_reason"] = reason
     return {

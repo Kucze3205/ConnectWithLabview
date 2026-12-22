@@ -24,6 +24,10 @@ ATTRIBUTE_VI = "MessageMakerProvider/_Message Maker/_support/Add Abstract Messag
 SCALARS = {0x01: (1, ">b"), 0x02: (2, ">h"), 0x03: (4, ">i"), 0x04: (8, ">q"), 0x05: (1, ">B"),
            0x06: (2, ">H"), 0x07: (4, ">I"), 0x08: (8, ">Q"), 0x09: (4, ">f"), 0x0A: (8, ">d"),
            0x15: (1, ">B"), 0x16: (2, ">H"), 0x17: (4, ">I")}
+FORMS = {0x01: "int8", 0x02: "int16", 0x03: "int32", 0x04: "int64", 0x05: "uint8", 0x06: "uint16",
+         0x07: "uint32", 0x08: "uint64", 0x09: "float32", 0x0A: "float64", 0x15: "uint8", 0x16: "uint16",
+         0x17: "uint32"}
+REFNUM_KINDS = (b"\x00\x08", b"\x00\x1e")  # control refnum, class constant
 u2p2 = typedef_cases.u2p2
 
 
@@ -74,7 +78,9 @@ class Vctp:
         """`(levels, unread codes in order)` of the cluster `flat`: levels with the row cluster as 1."""
         levels, unread = 1, []
         for ref in self.refs(flat):
-            code = self.cluster(ref)[0]
+            code, _flags, payload = self.cluster(ref)
+            if code == 0x70 and payload[:2] in REFNUM_KINDS:
+                continue
             if code == 0x50:
                 below, more = self.structure(ref)
                 levels, unread = max(levels, below + 1), unread + more
@@ -85,42 +91,59 @@ class Vctp:
     def walk(self, flat, body, pos, leaves):
         """The end position after reading the cluster `flat` from `body[pos:]`; leaf values go to `leaves`."""
         for ref in self.refs(flat):
-            code = self.cluster(ref)[0]
+            code, _flags, payload = self.cluster(ref)
             if code == 0x50:
                 pos = self.walk(ref, body, pos, leaves)
+            elif code == 0x70 and payload[:2] == REFNUM_KINDS[0]:
+                leaves.append(("control-refnum", struct.unpack_from(">I", body, pos)[0]))
+                pos += 4
+            elif code == 0x70 and payload[:2] == REFNUM_KINDS[1]:
+                size = body[pos + 4]
+                block, names, at = body[pos + 5:pos + 5 + size], [], 0
+                while at < size - 1:
+                    names.append(block[at + 1:at + 1 + block[at]].decode("ascii"))
+                    at += 1 + block[at]
+                pos += 4 + (size + 4) // 4 * 4
+                leaves.append(("class-refnum", (names, list(struct.unpack_from(">4H", body, pos)))))
+                pos += 8
             elif code == 0x21:
-                leaves.append(bool(body[pos]))
+                leaves.append(("boolean", bool(body[pos])))
                 pos += 1
             elif code in SCALARS:
                 width, fmt = SCALARS[code]
-                leaves.append(struct.unpack_from(fmt, body, pos)[0])
+                leaves.append((FORMS[code], struct.unpack_from(fmt, body, pos)[0]))
                 pos += width
             elif code == 0x30:
                 length = struct.unpack_from(">I", body, pos)[0]
                 raw = body[pos + 4:pos + 4 + length]
-                leaves.append(raw.decode("ascii") if max(raw, default=0) < 0x80 else raw.hex())
+                leaves.append(("string", raw.decode("ascii") if max(raw, default=0) < 0x80 else raw.hex()))
                 pos += 4 + length
             else:
                 assert code == 0x32 and body[pos:pos + 4] == b"PTH0", (flat, code)
                 total = struct.unpack_from(">I", body, pos + 4)[0]
-                leaves.append(total)
+                leaves.append(("path", total))
                 pos += 8 + total
         return pos
 
 
 def leaves_of(reading):
-    """The leaf values of a command reading in order: ints, Booleans, string text (hex if not ASCII), path totals."""
+    """The `(form, value)` leaves of a command reading in order: string text (hex if not ASCII), path totals,
+    a class refnum's `(names, version)`."""
     out = []
     for item in reading["value"]["elements"]:
         inner = item["reading"]
         if inner["form"] == "cluster":
             out += leaves_of(inner)
         elif inner["form"] == "string":
-            out.append(inner["value"]["text"] if inner["value"]["text"] is not None else inner["value"]["hex"])
+            value = inner["value"]
+            out.append(("string", value["text"] if value["text"] is not None else value["hex"]))
         elif inner["form"] == "path":
-            out.append(inner["width"])
+            out.append(("path", inner["width"]))
+        elif inner["form"] == "class-refnum":
+            names = [item["text"] for item in inner["value"]["names"]]
+            out.append(("class-refnum", (names, inner["value"]["version"])))
         else:
-            out.append(inner["value"])
+            out.append((inner["form"], inner["value"]))
     return out
 
 
@@ -158,17 +181,17 @@ class ClusterCorpus(unittest.TestCase):
         self.assertEqual(len({path for path, _, _, _, _ in self.rows}), 43)
         self.assertEqual({heap for _, heap, _, _, _ in self.rows}, {"BDHb"})
         reasons = collections.Counter(r["type"]["reading_reason"] for _, _, r, _, _ in self.rows)
-        self.assertEqual(dict(reasons), {None: 42, "element-unread": 16})
+        self.assertEqual(dict(reasons), {None: 47, "element-unread": 11})
         read = [r for _, _, r, _, _ in self.rows if r["type"]["reading"] is not None]
-        self.assertEqual(len(read), 42)
-        self.assertEqual(sum(1 for r in read if r["type"]["type_code"] == 0x50), 16)
-        self.assertEqual(sum(1 for r in read if r["type"]["type_code"] == 0xF1), 26)
+        self.assertEqual(len(read), 47)
+        self.assertEqual(sum(1 for r in read if r["type"]["type_code"] == 0x50), 19)
+        self.assertEqual(sum(1 for r in read if r["type"]["type_code"] == 0xF1), 28)
         self.assertEqual({r["type"]["reading"]["form"] for r in read}, {"cluster"})
         exact = [r for r in read if r["type"]["reading"]["body_width"] == r["type"]["reading"]["width"]]
         zero = [r for _, _, r, _, body in self.rows if r["type"]["reading"] is not None
                 and r["type"]["reading"]["body_width"] == r["type"]["reading"]["width"] + 1
                 and not any(body)]
-        self.assertEqual((len(exact), len(zero)), (23, 19))
+        self.assertEqual((len(exact), len(zero)), (26, 21))
         for reason in ("layout-mismatch", "cluster-layout", "body-too-long"):
             self.assertNotIn(reason, reasons)
         # the new text, taken from the spec (the cli file's copy of the spec's strings)
@@ -178,7 +201,7 @@ class ClusterCorpus(unittest.TestCase):
             cases.COMMAND, str(self.rows[0][0]), "BDHb", cases.TAG,
             rsrc.sha256_bytes(pathlib.Path(self.rows[0][0]).read_bytes()), 0, 1, types=True)
         self.assertEqual(code, 0)
-        self.assertTrue(full["limits"].endswith(texts.NEW_SENTENCE))
+        self.assertIn(texts.NEW_SENTENCE, full["limits"])
 
     def test_k2_second_method(self):
         unread = collections.Counter()
@@ -203,8 +226,8 @@ class ClusterCorpus(unittest.TestCase):
             self.assertEqual(len(reading["value"]["elements"]), reading["value"]["count"])
             self.assertEqual(leaves_of(reading), leaves, str(path))
             checked += 1
-        self.assertEqual(checked, 42)
-        self.assertEqual(dict(unread), {0x40: 10, 0x70: 5, 0x33: 1})
+        self.assertEqual(checked, 47)
+        self.assertEqual(dict(unread), {0x40: 10, 0x33: 1})
 
     def test_k3_examples(self):
         found = [(r, body) for path, _, r, _, body in self.rows if str(path).endswith(DO_VI) and r["ref"] == 0]

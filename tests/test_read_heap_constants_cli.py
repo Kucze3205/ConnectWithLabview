@@ -41,7 +41,7 @@ NOTES = [
     "flags and descriptor payloads are not decoded",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
-    "reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose inner type is "
+    "reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of kind 8 or 30, or a TypeDef whose inner type is "
     "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout; "
     "a Cluster, or a TypeDef whose inner type is a Cluster, is read when every element is one of these or a "
     "Cluster (element-unread when one is not, cluster-layout when the descriptor does not fit)",
@@ -61,7 +61,11 @@ CONST_LIMITS = (
     "Cluster constant (type code 0x50, or a TypeDef of one) is read as the parser's byte rule of its elements "
     "in order, with no padding and with the count taken from the descriptor and the element references and the "
     "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
-    "claimed, and an element without a rule leaves the whole cluster unread.")
+    "claimed, and an element without a rule leaves the whole cluster unread."
+    " Except for the kind, its first 2 bytes, a Refnum descriptor payload (also one nested in a TypeDef or a "
+    "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
+    "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
+    "names or the version is claimed, and other kinds are not read.")
 TYPE_DESC, CONST_VALUE = 283, 589
 DCO, DDO = 48, 52  # tag ids of OF__dco and OF__ddo (src/lvagent/heapnames.py)
 
@@ -441,7 +445,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-5], self.HEADING)
+        self.assertEqual(headings[-6], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "OF__ConstValue", "reading", "reading_reason", "type-not-scalar",
@@ -515,6 +519,8 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         f += _count(REPO / "tests" / "test_read_heap_cluster_cli.py")
         s += _count(REPO / "tests" / "test_read_heap_wires_cases.py", with_set_up_class=True)
         f += _count(REPO / "tests" / "test_read_heap_wires_cli.py")
+        s += _count(REPO / "tests" / "test_read_heap_refnum_cases.py", with_set_up_class=True)
+        f += _count(REPO / "tests" / "test_read_heap_refnum_cli.py")
         self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
         ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
         self.assertEqual(ran, 865 + f)

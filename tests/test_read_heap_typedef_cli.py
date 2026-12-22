@@ -24,7 +24,7 @@ SPEC_SHA256 = "c88db8e0273abbe1cbd00be9e750fb21063b345139ec4f3fc4ade4305086cb68"
 MEASUREMENTS_SHA256 = "8d2e0870e95cf5eca358d4a46eb8bc8085a12d4acd9ed5a0004c9e0ac124f153"
 READING_KEYS = ["form", "width", "body_width", "value"]
 TYPEDEF_KEYS = ["flag", "name", "inner_code", "inner_label"]
-LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose "
+LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of kind 8 or 30, or a TypeDef whose "
              "inner type is one of these (typedef-layout when the descriptor does not fit) and the body "
              "matches its layout; a Cluster, or a TypeDef whose inner type is a Cluster, is read when every "
              "element is one of these or a Cluster (element-unread when one is not, cluster-layout when the "
@@ -278,7 +278,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-3], self.HEADING)
+        self.assertEqual(headings[-4], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "typedef", "typedef-layout", "inner_code", "16 parts", "1024 bytes",
                      "type-not-scalar", "No LabVIEW"):

@@ -30,7 +30,7 @@ NEW_SENTENCE = (" Except for the count, element references and label length of a
                 "and the element references and the label length from the nested payload; the label, the "
                 "element names and the meaning of the cluster are not claimed, and an element without a rule "
                 "leaves the whole cluster unread.")
-LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path or a TypeDef whose "
+LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of kind 8 or 30, or a TypeDef whose "
              "inner type is one of these (typedef-layout when the descriptor does not fit) and the body "
              "matches its layout; a Cluster, or a TypeDef whose inner type is a Cluster, is read when every "
              "element is one of these or a Cluster (element-unread when one is not, cluster-layout when the "
@@ -282,7 +282,8 @@ class Caps(Clusters):
         # the first value past each
         over_elements = pool.row(cluster([flag] * 65), bytes(65))
         block = pool.add(cluster([flag] * 64))
-        over_row = pool.row(cluster([block] * 4 + [flag]), bytes(257))
+        # exactly 257 element objects: 3 x 65, 60 flags, then a Cluster of 1 flag (2 objects)
+        over_row = pool.row(cluster([block] * 3 + [flag] * 60 + [pool.add(cluster([flag]))]), bytes(253))
         more_levels = pool.add(cluster([level]))
         over_levels = pool.row(pool.descs[more_levels], body)
         over_body = pool.row(cluster([text]), strings.sbody(b"a" * 4093))
@@ -338,8 +339,8 @@ class NotesAndLimits(Clusters):
         self.assertEqual(notes[-1], LAST_NOTE)
         self.assertEqual(notes[:5], base.NOTES[:5])
         self.assertEqual(notes, base.NOTES)
-        self.assertTrue(result["limits"].endswith(NEW_SENTENCE))
-        self.assertTrue(base.CONST_LIMITS.endswith(NEW_SENTENCE))
+        self.assertIn(NEW_SENTENCE, result["limits"])
+        self.assertIn(NEW_SENTENCE, base.CONST_LIMITS)
         self.assertEqual(result["limits"],
                          hs.VALUES_LIMITS + " " + heapvalues.TYPES_LIMITS + " " + heapvalues.CONST_LIMITS)
         self.assertEqual(heapvalues.CONST_LIMITS, base.CONST_LIMITS)
@@ -352,7 +353,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-2], self.HEADING)
+        self.assertEqual(headings[-3], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("cluster", "element-unread", "cluster-layout", "CLUSTER_KEEP", "No LabVIEW"):
             self.assertIn(word, section)

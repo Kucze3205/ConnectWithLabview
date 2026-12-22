@@ -19,7 +19,7 @@ from lvagent import heapread, rsrcread
 EXAMPLE = "actor-framework/Core/AFDebug/Register Actor Msg/Send Register Actor.vi"
 # M§Coverage: inner codes of the 107 rows, and the forms of the 98 that are read.
 INNER_CODES = {0x16: 65, 0x03: 6, 0x06: 1, 0x50: 35}
-FORMS = {"uint16": 66, "int32": 6, "cluster": 26}
+FORMS = {"uint16": 66, "int32": 6, "cluster": 28}
 # width, signedness and form name of the scalar inner codes of the TypeDef rows, by the test's own table
 INNER_SCALARS = {0x16: (2, False, "uint16"), 0x06: (2, False, "uint16"), 0x03: (4, True, "int32")}
 
@@ -78,9 +78,9 @@ class TypedefCorpus(unittest.TestCase):
         self.assertEqual(len({path for path, _, _ in self.rows}), 72)
         self.assertEqual({heap for _, heap, _ in self.rows}, {"BDHb"})
         reasons = collections.Counter(row["type"]["reading_reason"] for _, _, row in self.rows)
-        self.assertEqual(dict(reasons), {None: 98, "element-unread": 9})
-        self.assertEqual(sum(1 for _, _, row in self.rows if row["type"]["reading"] is not None), 98)
-        self.assertEqual(sum(1 for _, _, row in self.rows if row["type"]["reading"] is None), 9)
+        self.assertEqual(dict(reasons), {None: 100, "element-unread": 7})
+        self.assertEqual(sum(1 for _, _, row in self.rows if row["type"]["reading"] is not None), 100)
+        self.assertEqual(sum(1 for _, _, row in self.rows if row["type"]["reading"] is None), 7)
         for _, _, row in self.rows:
             self.assertIsNotNone(row["type"]["typedef"])
             self.assertEqual(list(row["type"])[9], "typedef")
