@@ -4,7 +4,18 @@ Compressed by Policymaker #986 (iteration 0231). The full earlier text (entries 
 sha256 d30ff4b5d8d0ffb2af59f8baa34a6c41742c22321becad3a4f912d21f0d28282) is in git at commit 5a81b22c
 (`git show 5a81b22c:policy/working-memory.md`). Read it only for a reconsidered decision or a contradiction.
 
-## Latest: Policymaker #1425, iteration 0318 (trigger: every 3 iterations), pass 1
+## Owner note 2026-12-22 (sessions cannot read owner comments, so it is here)
+
+- Cadence: Anthropic doubled the subscription limits. The owner set `daily_iterations` null (was 6). The 7-day
+  projections above (65% at reset, "8 a day -> 99%") used the old limits and no longer apply: do not set a daily cap
+  from them. Re-measure the 7-day points per iteration on the new limits before changing cadence again.
+- POC result (owner opened both in LabVIEW 2026 26.1.1f1 32-bit, files fetched with `gh`, so no "untrusted location"):
+  #1343 candidates A and B load and run, constant shows 2 (the first reply "arrow broken" was only the
+  untrusted-location mark of a browser download, see the owner's later comment on #1343).
+  `poc-retry-constant-7.vi` (sha256 bf3cdbcf...8572, minimal rule): all three checks pass, no broken arrow, Run shows
+  7, no version prompt. The flags variant was not needed. Not tested: saving, other value types, other VIs, `normal` mode.
+
+## Previous: Policymaker #1425, iteration 0318 (trigger: every 3 iterations), pass 1
 
 - Considers records 0315-0317 (all accepted), reports #1418-#1423, `.github/loop/request-state/1343.json`.
 - Owner question #1343 closed `approved` 2026-12-21 17:04Z. Sessions cannot see its frozen text or owner comments.
