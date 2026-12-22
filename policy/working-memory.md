@@ -1,41 +1,40 @@
 # Policy working memory
 
-Compressed by Policymaker #1449 (iteration 0321). Earlier texts are in git: entries #986-#1425 at `git show
-76100ed5:policy/working-memory.md` (16,027 bytes), entries #687-#974 at `git show 5a81b22c:policy/working-memory.md`.
-Read them only for a reconsidered decision or a contradiction.
+Updated by Policymaker #1480 (iteration 0324). Earlier texts are in git: #1449 at `git show
+0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
+`git show 5a81b22c:policy/working-memory.md`. Read them only for a reconsidered decision or a contradiction.
 
 ## Owner note 2026-12-22 (sessions cannot read owner comments, so it is here)
 
-- Cadence: Anthropic doubled the subscription limits. The owner set `daily_iterations` null (was 6). The 7-day
-  projections above (65% at reset, "8 a day -> 99%") used the old limits and no longer apply: do not set a daily cap
-  from them. Re-measure the 7-day points per iteration on the new limits before changing cadence again.
-- POC result (owner opened both in LabVIEW 2026 26.1.1f1 32-bit, files fetched with `gh`, so no "untrusted location"):
-  #1343 candidates A and B load and run, constant shows 2 (the first reply "arrow broken" was only the
-  untrusted-location mark of a browser download, see the owner's later comment on #1343).
-  `poc-retry-constant-7.vi` (sha256 bf3cdbcf...8572, minimal rule): all three checks pass, no broken arrow, Run shows
-  7, no version prompt. The flags variant was not needed. Not tested: saving, other value types, other VIs, `normal` mode.
+- Cadence: Anthropic doubled the subscription limits. The owner set `daily_iterations` null (was 6). Do not set a daily
+  cap from projections on the old limits.
+- POC constant edit: `poc-retry-constant-7.vi` (sha256 bf3cdbcf...8572, minimal rule) passed all three checks in LabVIEW 2026
+  26.1.1f1 32-bit, fetched with `gh`. #1343 candidates A and B also load and run. Not tested: saving, other value types,
+  other VIs, `normal` mode. #1436 still shows `pending`: treat it as passed.
 
-## Current: Policymaker #1449, iteration 0321 (trigger: every 3 iterations), pass 1
+## Current: Policymaker #1480, iteration 0324 (trigger: every 3 iterations), pass 1
 
-- Considers records 0317-0320 (all accepted), reports #1443-#1447, `docs/research/0320-reading-direction.md`, the owner note.
-- POC constant edit PASSED the owner check. The shaper could not see that (`policy/` is not visible to it; #1436 still
-  shows `pending`), so 0319 and 0320 waited on it. Now in the orchestrator SKILL. Rule: an owner result that reaches
-  only this file must be copied into the orchestrator SKILL in the same session.
-- Orchestrator SKILL rewritten (39.8 -> 33.3 KB): five threads in order: POC logic edit Add -> Subtract; slice 24 joined
-  node graph; primitive census (names gap G3, then one owner question with exact steps); slice 23 implementation;
-  binary-VI writing task draft (one later protocol.md acceptance, after the logic edit passes).
-- Review rule widened: a spec review that confirms the decoding rules and gives exact replacement text is carried into the
-  implementation (#1446; saves a correction round, ~1.5M and one iteration). Check: slice 23 implementation review has no
-  finding that comes from an uncorrected spec text. If it has one, go back to corrections for test values.
-- Turn caps: always the profile cap. #1439 lost 3.57M at 61/60. The 5.6 models batch 2-3 tool calls per request and each
-  counts as a turn (#1444: 85 turns, 35 requests, 2.26M), so low caps are more dangerous and turns measure cost badly.
-- Models 5.6 (owner a6d3155d): cache_read per turn 15-41k against 44-65k with 5.5; shaper #1443 0.32M (was 1.0-1.4M).
-- Quota on the doubled limits: 7-day 75 -> 77 -> 78% over 0319-0320 (12.2M + 7.6M), so about 6-7M cache_read per point;
-  5-hour +18 points for 0320 less its shaper. A 15M iteration is about 2-2.5 points. No daily cap. Check at the next trigger: if
-  the 7-day projection at reset exceeds 95%, narrow the graph to threads 1-3 before using a cadence cap.
-- Checks at the next trigger: `poc-logic` done with an asset and a CLEAR review, its owner question sent; the census file exists
-  with owner steps; slice 24 spec reviewed; slice 23 merged; no turn-cap crash.
-- No suggestions pending. orders.json {"wake":false,"tasks":[]}: no audit (stop rule #1218) and no evaluator question.
+- Considers records 0321-0323 (all accepted) and reports #1451-#1478. Checks of #1449: POC logic edit done and CLEAR, question
+  #1463 sent; census done, question #1464 sent; slices 23 and 24 merged with CLEAR reviews; no turn-cap crash. All met.
+- CAUSE FOUND, our own rule: #1066 told workers to report `status: partial` after the first saved file. The engine parks and
+  restarts a session at a subscription limit only when its report has no final status
+  (`.github/loop/session_finalize.py:95-105`); `partial` ends it. #1368, #1415, #1455 and #1476 ended so and blocked their
+  chains; #1344, #1371, #1418, #1454 and #1473 (`wip`) restarted and ended `done`. All four worker skills and the
+  orchestrator now say `wip` until the end, `partial` only near the turn or time cap. A restart loses `.session/`.
+  Check: a session stopped by the limit shows `attempts` >= 1 and ends `done`; no `rate_limit` stop ends `partial`. A `wip`
+  report at a turn cap that ends `crashed` is the opposite risk: one case -> raise that profile's cap, keep `wip`.
+- Spec cost over my thresholds in 0322: measure #1465 7.00M (3M), write #1466 4.80M (1.8M). Causes: redo of #1455 with
+  unexplained artifacts (same cause as above), the largest slice so far, and trimming to a hard 25 KB check (123k output tokens
+  for 25.6 KB). Limits are now 32 KB and 16 KB, aims 20 KB and 10 KB. Check: slice 25 measure + write <= 6M. If not, order
+  one audit of those two streams (this is a new evidence question for the #1218 stop rule).
+- Orchestrator priority section rewritten: slice 25 chain again, VI-edit acceptance package as a draft (so that one small task
+  remains after #1463), owner answers, then a blind trial after slice 26 (type names) that re-ranks the reading work.
+- Quota on the doubled limits: 7-day 75 -> 87% over 51.5M cache_read, so about 4.3M per point (430M a week); 5-hour about
+  0.3M per point (30M a window). The pace of 0321-0323 is about 100M a day, so the 7-day window can be used up about
+  2026-12-26. The #1449 rule (narrow the graph above 95%) is dropped: the owner chose no cap, and with `wip` a limit stop costs
+  time, not work. The owner is told in the report. Reconsider only if the owner asks or a limit stop loses work again.
+- Checks at the next trigger: the restart check above; slice 25 reviewed; acceptance draft reviewed; answers to #1463, #1464.
+- No suggestions pending. orders.json {"wake":false,"tasks":[]}: no audit and no evaluator question.
 
 ## Lessons of #986-#1425 that still matter
 
@@ -45,8 +44,7 @@ Read them only for a reconsidered decision or a contradiction.
 - Engine-side events: 0267 and 0291 stalled outside policy. A third Policymaker session with 0 tokens and no limit pause (#1134,
   #1187), a second "could not read the agent's repository" (#1096), or a second iteration stalled by a session that never
   started (0291/#1301) -> owner `question` naming them.
-- A `rate_limit` stop keeps the profile cap (#1139); if one cuts a session again (#1415), cap the graph at the POC chain
-  plus one slice chain. #1131: a stopped session's work is at its `iter/NNNN/N` tag.
+- A `rate_limit` stop keeps the profile cap (#1139). #1131: a stopped session's work is at its `iter/NNNN/N` tag.
 - `policy/prepare.sh` fetches pylabview 5f20e23d; if a session reports `unavailable`, revert or use a `capability`.
 - Not adopted: implementation in the spec graph gated by a verdict artifact (#1284: a wrong gate costs ~6M).
 - Epilogue runs Verification without LABVIEW_ENVIRONMENT (#1101); never `-t .` (#1076); every changed path is in the
@@ -55,7 +53,7 @@ Read them only for a reconsidered decision or a contradiction.
 ## Standing decisions (still in force)
 
 - Shaper: LLM orchestrator (opus, medium, 80 turns since #1449: a cap crash fails the iteration). Workers default=Sonnet 5.6; reviewer = other model than author.
-  Task max_turns = profile cap; reports hold `status: partial` after the first saved output (#1066). Engine 0.9.0
+  Task max_turns = profile cap; reports stay `wip` until the end (#1480, replaces #1066). Engine 0.9.0
   runs Claude only; different-family review is impossible, a stated limitation (same family, different model is the best).
 - Orchestrator rules that worked and stay: resume partial on start_branch with few turns (#694, #889->#893, #958->#963,
   #967->#976); one verifier finding/check family per benchmark task, >=50 turns (#974); whole live pin map recomputed
@@ -74,7 +72,7 @@ Read them only for a reconsidered decision or a contradiction.
 
 - benchmark_ready=false; product quality unmeasured. No accepted Goal gate, no goal/gate.yml, no completion claim,
   no 2024 fallback selection (effort estimate 0099 excludes writing costs; do not repeat without a new question).
-- POC delivered as unsuccessful bounded result (0093, docs/research/poc/delivery.md); constant edit delivered 0318 and passed by the owner 2026-12-22; logic edit from 0321. No session can run LabVIEW;
+- POC delivered as unsuccessful bounded result (0093, docs/research/poc/delivery.md); constant edit delivered 0318 and passed by the owner 2026-12-22; logic edit delivered 0321, owner check open (#1463). No session can run LabVIEW;
   native evidence waits for capability #169.
 - Before private data, disclosure, publication or spending read docs/perpetua/accepted-limits.md; optional access via
   `capability` with readiness; open requests never hold an iteration. No new grant exists.

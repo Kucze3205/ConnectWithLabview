@@ -61,11 +61,25 @@ pass before that change takes effect. Product implementation waits for independe
 review and owner acceptance of the pinned protocol and evidence. Numeric thresholds,
 scope changes and the goal gate remain owner decisions.
 
-## Save progress in the report (Policymaker #974, #1066)
+## Save progress, keep `status: wip` until the end (Policymaker #1480, replaces #974 and #1066)
 
-The turn cap ends a session without warning. A report with `status: wip` at the cap ends `crashed`
-and the work is lost (#1054: 60/60 turns, no branch saved). A report with `status: partial` keeps the
-work for a resume (#958, #967). As soon as you save the first output file, overwrite `.session/report.md`
-with `status: partial`, the items done (file and check), the items left and `## What next`. Update it
-after each acceptance item. Change the status to `done` only at the end. When about 10 turns remain of
-the `Turn cap` in `## Budget`, start no new item: finish the report. Do not re-read a large file to do this.
+The subscription limit can stop a session at any moment. What your report says then decides the outcome:
+
+- `status: wip`: the engine parks the session and starts it again after the reset, with the files you saved in
+  your write paths (#1344, #1454, #1473 all ended `done` this way).
+- `status: partial`: the engine ends the task. The tasks that wait for it are blocked and the chain loses an
+  iteration (#1368, #1415, #1455, #1476).
+
+So:
+
+1. Keep `status: wip` while you work. After each acceptance item, save its result in its file and overwrite
+   `.session/report.md` (still `wip`) with the items done, the items left and `## What next`.
+2. A restart empties `.session/`, artifacts and scripts included. Only files in your write paths and the text
+   of your report survive.
+3. If the issue you read at the start already holds a report of this same task, you are the restart: continue
+   from it and from the saved files. Do not repeat finished items.
+4. The turn cap and the time limit do not restart a session: a `wip` report there ends `crashed` and the work is
+   lost (#1054, #1439). Change the status to `partial` only when items are still open and less than about 15
+   minutes or 15 requests remain (`Turn cap` in `## Budget`), or when you stop on purpose. Start no new item then.
+5. When every acceptance item is met and Verification passes, write the final report with `status: done` at once,
+   before any optional check or polish (#1316).

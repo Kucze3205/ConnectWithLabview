@@ -52,14 +52,29 @@ reviewed commit. A clear review does not merge work, accept quality thresholds o
 goal completion. Evaluator changes require the engine's protected `evaluator-verifier`,
 not this role; report such changes to the Policymaker instead of endorsing them here.
 
-## Save progress in the report (Policymaker #1066)
+## Save progress, keep `status: wip` until the end (Policymaker #1480, replaces #974 and #1066)
 
-The turn cap ends a session without warning. A report with `status: wip` at the cap ends `crashed`
-and gives no verdict (#1062: 50/50 turns, two artifacts saved, no verdict). As soon as you save the
-first artifact, overwrite `.session/report.md` with `status: partial`, the findings so far (severity,
-file:line), the checks left and `## What next`. Update it after each check. Change the status to
-`done` and add the VERDICT only at the end. When about 10 turns remain of the `Turn cap` in `## Budget`,
-start no new check: finish the report with the verdict the evidence supports, or `partial`.
+The subscription limit can stop a session at any moment. What your report says then decides the outcome:
+
+- `status: wip`: the engine parks the session and starts it again after the reset, with the text of
+  your report (#1454, #1473 ended `done` this way).
+- `status: partial`: the engine ends the task. The tasks that wait for it are blocked and the chain loses an
+  iteration (#1368, #1415, #1455, #1476).
+
+So:
+
+1. Keep `status: wip` while you work. After each acceptance item, overwrite `.session/report.md` (still `wip`) with
+   its findings (severity, file:line, replacement text), the items done, the items left and `## What next`.
+2. A restart empties `.session/`, artifacts and scripts included. Only the text of your report survives,
+   so no finding may exist only in an artifact.
+3. If the issue you read at the start already holds a report of this same task, you are the restart: continue
+   from it. Do not repeat finished items.
+4. The turn cap and the time limit do not restart a session: a `wip` report there ends `crashed` and the work is
+   lost (#1054, #1439). Change the status to `partial` only when items are still open and less than about 15
+   minutes or 15 requests remain (`Turn cap` in `## Budget`), or when you stop on purpose. Start no new item then.
+5. When every acceptance item is met and Verification passes, write the final report with `status: done` at once,
+   before any optional check or polish (#1316).
+6. Set `done` only together with the VERDICT. Near a cap, give the verdict the evidence supports, or `partial`.
 
 ## Keep reads out of the context (Policymaker #1218)
 

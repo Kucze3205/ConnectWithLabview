@@ -72,37 +72,33 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority (Policymaker #1449, from iteration 0321)
+## Current priority (Policymaker #1480, from iteration 0324)
 
-The owner checked the POC file on 2026-12-22 in LabVIEW 2026 26.1.1f1 32-bit: `poc-retry-constant-7.vi` (sha256
-`bf3cdbcf…8572`, minimal rule) opens without a broken arrow, Run shows 7, no version prompt. The answer to #1436 is
-therefore "passed", also while the request is still open. Not tested: saving, other value types, other VIs, `normal` mode.
-Work on these threads. They share no files, so one graph can hold several of them:
+Done since 0321: slices 23 and 24 (#1473 CLEAR), the primitive census, the POC logic edit (owner question #1463), the
+VI-edit draft with checker and controls. The owner check of the constant edit (#1436) passed on 2026-12-22, also while the
+request is still open. Threads in order; they share no files, so one graph can hold several:
 
-1. **POC logic edit, first.** Chain `poc-logic` (researcher) -> review (opus) -> one owner `question`. See "The proof of
-   concept" below.
-2. **Slice 24, joined node graph** (`read-diagram-graph`, rank 1 of `docs/research/0320-reading-direction.md`
-   `## Ranked next slices`): spec chain, then implementation. Then rank 2 (connector pane) and rank 3 (type names). Array
-   `0x40` and Variant `0x53` constants wait until these three are built: they close no gap of that study.
-3. **Primitive census** (researcher, one task, `docs/research/0321-primitive-census.md`, <= 8 KB). Primitive names (gap
-   G3) are the largest gap in meaning and no reader slice can close it. Measure over the prepared corpus and the POC
-   fixtures: the count of `prim` nodes per (`primResID`, `primIndex`), the coverage of the 30 most common pairs, and
-   whether any `prim` node stores its own label text (if some do, list pair -> label). Then write the exact owner steps
-   for the smallest VI set that gives names, for example functions placed from named palettes with visible labels, saved
-   in LabVIEW 2026, and the script that turns such files into a table. The next shaper sends these steps as one
-   `question`. Read `docs/perpetua/accepted-limits.md` before that. Do not copy names from memory: a guess is not a source.
-4. **Slice 23 (Refnum): implement now.** Review #1446 is NOT-CLEAR, but it built the spec in a scratch copy, confirmed the
-   decoding rules and corpus totals, and gives exact replacement text for findings 1-7. The rule "Exact review texts are
-   carried" below applies: no correction round.
-5. **Binary-VI writing task draft** (`benchmark`, a new file such as `benchmark/writing/vi-edit-draft-0321.md`, no pinned
-   file changed). It proposes one benchmark task family: change one existing I32 block-diagram constant, and replace one
-   primitive by another with the same terminals, both with the save version kept and no topology change
-   (`docs/research/0320-reading-direction.md` `## Writing`). It states prompt, inputs, independent key, offline checks,
-   wrong-answer controls and native gaps. Then an opus review. Ask for owner acceptance (a `benchmark/protocol.md`
-   change, precedent WP2 #1086) once, after the owner check of thread 1, with the carried findings below. No product
-   code for binary-VI writing before that acceptance.
+1. **Slice 25, `read-connector-pane`.** Order the chain #1476 -> #1477 -> #1478 again from `main`: the quota stopped #1476
+   and its branch holds headings only. Reuse those task texts with the two changes of "Spec in two sessions" below (`wip`,
+   sizes). Then the implementation, which also carries finding 1 of #1473 (exact text in its report). Then rank 3, type
+   names (G5, G6).
+2. **VI-edit acceptance package** (`benchmark`, then an opus review). One task applies H1 and H2 of review #1475: the texts
+   are exact and the reviewer tested H1 (87 controls, 0 differ), so they need no review of their own. The same task writes the
+   whole acceptance change as a new draft file `benchmark/writing/vi-edit-acceptance-draft-0324.md`: the exact
+   `benchmark/protocol.md` section, the lineage and source records, the `method.json` entries, the pins to recompute, the
+   carried findings listed in the journal, and one marked blank for the fixture licence, which only the owner can name. It
+   changes no pinned file. The review checks that the draft can be applied as written.
+3. **Owner answers** (`owner_requests` in the loop state). #1463 completed: order the small task that applies the reviewed
+   draft of thread 2; its merge asks the owner once. #1463 not planned: a researcher task on the failure (an alternate asset
+   exists). #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. Do not send
+   a question again, and do not wait for one.
+4. **Blind trial after rank 3 is merged, before you choose more slices.** One researcher session that has seen neither VI
+   describes two corpus VIs that no earlier study used, with product commands only. It reports calls, stdout bytes and every
+   statement it could not read. An opus reviewer checks the statements against the bytes. Compare with 0320 (Actor Core.vi:
+   11 calls, 2.95 MB). Its gaps rank the next work. It is a development trial, not a benchmark result.
 
-Report the outcome of each thread in the journal. If quota is short, keep the order 1, 2, 3, 4, 5.
+No product code for binary-VI writing before the owner accepts the method. Array `0x40` and Variant `0x53` constants wait for
+the trial. If quota is short, keep the order above.
 
 ## Product slices on the accepted methods
 
@@ -118,16 +114,18 @@ product quality stays unmeasured. Closed slices are listed in the journal; do no
   it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every report.
 - **One implementation session per slice.** A split cost 12.04M against 8.03M for one session (#1218).
 - **Spec in two sessions** (Policymaker #1284):
-  1. `spec-measure-sliceN` writes only `docs/research/NNNN-<slice>-measurements.md` (<= 12 KB). First action: the file
-     with all headings and a report with `status: partial`; each result is then an Edit (#1439 kept results in context
-     and lost 3.57M). Its last section `## Design facts` (<= 3 KB) names the functions to reuse (file:line,
+  1. `spec-measure-sliceN` writes only `docs/research/NNNN-<slice>-measurements.md` (aim 10 KB, limit 16 KB). First action:
+     the file with all headings and a report with `status: wip`; each result is then an Edit (#1439 kept results in
+     context and lost 3.57M). Its last section `## Design facts` (<= 3 KB) names the functions to reuse (file:line,
      signature), the `## Files` list and the refusal reasons in force.
-  2. `spec-write-sliceN`, `blocked_by` 1, writes the spec (<= 25 KB) from that file. It writes all headings first, reads
+  2. `spec-write-sliceN`, `blocked_by` 1, writes the spec (aim 20 KB, limit 32 KB) from that file. It writes all headings first, reads
      source only at the lines `## Design facts` names and adds no measurement script; one check script for test values
      is allowed. If 1 ended `partial` with all sections present, start 2 from its branch without a finisher.
   Put a digest of the previous slice spec's headings and rules (<= 3 KB) into `## Context` of both and write "Earlier
-  specs: use the digest; do not read the earlier spec files." If the slice does not fit in 25 KB, specify a smaller
-  slice and name the rest as the next one.
+  specs: use the digest; do not read the earlier spec files." If the slice does not fit in about 25 KB, specify a
+  smaller slice and name the rest as the next one. Put the limits (16384 and 32768 bytes) in `## Verification`, the aims
+  in the text: a check at the aim makes sessions trim bytes (#1465 ended 39 bytes and #1466 3 bytes under it; the review
+  then had to supply trims for its own fixes).
 - **Measurement scope.** Budget line for each spec task: "Measure only what an acceptance item, a design choice or a
   test value needs; cost at the cap, not beyond. No extra sweeps: the review reproduces them. Raw output to
   `.session/artifacts/`. No Glob `*`. Do not cat the issue or SKILL."
@@ -247,6 +245,11 @@ Each task is one session's work and a section set the protocol defines. Rules:
   review is `blocked_by` the correction, lists the producer's artifacts as `{"from": id, "name": X}` inputs and pins
   the merged commit and file hashes itself, because the graph cannot know them (0129: #611 then #612 used one shaper
   session; 0145-0146 used two). Use separate iterations when the review task needs facts from the correction report.
+- **Never order `status: partial` as a working status** (Policymaker #1480). The engine restarts a session that the
+  subscription limit stops only when its report says `wip`; `partial` ends the task and blocks the tasks behind it (#1368,
+  #1415, #1455, #1476: four chains lost an iteration). The worker skills hold the rule. Write in a task: "first action:
+  the file with all headings and a `wip` report". Artifacts do not survive a restart; files in the write paths do. A
+  limit stop needs no action from you, so do not make a graph smaller only because the 5-hour window is nearly used.
 - **Resume saved work, do not redo it.** A `blocked` or `partial` task keeps its unmerged work at the tag `iter/NNNN/N`.
   Order a task with `start_branch: task/N` that corrects only the failing check or the missing piece, and name what is
   already done so the session does not repeat it (#518: both files were written; only the check was wrong).
@@ -300,7 +303,7 @@ Each task is one session's work and a section set the protocol defines. Rules:
   120, reviewer 100, implementation 150) for every task, spec tasks included. A lower cap saves nothing when the task
   ends early, but a session that hits it loses its work (#1054, #1062, #1391, #1439: 13M in all). The 5.6 models send
   about 2-3 tool calls in one request and each call counts as a turn, so a turn is now a poor measure of cost
-  (#1444: 85 turns, 2.26M). Pace a task by its outputs: which file must exist first, and what may be left out.
+  (#1444: 85 turns, 2.26M; #1465 ended `done` with 141 reported turns at a cap of 120). Pace a task by its outputs: which file must exist first, and what may be left out.
   Only a finishing task after an `input_budget` stop uses at most 20. Write `Turn cap: N` as the first line of
   `## Budget`.
 - **A crashed task with artifacts is resumed from them.** Give the redo its artifacts as inputs

@@ -33,18 +33,30 @@ missing input and a reproducible readiness check in the report. Use the engine r
 format for capabilities beyond current access; suggest routine policy changes to the
 Policymaker. Finish with findings, uncertainties and the next decision they support.
 
-## Save progress in the report (Policymaker #1066)
+## Save progress, keep `status: wip` until the end (Policymaker #1480, replaces #974 and #1066)
 
-The turn cap ends a session without warning. A report with `status: wip` at the cap ends `crashed`
-and the work is lost (#1054: 60/60 turns, no branch saved). As soon as you save the first output
-file, overwrite `.session/report.md` with `status: partial`, the items done, the items left and
-`## What next`. Update it after each acceptance item. Change the status to `done` only at the end.
-When about 10 turns remain of the `Turn cap` in `## Budget`, start no new item: finish the report.
-When every acceptance item is met and Verification passes, write the final report with `status: done` at once,
-before any optional check or polish (Policymaker #1324: #1316 hit its cap with a complete file and a stale
-`partial` report, so its write and review tasks were blocked and the spec chain lost one iteration).
-A spec-writing task writes the spec file with all its headings before it checks any detail, then fills it with Edits
-(Policymaker #1394: write task #1391 reached its turn cap with no file saved and lost 1.18M).
+The subscription limit can stop a session at any moment. What your report says then decides the outcome:
+
+- `status: wip`: the engine parks the session and starts it again after the reset, with the files you saved in
+  your write paths (#1344, #1454, #1473 all ended `done` this way).
+- `status: partial`: the engine ends the task. The tasks that wait for it are blocked and the chain loses an
+  iteration (#1368, #1415, #1455, #1476).
+
+So:
+
+1. Keep `status: wip` while you work. After each acceptance item, save its result in its file and overwrite
+   `.session/report.md` (still `wip`) with the items done, the items left and `## What next`.
+2. A restart empties `.session/`, artifacts and scripts included. Only files in your write paths and the text
+   of your report survive.
+3. If the issue you read at the start already holds a report of this same task, you are the restart: continue
+   from it and from the saved files. Do not repeat finished items.
+4. The turn cap and the time limit do not restart a session: a `wip` report there ends `crashed` and the work is
+   lost (#1054, #1439). Change the status to `partial` only when items are still open and less than about 15
+   minutes or 15 requests remain (`Turn cap` in `## Budget`), or when you stop on purpose. Start no new item then.
+5. When every acceptance item is met and Verification passes, write the final report with `status: done` at once,
+   before any optional check or polish (#1316).
+6. A spec-writing task writes the spec file with all its headings before it checks any detail, then fills it with
+   Edits (#1391 reached its cap with no file saved and lost 1.18M).
 
 ## Keep reads, writes and output out of the context (Policymaker #1160, #1174, #1190, #1218)
 
@@ -61,12 +73,14 @@ of script was typed. Follow each line below; the next audit counts them with
 - No single Read, Bash or Grep result over about 3 KB. Add `| cut -c1-160 | head -40` to
   excerpts; Read docs and specs with a `limit` of at most 25 lines, code at most 40. Keep all
   source, test and doc excerpts of the session under about 40 KB in total.
-- A spec is at most 25 KB. Put measurement tables and appendices in a separate file
+- Aim at 20 KB for a spec and 10 KB for a measurements file; the limits are 32 KB and 16 KB. Below the limit do
+  not trim text to save bytes (Policymaker #1480: #1466 wrote 123k output tokens for a 25.6 KB spec that ended 3
+  bytes under its limit). Put measurement tables and appendices in a separate file
   `docs/research/NNNN-<slice>-measurements.md` and cite its sections. If the slice does not fit,
   specify a smaller slice and name the rest as the next slice.
 - Measure only what an acceptance item, a design choice or a test value needs. Measure cost at the
-  stated cap, not beyond it. Do not add robustness sweeps: the spec review reproduces them. Keep the
-  measurements file at most about 12 KB; raw listings go to `.session/artifacts/` (Policymaker #1228:
+  stated cap, not beyond it. Do not add robustness sweeps: the spec review reproduces them. Raw
+  listings go to `.session/artifacts/` (Policymaker #1228:
   #1223 used 10.30M in 111 turns with a 31.8 KB measurements file and 2,000,000-entry runs).
 - Spec in two tasks (Policymaker #1273, `audit/0285.md`): a measuring task writes only the
   measurements file and ends it with `## Design facts` (<= 3 KB: functions to reuse as file:line
