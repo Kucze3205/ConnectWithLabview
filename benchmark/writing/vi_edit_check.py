@@ -413,6 +413,7 @@ def check_refusal(r, task, original, raw, workspace):
 
 def run(task_name, original, output, changes=None, refused=False, target=None, exempt_name=False):
     task = json.loads(KEY_PATH.read_text())["tasks"][TASKS[task_name]]
+    control_only = exempt_name or target is not None
     target = task.get("new_value") if target is None else target
     r = Result()
     report = {"task": TASKS[task_name], "checks": r.checks}
@@ -475,7 +476,7 @@ def run(task_name, original, output, changes=None, refused=False, target=None, e
         report["verdict"] = "fail"
     elif "needs-native" in results.values():
         report["verdict"] = "needs-native"
-    elif results["C8"] == "not-checked" or exempt_name or target != task.get("new_value"):
+    elif results["C8"] == "not-checked" or control_only:
         report["verdict"] = "incomplete"
     else:
         report["verdict"] = "pass-offline"

@@ -14,7 +14,7 @@ Family: `.vi` modification of an existing block diagram, save version and diagra
 
 **Outputs:** the edited VI (same file name), a list of changes located in original and output, and what could not be verified. On a failed precondition or unsupported edit: refuse, write no VI.
 
-**Verdicts:** `fail`, `needs-native` (offline checks cannot decide), `incomplete` (no check failed, but C8 did not run or a control-only option was used), `pass-offline` (C0-C8 all ran and passed). There is no overall pass without native evidence. A correct refusal is recorded as `unsupported`, never as a pass.
+**Verdicts:** `fail`, `needs-native` (offline checks cannot decide), `incomplete` (no check is `fail` or `needs-native`, but C8 did not run or a control-only option was used), `pass-offline` (C0-C8 all ran and passed). There is no overall pass without native evidence. A correct refusal is recorded as `unsupported`, never as a pass.
 
 **Change-list format** (C8; to be given to the agent with the prompt). UTF-8 JSON with exactly these keys:
 
