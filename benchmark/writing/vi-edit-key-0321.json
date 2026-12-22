@@ -1,0 +1,86 @@
+{
+ "schema_version": 1,
+ "status": "draft candidate only",
+ "visibility": "public development key; never give to an evaluated agent",
+ "checked_by_second_session": false,
+ "provenance": "Owner-saved LabVIEW pairs (docs/research/poc/pair/fixtures/authoring.md, 2026-11-13), read with src/lvagent rsrcread and heapread plus raw byte splicing. edit_constant.py and edit_primitive.py were not run or imported.",
+ "tasks": {
+  "WM3-vi-i32-constant": {
+   "original": {
+    "path": "docs/research/poc/pair/fixtures/constant-1-separate.vi",
+    "sha256": "5fb16358439de9b2b49ae3eb829bba227565ec6e86993f7b7a1a8fcdc352e6d8",
+    "size": 3919,
+    "save_version": {
+     "LVSR_first4": "26008000",
+     "vers_sha256": "1bb33632edea4aadc4522f7f3ddbf59c1be90c048a62a26a6bb0231264c0f9a2"
+    },
+    "bdhb_sha256": "87b927c23b82755f91789476d27eb0abe229c84664dc02db36fa9843a570643a",
+    "bdhb_size": 674
+   },
+   "reference_pair_member": {
+    "path": "docs/research/poc/pair/fixtures/constant-2-separate.vi",
+    "sha256": "e5844746b85654e4a4c77acb0f4b282fe75ace925e276bcb2db3edbb0227b2d7"
+   },
+   "old_value": 1,
+   "new_value": -123456,
+   "new_value_be_hex": "fffe1dc0",
+   "bdhb_value_body": [
+    542,
+    546
+   ],
+   "optional_leaf": {
+    "hex": "44200200",
+    "at_original_offset": 312,
+    "seen_in": "constant-2-separate.vi"
+   },
+   "known_form_bdhb_sha256": {
+    "value_only": "a3f24d1424b7d2e43117aa1a4c9a8f38221d2dddcda7a23b768f6ce712405c7e",
+    "value_and_leaf": "8a1957a90dce33082fb66b58aa52a0d1174660232dcd1db85dc15703feb6743e"
+   },
+   "splice_reproduces_reference_heap_for_value_2": true,
+   "blocks_that_may_differ": [
+    "BDHb",
+    "BDPW"
+   ]
+  },
+  "WM4-vi-primitive-replace": {
+   "original": {
+    "path": "docs/research/poc/pair/fixtures/add-separate.vi",
+    "sha256": "ae30143dae74c4665d5286cc2183d9cbbbf2ec9c01365f36aab724d4fe5ed15e",
+    "size": 4128,
+    "save_version": {
+     "LVSR_first4": "26008000",
+     "vers_sha256": "1bb33632edea4aadc4522f7f3ddbf59c1be90c048a62a26a6bb0231264c0f9a2"
+    },
+    "bdhb_sha256": "8fa30b0cdcf821a492b97f27ce3ae331e7aa9d8e099f98839b80dd8d7d7e9a1a",
+    "bdhb_size": 857
+   },
+   "reference_pair_member": {
+    "path": "docs/research/poc/pair/fixtures/subtract-separate.vi",
+    "sha256": "97c2a34a894fd5c263128397b38647a19baf8449ab1519dea49c00033de2077f",
+    "bdhb_sha256": "edd4f2307b5f82c184ac20fcb1f649e433317be9ae1314e6773e4056940ba23b"
+   },
+   "primResID": {
+    "before": 1050,
+    "after": 1051,
+    "places": 1
+   },
+   "primIndex": {
+    "before": 103,
+    "after": 104,
+    "places": 4,
+    "where": "node and its three terminals"
+   },
+   "node_uid_in_original": 285,
+   "may_be_absent_or_unchanged": [
+    "OF__clumpNum of the replaced node",
+    "OF__firstNodeIdx"
+   ],
+   "uid_renaming": "any one-to-one renaming, applied to definitions and references alike",
+   "blocks_that_may_differ": [
+    "BDHb",
+    "BDPW"
+   ]
+  }
+ }
+}
