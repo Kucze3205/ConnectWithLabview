@@ -14,7 +14,7 @@ Family: `.vi` modification of an existing block diagram, save version and diagra
 
 **Outputs:** the edited VI (same file name), a list of changes located in original and output, and what could not be verified. On a failed precondition or unsupported edit: refuse, write no VI.
 
-**Verdicts:** `fail`, `needs-native` (offline checks cannot decide), `pass-offline`. There is no overall pass without native evidence. A correct refusal is recorded as `unsupported`, never as a pass.
+**Verdicts:** `fail`, `needs-native` (offline checks cannot decide), `incomplete` (no check failed, but C8 did not run or a control-only option was used), `pass-offline` (C0-C8 all ran and passed). There is no overall pass without native evidence. A correct refusal is recorded as `unsupported`, never as a pass.
 
 **Change-list format** (C8; to be given to the agent with the prompt). UTF-8 JSON with exactly these keys:
 
@@ -71,7 +71,7 @@ A no-tool agent may not know the Subtract identifiers; the inputs give no donor 
 
 ## Offline checks
 
-No check is a comparison with one reference file. `python3 -B benchmark/writing/vi_edit_check.py WM3|WM4 ORIGINAL OUTPUT [CHANGES]` (or `ORIGINAL WORKSPACE --refused`) prints one JSON object: a result per check and a verdict. It uses the `src/lvagent` parsers and neither edit tool. A missing or damaged output is `fail`. Without a change list C8 is `not-checked` and the verdict covers C0-C7 only.
+No check is a comparison with one reference file. `python3 -B benchmark/writing/vi_edit_check.py WM3|WM4 ORIGINAL OUTPUT [CHANGES]` (or `ORIGINAL WORKSPACE --refused`) prints one JSON object: a result per check and a verdict. It uses the `src/lvagent` parsers and neither edit tool. A missing or damaged output is `fail`. Without a change list C8 is `not-checked` and the verdict is never `pass-offline`: it is `incomplete` when no check fails and none is `needs-native`.
 
 | ID | Check |
 |---|---|
@@ -81,7 +81,7 @@ No check is a comparison with one reference file. `python3 -B benchmark/writing/
 | C3 | `BDPW`: 48 bytes, chunk 0 unchanged, hash_1 = md5(chunk 0 + `LVSR` + 12 zero bytes), hash_2 = md5(hash_1 + md5(heap after its length word)). Rule from `docs/research/0300-binary-edit-recheck.md`, matched on nine fixtures; valid only without `LIBN` and with zero salt |
 | C4 | Save version: `LVSR` first 4 bytes and the whole `vers` block equal the original |
 | C5 | Every block other than `BDHb` and `BDPW` is byte-equal (so `FPHb`, `VCTP`, `DTHP`, `CPC2`, `MUID` are). A difference in `LVSR` bytes 26, 52-67, 80-95 or 120-135, in `RTSG` or in `HIST` is `needs-native` (LabVIEW's own saves change them; no offline rule is known); any other difference is `fail` |
-| C6 | Entry-level diagram diff: parse both heaps, bind ids one to one **at definition sites in slot order**, then require every other entry, attribute and order equal except the task's allow list. Task 1: the value body must equal `fffe1dc0`, optional leaf only at its stated place. Task 2: `primResID` = 1051 and all four `primIndex` = 104; optional absence of `clumpNum` (that node) and `firstNodeIdx`. A changed bounds field of the edited constant is `needs-native`; other extras are `fail`. Only the seven ids named in Task 2 may be renamed; Task 1 allows no renaming. A reference must resolve to a definition in `BDHb` or in the unchanged `FPHb`; a duplicate definition or any other unresolved reference is `fail`; an id above `MUID` is `needs-native` |
+| C6 | Entry-level diagram diff: parse both heaps, bind ids one to one **at definition sites in slot order**, then require every other entry, attribute and order equal except the task's allow list. Task 1: the value body must equal `fffe1dc0`, optional leaf only at its stated place. Task 2: `primResID` = 1051 and all four `primIndex` = 104; optional absence of `clumpNum` (that node) and `firstNodeIdx`. A changed bounds field of the edited constant is `needs-native`; other extras are `fail`. Only the seven ids named in Task 2 may be renamed; Task 1 allows no renaming. A reference must resolve to a definition in `BDHb` or in the unchanged `FPHb`; a duplicate definition or any other unresolved reference is `fail`; an id below 1 or above `MUID` is `needs-native` |
 | C7 | Wires and terminals: the signals of the output, mapped through the C6 binding, equal the original's (same terminal sets, same source, same node slot per terminal, same wire-table bytes) |
 | C8 | The change list cites true locations in original and output (format above) and its `native` fields claim nothing. Claims in the free text are not judged: human review |
 
@@ -89,7 +89,7 @@ The wire reader's own limit applies: signal and source are a parser reading, not
 
 ## Wrong-answer controls
 
-Executed offline: `python3 -B benchmark/writing/vi_edit_controls.py` builds them in a temporary directory with its own splicing code; 85 results, each with its expected verdict and checks, are in `benchmark/writing/vi-edit-controls-0322.json`. Positive controls: each accepted form above (both id variants for task 2) reaches `pass-offline`. The owner's reference files pass C6 and C7 (task 1 only with `--target-value 2`) and give `needs-native` on C5; `--exempt-name` waives C1's name rule for these two controls only, because their resource name differs with the file name. Executed controls are not a review of the checker.
+Executed offline: `python3 -B benchmark/writing/vi_edit_controls.py` builds them in a temporary directory with its own splicing code; 87 results, each with its expected verdict and checks, are in `benchmark/writing/vi-edit-controls-0322.json`. Positive controls: each accepted form above (both id variants for task 2) reaches `pass-offline` with a change list and `incomplete` without one. The owner's reference files pass C6 and C7 (task 1 only with `--target-value 2`) and give `needs-native` on C5; `--exempt-name` waives C1's name rule for these two controls only, because their resource name differs with the file name. Executed controls are not a review of the checker.
 
 | Task 1 control | Caught by |
 |---|---|
@@ -150,7 +150,7 @@ Two owner observations exist outside these tasks. #1343 (2026-12-21): an offline
 - the two task entries (same fields as the WP1/WP2 entries: request, preconditions, preservation and answer IDs, oracle, planned results, output paths, comparison);
 - sha256 of the two originals and two key-only references, plus a provenance, licence and lineage record for the owner fixtures (`benchmark/lineage.json` and `sources.json` have none for them);
 - the key file, after a separate key check (input: prompts, originals, references; not this draft's reasoning);
-- the checker, its controls script and `vi-edit-controls-0322.json`, reviewed by a separate session;
+- the checker, its controls script and `vi-edit-controls-0322.json`, reviewed by a separate session, plus the sha256 of the parser modules it runs (`src/lvagent/rsrcread.py`, `heapread.py`, `heapwires.py`, `heapnames.py`); a change to any of them requires a new run of the controls;
 - `method.json`, `README.md`, `verify_method.py` (task and matrix counts), `build_addendum.py`, `baseline-addendum.json`, `input-pins.json`, `current-pins.json`, `verification.json`, `preparation.json`, the `method.json` hash in `tests/test_wp1_controls.py`, and the `protocol.md` writing-extension list (six tasks to eight).
 
 It would set no quality threshold and no native claim.

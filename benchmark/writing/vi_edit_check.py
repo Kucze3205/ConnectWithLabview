@@ -227,8 +227,8 @@ def check_diagram(r, name, task, a, b, fp_uids, muid, target):
     for o, n in zip(old_defs, new_defs):
         if o != n and (o not in renamable or n in fp_uids):
             r.set("C6", "fail", "id %d renamed to %d is not allowed" % (o, n))
-    if any(n > muid for n in new_defs):
-        r.set("C6", "needs-native", "an id is above MUID")
+    if any(not 1 <= n <= muid for n in new_defs):
+        r.set("C6", "needs-native", "an id is below 1 or above MUID")
     known = set(new_defs) | fp_uids
     for e in b:
         if e["scope"] == "leaf" and e["uid"] is not None and e["uid"] not in known:
@@ -475,6 +475,8 @@ def run(task_name, original, output, changes=None, refused=False, target=None, e
         report["verdict"] = "fail"
     elif "needs-native" in results.values():
         report["verdict"] = "needs-native"
+    elif results["C8"] == "not-checked" or exempt_name or target != task.get("new_value"):
+        report["verdict"] = "incomplete"
     else:
         report["verdict"] = "pass-offline"
     return report
