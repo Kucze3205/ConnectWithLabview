@@ -3,6 +3,10 @@
 Older entries (Considered 0262-0277, closed threads, full Tried list): git history of this file at c73a86c8.
 
 ## Considered
+- 0319 / #1435: record 0318 closed accepted (14.77M, 7-day 75% at end). All 6 done. POC #1427 (90/90 turns, 3.92M)
+  merged ab6206a8: asset poc-retry-constant-7.vi bf3cdbcf...8572 (+ -flags variant 3bccc1f0...); review #1428 opus
+  (1.06M) CLEAR, lows f1-f6 (scores high, delivery wording). Impl21 #1429 (67 turns, 4.19M) ea658262, 974/914+79;
+  review #1430 opus (2.85M) CLEAR, lows f2/f3 tests, info f6 cli.md. Spec22 fix #1431 (0.57M) ed441897; #1432 CLEAR.
 - 0318 / #1426: record 0317 closed accepted (15.68M). Finish review #1419 opus (49 turns, 2.93M) NOT-CLEAR 3 major +
   2 files-omission; correction #1420 (41 turns, 0.54M) merged 025099b2; rereview #1421 opus (41 turns, 1.10M) CLEAR,
   carries 4-7, 11-14. Spec22 #1422 one session (96 turns, 5.40M) merged cce0d346; review #1423 opus (70 turns, 4.49M)
@@ -11,23 +15,22 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
   done (46/45 turns, 2.37M > 1.8M); sum 6.05M > 5.5M check (wire study ran beside, no conflict). Review #1415 opus
   stopped at the quota (rate_limit, partial, no verdict; findings so far: cost bound, depth K4, typedef_cli:128-129,
   2 files-omissions). Wire study #1416 done (110 turns, 6.02M > 3.5M): verdict decodable (connectivity), 67aaa4d5.
-- 0316 / #1412: record 0315 closed accepted (6.80M). Impl #1409 done (88/150 turns, 3.46M <= 8M met), merged 6b99e84e;
-  Ran 961 OK / 905 OK (skipped=78). Review #1410 opus (52 turns, 2.34M <= 3M met) VERDICT CLEAR; low f2 T4 form from
-  command output (typedef_cases.py:146-147), low f3 T11 no slice-12 reference (typedef_cli.py:228-244), info f1, f4.
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). Chain per slice: spec in two
   researcher sessions (measure cap 60, write cap 45) -> opus spec review -> ONE impl + opus review. benchmark_ready false.
-- CLOSED reader slices 1-20 (slice 20 TypeDef 0xF1: spec c88db8e0, impl #1409 6b99e84e, review #1410 CLEAR, 961 tests,
-  0315). #1387 f1 fixed in #1409. Carried low #1387 f3, #1410 f2 (tests/test_read_heap_typedef_cases.py:146-147 derive
-  width/sign from walked inner), #1410 f3 (tests/test_read_heap_typedef_cli.py:228-244): fold into slice 21 impl if it edits them.
-- POC RETRY (first priority, Policymaker #1425): #1343 approved = #1340 candidates load. 0318 orders poc-retry ->
-  poc-retry-review. After CLEAR: ONE `question` request naming asset poc-retry-constant-7.vi + sha256, "Close as
-  completed only if all three checks pass. Else close as not planned." Do not wait. NOT-CLEAR -> fix named findings.
-- OPEN slice 21: Cluster 0x50. Spec 4826341f...b518b (23,633 B), M 64100b9f...dc28d (11,129 B), CLEAR #1421.
-  0318 orders ONE impl (cap 150; carries #1410 f2/f3, #1421 f13) + opus review. Targets Ran 974 OK / 914 skipped 79.
-- OPEN slice 22: read-heap-wires, spec 8de58555 / M 956dd35c (#1422), review #1423 NOT-CLEAR. 0318 orders correction
-  (cap 40) + changed-scope rereview (cap 40). Impl only AFTER slice 21 impl CLEAR (shared cli.md/tests).
-- After slices 21-22: Refnum 0x70 128, Array 0x40 37, Variant 0x53 6.
+- CLOSED reader slices 1-21 (slice 21 Cluster 0x50: impl #1429 ea658262, review #1430 CLEAR, Ran 974 / 914 skipped 79).
+  Carried from #1430: f2 tests/test_read_heap_cluster_cli.py:284-285 (row cap case has 261 objects, not 257), f3
+  tests/test_read_heap_cluster_cases.py:204 (compare (form, value) pairs); fold into an impl that edits these files.
+  f6 folded into slice 22 impl. #1387 f3 carried.
+- POC RETRY: delivered 0318 (#1427, review #1428 CLEAR). 0319 sent ONE owner `question` (asset
+  iter-0318/1427-poc-retry-constant-7.vi, steps 1-3, "completed only if all three checks pass"). Do not wait.
+  Completed -> next POC step: logic edit beyond a constant (e.g. add -> subtract), researcher + opus review; fold
+  #1428 lows f1 (description.md:67,71,79 scores), f3-f5 (delivery.md:28,41,45), f6 (edit_constant.py refuses -normal).
+  Not planned -> read the owner comment; the -flags variant is the fallback.
+- OPEN slice 22: read-heap-wires, spec ed2965bc / M 609ac333 (#1431, CLEAR #1432). 0319 orders impl (cap 150) + opus
+  review. Targets Ran 987 OK / 923 skipped 80. #1432 minor :89 handled in the impl task (after-slice-21 indices).
+- OPEN slice 23: Refnum 0x70 (128 rows). 0319 orders measure (cap 60) -> write (cap 45) -> opus review (cap 100).
+  Impl only after slice 22 impl CLEAR. Then Array 0x40 37, Variant 0x53 6.
 - Carried from #1355 (nit/info, no action unless the slice 19 impl changes these files): f1 :203-204 typelist._block,
   f3 tests/test_read_heap_types_cli.py:222,225 hard-coded usage exit 1.
 - Ranked after slice 16 (0294 study): both heaps (rank 3, low value); wire decoding study ordered 0316.
@@ -51,15 +54,15 @@ Older entries (Considered 0262-0277, closed threads, full Tried list): git histo
 - docs/**/__pycache__: none at 0294 (one-time cleanup of #1019 no longer needed).
 
 ## This iteration
-0318: three chains in parallel (no shared files; graph built by json.dump from .session/mkgraph.py).
-- A: poc-retry (researcher Sonnet, cap 90, writes docs/research/poc/retry/**, asset poc-retry-constant-7.vi) ->
-  poc-retry-review (opus, cap 60, asset as input). Check: delivery.md <= 8 KB, review VERDICT, POC <= 6M.
-- B: impl-reader-slice21 (cap 150, <= 8M) -> review-impl-slice21 (opus, cap 100, <= 3M).
-- C: correct-spec-slice22 (cap 40, <= 1M) -> rereview-spec-slice22 (opus, cap 40, <= 1.2M).
-- Quota at 0317 end: 7-day 65% (reset 2026-12-22 19:00). If the next record shows rate_limit stops, run one chain.
+0319: two chains in parallel (no shared files; graph from .session/sh/mkgraph.py by json.dump) + one owner question.
+- B: impl-reader-slice22 (cap 150, <= 8M) -> review-impl-slice22 (opus, cap 100, <= 3M).
+- C: spec-measure-slice23 (cap 60, <= 3M) -> spec-write-slice23 (cap 45, <= 1.8M) -> review-spec-slice23 (opus, cap
+  100, <= 4.5M). Spec files docs/research/0319-reading-slice23-{measurements,spec}.md.
+- A: requests.json question on the POC asset (no task). Quota: 7-day 75% at 0318 end (reset 2026-12-22 19:00).
 
 ## Tried, do not repeat
-- Slice 21 spec chain CLOSED (#1413, #1414, #1415, #1419, #1420, #1421 CLEAR): do not re-review or re-measure.
+- POC retry 0318 (#1427, #1428 CLEAR): blind description, edit tool, constant-7 asset done; do not redo (a)-(c).
+- Slice 21 CLOSED (impl #1429, review #1430 CLEAR); slice 22 spec chain CLOSED (#1431, #1432 CLEAR): do not redo.
 - Slice 22 spec #1422 values reproduced by #1423 (W1-W3, T1, corpus 9,302/19,478): do not re-measure.
 - Wire study #1416 (0316) done: layout, linking, corpus counts measured; do not re-run the study or its sweeps.
 - Slice 21 measurements #1413 and spec #1414 done; review #1415 checks done are in its artifacts: do not redo them.
