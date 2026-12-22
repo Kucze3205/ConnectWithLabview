@@ -13,8 +13,8 @@ policymaker_session:                 # the Policymaker's own session, within `ce
   max_turns: 60                  # every turn resends the prompt; a Policymaker needing more than 60 is investigating too broadly
   timeout_minutes: 90
 models:                          # model alias: provider + model; a role names one in its profile (`model`), a task by label
-  default: {provider: claude, model: claude-sonnet-5-5}
-  opus: {provider: claude, model: claude-opus-5-5}
+  default: {provider: claude, model: claude-sonnet-5-6}
+  opus: {provider: claude, model: claude-opus-5-6}
 efforts: [low, medium, high]
 ceilings:                        # a task's limits never exceed these; the engine enforces time and turns hard
   job_minutes: 240               # outer cap; starting ordinary role profiles use at most 120 minutes
