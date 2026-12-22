@@ -140,7 +140,7 @@ class CommandLine(unittest.TestCase):
         proc = rs.run_cli("no-such-command")
         message = json.loads(proc.stdout)["message"].replace("'", "")
         self.assertTrue(message.endswith("read-heap-tree, compare-heap-tree, "
-                                         "read-heap-refs, read-heap-values, "
+                                         "read-heap-refs, read-heap-wires, read-heap-values, "
                                          "find-declared-references, read-link-entries, "
                                          "read-type-list)"), message)
 

@@ -352,7 +352,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], self.HEADING)
+        self.assertEqual(headings[-2], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("cluster", "element-unread", "cluster-layout", "CLUSTER_KEEP", "No LabVIEW"):
             self.assertIn(word, section)

@@ -441,7 +441,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-4], self.HEADING)
+        self.assertEqual(headings[-5], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "OF__ConstValue", "reading", "reading_reason", "type-not-scalar",
@@ -513,6 +513,8 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         f += _count(REPO / "tests" / "test_read_heap_typedef_cli.py")
         s += _count(REPO / "tests" / "test_read_heap_cluster_cases.py", with_set_up_class=True)
         f += _count(REPO / "tests" / "test_read_heap_cluster_cli.py")
+        s += _count(REPO / "tests" / "test_read_heap_wires_cases.py", with_set_up_class=True)
+        f += _count(REPO / "tests" / "test_read_heap_wires_cli.py")
         self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
         ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
         self.assertEqual(ran, 865 + f)

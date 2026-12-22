@@ -14,8 +14,8 @@ import stat
 import sys
 import tempfile
 
-from lvagent import (family, heapcompare, heaprefs, heapread, heapvalues, linkinfo, refindex,
-                     rsrccompare, rsrcread, typelist, xmlmember, xmloutline, xmlread,
+from lvagent import (family, heapcompare, heaprefs, heapread, heapvalues, heapwires, linkinfo,
+                     refindex, rsrccompare, rsrcread, typelist, xmlmember, xmloutline, xmlread,
                      xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
@@ -28,13 +28,14 @@ INDEX_COMMANDS = ("find-declared-references",)
 HEAP_COMMANDS = ("read-heap-tree",)
 HEAP_COMPARE_COMMANDS = ("compare-heap-tree",)
 HEAP_REFS_COMMANDS = ("read-heap-refs",)
+HEAP_WIRES_COMMANDS = ("read-heap-wires",)
 HEAP_VALUES_COMMANDS = ("read-heap-values",)
 LINK_COMMANDS = ("read-link-entries",)
 TYPE_COMMANDS = ("read-type-list",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
                  + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
-                 + HEAP_REFS_COMMANDS + HEAP_VALUES_COMMANDS + LINK_COMMANDS
-                 + TYPE_COMMANDS)
+                 + HEAP_REFS_COMMANDS + HEAP_WIRES_COMMANDS + HEAP_VALUES_COMMANDS
+                 + LINK_COMMANDS + TYPE_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -484,6 +485,21 @@ def build_parser():
                    default=heaprefs.DEFAULT_LIMIT,
                    help=f"references per page, 1 to {heaprefs.MAX_LIMIT} (default "
                         f"{heaprefs.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-heap-wires",
+                       help="list the signals of the BDHb heap of a binary .vi/.vim/.ctl file "
+                            "(terminals, nodes, objFlags and wire table bytes with a form "
+                            "label), a byte rule, not LabVIEW wires")
+    p.add_argument("file", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--heap", required=True, choices=heapwires.HEAPS,
+                   help="heap block to read: BDHb (exact)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first signal to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, heapwires.MAX_LIMIT),
+                   default=heapwires.DEFAULT_LIMIT,
+                   help=f"signals per page, 1 to {heapwires.MAX_LIMIT} (default "
+                        f"{heapwires.DEFAULT_LIMIT})")
     p = sub.add_parser("read-heap-values",
                        help="decode the selected bodies of one heap of a binary .vi/.vim/.ctl "
                             "file (rectangles, TypeIDs, integers, constants) as the parser's "
@@ -561,6 +577,8 @@ def _new_read_result(command, path=None, **kinds):
         return heapcompare.new_compare_result(command, path)
     if command in HEAP_REFS_COMMANDS:
         return heaprefs.new_refs_result(command, path)
+    if command in HEAP_WIRES_COMMANDS:
+        return heapwires.new_wires_result(command, path)
     if command in HEAP_VALUES_COMMANDS:
         return heapvalues.new_values_result(command, path)
     if command in INDEX_COMMANDS:
@@ -605,6 +623,10 @@ def main(argv=None):
                     args.limit)
             elif args.command in HEAP_REFS_COMMANDS:
                 result, code = heaprefs.read_heap_refs(
+                    args.command, args.file, args.heap, args.expect_sha256, args.offset,
+                    args.limit)
+            elif args.command in HEAP_WIRES_COMMANDS:
+                result, code = heapwires.read_heap_wires(
                     args.command, args.file, args.heap, args.expect_sha256, args.offset,
                     args.limit)
             elif args.command in HEAP_VALUES_COMMANDS:

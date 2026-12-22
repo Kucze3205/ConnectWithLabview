@@ -921,3 +921,203 @@ def values_of_bytes(workspace, h, heap_name="BDHb", *extra):
     raw = fixture(ADD).read_bytes()
     return read_values(workspace.write("synthetic.vi", with_heap(raw, h, heap_name)), heap_name,
                        None, *extra)
+
+
+# ---- slice 22: `read-heap-wires` (spec docs/research/0317-reading-slice22-spec.md) ----
+
+WIRES_COMMAND = "read-heap-wires"
+WIRES_FIELDS = rs.FIELDS | {"heap_wires"}
+WIRES_KEYS = ["selected", "block", "save_versions", "compression", "framing", "names", "rule",
+              "summary", "signals"]
+WIRES_SUMMARY_KEYS = ["signals", "terminal_refs", "tied", "untied", "same_node_signals",
+                      "source_flag_agree", "duplicate_term_uids", "wire_forms"]
+WIRES_FORMS = ["none", "S", "G", "T", "unparsed"]
+WIRES_PAGE_KEYS = ["total_signals", "offset", "limit", "returned", "next_offset", "terminal_limit",
+                   "hex_limit", "signals"]
+WIRES_ROW_KEYS = ["signal", "index", "offset", "uid", "state", "terminal_count",
+                  "terminals_truncated", "terminals", "wire_table"]
+WIRES_TERMINAL_KEYS = ["uid", "role", "state", "class_name", "node", "term_index", "obj_flags"]
+WIRES_NODE_KEYS = ["index", "uid", "class_name"]
+WIRES_WIRE_KEYS = ["index", "offset", "length", "hex", "form"]
+WIRES_RULE_KEYS = ["signal", "terminal_definition", "terminals", "node", "source", "obj_flags",
+                   "wire_table", "reading"]
+WIRES_LIMITS = (
+    "No LabVIEW was run. A signal, its terminals and its wire table are the parser's reading of "
+    "a byte rule fitted on one family of files. The first listed terminal is called the source "
+    "because it agrees with the objFlags bits 0xC000 in the files read; this is not LabVIEW's "
+    "meaning of a source, a sink or a wire. The wire table form is a fitted length rule; its flag "
+    "byte, point section and numbers are not understood and no geometry is claimed. Two "
+    "terminals of one signal on one node are counted and unexplained. No execution order, data "
+    "type or behaviour is claimed.")
+WIRES_WORDS = ("No LabVIEW was run", "a byte rule", "not LabVIEW's meaning")
+WIRES_NAMES_NOTE = "labels as defined in the pinned source; not verified LabVIEW names"
+WIRES_CLASS_NAMES = {21: "SL__term", 22: "SL__fPTerm", 29: "SL__sRN", 47: "SL__prim"}
+
+
+def wires_argv(path, heap_name, sha=None, *extra):
+    """The arguments of a `read-heap-wires` call; the hash defaults to the file's sha256."""
+    path = pathlib.Path(path)
+    sha = rsrc.sha256_bytes(path.read_bytes()) if sha is None else sha
+    return [WIRES_COMMAND, str(path), "--heap", heap_name, "--expect-sha256", sha, *extra]
+
+
+def read_wires(path, heap_name="BDHb", sha=None, *extra):
+    """`(exit code, result)` of `read-heap-wires` through `cli.main` in this process, with the
+    checks of `rsrc.run_main_checked` (empty `TMPDIR` that stays empty, input unchanged)."""
+    code, out, _ = rsrc.run_main_checked(wires_argv(path, heap_name, sha, *extra), [path])
+    return code, json.loads(out)
+
+
+def wires_stdout(path, heap_name="BDHb", *extra):
+    """`(exit code, stdout text)` of the same call, for the output bound."""
+    code, out, _ = rsrc.run_main_checked(wires_argv(path, heap_name, None, *extra), [path])
+    return code, out
+
+
+def wires_of_bytes(workspace, h, *extra):
+    """`(exit code, result)` of `read-heap-wires` on a file made of the add fixture with the `BDHb`
+    block replaced by `h` (`workspace` is a `HeapWorkspace` test), as `refs_of_bytes`."""
+    raw = fixture(ADD).read_bytes()
+    return read_wires(workspace.write("synthetic.vi", with_heap(raw, h, "BDHb")), "BDHb", None,
+                      *extra)
+
+
+def _wire_varints_end(body, p, count):
+    """Offset after `count` varints from `p`, or None when one runs past the end."""
+    for _ in range(count):
+        if p >= len(body):
+            return None
+        p += 3 if body[p] == 255 else 1
+        if p > len(body):
+            return None
+    return p
+
+
+def second_wires(h):
+    """The second method for slice 22: `(summary, signals)` of the heap `h` from `second_parse`
+    (no `heapread`, no `heapwires`), the spec's rules written again. A signal is a dict with
+    `index`, `offset`, `uid`, `terminals` (dicts `uid`, `resolved`, `class`, `node` (entry index),
+    `node_uid`, `node_class`, `term_index`, `obj_flags`), `tied` and `wire` (`index`, `offset`,
+    `length`, `hex`, `form`, or None). Classes are numbers."""
+    es = second_parse(h)
+    parent, kids, stack = [], {}, []
+    for i, e in enumerate(es):
+        if e["scope"] == 2:
+            stack.pop()
+            parent.append(None)
+            continue
+        parent.append(stack[-1] if stack else None)
+        kids.setdefault(parent[i], []).append(i)
+        if e["scope"] == 0:
+            stack.append(i)
+
+    def last(i, attr):
+        found = [v for a, v in es[i]["attrs"] if a == attr]
+        return found[-1] if found else None
+
+    defs, duplicates = {}, 0
+    for i, e in enumerate(es):
+        if e["scope"] == 0 and e["tag"] == -6 and last(i, -2) in (21, 22) \
+                and last(i, -3) is not None:
+            if last(i, -3) in defs:
+                duplicates += 1
+            else:
+                defs[last(i, -3)] = i
+
+    def term(i):
+        node = None
+        if last(i, -2) == 22:
+            node = i
+        else:
+            p = parent[i]
+            if p is not None and es[p]["tag"] == 268 and parent[p] is not None:
+                node = parent[p]
+        flags = None
+        for k in kids.get(i, []):
+            if es[k]["scope"] == 1 and es[k]["tag"] == 172 and 1 <= len(es[k]["body"]) <= 4:
+                flags = int.from_bytes(es[k]["body"], "big")
+        return {"class": last(i, -2), "node": node, "obj_flags": flags,
+                "term_index": None if node is None or last(i, -2) == 22
+                else kids[parent[i]].index(i)}
+
+    def form(b, n):
+        if b == b"\x01" and n == 2:
+            return "S"
+        if len(b) >= 2 and n == 2 and b[0] >= 2 \
+                and _wire_varints_end(b, 2, 2 * (b[0] - 2)) == len(b):
+            return "G"
+        if len(b) >= 2 and n >= 2 and b[0] >= 1 and 2 + b[0] - 1 <= len(b) \
+                and _wire_varints_end(b, 2 + b[0] - 1, b[0] - 1) == len(b):
+            return "T"
+        return "unparsed"
+
+    signals = []
+    for i, e in enumerate(es):
+        if not (e["scope"] == 0 and e["tag"] == -6 and last(i, -2) == 23):
+            continue
+        lists = [k for k in kids.get(i, []) if es[k]["scope"] == 0 and es[k]["tag"] == 268]
+        uids = [last(k, -3) for k in kids.get(lists[0], [])
+                if es[k]["scope"] == 1 and last(k, -3) is not None] if lists else []
+        terminals = []
+        for uid in uids:
+            t = {"uid": uid, "resolved": False, "class": None, "node": None, "node_uid": None,
+                 "node_class": None, "term_index": None, "obj_flags": None}
+            if uid in defs:
+                d = term(defs[uid])
+                t["class"] = d["class"]
+                if d["node"] is not None:
+                    n = d["node"]
+                    t.update(resolved=True, node=n, node_uid=last(n, -3),
+                             node_class=last(n, -2), term_index=d["term_index"],
+                             obj_flags=d["obj_flags"])
+            terminals.append(t)
+        wires = [k for k in kids.get(i, []) if es[k]["scope"] == 1 and es[k]["tag"] == 456]
+        wire = None
+        if wires:
+            w = es[wires[0]]
+            wire = {"index": wires[0], "offset": w["body_offset"], "length": len(w["body"]),
+                    "hex": w["body"][:64].hex(), "form": form(w["body"], len(uids))}
+        signals.append({"index": i, "offset": e["start"], "uid": last(i, -3),
+                        "terminals": terminals, "wire": wire,
+                        "tied": bool(terminals) and all(t["resolved"] for t in terminals)})
+    tied = [s for s in signals if s["tied"]]
+    forms = {name: 0 for name in WIRES_FORMS}
+    for s in signals:
+        forms["none" if s["wire"] is None else s["wire"]["form"]] += 1
+
+    def flag(t):
+        return (t["obj_flags"] or 0) & 0xC000
+
+    summary = {"signals": len(signals), "terminal_refs": sum(len(s["terminals"]) for s in signals),
+               "tied": len(tied), "untied": len(signals) - len(tied),
+               "same_node_signals": sum(len({t["node"] for t in s["terminals"]})
+                                        < len(s["terminals"]) for s in tied),
+               "source_flag_agree": sum(flag(s["terminals"][0]) == 0
+                                        and all(flag(t) != 0 for t in s["terminals"][1:])
+                                        for s in tied),
+               "duplicate_term_uids": duplicates, "wire_forms": forms}
+    return summary, signals
+
+
+def wires_expected_rows(signals, name, first=0):
+    """The rows of `heap_wires.signals.signals` that `second_wires` signals predict, from the
+    spec's row shape; `name(class)` maps a class number to its label (the tag is not needed)."""
+    rows = []
+    for ordinal, s in enumerate(signals, first):
+        terminals = []
+        for position, t in enumerate(s["terminals"][:16]):
+            node = None
+            if t["resolved"]:
+                node = {"index": t["node"], "uid": t["node_uid"],
+                        "class_name": None if t["node_class"] is None else name(t["node_class"])}
+            terminals.append({"uid": t["uid"], "role": "source" if position == 0 else "sink",
+                              "state": "resolved" if t["resolved"] else "unresolved",
+                              "class_name": None if t["class"] is None else name(t["class"]),
+                              "node": node, "term_index": t["term_index"],
+                              "obj_flags": t["obj_flags"]})
+        rows.append({"signal": ordinal, "index": s["index"], "offset": s["offset"],
+                     "uid": s["uid"], "state": "tied" if s["tied"] else "untied",
+                     "terminal_count": len(s["terminals"]),
+                     "terminals_truncated": len(s["terminals"]) > 16, "terminals": terminals,
+                     "wire_table": s["wire"]})
+    return rows
