@@ -72,179 +72,124 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority: product slices on the accepted methods (Policymaker #1139)
+## Current priority (Policymaker #1449, from iteration 0321)
 
-The owner accepted the writing method (#998; WP2 added by #1086) and the reading method design (#1086, merged
-815add88, `benchmark/protocol.md` `## Reading method: owner acceptance`). Product work may start on both. The
-acceptance accepts no reader, tool or run result (protocol.md:188, :198): each product slice needs its own reviewed
-spec, offline tests and an independent review. `benchmark_ready` stays false; product quality stays unmeasured.
+The owner checked the POC file on 2026-12-22 in LabVIEW 2026 26.1.1f1 32-bit: `poc-retry-constant-7.vi` (sha256
+`bf3cdbcf…8572`, minimal rule) opens without a broken arrow, Run shows 7, no version prompt. The answer to #1436 is
+therefore "passed", also while the request is still open. Not tested: saving, other value types, other VIs, `normal` mode.
+Work on these threads. They share no files, so one graph can hold several of them:
 
-- **Slice chain.** Spec (`researcher`) -> independent spec review (`reviewer`, other model, pins the spec sha256)
-  -> one `implementation` task + one review in one graph (see "One implementation session"). NOT-CLEAR -> correct only the
-  named findings + changed-scope review in one graph. Each implementation task cites the spec sha256, the acceptance
-  (#998 or #1086) and the CLEAR review. Its Verification is one offline command such as
+1. **POC logic edit, first.** Chain `poc-logic` (researcher) -> review (opus) -> one owner `question`. See "The proof of
+   concept" below.
+2. **Slice 24, joined node graph** (`read-diagram-graph`, rank 1 of `docs/research/0320-reading-direction.md`
+   `## Ranked next slices`): spec chain, then implementation. Then rank 2 (connector pane) and rank 3 (type names). Array
+   `0x40` and Variant `0x53` constants wait until these three are built: they close no gap of that study.
+3. **Primitive census** (researcher, one task, `docs/research/0321-primitive-census.md`, <= 8 KB). Primitive names (gap
+   G3) are the largest gap in meaning and no reader slice can close it. Measure over the prepared corpus and the POC
+   fixtures: the count of `prim` nodes per (`primResID`, `primIndex`), the coverage of the 30 most common pairs, and
+   whether any `prim` node stores its own label text (if some do, list pair -> label). Then write the exact owner steps
+   for the smallest VI set that gives names, for example functions placed from named palettes with visible labels, saved
+   in LabVIEW 2026, and the script that turns such files into a table. The next shaper sends these steps as one
+   `question`. Read `docs/perpetua/accepted-limits.md` before that. Do not copy names from memory: a guess is not a source.
+4. **Slice 23 (Refnum): implement now.** Review #1446 is NOT-CLEAR, but it built the spec in a scratch copy, confirmed the
+   decoding rules and corpus totals, and gives exact replacement text for findings 1-7. The rule "Exact review texts are
+   carried" below applies: no correction round.
+5. **Binary-VI writing task draft** (`benchmark`, a new file such as `benchmark/writing/vi-edit-draft-0321.md`, no pinned
+   file changed). It proposes one benchmark task family: change one existing I32 block-diagram constant, and replace one
+   primitive by another with the same terminals, both with the save version kept and no topology change
+   (`docs/research/0320-reading-direction.md` `## Writing`). It states prompt, inputs, independent key, offline checks,
+   wrong-answer controls and native gaps. Then an opus review. Ask for owner acceptance (a `benchmark/protocol.md`
+   change, precedent WP2 #1086) once, after the owner check of thread 1, with the carried findings below. No product
+   code for binary-VI writing before that acceptance.
+
+Report the outcome of each thread in the journal. If quota is short, keep the order 1, 2, 3, 4, 5.
+
+## Product slices on the accepted methods
+
+The owner accepted the writing method (#998; WP2 added by #1086) and the reading method design (#1086,
+`benchmark/protocol.md` `## Reading method: owner acceptance`). The acceptance accepts no reader, tool or run result:
+each product slice needs its own reviewed spec, offline tests and an independent review. `benchmark_ready` stays false;
+product quality stays unmeasured. Closed slices are listed in the journal; do not reopen them.
+
+- **Slice chain.** Spec measure -> spec write (`researcher`) -> spec review (`reviewer`, opus, pins the sha256 of both
+  files) -> one `implementation` task + one opus review in one graph. The implementation task cites the spec sha256,
+  the acceptance (#998 or #1086) and the review. Its Verification is one offline command such as
   `python3 -B -m unittest discover -s tests` plus the spec's expected hashes (never `-t .`: with no `tests/__init__.py`
-  it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every product
-  report. Binary-VI semantic edits start only through "Renewed POC attempt" below, not as a slice.
-- **One implementation session (Policymaker #1218).** The A/B split of #1199 cost more, not less: slice 9 part A
-  #1214 7.74M + part B #1215 4.30M = 12.04M cache_read, against 8.03M for one session (#1196). Order one
-  implementation task per slice again. Keep the slice small instead: the spec size cap below bounds the code and tests.
-- **Small specs (Policymaker #1218, `audit/0273.md` sections 3-4, 7).** Every slice-chain session reads the spec; the
-  56.6 KB slice 9 spec was read 44-49 KB per session. In the researcher task, require: the spec file is at most
-  25 KB; measurement tables and appendices go to `docs/research/NNNN-<slice>-measurements.md`, cited by section.
-  The spec review pins the sha256 of both files. If the slice does not fit in 25 KB, specify a smaller slice and
-  name the rest as the next slice. Put these lines in the researcher's `## Budget` after `Turn cap`: "Spec <= 25 KB;
-  tables in the measurements file. Earlier specs: Grep `^## `, then one section. No Glob `*`. Do not cat the issue
-  or SKILL."
-- **Spec turns and scope (Policymaker #1228).** The 25 KB cap held on slice 10 (22,280 B), but spec #1223 still
-  used 10.30M cache_read in 111 of 120 turns (92,787 per turn, peak 190,678). It measured beyond its acceptance
-  (2,000,000-entry runs, a six-mutation corpus sweep), and the 31.8 KB measurements file moved text out of the
-  spec. Spec review #1226 reproduced the sweeps itself. In each new spec task: `Turn cap: 90`; add the Budget
-  line "Measure only what an acceptance item, a design choice or a test value needs; cost at the cap, not
-  beyond. No extra sweeps: the review reproduces them. Measurements file <= 12 KB; raw output to
-  `.session/artifacts/`."
-- **Keep the spec Turn cap at 90 (Policymaker #1267).** Slice 11 spec #1247 used 5.51M. Slice 12 spec #1256 hit
-  the cap (91/90, 7.56M, 83k per turn) after it saved both files; its finisher #1260 cost 0.19M. Twenty more turns
-  at that context cost about 1.7M. Do not raise the cap to 110; this replaces the 0284 journal note. A spec that ends
-  `partial` at the cap gets a finisher (Turn cap 30, `start_branch`, no re-measuring).
-- **Spec in two sessions, standard (trial #1273 met at slice 13, Policymaker #1284).** Slice 13: measure #1280
-  2.76M, write #1281 0.64M, sum 3.40M, both `done`; one-session specs used 5.51M (#1247) and 7.56M (#1256).
-  #1275 (cap 45 = target) crashed at the cap with nothing saved (2.24M lost); #1280 with cap 60 and checkpoints held.
-  Order the spec as two researcher tasks in one graph, `blocked_by` in order:
-  1. `spec-measure-sliceN`: `limits.max_turns` 60, Budget "Turn cap: 60 (target 45)" with checkpoints: decide the
-     source question by turn 10; the file exists with all headings by turn 15, later results are Edits; at turn 50
-     update the file, write `status: partial` with `## What next`, and stop. Writes only the measurements file
-     (<= 12 KB). Its last section `## Design facts` (<= 3 KB) names the functions to reuse (file:line, signature),
-     the `## Files` list and the refusal reasons in force. No spec file.
-  2. `spec-write-sliceN`: `limits.max_turns` 45, Budget "Turn cap: 45 (target 30)" with checkpoints: the spec file
-     exists with all headings by turn 12 and the report says `status: partial`; later text is Edits; at turn 38
-     write the report and stop (Policymaker #1394: write tasks used 22-24 turns in slices 13-16, then 29, 30 and 31;
-     #1391 crashed at 31/30 with nothing saved, 1.18M lost). `blocked_by` task 1 (if task 1 ends `partial`, read its file at the tag
-     first: if all sections exist, start task 2 from its branch without a finisher, as #1320 did). Writes the spec
-     (<= 25 KB) from the measurements file and `## Design facts`. Reads source only at the lines `## Design facts`
-     names. No new measurement scripts; one check script for test values is allowed. A write task that crashes at
-     its turn cap is redone with these caps; it does not trigger the revert rule below.
-  Paste a digest into the `## Context` of both tasks: the headings and needed rules of the previous slice spec, at
-  most 3 KB, copied by you with `Grep -n '^## '` and section reads. Then the Budget says "Earlier specs: use the
-  digest; do not read the earlier spec files." The spec review stays one task after task 2 and pins both files.
-  Check: task 1 <= 3M, task 2 <= 1.8M, the sum <= 5M and both `done`. If the sum exceeds 5.5M (#1247's one-session
-  figure) or task 2 ends `partial`, go back to one spec session (Turn cap 90) and keep only the digest.
-- **Spec reviews reproduce what the spec asserts, once (Policymaker #1267).** Review #1261 used 3.59M in 84 turns.
-  It reproduced every measurements cell and ran a second method on 6 heaps after its own decoder already agreed.
-  Its medium finding came from a test value (T13). In the spec review task, write: "Reproduce each decoding rule
-  and each test's expected value once, with your own method. Use a second method only where the first disagrees.
-  Reproduce corpus counts only where a test or a rule uses them." Check: a spec review <= 4.5M cache_read
-  (Policymaker #1425: #1397 3.79M, #1419 2.93M, #1423 4.49M; each over-3M review found real major findings by
-  its own reproduction, so 3M was too low).
-- **Spec corrections are small.** A correction of named findings reads only the cited lines and the reviewer's
-  probe output, changes only those lines, and re-pins both sha256. Turn cap 40. Its changed-scope review runs
-  only the reviewer's named probe (for example `probes.py rowsize`) and checks the changed lines. Turn cap 40.
-- **`## Files` misses are carried, not corrected (Policymaker #1407).** Four first spec reviews in a row found an
-  existing test or doc line the slice breaks (#1296, #1360, #1378, #1397), despite the researcher's Grep rule; slice
-  19 paid a correction and re-review (0.67M, one iteration) for that alone. If every medium-or-higher finding of a
-  spec review is such an omission with exact file:line, treat the review as CLEAR: order the implementation task and
-  add the named lines to its acceptance ("also update ..."). Other findings still get a correction round.
-- **The epilogue runs Verification without `LABVIEW_ENVIRONMENT` (#1096).** Sessions have it; the epilogue does not.
-  A test that needs it must skip as a whole (`self.skipTest`), never skip subtests and then assert a total. Put this
-  acceptance item in every implementation task: "run the Verification command once with `LABVIEW_ENVIRONMENT` removed
+  it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap in every report.
+- **One implementation session per slice.** A split cost 12.04M against 8.03M for one session (#1218).
+- **Spec in two sessions** (Policymaker #1284):
+  1. `spec-measure-sliceN` writes only `docs/research/NNNN-<slice>-measurements.md` (<= 12 KB). First action: the file
+     with all headings and a report with `status: partial`; each result is then an Edit (#1439 kept results in context
+     and lost 3.57M). Its last section `## Design facts` (<= 3 KB) names the functions to reuse (file:line,
+     signature), the `## Files` list and the refusal reasons in force.
+  2. `spec-write-sliceN`, `blocked_by` 1, writes the spec (<= 25 KB) from that file. It writes all headings first, reads
+     source only at the lines `## Design facts` names and adds no measurement script; one check script for test values
+     is allowed. If 1 ended `partial` with all sections present, start 2 from its branch without a finisher.
+  Put a digest of the previous slice spec's headings and rules (<= 3 KB) into `## Context` of both and write "Earlier
+  specs: use the digest; do not read the earlier spec files." If the slice does not fit in 25 KB, specify a smaller
+  slice and name the rest as the next one.
+- **Measurement scope.** Budget line for each spec task: "Measure only what an acceptance item, a design choice or a
+  test value needs; cost at the cap, not beyond. No extra sweeps: the review reproduces them. Raw output to
+  `.session/artifacts/`. No Glob `*`. Do not cat the issue or SKILL."
+- **Spec reviews reproduce what the spec asserts, once.** Write in the task: "Reproduce each decoding rule and each
+  test's expected value once, with your own method. Use a second method only where the first disagrees. Reproduce corpus
+  counts only where a test or a rule uses them. For each finding give the exact replacement text."
+- **Exact review texts are carried, not corrected** (Policymaker #1407, widened by #1449). If the review confirms the
+  decoding rules and gives exact replacement text for every medium-or-higher finding (a missed `## Files` line, a test
+  value, a test builder), treat it as CLEAR. Paste those texts into the acceptance of the implementation task: "these
+  replace the spec text at ...". The implementation review checks them. A wrong decoding rule, an unbounded cost or a
+  finding without exact text still gets a correction round.
+- **Spec corrections are small.** Only the cited lines and the reviewer's probe output; re-pin both sha256. The
+  changed-scope review runs only the named probe and checks the changed lines.
+- **The epilogue runs Verification without `LABVIEW_ENVIRONMENT` (#1096).** A test that needs it must skip as a whole
+  (`self.skipTest`), never skip subtests and then assert a total. Put this acceptance item in every implementation
+  task: "run the Verification command once with `LABVIEW_ENVIRONMENT` removed
   (`python3 -c "import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))" python3 -B -m unittest discover -s tests`)
-  and once with it; report run/skip counts of both". A failed epilogue Verification starts a fix round; #1096's fix
-  round fixed the test but the engine kept nothing ("could not read the agent's repository"), so the whole
-  implementation was lost (no branch, no tag, no artifacts).
-- **Done, do not reopen.** Reader slice 1 (#1103, review #1104 CLEAR), writing slice 2 (#1105, #1106 CLEAR), their
-  findings fix (#1109) and its `cli.md` docs fix (#1116, review #1117 CLEAR), all merged by 0251. Reader slice 2
-  (#1123, review #1124 CLEAR) merged 0252. Reader slice 3, XML outline (#1131 + finisher #1136, review #1137 CLEAR)
-  merged 0255. Reader slice 4, `--under` (#1145, review #1146 CLEAR) merged 0257. Reader slice 5, binary RSRC
-  inventory `read-rsrc-inventory` (spec `docs/research/0259-reading-slice5-spec.md` sha256 `bce6e9a4…79f3`, #1162,
-  review #1163 VERDICT CLEAR, 311 tests) merged 0261 (64ec85e3). Reader slice 6, `read-rsrc-compare` + slice 5
-  scan-work bound (`rsrc-block-overlap`, linear scan; spec `docs/research/0262-reading-slice6-spec.md` sha256
-  `57b8c89a…fd59`, review #1168 CLEAR, #1171, review #1172 VERDICT CLEAR, 373 tests) merged 0263 (bda56722).
-  Reader slice 7, `read-rsrc-member-inventory` (spec `2c5ef104…2d95`, #1181, review #1182 CLEAR, 424 tests) merged
-  0265 (8ee04b86). Reader slice 8, `find-declared-references` (spec `10d775c0…ab00c`, review #1193 CLEAR, #1196,
-  review #1197 CLEAR, 481 tests) merged 0269 (7badf5e5). Reader slice 9, `read-heap-tree` (merged 2f4bbe5e +
-  882be208, 551 tests, review #1222 CLEAR) 0274. Reader slice 10, `compare-heap-tree` (#1238 + finisher #1243,
-  review #1244 CLEAR, 584 tests) 0279. Reader slice 11, `read-heap-refs` (spec `2627ffd8…d4d6`, #1251 7d159e3c,
-  review #1252 CLEAR, 623 tests) 0281. Reader slice 12 spec chain, `read-heap-values` (spec #1256, review #1261
-  NOT-CLEAR, correction #1264, review #1265 CLEAR at ce14fe27; spec sha256 `96827d0c…8bb8`, measurements
-  `9914d8dc…774c`) 0284; implementation #1270 (770aa137, 682 tests), review #1271 CLEAR 0285. Reader slice 13
-  (#1290 c87239cf, review #1291 CLEAR) 0289. Reader slice 14, `read-link-entries` (spec `78281c30…`, review #1305
-  CLEAR, #1308 2e7985bd, 755 tests, review #1309 CLEAR; its low findings 1, 3, 4 are carried) 0293.
-- **Direction: `docs/research/0294-reading-direction.md` (study #1313, 2.62M, done 0294).** Rank 1 linker ident
-  labels = slice 15 (spec `docs/research/0295-reading-slice15-spec.md` sha256 `41f3c76b…8dd7`, review #1322 CLEAR,
-  low findings 1-5 go into the implementation task). Then rank 2 (G2 TypeID via `VCTP`), then rank 3; wires and G5
-  primitive names are research questions, not slices. Do not repeat the study before slice 18 without a new question.
-- **Binary constant-edit re-check: DONE (#1340, 0300, 2.58M, `docs/research/0300-binary-edit-recheck.md`
-  `Verdict: partial`).** BDPW 1/2 reproduce 9/9; the candidates differ from constant-2 only in LVSR, RTSG and HIST.
-  Owner question #1343 (open them in LabVIEW, say if they load) closed `approved` on 2026-12-21. Policymaker #1425
-  reads it as "they load"; broken arrow and value are not visible to sessions. Do not re-run the re-check or measure
-  LVSR/RTSG/HIST. Next: "Renewed POC attempt" under "The proof of concept" below. Do not write a `poc-retry` item.
-- **Prepared pylabview (from iteration 0291).** `policy/prepare.sh` now fetches pylabview commit 5f20e23d (MIT, the
-  same commit as `docs/research/poc/source-provenance.json`) to `@environment/pylabview/`; check
-  `@environment/pylabview-readiness.json` `status: ready` first (a failed fetch says `unavailable`). It has
-  `LVblock.py`, `LVdatatype.py`, `LVdatatyperef.py`, `LVlinkinfo.py` and `modRSRC.py`, 130-400 KB each: tasks
-  Grep them and read sections, never whole files. This unblocks G2 TypeID types; `LVlinkinfo.py` can name the
-  slice 14 idents (its `## Gaps`). The first task that uses it records the readiness status in its report; if it is
-  `unavailable`, that task reports `blocked` with the error. Other later candidates: G5 primitive names; both heaps in one call.
-- **Carried findings.** Fold small carried findings into the next implementation task as acceptance items, not
-  separate tasks (as #1119 N1/N2 and #1117 M1 went into #1123), and only if that task already changes the file:
-  #1146 finding 1 (U13 no-native-claim check missing on three [env] results,
-  `tests/test_read_outline_under_cases.py:204,227,251`); #1172 f1 (C8 results skip `assert_compare_no_native_claim`,
-  `tests/test_read_rsrc_compare_refusals.py:222-258`), f2 (C6/C7 `call` checks only TMPDIR and hashes, `:32-43`),
-  f3 (`docs/product/cli.md:342` "no byte is hashed or scanned twice" is false). #1197 S1 is fixed (#1215, R10).
-  #1163 f4, #1172 f4-f7, #1197 S2-S4 (info) and #1216 finding 1 (spec says R10 exits 2, code keeps slice 8's exit 1;
-  spec-side) need no action.
+  and once with it; report run/skip counts of both".
+- **Cost checks** (cache_read): measure <= 3M, write <= 1.8M, spec review <= 4.5M, implementation <= 8M,
+  implementation review <= 4.5M. Above one of them, name it in your report with the likely cause.
+- **Prepared pylabview.** `@environment/pylabview/` (commit 5f20e23d, MIT) when `@environment/pylabview-readiness.json` says
+  `ready`: 130-400 KB modules, so tasks Grep them and read sections. If it says `unavailable`, the task reports `blocked`.
+- **Carried findings.** Fold small carried findings from the journal into the next implementation task that already
+  changes the file. They never get a task of their own.
 - **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
-  implementation tasks in parallel. A later implementation may be `blocked_by` an earlier one in the same graph and
-  run beside its review, which writes nothing. A `partial` task is not merged: resume it before the next slice.
+  implementation tasks in parallel; chain them with `blocked_by`. A review writes nothing, so it can run beside the next
+  implementation. A `partial` task is not merged: resume it before the next slice.
 - **Accepted pins.** Do not change `benchmark/protocol.md` or the files its acceptance sections pin without a new
   owner acceptance (gate.owner_paths). Collect carried findings (#1085 f1-f4, #1050 F2, spec N9, lineage f1,
-  `wp2-entry-0242.md:91,112` `-t .`) for one later protocol.md acceptance change; do not order them one at a time.
-  Wider writing families need a new accepted benchmark task first (method.json matrix).
+  `wp2-entry-0242.md:91,112` `-t .`) for the one acceptance change of thread 5; do not order them one at a time.
 - **BLOCKED rows are not requests by default.** Native rows wait for capability #169. R3c was declined in #618.
   Request owner material (R1d, R4b) or a decision (R6c) only as one concrete request with exact steps, and only when
   the next work needs it.
 
-## The proof of concept (delivered; renewed attempt ordered by Policymaker #1425)
+## The proof of concept
 
-The POC was delivered as an unsuccessful bounded result, accepted in iteration 0093 (`docs/research/poc/delivery.md`).
-The rules below apply to the renewed attempt.
+Delivered twice: 0093 without success (`docs/research/poc/delivery.md`), and 0318 as an offline constant edit that passed
+the owner check (`docs/research/poc/retry/delivery.md`, tool `edit_constant.py`). The goal also asks for changed logic.
 
-- **Renewed POC attempt: first priority from iteration 0318.** The goal puts the POC before further benchmark work.
-  The owner answer to #1343 says offline-edited constant VIs load, so a real changed VI is now possible. Order it
-  in the next graph; slice chains continue beside it only if quota allows (POC writes only `docs/research/poc/**`,
-  so it conflicts with no slice file). Chain, two tasks in one graph, then one owner question:
-  1. `poc-retry` (researcher, Sonnet, high, cap 90, target 60, checkpoints). Give it the files and the reader CLI,
-     not the analysis: no earlier research doc in its Budget except `docs/research/0300-binary-edit-recheck.md`
-     `## Candidate diff` (the edit rule). (a) Describe the diagram of `add-separate.vi` and of
-     `constant-1-separate.vi` (nodes, constants, terminals, wires) from tool output only; save the description
-     before it reads `docs/research/poc/pair/fixtures/authoring*.md`, then score it against them. (b) Write
-     `docs/research/poc/retry/edit_constant.py`: it finds the I32 constant through the reader (no fixed offsets),
-     sets a new value, recompresses BDHb, fixes sizes/offsets and recomputes BDPW with the file's own LVSR (candidate A
-     rule). (c) Make `constant-1-separate` -> value 7 (no fixture has 7, so the bytes cannot be copied). Save the
-     result in `.session/artifacts/poc-retry-constant-7.vi` (release asset) with sha256; show the save version field
-     is unchanged; re-read it with the reader tools (value 7, same structure). (d) Write
-     `docs/research/poc/retry/delivery.md` (<= 8 KB): files, sha256, criterion table like `delivery.md`, and a short
-     numbered owner instruction (open in LabVIEW 2026 26.1.1f1 32-bit without saving; check no broken arrow, Run
-     shows 7, no version conversion prompt). No session runs LabVIEW: behaviour stays unverified in the report.
-  2. `poc-retry-review` (reviewer, opus, cap 60, blocked_by 1): pins the delivery and artifact sha256, re-runs
-     the tool on a fresh copy, checks the description score and the version claim, VERDICT CLEAR/NOT-CLEAR.
-  3. After CLEAR, the next shaper writes one `question` request. Its `what` names the release asset and sha256 and
-     says: "Close as completed only if all three checks pass. Else close as not planned." (#1343 lesson: an
-     approval carries one bit, so one approval must mean all checks pass.) Do not wait for the answer.
-  If (a)-(c) fail, the delivery is the evidence and the exits, as for 0093. A logic edit beyond a constant (for
-  example add -> subtract) is a later step, only after this owner check passes.
-
-- The POC is the one exception to "method first, then implementation". Its code stays under `docs/research/poc/`
-  (role `researcher`). It is not product code: order no `implementation` task for it and nothing under `src/`.
-- Delivered means: the files (original VI, changed VI, tool), a report, and a short instruction the owner follows to
-  check the result by hand in LabVIEW (opens without a broken arrow, behaves as asked, keeps its save version).
-  The describing agent must not have seen the VI before: give that session the tool and the file, not the analysis.
-- No session can run LabVIEW. Say so in every task that could be tempted to claim behaviour.
-- If the POC cannot work, the delivery is the evidence and the possible exits. Do not change the goal; do not wait for
-  the owner. After delivery, record it in the working memory and return to the benchmark thread.
-- A question or request to the owner (for example labelled fixture VIs) goes in `.session/requests.json` in short,
-  plain sentences with exact steps. Its format is a JSON array:
-  `[{"kind":"question","title":"Action","what":"Situation and numbered owner steps","why":"Reason","unblocks":"Work enabled"}]`.
+- **Logic edit: Add -> Subtract.** Two tasks in one graph, then one owner question:
+  1. `poc-logic` (researcher; writes only `docs/research/poc/logic/**`). Input: `docs/research/poc/pair/fixtures/add-separate.vi`
+     (blind description in `docs/research/poc/retry/description.md`: one `prim` node, `primResID` 1050, `primIndex` 103).
+     (a) With the reader, list every BDHb entry that differs between `add-separate.vi` and `subtract-separate.vi`; mark each
+     as identity of the primitive, uid or position noise, or unknown. (b) Write `edit_primitive.py`: it finds the node
+     through the reader (no fixed offsets), applies the smallest rule from (a) to the Add file, and reuses the container
+     and BDPW code of `edit_constant.py`. It does not copy the Subtract heap. It refuses a VI that has no such node, more than
+     one, or no separate compiled code. (c) Save `.session/artifacts/poc-logic-subtract.vi` with sha256; re-read it: only the
+     intended entries changed, same wires, same save version. If (a) leaves a doubtful entry, also save one alternate
+     file. (d) `delivery.md` (<= 6 KB): files, sha256, criterion table (measured or unverified), owner steps.
+  2. Review (opus): pins hashes, re-runs the tool on a fresh copy, compares the edited heap with `subtract-separate.vi` by
+     its own reader, checks each claim. VERDICT CLEAR/NOT-CLEAR.
+  3. After CLEAR, the next shaper sends one `question`. Its `what` names the asset, its release and its sha256, and these
+     checks: no broken arrow; x = 7 and y = 3 give 4 (Add gives 10); no version prompt. It says "Fetch the file with `gh`:
+     a browser download marks it as untrusted and LabVIEW then shows a broken arrow", and "Close as completed only if all
+     checks pass. Else close as not planned." One approval carries one bit. Do not wait for the answer.
+  If (b) or (c) fails, the delivery holds the evidence and the possible exits.
+- POC code stays under `docs/research/poc/` (role `researcher`). It is not product code: nothing under `src/`.
+- No session can run LabVIEW. Say so in every task that could be tempted to claim behaviour. Sessions cannot read owner
+  comments; the Policymaker writes an owner result into this section when it is known.
+- If the POC cannot work, do not change the goal; record it in the working memory and continue with other threads.
+- A question to the owner goes in `.session/requests.json` in short, plain sentences with exact steps. Its format is a
+  JSON array: `[{"kind":"question","title":"Action","what":"Situation and numbered owner steps","why":"Reason","unblocks":"Work enabled"}]`.
   `question` has no engine effect. Before requesting private material, provider disclosure, publication, spending or
   native capabilities, read `docs/perpetua/accepted-limits.md`. Optional access uses `capability`, with exact steps in
   `frozen` and a concrete `readiness` check; read `.github/loop/session-protocol.md` for that contract.
@@ -348,15 +293,16 @@ Each task is one session's work and a section set the protocol defines. Rules:
   order a correction, a review or a decision instead, or close the thread in the journal with its reason.
 - **Models and effort.** The labels (`model`, `effort` in a task) are yours to set; a session never sets them for itself.
   Allowed values: `task_options` in the loop state. Authoring tasks (`benchmark`, `researcher`, `implementation`) omit
-  `model` (default Sonnet 5.5): in records 0200-0239 all 38 Sonnet benchmark tasks ended `done`. A review uses the other
-  model than its author (Sonnet author -> `opus` reviewer; Opus author -> default reviewer), the closest we get to a
-  different family. Use `opus` for an authoring task only after a Sonnet session failed that task class, and name the
-  failed session in the task's `## Context` (Policymaker #1047: 0238-0239 ran 92-100% Opus with no such failure).
-- **Turn caps (Policymaker #1066).** Set `limits.max_turns` to the role's profile cap (benchmark and researcher 120,
-  reviewer 100, implementation 150). A lower cap saves nothing when the task ends early, but a session that hits it
-  with `status: wip` ends `crashed` and loses its work: #1054 (60/60, 5.27M cache_read, no branch saved) and #1062
-  (50/50, 3.12M, no verdict) lost 8.4M cache_read in 0241-0242. Only a finishing task after an `input_budget` stop
-  uses at most 20. Write `Turn cap: N` as the first line of `## Budget` so the session can pace itself.
+  `model` (default Sonnet). A review uses the other model than its author (Sonnet author -> `opus` reviewer; Opus author
+  -> default reviewer), the closest we get to a different family. Use `opus` for an authoring task only after a Sonnet
+  session failed that task class, and name the failed session in the task's `## Context` (Policymaker #1047).
+- **Turn caps (Policymaker #1066, #1449).** Set `limits.max_turns` to the role's profile cap (benchmark and researcher
+  120, reviewer 100, implementation 150) for every task, spec tasks included. A lower cap saves nothing when the task
+  ends early, but a session that hits it loses its work (#1054, #1062, #1391, #1439: 13M in all). The 5.6 models send
+  about 2-3 tool calls in one request and each call counts as a turn, so a turn is now a poor measure of cost
+  (#1444: 85 turns, 2.26M). Pace a task by its outputs: which file must exist first, and what may be left out.
+  Only a finishing task after an `input_budget` stop uses at most 20. Write `Turn cap: N` as the first line of
+  `## Budget`.
 - **A crashed task with artifacts is resumed from them.** Give the redo its artifacts as inputs
   (`{"issue": N, "name": X}`) and name what they already hold, so the session does not redo it.
 - **Results.** Text and code go to git. Big and binary outputs go to `.session/artifacts/` and a later task lists them
