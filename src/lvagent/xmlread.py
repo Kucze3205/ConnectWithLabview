@@ -51,7 +51,7 @@ HEAP_LIMITS = (
 
 def new_result(command, path=None, member=False, outline=False, rsrc=False, heap=False,
                heap_compare=False, heap_refs=False, heap_values=False, linkinfo=False,
-               heap_wires=False):
+               heap_wires=False, diagram_graph=False):
     """A result with every field present; native fields can only be unexecuted/unverified.
 
     `member=True` (the archive member commands) adds the key `member`, `None` until the
@@ -66,6 +66,7 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
     with the same version declaration; the command sets its own limits text.
     `heap_wires=True` (`read-heap-wires`) adds the key `heap_wires`, `None` until a heap is read,
     with the same version declaration; the command sets its own limits text.
+    `diagram_graph=True` (`read-diagram-graph`) adds the key `diagram_graph` in the same way.
     `heap_values=True` (`read-heap-values`) adds the key `heap_values`, `None` until a heap is read,
     with the same version declaration; the command sets its own limits text.
     `linkinfo=True` (`read-link-entries`) adds the key `link_entries`, `None` until the linker
@@ -118,6 +119,10 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
                                          "authority": "declaration-only"}
     if heap_wires:
         result["heap_wires"] = None
+        result["version_declaration"] = {"attribute": None, "value": None,
+                                         "authority": "declaration-only"}
+    if diagram_graph:
+        result["diagram_graph"] = None
         result["version_declaration"] = {"attribute": None, "value": None,
                                          "authority": "declaration-only"}
     if heap_values:

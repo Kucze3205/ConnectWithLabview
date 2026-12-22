@@ -137,7 +137,8 @@ class CommandLine(unittest.TestCase):
         message = json.loads(proc.stdout)["message"].replace("'", "")
         self.assertTrue(message.endswith("read-heap-tree, compare-heap-tree, read-heap-refs, "
                                          "read-heap-wires, read-heap-values, find-declared-references, "
-                                         "read-link-entries, read-type-list)"), message)
+                                         "read-link-entries, read-type-list, "
+                                         "read-diagram-graph)"), message)
 
     def test_t14_the_command_is_a_read_command_in_its_own_tuple(self):
         self.assertIn(hs.VALUES_COMMAND, cli.READ_COMMANDS)

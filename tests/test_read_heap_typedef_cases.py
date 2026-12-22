@@ -17,7 +17,7 @@ import test_read_heap_constants_cases as cases
 from lvagent import heapread, rsrcread
 
 EXAMPLE = "actor-framework/Core/AFDebug/Register Actor Msg/Send Register Actor.vi"
-# M§Coverage: inner codes of the 107 rows, and the forms of the 98 that are read.
+# M§Coverage: inner codes of the 107 rows, and the forms of the 100 that are read (slice 23).
 INNER_CODES = {0x16: 65, 0x03: 6, 0x06: 1, 0x50: 35}
 FORMS = {"uint16": 66, "int32": 6, "cluster": 28}
 # width, signedness and form name of the scalar inner codes of the TypeDef rows, by the test's own table

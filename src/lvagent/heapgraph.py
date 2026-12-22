@@ -1,0 +1,457 @@
+"""`lvagent read-diagram-graph`: the block diagram nodes of a binary VI with their terminals.
+
+Contract: docs/product/cli.md (reading slice 24). Spec: docs/research/0321-reading-slice24-spec.md.
+Read-only and stdlib only. One pass over `heapread.walk` per heap (`BDHb`, `FPHb`) keeps the
+entries the rules name; each open entry inherits its nearest diagram and frame list, so no row
+walks to the root. This is the parser's reading of byte rules, not LabVIEW's meaning.
+"""
+import hashlib
+import json
+import os
+import stat
+
+from lvagent import family, heapnames, heapread, heapvalues, heapwires, rsrcread, xmlread
+
+EXIT_OK = xmlread.EXIT_OK
+DEFAULT_LIMIT = heapread.DEFAULT_LIMIT
+MAX_LIMIT = heapread.MAX_LIMIT
+HEAPS = ("BDHb",)
+CLASS, UID = -2, -3
+TERMINAL_LIMIT = 64
+PEER_LIMIT = 16
+TEXT_LIMIT = 256
+FRAME_LIMIT = 64
+CHAIN_LIMIT = 32
+PAGE_TERMINAL_LIMIT = 4000
+PAGE_CONSTANT_LIMIT = 64
+CONST_JSON_LIMIT = 8192
+
+LIMITS = (
+    "No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser's reading of "
+    "heap entries under the listed rules, checked on one family of files. A node is not given a "
+    "primitive or callee name, a slot is not a verified connector index, and source and sink come "
+    "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
+    "stored text, not a verified callee or terminal name. Frame values, default frames and paired "
+    "registers are unverified. No execution order or behaviour is claimed.")
+RULE = {
+    "node": "a classed array element of a diagram's zPlaneList or nodeList, or of a sequenceList, "
+            "that owns a termList or sequenceList or is a label; and every front panel terminal",
+    "order": "rows in the order the termList of each node opens; a node without one, and a front "
+             "panel terminal, at its own entry",
+    "diagram": "the uid of the nearest enclosing diagram; chain lists structure uid and frame "
+               "position, outermost first",
+    "terminal": "a term or fPTerm entry of a node's termList; the slot is its position there",
+    "signal": "the first listed terminal of a signal's first termList is called the source, the "
+              "others sinks",
+    "type": "the typeDesc of the terminal's DCO joined to VCTP through DTHP as read-heap-values "
+            "--types does",
+    "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
+    "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes",
+    "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning",
+}
+
+_LISTS = frozenset(("OF__termList", "OF__diagramList", "OF__sequenceList"))
+_WANTED = _LISTS | frozenset((
+    "OF__textRec", "OF__text", "OF__label", "OF__selString", "OF__dco", "OF__i", "OF__rsrDCO",
+    "OF__mate", "OF__typeDesc", "OF__dIdx", "OF__SelectDefaultCase", "OF__defaultDiag",
+    "OF__ConstValue", "OF__ddo", "OF__partsList"))
+
+
+class _Entry:
+    """One kept entry; `kids` holds the first direct child per wanted name."""
+    __slots__ = ("index", "offset", "name", "cls", "uid", "body", "kids", "items", "count",
+                 "diag", "chain", "step", "in_sequence", "terms")
+
+    def kid(self, name):
+        return None if self.kids is None else self.kids.get(name)
+
+    def add_kid(self, key, child):
+        if self.kids is None:
+            self.kids = {}
+        self.kids.setdefault(key, child)
+
+
+def _last(pairs, wanted):
+    """Value of the last attribute pair with id `wanted`, or None."""
+    for attr_id, value in reversed(pairs):
+        if attr_id == wanted:
+            return value
+    return None
+
+
+def _collect(h):
+    """`(definitions by uid, candidate nodes, terminals, signals, framing counters)` of `h`.
+
+    A chain is `None` or `(owner uid, position, outer chain, length)`.
+    """
+    defs, cands, terminals, signals = {}, [], [], []
+    class_names = {}
+    stack = []
+    count, depth_max, end = 0, 0, 4
+    for (index, start, end, depth, scope, tag, _form, name, _size, pairs, body) in heapread.walk(h):
+        count = index + 1
+        if depth > depth_max:
+            depth_max = depth
+        if scope == "close":
+            stack.pop()
+            continue
+        parent = stack[-1] if stack else None
+        cls = uid = None
+        position = 0
+        if pairs:
+            value = _last(pairs, CLASS)
+            uid = _last(pairs, UID)
+            if value is not None:
+                key = (tag, value)
+                if key not in class_names:
+                    # an unknown class is still classed
+                    class_names[key] = heapnames.class_name(tag, value) or ""
+                cls = class_names[key]
+        wanted = parent is not None and name in _WANTED
+        if parent is not None:
+            position = parent.count
+            parent.count += 1
+        if scope == "leaf" and not wanted and cls is None:
+            if parent is not None and parent.items is not None:
+                if parent.name == "OF__sequenceList":
+                    parent.items.append(None)
+                elif parent.name == "OF__diagramList" or uid is not None:
+                    parent.items.append(uid)
+            continue
+        e = _Entry()
+        e.index, e.offset, e.name, e.cls, e.uid, e.body = index, start, name, cls, uid, body
+        e.kids = e.terms = e.diag = e.chain = e.step = None
+        e.items = [] if name in _LISTS else None
+        e.count = 0
+        e.in_sequence = False
+        if parent is not None:
+            e.diag = parent.uid if parent.cls == "SL__diag" else parent.diag
+            e.chain = parent.chain
+            if parent.step is not None:
+                length = 1 if parent.chain is None else parent.chain[3] + 1
+                e.chain = (parent.step, position, parent.chain, length)
+                e.in_sequence = parent.name == "OF__sequenceList"
+            if wanted:
+                parent.add_kid(name, e)
+            if parent.name == "OF__partsList" and cls == "SL__label":
+                parent.add_kid("label class", e)
+            if parent.name == "OF__diagramList":
+                parent.items.append(uid)
+                if cls == "SL__diag":
+                    parent.add_kid("diag class", e)
+            elif parent.name == "OF__sequenceList":
+                parent.items.append(e)
+            elif parent.name == "OF__termList" and scope == "leaf" and uid is not None:
+                parent.items.append(uid)
+            if (name == "OF__sequenceList"
+                    or (name == "OF__diagramList" and parent.cls != "SL__sequenceFrame")):
+                e.step = "?" if parent.uid is None else parent.uid
+        if cls is not None and uid is not None:
+            defs.setdefault(uid, e)
+        if scope != "open":
+            continue
+        if cls is not None and name == "SL__arrayElement":
+            listed = parent is not None and (
+                parent.name == "OF__sequenceList"
+                or (parent.name in ("OF__zPlaneList", "OF__nodeList") and len(stack) >= 2
+                    and stack[-2].cls == "SL__diag"))
+            if listed or (cls == "SL__fPTerm" and uid is not None):
+                cands.append(e)
+            if cls in ("SL__term", "SL__fPTerm") and uid is not None:
+                if cls == "SL__fPTerm":
+                    terminals.append((e, e, None))
+                elif parent is not None and parent.name == "OF__termList" and len(stack) >= 2:
+                    terminals.append((e, stack[-2], position))
+                else:
+                    terminals.append((e, None, None))
+            if cls == "SL__signal":
+                signals.append(e)
+        stack.append(e)
+    framing = {"heap_bytes": len(h), "heap_sha256": hashlib.sha256(h).hexdigest(),
+               "entries": count, "end_offset": end, "max_depth": depth_max, "balanced": True}
+    return defs, cands, terminals, signals, framing
+
+
+def _is_node(e):
+    return ((e.cls == "SL__fPTerm" and e.uid is not None) or e.cls == "SL__label"
+            or e.kid("OF__termList") is not None or e.kid("OF__sequenceList") is not None)
+
+
+def _order(e):
+    terms = e.kid("OF__termList")
+    return e.index if terms is None or e.cls == "SL__fPTerm" else terms.index
+
+
+def _uid_of(e):
+    return None if e is None else e.uid
+
+
+def _int(e, widest=4):
+    if e is None or e.body is None or not 1 <= len(e.body) <= widest:
+        return None
+    return int.from_bytes(e.body, "big", signed=True)
+
+
+def _text(e, key):
+    """The keys `key`, `key_hex`, `key_truncated` of the text of the entry `e`."""
+    rec = None if e is None else e.kid("OF__textRec")
+    leaf = None if rec is None else rec.kid("OF__text")
+    if leaf is None:
+        return {key: None, key + "_hex": None, key + "_truncated": None}
+    body = b"" if leaf.body is None else leaf.body
+    head = bytes(body[:TEXT_LIMIT])
+    ascii_text = head.isascii()
+    return {key: head.decode("ascii") if ascii_text else None,
+            key + "_hex": None if ascii_text else head.hex(),
+            key + "_truncated": len(body) > TEXT_LIMIT}
+
+
+def _constant_leaf(node, term):
+    """The `OF__ConstValue` entry of a constant terminal, or None."""
+    if node.cls != "SL__sRN":
+        return None
+    dco = term.kid("OF__dco")
+    if dco is None or dco.cls != "SL__bDConstDCO":
+        return None
+    return dco.kid("OF__ConstValue")
+
+
+def _frames(node):
+    """`(frame_count, frames)` of a node, both None for a node without frames."""
+    diagrams, sequence = node.kid("OF__diagramList"), node.kid("OF__sequenceList")
+    if diagrams is not None and node.cls != "SL__sequenceFrame":
+        return len(diagrams.items), diagrams.items[:FRAME_LIMIT]
+    if sequence is None:
+        return None, None
+    frames = []
+    for child in sequence.items[:FRAME_LIMIT]:
+        inner = None if child is None else child.kid("OF__diagramList")
+        frames.append(_uid_of(None if inner is None else inner.kid("diag class")))
+    return len(sequence.items), frames
+
+
+def _chain(node):
+    """`(chain, chain_truncated, frame_of)` of a node."""
+    link, frame_of = node.chain, None
+    if node.in_sequence:
+        frame_of = f"{link[0]}.{link[1]}"
+        link = link[2]
+    truncated = link is not None and link[3] > CHAIN_LIMIT
+    parts = []
+    while link is not None and len(parts) < CHAIN_LIMIT:
+        parts.append(f"{link[0]}.{link[1]}")
+        link = link[2]
+    return "/".join(reversed(parts)), truncated, frame_of
+
+
+def _row(ordinal, node, fp_defs):
+    chain, truncated, frame_of = _chain(node)
+    frame_count, frames = _frames(node)
+    default = None
+    if node.cls == "SL__select":
+        default = _int(node.kid("OF__SelectDefaultCase"))
+    elif node.cls == "SL__commentNode":
+        default = _int(node.kid("OF__defaultDiag"))
+    if node.cls == "SL__fPTerm":
+        d = fp_defs.get(_uid_of(node.kid("OF__dco")))
+        ddo = None if d is None else d.kid("OF__ddo")
+        parts = None if ddo is None else ddo.kid("OF__partsList")
+        label = _text(None if parts is None else parts.kid("label class"), "label")
+        selector = _text(None, "selector_text")
+    else:
+        label = _text(node if node.cls == "SL__label" else node.kid("OF__label"), "label")
+        selector = _text(node.kid("OF__selString"), "selector_text")
+    return {"node": ordinal, "index": node.index, "offset": node.offset, "uid": node.uid,
+            "class_name": node.cls or None, "diagram": node.diag, "chain": chain,
+            "chain_truncated": truncated, "frame_of": frame_of, "frame_count": frame_count,
+            "frames": frames, "shown_frame": _int(node.kid("OF__dIdx")),
+            "default_frame": default, **label, **selector,
+            "terminal_count": len(node.terms),
+            "terminals_truncated": len(node.terms) > TERMINAL_LIMIT, "terminals": []}
+
+
+def graph(raw, heap, offset, limit):
+    """The `diagram_graph` object of a successful read; raises `rsrcread.Refusal`."""
+    _, blocks = rsrcread.parse(raw)
+    read = {}
+    for name in (heap, "FPHb"):
+        block, payload = heapread.select_block(raw, blocks, name)
+        try:
+            h, declared = heapread.decompress(payload, name)
+            read[name] = (block, declared, _collect(h))
+        except heapread.Stop as stop:
+            where = f" (entry_offset {stop.offset})" if stop.offset is not None else ""
+            raise rsrcread.Refusal(stop.reason, f"{name}: {stop.text}{where}")
+    block, declared, (defs, cands, terminals, signals, framing) = read[heap]
+    fp_block, _, (fp_defs, *_rest) = read["FPHb"]
+
+    nodes = sorted((e for e in cands if _is_node(e)), key=_order)
+    for node in nodes:
+        node.terms = []
+    owners = {}  # terminal uid -> (owner or None, slot)
+    unowned = duplicates = 0
+    for term, owner, slot in terminals:
+        if term.uid in owners:
+            duplicates += 1
+        elif owner is None or owner.terms is None:
+            owners[term.uid] = (None, None)
+            unowned += 1
+        else:
+            owners[term.uid] = (owner, slot)
+            owner.terms.append((term, slot))
+
+    uses = {}  # terminal uid -> (signal ordinal, refs, position)
+    unresolved = 0
+    for ordinal, signal in enumerate(signals):
+        listed = signal.kid("OF__termList")
+        refs = [] if listed is None else listed.items
+        for position, uid in enumerate(refs):
+            uses.setdefault(uid, (ordinal, refs, position))
+            if uid not in owners:
+                unresolved += 1
+
+    def peer(uid):
+        owner, slot = owners.get(uid, (None, None))
+        return [None, None] if owner is None else [owner.uid, slot]
+
+    rows, typed, constants = [], [], []  # the requests for attach_types with their targets
+    listed_terminals = listed_constants = 0
+    for ordinal in range(offset, len(nodes)):
+        if len(rows) >= limit:
+            break
+        node = nodes[ordinal]
+        shown = node.terms[:TERMINAL_LIMIT]
+        found = sum(_constant_leaf(node, term) is not None for term, _slot in shown)
+        if rows and (listed_terminals + len(shown) > PAGE_TERMINAL_LIMIT
+                     or listed_constants + found > PAGE_CONSTANT_LIMIT):
+            break
+        listed_terminals += len(shown)
+        listed_constants += found
+        row = _row(ordinal, node, fp_defs)
+        for term, slot in shown:
+            front = term.cls == "SL__fPTerm"
+            dco = _uid_of(term.kid("OF__dco"))
+            d = None if dco is None else (fp_defs if front else defs).get(dco)
+            dco_class = None if d is None else d.cls or None
+            i = pair = typeid = None
+            if d is not None:
+                typeid = _int(d.kid("OF__typeDesc"), 8)
+                if not front:
+                    if dco_class == "SL__nmxDCO":
+                        i = _int(d.kid("OF__i"))
+                    pair = _uid_of(d.kid("OF__rsrDCO"))
+                    if pair is None:
+                        pair = _uid_of(d.kid("OF__mate"))
+            use = uses.get(term.uid)
+            signal_ordinal = role = None
+            count, peers = 0, []
+            if use is not None:
+                signal_ordinal, refs, position = use
+                if position == 0:
+                    role, count = "source", len(refs) - 1
+                    peers = [peer(uid) for uid in refs[1:PEER_LIMIT + 1]]
+                else:
+                    role, count, peers = "sink", 1, [peer(refs[0])]
+            out = {"slot": slot, "uid": term.uid, "dco": dco, "dco_class": dco_class,
+                   "type": None, "flat_index": None, "const": None, "i": i, "pair": pair,
+                   "signal": signal_ordinal, "role": role, "peer_count": count, "peers": peers}
+            row["terminals"].append(out)
+            if typeid is not None:
+                typed.append((out, {"kind": "typeid", "state": "decoded",
+                                    "value": {"typeid": typeid}}))
+            leaf = _constant_leaf(node, term)
+            if leaf is not None:
+                body = leaf.body
+                request = {"kind": "const", "state": "decoded",
+                           "_body": bytes(body) if body is not None
+                           and len(body) <= heapvalues.CLUSTER_KEEP else None}
+                if typeid is not None:
+                    request["_td"] = typeid
+                constants.append((out, request))
+        rows.append(row)
+
+    types = heapvalues.attach_types(raw, blocks, [r for _, r in typed + constants])
+    for out, request in typed:
+        if request["type"] is not None:
+            out["type"] = request["type"]["type_label"]
+            out["flat_index"] = request["type"]["flat_index"]
+    for out, request in constants:
+        found = request["type"]
+        if found is None:
+            const = {"value": None, "reason": "type-unresolved"}
+        else:
+            const = {"value": found["reading"], "reason": found["reading_reason"]}
+            if "typedef" in found:
+                const["typedef"] = found["typedef"]
+        if len(json.dumps(const, separators=(",", ":"))) > CONST_JSON_LIMIT:
+            const = {"value": None, "reason": "reading-too-long"}
+        out["const"] = const
+
+    total = len(nodes)
+    following = offset + len(rows)
+    return {
+        "selected": heap,
+        "block": {k: block[k] for k in ("type", "id", "offset", "length")},
+        "front_panel_block": {k: fp_block[k] for k in ("type", "id", "offset", "length")},
+        "save_versions": rsrcread.save_versions(raw, blocks),
+        "compression": {"algorithm": "zlib", "declared_size": declared,
+                        "compressed_length": block["length"] - 4},
+        "framing": framing,
+        "names": {"source": heapnames.SOURCE, "source_file": heapnames.SOURCE_FILE,
+                  "source_sha256": heapnames.SOURCE_SHA256, "note": heapwires.NAMES_NOTE},
+        "types": types,
+        "rule": dict(RULE),
+        "summary": {"nodes": total, "terminals": len(owners), "signals": len(signals),
+                    "unowned_terminals": unowned, "unresolved_refs": unresolved,
+                    "duplicate_term_uids": duplicates},
+        "nodes": {"total_nodes": total, "offset": offset, "limit": limit, "returned": len(rows),
+                  "next_offset": following if following < total else None,
+                  "terminal_limit": TERMINAL_LIMIT, "peer_limit": PEER_LIMIT,
+                  "text_limit": TEXT_LIMIT, "frame_limit": FRAME_LIMIT,
+                  "chain_limit": CHAIN_LIMIT, "page_terminal_limit": PAGE_TERMINAL_LIMIT,
+                  "page_constant_limit": PAGE_CONSTANT_LIMIT, "nodes": rows},
+    }
+
+
+def new_graph_result(command, path=None):
+    """The result of `read-diagram-graph` with the graph limits text."""
+    result = xmlread.new_result(command, path, diagram_graph=True)
+    result["limits"] = LIMITS
+    return result
+
+
+def read_diagram_graph(command, path, heap, expect_sha256, offset=0, limit=DEFAULT_LIMIT):
+    """Run `read-diagram-graph` on the file `path`; see the check order of the spec."""
+    result = new_graph_result(command, path)
+    try:
+        st = os.lstat(path)
+    except OSError as exc:
+        return xmlread._finish(result, "path-not-regular-file", f"cannot stat path: {exc}")
+    if not stat.S_ISREG(st.st_mode):
+        return xmlread._finish(result, "path-not-regular-file",
+                               "path is not a regular file (symlinks and directories are refused)")
+    if st.st_size > heapread.MAX_SIZE:
+        result["size"] = st.st_size
+        return xmlread._finish(result, "file-too-large",
+                               f"{st.st_size} bytes exceed the {heapread.MAX_SIZE} byte bound")
+    with open(path, "rb") as f:
+        data = f.read()
+    result["sha256"] = hashlib.sha256(data).hexdigest()
+    result["size"] = len(data)
+
+    fam = family.detect_rsrc_read(path, data[:16])
+    result["family"] = fam["family"]
+    if not fam["supported"]:
+        result["gap"] = fam["gap"]
+        return xmlread._finish(result, "unsupported-family",
+                               f"family {fam['family']!r} is not readable as an RSRC VI")
+    if result["sha256"] != expect_sha256.lower():
+        return xmlread._finish(result, "original-hash",
+                               f"file sha256 {result['sha256']} != expected {expect_sha256}")
+    try:
+        result["diagram_graph"] = graph(data, heap, offset, limit)
+    except rsrcread.Refusal as refusal:
+        return xmlread._finish(result, refusal.reason, refusal.message)
+    result["status"] = "read"
+    result["message"] = "diagram graph listed as computed; see limits"
+    return result, EXIT_OK

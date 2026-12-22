@@ -30,7 +30,8 @@ NEW_SENTENCE = (" Except for the count, element references and label length of a
                 "and the element references and the label length from the nested payload; the label, the "
                 "element names and the meaning of the cluster are not claimed, and an element without a rule "
                 "leaves the whole cluster unread.")
-LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of kind 8 or 30, or a TypeDef whose "
+LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path, a "
+             "Refnum of kind 8 or 30, or a TypeDef whose "
              "inner type is one of these (typedef-layout when the descriptor does not fit) and the body "
              "matches its layout; a Cluster, or a TypeDef whose inner type is a Cluster, is read when every "
              "element is one of these or a Cluster (element-unread when one is not, cluster-layout when the "
@@ -353,7 +354,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-3], self.HEADING)
+        self.assertEqual(headings[-4], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("cluster", "element-unread", "cluster-layout", "CLUSTER_KEEP", "No LabVIEW"):
             self.assertIn(word, section)

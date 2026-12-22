@@ -830,3 +830,23 @@ No new command, flag, row field, `reading_reason`, refusal or exit code. With `-
 **Tests.** `tests/test_read_heap_refnum_cli.py` ([fix], F1-F9, never skip) and `tests/test_read_heap_refnum_cases.py` ([env], K1-K7, skips as a whole without `LABVIEW_ENVIRONMENT`). The slice 18 test C11 counts both new files.
 
 **Not verified.** No LabVIEW was run, and no LabVIEW meaning of the refnum, the class, the names or the version is claimed. Not observed in the corpus, so untested against files: `n` 0 or above 1, a nonzero version, per-level data, a nonzero kind-8 value (given as a number) and a TypeDef of a Refnum. Rejecting a name block with no part is a choice of the spec. `FPHb` and other refnum kinds have no constant rows in the corpus.
+
+## Reading slice 24: diagram graph
+
+Spec: `docs/research/0321-reading-slice24-spec.md` (sha256 `30fb4a236d16f40e7ce4cc9f8865695e399a8c17cbd3a13fa590e811785bc934`, with the text corrections of spec review #1467), measurements `docs/research/0321-reading-slice24-measurements.md` (sha256 `f1d5854b257415b12ab9623a25d1204dcd958b358ff620b57f74133bd4c5ae57`). No LabVIEW was run. The command `read-diagram-graph` lists in one call the block diagram's nodes with terminals, types, constants, labels, frames and signal peers. Left out: frame case ranges, primitive and callee names, `primResID`, geometry, flags and enum item names.
+
+```
+PYTHONPATH=src python3 -B -m lvagent read-diagram-graph FILE --heap BDHb --expect-sha256 HEX [--offset N] [--limit N]
+```
+
+`--limit` is 1 to 1000 (default 200) and `--offset` is 0 or more (default 0); both count nodes. The limits text of the result is:
+
+No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser's reading of heap entries under the listed rules, checked on one family of files. A node is not given a primitive or callee name, a slot is not a verified connector index, and source and sink come from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is stored text, not a verified callee or terminal name. Frame values, default frames and paired registers are unverified. No execution order or behaviour is claimed.
+
+**Keys.** `diagram_graph`: `selected, block, front_panel_block, save_versions, compression, framing, names, types, rule, summary, nodes`. `summary`: `nodes, terminals, signals, unowned_terminals, unresolved_refs, duplicate_term_uids`. `nodes`: `total_nodes, offset, limit, returned, next_offset`, the caps and the rows `nodes`. Row: `node, index, offset, uid, class_name, diagram, chain, chain_truncated, frame_of, frame_count, frames, shown_frame, default_frame, label, label_hex, label_truncated, selector_text, selector_text_hex, selector_text_truncated, terminal_count, terminals_truncated, terminals`. Terminal: `slot, uid, dco, dco_class, type, flat_index, const, i, pair, signal, role, peer_count, peers`. Absent values are null.
+
+**Rules in short.** A node is a classed array element of a diagram's node lists or of a sequence list that owns a term list or sequence list or is a label, and every front panel terminal. `chain` lists `<structure uid>.<frame position>` per enclosing frame, outermost first; a flat sequence frame reports its own component as `frame_of`. `slot` is the position in the node's term list (null for a front panel terminal). The first listed terminal of a signal is called the source; a peer is `[node uid, slot]`. A front panel terminal's type and label come from the `FPHb` heap. A constant is given for a terminal of an `sRN` node that holds a `ConstValue`, read as `read-heap-values --types` does; one whose compact JSON exceeds 8,192 bytes is `reading-too-long`.
+
+**Caps.** Per row 64 terminals, 16 peers, 256 text bytes, 64 frames and the innermost 32 chain components. A page ends before a row that would pass 4,000 listed terminals or 64 constants; the first row is always listed. A page within all the caps can reach 18,606,093 bytes of stdout.
+
+Refusals and exit codes are those of `read-heap-wires`, `heap-sizespec-5` among them; no reason is new. A symlink or other non-regular path is `path-not-regular-file`, exit 1. Both heaps and the type list are read for every page. Unverified: slot as connector index, signal direction, frame and default values, label as callee name, `pair` as the other register side.

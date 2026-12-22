@@ -45,7 +45,8 @@ CONST_LIMITS = (
     "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
     "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
     "names or the version is claimed, and other kinds are not read.")
-LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of kind 8 or 30, or a TypeDef whose "
+LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a String, a Path, a "
+             "Refnum of kind 8 or 30, or a TypeDef whose "
              "inner type is one of these (typedef-layout when the descriptor does not fit) and the body "
              "matches its layout; a Cluster, or a TypeDef whose inner type is a Cluster, is read when every "
              "element is one of these or a Cluster (element-unread when one is not, cluster-layout when the "
@@ -296,7 +297,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-5], self.HEADING)
+        self.assertEqual(headings[-6], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "String", "Path", "layout-mismatch", "body-too-long",
                      "type-not-scalar", "No LabVIEW", "corpus-scale estimate",

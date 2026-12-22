@@ -1121,3 +1121,247 @@ def wires_expected_rows(signals, name, first=0):
                      "terminals_truncated": len(s["terminals"]) > 16, "terminals": terminals,
                      "wire_table": s["wire"]})
     return rows
+
+
+# ---- slice 24 (spec 0321): read-diagram-graph ----
+
+GRAPH_COMMAND = "read-diagram-graph"
+GRAPH_LIMITS = (
+    "No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser's reading of "
+    "heap entries under the listed rules, checked on one family of files. A node is not given a "
+    "primitive or callee name, a slot is not a verified connector index, and source and sink come "
+    "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
+    "stored text, not a verified callee or terminal name. Frame values, default frames and paired "
+    "registers are unverified. No execution order or behaviour is claimed.")
+GRAPH_RULE = {
+    "node": "a classed array element of a diagram's zPlaneList or nodeList, or of a sequenceList, "
+            "that owns a termList or sequenceList or is a label; and every front panel terminal",
+    "order": "rows in the order the termList of each node opens; a node without one, and a front "
+             "panel terminal, at its own entry",
+    "diagram": "the uid of the nearest enclosing diagram; chain lists structure uid and frame "
+               "position, outermost first",
+    "terminal": "a term or fPTerm entry of a node's termList; the slot is its position there",
+    "signal": "the first listed terminal of a signal's first termList is called the source, the "
+              "others sinks",
+    "type": "the typeDesc of the terminal's DCO joined to VCTP through DTHP as read-heap-values "
+            "--types does",
+    "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
+    "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes",
+    "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning"}
+
+
+def graph_argv(path, heap_name, sha=None, *extra):
+    """The arguments of a `read-diagram-graph` call; the hash defaults to the file's sha256."""
+    path = pathlib.Path(path)
+    sha = rsrc.sha256_bytes(path.read_bytes()) if sha is None else sha
+    return [GRAPH_COMMAND, str(path), "--heap", heap_name, "--expect-sha256", sha, *extra]
+
+
+def read_graph(path, heap_name="BDHb", sha=None, *extra):
+    """`(exit code, result)` of `read-diagram-graph` through `cli.main` in this process."""
+    code, out, _ = rsrc.run_main_checked(graph_argv(path, heap_name, sha, *extra), [path])
+    return code, json.loads(out)
+
+
+def graph_stdout(path, heap_name="BDHb", *extra):
+    """`(exit code, stdout text)` of the same call."""
+    code, out, _ = rsrc.run_main_checked(graph_argv(path, heap_name, None, *extra), [path])
+    return code, out
+
+
+def graph_of_bytes(workspace, raw, *extra):
+    """`(exit code, result)` of `read-diagram-graph` on the file bytes `raw`."""
+    return read_graph(workspace.write("synthetic.vi", raw), "BDHb", None, *extra)
+
+
+def _graph_tree(h):
+    """`(entries, definitions)` of heap `h` from `second_parse`, with parent and child links."""
+    entries, stack, defs = [], [], {}
+    for index, e in enumerate(second_parse(h)):
+        if e["scope"] == 2:
+            stack.pop()
+            continue
+        attrs = dict(e["attrs"])
+        n = {"index": index, "offset": e["start"], "tag": e["tag"], "cls": attrs.get(-2),
+             "uid": attrs.get(-3), "body": bytes(e["body"]), "open": e["scope"] == 0,
+             "parent": stack[-1] if stack else None, "kids": []}
+        if stack:
+            stack[-1]["kids"].append(n)
+        entries.append(n)
+        if n["cls"] is not None and n["uid"] is not None:
+            defs.setdefault(n["uid"], n)
+        if n["open"]:
+            stack.append(n)
+    return entries, defs
+
+
+def second_graph(bd, fp):
+    """The second method for slice 24: `(summary, rows)` of the decompressed heaps `bd` and `fp`
+    by the spec's collection rules and tag and class numbers, without `heapread` or `heapgraph`.
+    A row has every key of the command's row; a terminal lacks `type`, `flat_index`, `const`."""
+    from lvagent import heapnames
+
+    entries, defs = _graph_tree(bd)
+    fp_defs = _graph_tree(fp)[1]
+
+    def child(n, tag):
+        return None if n is None else next((k for k in n["kids"] if k["tag"] == tag), None)
+
+    def of_class(n, cls):
+        return None if n is None else next((k for k in n["kids"] if k["cls"] == cls), None)
+
+    def uid_of(n):
+        return None if n is None else n["uid"]
+
+    def number(n):
+        if n is None or not 1 <= len(n["body"]) <= 4:
+            return None
+        return int.from_bytes(n["body"], "big", signed=True)
+
+    def text(n, key):
+        leaf = child(child(n, 270), 3)
+        if leaf is None:
+            return {key: None, key + "_hex": None, key + "_truncated": None}
+        head = leaf["body"][:256]
+        plain = all(b < 128 for b in head)
+        return {key: head.decode("ascii") if plain else None,
+                key + "_hex": None if plain else head.hex(),
+                key + "_truncated": len(leaf["body"]) > 256}
+
+    def element(n):
+        return n["open"] and n["tag"] == -6 and n["cls"] is not None
+
+    def is_node(n):
+        if not element(n):
+            return False
+        if n["cls"] == 22 and n["uid"] is not None:
+            return True
+        if child(n, 268) is None and child(n, 230) is None and n["cls"] != 10:
+            return False
+        p = n["parent"]
+        if p is None:
+            return False
+        return p["tag"] == 230 or (p["tag"] in (303, 164) and p["parent"] is not None
+                                   and p["parent"]["cls"] == 27)
+
+    def order(n):
+        terms = child(n, 268)
+        return n["index"] if terms is None or n["cls"] == 22 else terms["index"]
+
+    nodes = sorted((n for n in entries if is_node(n)), key=order)
+    for n in nodes:
+        n["terms"] = []
+    owners, unowned, duplicates = {}, 0, 0
+    for t in entries:
+        if not (element(t) and t["cls"] in (21, 22) and t["uid"] is not None):
+            continue
+        if t["uid"] in owners:
+            duplicates += 1
+            continue
+        owner, slot = None, None
+        if t["cls"] == 22:
+            owner = t
+        elif t["parent"] is not None and t["parent"]["tag"] == 268 and t["parent"]["parent"]:
+            owner = t["parent"]["parent"]
+            slot = next(k for k, x in enumerate(t["parent"]["kids"]) if x is t)
+        if owner is None or "terms" not in owner:
+            owners[t["uid"]] = None
+            unowned += 1
+        else:
+            owners[t["uid"]] = (owner, slot)
+            owner["terms"].append((t, slot))
+
+    signals = [n for n in entries if element(n) and n["cls"] == 23]
+    uses, unresolved = {}, 0
+    for ordinal, s in enumerate(signals):
+        listed = child(s, 268)
+        refs = [] if listed is None else [k["uid"] for k in listed["kids"]
+                                          if not k["open"] and k["uid"] is not None]
+        for position, uid in enumerate(refs):
+            uses.setdefault(uid, (ordinal, position, refs))
+            unresolved += uid not in owners
+
+    def peer(uid):
+        found = owners.get(uid)
+        return [None, None] if found is None else [found[0]["uid"], found[1]]
+
+    def diagram(n):
+        p = n["parent"]
+        while p is not None and p["cls"] != 27:
+            p = p["parent"]
+        return uid_of(p)
+
+    def chain(n):
+        parts, cur = [], n
+        while cur["parent"] is not None:
+            lst, owner = cur["parent"], cur["parent"]["parent"]
+            if owner is not None and (lst["tag"] == 230
+                                      or (lst["tag"] == 63 and owner["cls"] != 289)):
+                k = next(k for k, x in enumerate(lst["kids"]) if x is cur)
+                parts.append(f"{'?' if owner['uid'] is None else owner['uid']}.{k}")
+            cur = lst
+        frame_of = None
+        p = n["parent"]
+        if p is not None and p["tag"] == 230 and p["parent"] is not None:
+            frame_of, parts = parts[0], parts[1:]
+        return {"chain": "/".join(reversed(parts[:32])), "chain_truncated": len(parts) > 32,
+                "frame_of": frame_of}
+
+    def frames(n):
+        diagrams, sequence = child(n, 63), child(n, 230)
+        if diagrams is not None and n["cls"] != 289:
+            found = [k["uid"] for k in diagrams["kids"]]
+        elif sequence is not None:
+            found = [uid_of(of_class(child(k, 63), 27)) for k in sequence["kids"]]
+        else:
+            return {"frame_count": None, "frames": None}
+        return {"frame_count": len(found), "frames": found[:64]}
+
+    def terminal(t, slot):
+        front = t["cls"] == 22
+        dco = uid_of(child(t, 48))
+        d = None if dco is None else (fp_defs if front else defs).get(dco)
+        i = pair = None
+        if d is not None and not front:
+            if d["cls"] == 98:
+                i = number(child(d, 107))
+            pair = uid_of(child(d, 216))
+            if pair is None:
+                pair = uid_of(child(d, 145))
+        signal = role = None
+        count, peers = 0, []
+        if t["uid"] in uses:
+            signal, position, refs = uses[t["uid"]]
+            role = "source" if position == 0 else "sink"
+            others = refs[1:] if position == 0 else refs[:1]
+            count, peers = len(others), [peer(u) for u in others[:16]]
+        return {"slot": slot, "uid": t["uid"], "dco": dco,
+                "dco_class": None if d is None else heapnames.class_name(d["tag"], d["cls"]),
+                "i": i, "pair": pair, "signal": signal, "role": role, "peer_count": count,
+                "peers": peers}
+
+    rows = []
+    for ordinal, n in enumerate(nodes):
+        default = None
+        if n["cls"] == 44:
+            default = number(child(n, 565))
+        elif n["cls"] == 205:
+            default = number(child(n, 56))
+        if n["cls"] == 22:
+            d = fp_defs.get(uid_of(child(n, 48)))
+            label = text(of_class(child(child(d, 52), 194), 10), "label")
+            selector = text(None, "selector_text")
+        else:
+            label = text(n if n["cls"] == 10 else child(n, 127), "label")
+            selector = text(child(n, 227), "selector_text")
+        rows.append({
+            "node": ordinal, "index": n["index"], "offset": n["offset"], "uid": n["uid"],
+            "class_name": heapnames.class_name(n["tag"], n["cls"]), "diagram": diagram(n),
+            **chain(n), **frames(n), "shown_frame": number(child(n, 46)),
+            "default_frame": default, **label, **selector,
+            "terminal_count": len(n["terms"]), "terminals_truncated": len(n["terms"]) > 64,
+            "terminals": [terminal(t, slot) for t, slot in n["terms"][:64]]})
+    summary = {"nodes": len(nodes), "terminals": len(owners), "signals": len(signals),
+               "unowned_terminals": unowned, "unresolved_refs": unresolved,
+               "duplicate_term_uids": duplicates}
+    return summary, rows

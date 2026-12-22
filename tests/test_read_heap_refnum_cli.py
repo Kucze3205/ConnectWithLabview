@@ -84,8 +84,10 @@ class Refnums(clusters.Clusters):
 
 class Kind8(Refnums):
     def test_f1_the_value_and_the_zero_form(self):
-        got = self.read_each([(refnum(K8), struct.pack(">I", 7)), (refnum(K8), bytes(5))])
-        self.assertEqual(got, [(control(7), None), (control(0, 5), None)])
+        got = self.read_each([(refnum(K8), struct.pack(">I", 7)), (refnum(K8), bytes(5)),
+                              (refnum(K8), b"\xff" * 4)])
+        self.assertEqual(got, [(control(7), None), (control(0, 5), None),
+                               (control(0xFFFFFFFF), None)])
 
     def test_f2_width_mismatch(self):
         bodies = [bytes(3), bytes.fromhex("0000000001"), bytes(6), bytes(257)]
@@ -109,7 +111,7 @@ class Kind30(Refnums):
             "empty body": b"", "4 bytes": bytes(4), "five zeros": bytes(5),
             "n 0": class_body([b"C"], n=0), "n 2": class_body([b"C"], n=2),
             "L 0": raw_block(b""), "L 1": raw_block(b"\x00"), "part length 0": raw_block(b"\x00\x00"),
-            "part overrun": raw_block(b"\x05C\x00"), "last block byte": raw_block(b"\x01C\x01"),
+            "part overrun": raw_block(b"\x02C\x00"), "last block byte": raw_block(b"\x01C\x01"),
             "nonzero pad": struct.pack(">IB", 1, 4) + b"\x02CC\x00" + b"\x00\x00\x01" + bytes(8),
             "nonzero version": class_body([b"C"], version=bytes(7) + b"\x01"),
             "one extra byte": P1 + b"\x00", "one byte short": P1[:-1],
@@ -183,7 +185,7 @@ class TextsAndDocs(Refnums):
 
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], self.HEADING)
+        self.assertEqual(headings[-2], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "control-refnum", "class-refnum", "layout-mismatch", "type-not-scalar",
                      "No LabVIEW"):
