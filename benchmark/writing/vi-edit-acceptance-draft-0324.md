@@ -11,12 +11,15 @@ Each entry replaces `old` (one occurrence on that line of `benchmark/protocol.md
 {"line": 3,
  "old": "current row status in the section `## Reading method: owner acceptance`",
  "new": "rows still open or blocked are listed in the section `## Reading method: owner acceptance`"},
+{"line": 75,
+ "old": "returned REVISE and its finding 1 is open, owner-gated; R17",
+ "new": "returned REVISE; its finding 1 is closed and findings 3-8 are carried; R17"},
 {"line": 136,
  "old": "now with six tasks: WC1, WM1, WM2, WB1, WP1 and `WP2-library-version-text`",
- "new": "now with eight tasks: WC1, WM1, WM2, WB1, WP1, `WP2-library-version-text`, `WM3-vi-i32-constant` and `WM4-vi-primitive-replace`"},
+ "new": "now with eight tasks: WC1, WM1, WM2, WB1, WP1, `WM3-vi-i32-constant`, `WM4-vi-primitive-replace` and `WP2-library-version-text`"},
 {"line": 136,
  "old": "text-only, native validity unexecuted).",
- "new": "text-only, native validity unexecuted). `WM3-vi-i32-constant` (one I32 block-diagram constant) and `WM4-vi-primitive-replace` (one Add-to-Subtract primitive) are offline edits of owner-authored `.vi` originals, native validity unexecuted; they were added after the reviews of the six-task method (#984, #995), and no whole-method review covers them."},
+ "new": "text-only, native validity unexecuted). `WM3-vi-i32-constant` (one I32 block-diagram constant) and `WM4-vi-primitive-replace` (one Add-to-Subtract primitive) are offline edits of owner-authored `.vi` originals, native validity unexecuted; they were added after the reviews of the five-task method (#984, #995), and no whole-method review covers them."},
 {"line": 138,
  "old": "Pinned tree, as of the 0245 bundle (",
  "new": "Pinned tree, as of the VI-edit change 0324 (`benchmark/writing/vi-edit-acceptance-draft-0324.md`: WM3 and WM4 added; the changed tree was not independently reviewed). The tree before it was the 0245 bundle ("},
@@ -35,6 +38,9 @@ Each entry replaces `old` (one occurrence on that line of `benchmark/protocol.md
 {"line": 147,
  "old": "`27832a0e0fd42b8f8a3479f8dff3032b9c50830876710b11b4e518b2997f11e4`",
  "new": "`<SHA:benchmark/lineage.json>`. For WM3 and WM4: `benchmark/sources-vi-edit.json` sha256 `<SHA:benchmark/sources-vi-edit.json>` (it records the sha256 of the two originals, the two key-only references and the authoring records); `benchmark/writing/vi-edit-draft-0321.md` sha256 `<SHA:benchmark/writing/vi-edit-draft-0321.md>`; `benchmark/writing/vi-edit-key-0321.json` sha256 `<SHA:benchmark/writing/vi-edit-key-0321.json>`; `benchmark/writing/vi_edit_check.py` sha256 `<SHA:benchmark/writing/vi_edit_check.py>`; `benchmark/writing/vi_edit_controls.py` sha256 `<SHA:benchmark/writing/vi_edit_controls.py>`; `benchmark/writing/vi-edit-controls-0322.json` sha256 `<SHA:benchmark/writing/vi-edit-controls-0322.json>`; and the parser modules the checker imports (also product code; a change to one requires a new run of the controls, 0 differ, and a repin): `src/lvagent/rsrcread.py` sha256 `<SHA:src/lvagent/rsrcread.py>`; `src/lvagent/heapread.py` sha256 `<SHA:src/lvagent/heapread.py>`; `src/lvagent/heapwires.py` sha256 `<SHA:src/lvagent/heapwires.py>`; `src/lvagent/heapnames.py` sha256 `<SHA:src/lvagent/heapnames.py>`"},
+{"line": 149,
+ "old": "#1032 finding 1 remains owner-gated)",
+ "new": "this refresh closed #1032 finding 1)"},
 {"line": 149,
  "old": "so their hashes differ from those reviewed at `ae878f6e`.",
  "new": "so their hashes differ from those reviewed at `ae878f6e`. The VI-edit change 0324 then changed `method.json` (two task entries, two matrix rows, two lineage-map entries, additional lineage groups, counts), `README.md`, `baseline-addendum.json` (rebuilt), `verify_method.py` (task inventory, additional lineage groups, one control) and `lineage.json` (`scripts/lineage.py` appends the nine owner fixtures in two groups from `benchmark/sources-vi-edit.json`); `build_addendum.py`, `controls.json` and `sources.json` are unchanged. `lineage.json` moves from the `frozen` to the `current` section of `current-pins.json`: the 0245 bundle had changed it while it was listed as frozen (#1085 finding 1)."},
@@ -116,7 +122,7 @@ Each entry replaces `old` (one occurrence on that line of `benchmark/protocol.md
 -    ' #1032 finding 1 is open and owner-gated: lineage.py --check fails on current inputs because the owner-pinned'
 -    ' lineage.json predates dev-case edits (#881/#897/#905); its refresh is bundled into the later protocol.md'
 -    ' acceptance change. Finding 2 is fixed by #1036: lineage.py writes this record into the limitation and the'
-+    ' #1032 finding 1 is closed: the refresh applied by #1084 made lineage.py --check pass; neither that refresh nor'
++    ' #1032 finding 1 is closed: the refresh applied by #1079 made lineage.py --check pass; neither that refresh nor'
 +    ' the later owner-fixture extension was reviewed by #1032. Finding 2 is fixed by #1036: lineage.py writes this record into the limitation and the'
      ' lineage.md summary, so regeneration keeps it (text-only edit; lineage.py and lineage.md are past the reviewed bytes).'
      ' Findings 3-8 are carried: candidates are name-only over the coverage.json denominator and miss renamed-and-edited'
@@ -196,7 +202,7 @@ Each entry replaces `old` (one occurrence on that line of `benchmark/protocol.md
 -                'the owner-accepted lineage.json pins development-case bytes from before #881/#897/#905. Findings 3-8 are open. '
 -                'The lineage.json `status` and `remaining_uncertainty` text predates #1032 and changes only with the '
 -                'owner-gated lineage.json refresh. '
-+                'returned VERDICT REVISE. Finding 1 is closed by the refresh that #1084 applied. Findings 3-8 are open. '
++                'returned VERDICT REVISE. Finding 1 is closed by the refresh that #1079 applied. Findings 3-8 are open. '
 +                'The lineage.json `status` and `remaining_uncertainty` text predates #1032. '
                  'Missing: restricted store, custodian, private/new cases, native structural comparison and tested isolation. '
                  'A method re-review after these findings and owner acceptance are still required; no readiness or product claim.\n\n'
@@ -380,7 +386,7 @@ In this order; a later file may hash an earlier one, never the reverse.
 | 6 | `benchmark/protocol.md` | lines 139, 140, 141, 144, 147, 172, 174, 175 |
 | 7 | `benchmark/preparation.json` | entries for `protocol.md`, `method.json`, `README.md`, `verify_method.py`, `baseline-addendum.json`; new `milestones.tasks` entries for `vi-edit-draft-0321.md`, `vi-edit-key-0321.json`, `vi_edit_check.py`, `vi_edit_controls.py`, `vi-edit-controls-0322.json` |
 | 8 | `benchmark/writing/input-pins.json` | `protected_inputs_sha256` for `lineage.json`, `lineage.md`, `preparation-status.json`, `scripts/lineage.py`, `protocol.md`, `preparation.json` |
-| 9 | `benchmark/writing/current-pins.json` | `current`: `method.json`, `README.md`, `verify_method.py`, `baseline-addendum.json`, `protocol.md`, `preparation.json`, `input-pins.json`, and `lineage.json` moved from `frozen`; new `frozen` entries: `sources-vi-edit.json`, the five VI-edit files, `src/lvagent/{rsrcread,heapread,heapwires,heapnames}.py`, the nine fixture `.vi`, `authoring.md`, `authoring-532.md`, `pins.json` |
+| 9 | `benchmark/writing/current-pins.json` | `current`: `method.json`, `README.md`, `verify_method.py`, `baseline-addendum.json`, `protocol.md`, `preparation.json`, `input-pins.json`, `lineage.json` moved from `frozen`, and new entries for the five VI-edit files and `src/lvagent/{rsrcread,heapread,heapwires,heapnames}.py`; new `frozen` entries: `sources-vi-edit.json`, the nine fixture `.vi`, `authoring.md`, `authoring-532.md`, `pins.json` |
 | 10 | `benchmark/writing/verification.json` | verifier record; nothing pins it |
 
 Parser hashes are taken at apply time because product slices may change `src/`. If a parser module changed since main `a48d5324`, where #1475 ran the controls, run them first; they must report 0 differ.
@@ -395,14 +401,14 @@ Parser hashes are taken at apply time because product slices may change `src/`. 
 | #1085 finding 4 (`protocol.md:3` promises "current row status") | Fixed by the line 3 entry above. |
 | #1050 F2 (two copies of the plan and budget checks) | Stays open: it is a code change to two pinned scripts with differing messages and arms; no VI-edit verdict depends on it. `protocol.md:192` already records it. |
 | Spec N9 | `docs/research/0233-writing-product-spec.md:16`: replace `**Gaps that stay open, quoted**` with `**Gaps that stay open, paraphrased**`. Not applied by the apply task (outside `benchmark/`): a later task of a role that may write `docs/research/` does it. |
-| Lineage finding 1 (#1032) | Already settled: `protocol.md:175` records the refresh and `lineage.py --check` passes on this tree. Stale text is removed by the line 182 and 196 entries and the `lineage.py` diff. |
+| Lineage finding 1 (#1032) | Already settled: `protocol.md:175` records the refresh and `lineage.py --check` passes on this tree. Stale text is removed by the line 75, 149, 182 and 196 entries and the `lineage.py` diff. |
 | `wp2-entry-0242.md:91,112` (`-t .`) | The command fails (`Start directory is not importable`). Script step 5 replaces `discover -s tests -t .` with `discover -s tests`. |
 | #981 finding 2 (repeat records no compared hash) | Fixed by script step 10: `isolated_repeat.stdout_sha256`. |
 | #984 finding 5 (three `pending-preparer-freeze` fields) | Stays open: the values belong to a paired run, none is planned; `protocol.md:161` requires the freeze before one. |
 
 ## Apply order
 
-The apply task needs a role that may write `benchmark/` **and** `tests/`: the `benchmark` role may not write `tests/test_wp1_controls.py` (marked below). `src/` is only read.
+The apply task uses the `benchmark` role, which may write `benchmark/` and `tests/`. `src/` is only read.
 
 1. From the repository root, with `LABVIEW_ENVIRONMENT` set and the licence text the owner gave:
 
@@ -412,7 +418,7 @@ python3 -I -B -c "import re,sys;t=open('benchmark/writing/vi-edit-acceptance-dra
 python3 -I -B "$d/apply.py" . '<OWNER: licence for the fixtures in docs/research/poc/pair/fixtures/>'
 ```
 
-2. The script stops at the first mismatch; it then prints no `applied`. Restore the tree and report the message. Its steps: (1) the two diffs, (2) `sources-vi-edit.json`, (3) `lineage.py`, (4) `method.json`, (5) README, `wp2-entry-0242.md`, addendum, **`tests/test_wp1_controls.py` (not a `benchmark` path)**, (6) `protocol.md`, (7) `preparation.json`, (8) `input-pins.json`, (9) `current-pins.json`, (10) `verification.json`.
+2. The script stops at the first mismatch; it then prints no `applied`. Restore the tree and report the message. Its steps: (1) the two diffs, (2) `sources-vi-edit.json`, (3) `lineage.py`, (4) `method.json`, (5) README, `wp2-entry-0242.md`, addendum, `tests/test_wp1_controls.py`, (6) `protocol.md`, (7) `preparation.json`, (8) `input-pins.json`, (9) `current-pins.json`, (10) `verification.json`.
 
 ```python apply
 """Apply vi-edit-acceptance-draft-0324.md: python3 -I -B apply.py ROOT "LICENCE TEXT"."""
@@ -428,7 +434,7 @@ from pathlib import Path
 root = Path(sys.argv[1]).resolve()
 licence = sys.argv[2].strip()
 BLANK = '<OWNER: licence for the fixtures in docs/research/poc/pair/fixtures/>'
-assert licence and licence != BLANK, 'the owner must give the licence text'
+assert licence != BLANK and len(licence.splitlines()) == 1, 'the owner must give the licence text, on one line'
 assert os.environ.get('LABVIEW_ENVIRONMENT'), 'lineage.py needs LABVIEW_ENVIRONMENT'
 sys.path.insert(0, str(root / 'benchmark/scripts'))
 import sources  # noqa: E402
@@ -495,7 +501,7 @@ M = W + 'method.json'
 ops = json.loads(block('method'))
 text = read(M)
 for old, new in ops['replace']:
-    text = once(text, old, new)
+    text = once(text, old, new.replace(licence, json.dumps(licence, ensure_ascii=False)[1:-1]))
 first, second = ops['entries']
 second = {k: (first[k] if v == '=WM3' else v) for k, v in second.items()}
 
@@ -578,9 +584,10 @@ write(IN, sources.encoded(doc).decode())
 CUR = W + 'current-pins.json'
 doc = json.loads(read(CUR))
 doc['current']['benchmark/lineage.json'] = doc['frozen'].pop('benchmark/lineage.json')
-new = [SIDE, *VI, *PARSERS, *(a['path'] for a in repo['artifacts']), *(r['path'] for r in manifest['provenance']['records'])]
-for path in new:
-    doc['frozen'][path] = {'sha256': sha(path), 'size': (root / path).stat().st_size}
+fixed = [SIDE, *(a['path'] for a in repo['artifacts']), *(r['path'] for r in manifest['provenance']['records'])]
+for section, paths in (('frozen', fixed), ('current', VI + PARSERS)):
+    for path in paths:
+        doc[section][path] = {'sha256': sha(path), 'size': (root / path).stat().st_size}
 for path, value in doc['current'].items():
     if path in CHANGED:
         value.update(sha256=sha(path), size=(root / path).stat().st_size)
@@ -594,6 +601,10 @@ R = W + 'verification.json'
 record = json.loads(read(R))
 record.update(exit_code=0, python=platform.python_version(), checker_sha256=sha(CHECK), stdout=out, stderr='',
               stdout_sha256=sources.sha256(out.encode()), result=json.loads(out))
+record['limits'], count = re.subn(r'refreshed in #\d+ against verify_method\.py sha256 [0-9a-f]{64}',
+                                  'refreshed by change 0324 against verify_method.py sha256 ' + sha(CHECK),
+                                  record['limits'])
+assert count == 1
 repeat = record['isolated_repeat']
 done = subprocess.run([sys.executable, '-I', '-B', '-c', repeat['audit_program'], str(root / CHECK)],
                       cwd='/', env={}, capture_output=True, text=True)
@@ -625,13 +636,13 @@ python3 -B -m unittest discover -s tests
 
 Tried as written on a scratch clone with a test licence text (a review can do the same with any text): every check exited 0; 70 negative controls rejected, 87 checker controls with 0 differ, 1022 tests OK.
 
-4. Follow-ups outside the apply task: the two `docs/research/0233-writing-product-spec.md` edits above; in `src/lvagent/{cli,family,xmltext,xmlread}.py` and `docs/product/cli.md`, add 458 to every `method.json:N` anchor with N of 992 or more (a role that may write those paths does it; no test detects a stale anchor).
+4. Follow-ups outside the apply task: the two `docs/research/0233-writing-product-spec.md` edits above; in `src/lvagent/{cli,family,xmltext,xmlread}.py` and `docs/product/cli.md`, add 458 to every `method.json` line anchor from 992 to 1102, including range ends and the bare `:1075` in `src/lvagent/cli.py:68` and `docs/product/cli.md:201`; no present anchor is higher (a role that may write those paths does it; no test detects a stale anchor).
 
 ## Owner blanks
 
 One blank: `<OWNER: licence for the fixtures in docs/research/poc/pair/fixtures/>`.
 
-It stands in the `sources` block (`license`), the `method` block (`originals[].preservation.license` and `preconditions[0].license` of both tasks, and `missing-license`), and the `protocol` block (line 157). The script puts the given text in all of them. `authoring.md` grants no licence and the repository has no licence file of its own. The owner also confirms that the fixtures may be used as evaluation inputs.
+It stands in the `sources` block (`license`), the `method` block (`preconditions[0].license` and `preservation.license` of both tasks, and the `replace` text for the matrix row `limitation-missing-license`), and the `protocol` block (line 157). The script puts the given text in all of them. `authoring.md` grants no licence and the repository has no licence file of its own. The owner also confirms that the fixtures may be used as evaluation inputs.
 
 ## Gaps
 
@@ -640,5 +651,5 @@ It stands in the `sources` block (`license`), the `method` block (`originals[].p
 - W2 is partly met: parser locators only. One author; the two fixture groups are not independent; development only, with public originals, references, key and edit tools.
 - Offline limits from draft and reviews: a false claim in the free text passes the checker (human review); one flip of an unused deflate bit passes.
 - `vi-edit-draft-0321.md:32` still says no second session checked the key; the key file records the check (#1469). Left as is: this task changes only H1 and H2 there.
-- No review yet covers this draft, its script or the `lineage.py` and `verify_method.py` diffs, and no whole-method review covers WM3 and WM4. Reviewing this draft on a scratch copy is the next step.
-- `dev_cases.py --check` and `check_real_project_0107.py` already fail on the unchanged tree and are not in the list of checks.
+- Review #1486 applied this draft on a scratch copy and its findings are applied here. No whole-method review covers WM3 and WM4.
+- `dev_cases.py --check`, `check_real_project_0107.py` and `check_project_text_writing_0109.py` already fail on the unchanged tree and are not in the list of checks.
