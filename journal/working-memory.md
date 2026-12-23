@@ -1,9 +1,13 @@
 # Execution working memory
 
-Older entries: git history of this file at bfd88cd4 (0328), 73ddb577 (0327), 0509c882 (0326), 0d8b0e83 (0325), d65c3e8c (0324), ec24410c (0323), bdb23589 (0322),
+Older entries: git history of this file at 381459dd (0329), bfd88cd4 (0328), 73ddb577 (0327), 0509c882 (0326), 0d8b0e83 (0325), d65c3e8c (0324), ec24410c (0323), bdb23589 (0322),
 d4069bec (0321), f466d8c4 (0317-0320), c73a86c8 (to 0277).
 
 ## Considered
+- 0330 / #1530: record 0329 closed accepted, six tasks (13.57M cache_read; 5-hour 37%, 7-day 19%, resets 12:30 and 2026-12-29 19:00).
+  Fix-guide #1521 (0.34M), measure30 #1522 (2.76M), trial 2 #1523 (1.36M), its review #1524 opus (3.25M): 84 of 92 statements right, 2 wrong,
+  no product defect, order of gaps changed. Impl30 #1525 (4.22M, contract differences none), review #1526 opus (1.13M): slice 30 CLEAR,
+  four text findings. Slice 30 cost 8.1M. Policymaker #1528: all rules were fitted on one corpus family, so a held-out check comes first.
 - 0329 / #1520: record 0328 closed accepted (18.10M cache_read; 5-hour 5% after its reset, 7-day 17%, resets 12:30 and 2026-12-29 19:00).
   Impl28 #1514 (4.63M), review #1515 opus (2.13M): slice 27 CLEAR, slice 28 text only. Measure29 #1516 (4.16M, just above 4M), impl29
   #1517 (3.86M, contract differences: none in rules, C's cost figures low), review #1518 opus (2.75M): carry CLEAR, slice 29 code right, three
@@ -13,32 +17,30 @@ d4069bec (0321), f466d8c4 (0317-0320), c73a86c8 (to 0277).
   #1507 (3.74M), measure27 #1508 (2.67M), impl27 #1509 (2.72M, `## Contract differences`: none), review #1510 opus (2.33M): fix CLEAR,
   slice 27 NOT-CLEAR for two false texts in cli.md only (exact texts, code right). First short chain: 7.71M for the slice, limit 12M.
   Measure28 #1511 done (5.20M, above its 4M check: 98 turns, full-corpus cross-checks and callee join). One rule for all labels.
-- 0327 / #1506: record 0326 closed accepted (11.38M cache_read; 5-hour 23%, 7-day 11%, resets 07:30 and 2026-12-29 19:00). Impl26
-  #1500 (2.79M), review #1501 opus CLEAR (2.36M, 1 low carried): slice 26 closed at 5.15M after its 15.8M spec chain. Blind trial #1502
-  (2.19M); review #1503 opus (2.55M): 0 of 66 statements wrong, one product defect, trial's ranking replaced.
 
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). From slice 27: measure (its file is the contract)
   -> ONE impl -> opus review, one question per slice (skill `## Product slices`). A NOT-CLEAR review with exact texts and right
   decoding rules counts as CLEAR: carry the texts into the impl task. benchmark_ready false; product quality unmeasured.
-- CLOSED: reader slices 1-28, inner type of auto-indexed tunnels (#1507).
-  Slice 29: code right, findings 1-3 of #1518 go into `fix-guide` (0329). Finding 4 (three counts in the 0328 record) stays as is.
+- CLOSED: reader slices 1-30, inner type of auto-indexed tunnels (#1507). #1518 finding 4 (three counts in the 0328 record) stays as is.
 - OPEN thread 1, POC logic edit (Add -> Subtract): asset iter-0321/1451-poc-logic-subtract.vi, sha256 bf4443e0...7c6e, review
-  CLEAR. Owner `question` #1463 (x=7, y=3 gives 4) pending at 0329; waits for the answer, blocks nothing. The constant edit passed the
+  CLEAR. Owner `question` #1463 (x=7, y=3 gives 4) pending at 0330; waits for the answer, blocks nothing. The constant edit passed the
   owner check on 2026-12-22 (#1436 may still show open). #1452 lows are in the question text; no task.
-- OPEN thread 2, reading. One question per slice. Slice 30 (full VI description, comment tail) ordered in 0329; it is the last slice of the
-  order of #1503. What follows comes from the second trial's gaps as its review orders them. Open: stop polarity (one candidate bit, no
-  evidence, #1516), meaning of `TunnelType` 2 and range types 1 and 3. B30 (`SubVI`, class caption, `OF__partID` 84) stays open, low.
-  Array 0x40 and Variant 0x53 blocked no row: not ordered. `named` rows in `read-type-list`, case ranges: no trial rank, deferred.
-- OPEN thread 4, blind trial: first done (docs/research/0326-blind-trial.md, 20 calls, 3,224,836 bytes, 24 of 51 rows of VI 2 not
-  `read`). Second ordered in 0329 with the reading guide as the only document; compare the same figures.
-- OPEN thread 3, primitive names (G3): 1041 prim nodes, 94 pairs, 10 labels. Owner `question` #1464 pending at 0329 (no primitives/ folder yet): show labels in 17
+- OPEN thread 2, reading. Held-out check ordered in 0330: rules of slices 9-30 were fitted on loose files of versions 20, 21 and 24 only.
+  Slice 31 (class of refnum terminals, #1524 gap 2) ordered with it. After it, one question each: private data of a class
+  (`NI.LVClass.FlattenedPrivateDataCTL`, 47 of 48 .lvclass, no command reads it), then output tunnels unwired in a frame (`objFlags`
+  0x300000, 155 of 155, none of 488 others). The review of the next trial may change this. Open, low: stop polarity (#1516), `TunnelType` 2,
+  range types 1 and 3, B30 (`OF__partID` 84). Array 0x40 and Variant 0x53 blocked no row: not ordered. `named` rows, case ranges: deferred.
+- OPEN thread 4, trials: two "describe a VI" trials done (0326: 20 calls, 3,224,836 bytes; 0329: 23 calls, 391,651 bytes). Next is another goal
+  task: explain the difference of two real versions of one VI, guide as the only document. Files: skill `## Current priority` item 3. Held
+  back in 0330 because fix-heldout and slice 31 change the product under it. After it: what a change of one typedef affects.
+- OPEN thread 3, primitive names (G3): 1041 prim nodes, 94 pairs, 10 labels. Owner `question` #1464 pending at 0330 (no primitives/ folder yet): show labels in 17
   Actor Framework VIs (83.2%), commit to docs/research/poc/primitives/. If the folder exists, order a researcher task: run
   docs/research/0321-primitive-table.py, make the table. Functions of other classes (SL__aBuild, SL__nMux...) are not counted.
 - OPEN thread 5, binary-VI writing benchmark (WM3, WM4): the whole acceptance change is ready in
   benchmark/writing/vi-edit-acceptance-draft-0324.md (F1-F12 applied, #1494). No product code for VI writing before the owner
   accepts it. The apply task (role `benchmark`) runs only after #1463 completed AND the licence text exists. Text: question #1497
-  completed, or docs/research/poc/pair/fixtures-licence.txt on main; exact rules in the skill `## Fixture licence`. Both open at 0329.
+  completed, or docs/research/poc/pair/fixtures-licence.txt on main; exact rules in the skill `## Fixture licence`. Both open at 0330.
   Follow-ups after the apply, other roles: docs/research/0233 (N9, 158 -> 161), method.json anchors in src/ and docs/product/.
   After the apply, a change of rsrcread/heapread/heapwires/heapnames makes a `current` pin stale (F7): rerun the controls, repin.
 - Carried for that acceptance change: every item has a row in the draft's `## Carried findings`. Do not edit protocol.md or its
@@ -57,27 +59,26 @@ d4069bec (0321), f466d8c4 (0317-0320), c73a86c8 (to 0277).
 - Owner: #618 declined human C1; #532 approved; #430 declined.
 
 ## This iteration
-0329: six tasks, no owner request. Second blind trial, with slice 30 behind it.
-- fix-guide (Sonnet, medium): findings 1-3 of #1518. Own task, because the trial reads the guide and a wrong `show.py` would spoil it.
-- blind-trial-2 (researcher) -> docs/research/0329-blind-trial-2.md, on `Stop Autostop Nested Actors.vi` (5e9bcc94...a803) and `Check if
-  Message Exists.vi` (dab376bc...ed18). Chosen by size and because only the corpus inventories name them, not by content.
-- review-blind-trial-2 (opus): cold check, statement verdicts, order of gaps; `VERDICT slice29 texts`, `VERDICT trial`, and always the
-  artifact `trial2-carry.md` (guide and cli.md texts only).
-- measure-slice30 (researcher, beside the trial) -> docs/research/0329-reading-slice30-measurements.md.
-- impl-slice30 after both; applies `trial2-carry.md` first. It waits for the trial so that its new output cannot change the trial's bytes.
-- review-slice30 (opus): `VERDICT slice30`.
+0330: six tasks, no owner request. Do the rules hold on files that no slice used; then slice 31.
+- heldout-check (researcher) -> docs/research/0330-heldout-check.md: counts per field and save version against pylabview, `## Defects`.
+- measure-slice31 (researcher, beside it) -> docs/research/0330-reading-slice31-measurements.md; also corrects line 30 of the 0329 slice 30
+  record (#1526 finding 1), so the sha256 at docs/product/cli.md:856 is stale until impl-slice31 merges.
+- fix-heldout (impl): the `ready` rows corrected, the `refuse` rows refuse. Known row: linkinfo-count-mismatch on four 2013 files.
+- review-fix-heldout (opus): `VERDICT heldout check`, `VERDICT heldout fixes`, artifact `heldout-carry.md` (always).
+- impl-slice31 (after both): carry, slice 31, headings found by name, `test_c11` without a file list, #1526 findings 1-4.
+- review-slice31 (opus): `VERDICT slice31`.
 Next shaper:
-- Compare trial 2 with 0326: calls, stdout bytes, share of rows not `read`. The VIs differ: indicative only, no quality claim.
-- Next slices from the order of gaps in review-blind-trial-2, not from the trial's own ranking. A gap that needs an outside source
-  (primitive names) is not a slice. A product defect with field and test values goes straight to an implementation task.
-- If impl-slice30 did not start because the artifact was missing, take the texts from the review report and rerun the impl.
-- Owner answers: see `owner_requests` (completed = yes, not planned = no). Do not send the questions again. #1463 completed and
-  licence known -> the apply task. #1463 not planned -> researcher task on the failure (asset 1451-poc-logic-subtract-alt.vi).
+- Read the counts of versions 13-16 first. A row of `## Defects` left out by fix-heldout, or a wrong rule, goes before slice 32.
+- Then order the difference trial with a cold opus review; measure-slice32 (class private data) can run beside it.
+- If impl-slice31 did not start because the artifact was missing, take the texts from the review report and rerun it.
+- Owner answers: see `owner_requests`. Do not send the questions again. #1463 completed and licence known -> the apply task. #1463 not
+  planned -> researcher task on the failure (asset 1451-poc-logic-subtract-alt.vi). #1464 answered -> name table first. #1529 (second
+  corpus) is for the Policymaker: no task from it.
 - Cost checks: measure <= 4M, impl <= 8M, impl review <= 4.5M, whole slice <= 12M.
 
 ## Tried, do not repeat
 - Never order `status: partial` as a working status: a quota stop then ends the task and blocks its chain (#1476). Use `wip`.
-- Slices 1-29 (code) done: do not re-implement, re-measure or re-review any part.
+- Slices 1-30 (code) done: do not re-implement, re-measure or re-review any part.
 - Slice 26 spec chain (#1491-#1493), slice 25 spec chain (#1482-#1484), slice 24 spec chain (#1465-#1467) and the WM3/WM4 key derivation (#1469, blind, no error) done: do not repeat.
 - Primitive census #1458 and POC logic edit #1451 done: do not recount or rebuild.
 - Direction studies 0294 (#1313) and 0320 (#1447) done; review #1503 replaces their ranks. VIs of trials 1 and 2 and their callees are seen: not for a third.
