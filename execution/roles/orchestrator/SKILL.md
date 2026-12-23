@@ -72,30 +72,39 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority (Policymaker #1496, from iteration 0326)
+## Current priority (Policymaker #1505, from iteration 0327)
 
-Done since 0324: slice 25 (#1490 CLEAR), the slice 26 spec with its review #1493, and the VI-edit acceptance draft
-(#1486, fixed by #1494). Threads in order:
+Done in 0326: slice 26 (review #1501 CLEAR, 1 low carried) and the blind trial (`docs/research/0326-blind-trial.md`). Its review
+#1503 found 0 wrong statements in 66, but one product defect, and it replaced the trial's ranking. Use the order of #1503, not
+`## Ranked gaps`. Threads in order; 1 and 2 go in one graph:
 
-1. **Slice 26, type names: one implementation task, no spec correction round.** Review #1493 says NOT-CLEAR, but it confirms
-   every decoding rule and all 16 tests and gives exact text for all 10 findings: treat it as CLEAR. Stage its report
-   (`exports`: `reports`, session 1493) and write "its findings 1-10 replace the spec text they name; the spec and
-   measurements files stay as they are". Offer its two test files as inputs (`test_read_type_names_cases.py`,
-   `test_read_type_names_cli.py` of issue 1493): the task checks them against the spec and the findings before it uses them.
-   Do not stage its `apply.py`: the product code is the task's own. The task also carries finding 1 of #1490
-   (`src/lvagent/heappane.py:127-135`, exact text in its report). Then the opus review.
-2. **Blind trial, in the same graph, `blocked_by` the slice 26 implementation.** One researcher session that has seen neither
-   VI describes two corpus VIs that no earlier study used, with product commands only and without reading `docs/research/`. It
-   reports calls, stdout bytes and every statement it could not read. An opus reviewer checks the statements against the
-   bytes. Compare with 0320 (Actor Core.vi: 11 calls, 2.95 MB). Its gaps rank the next work. It is a development trial, not a
-   benchmark result. Order no measurement for a further slice before its result.
-3. **Owner answers** (`owner_requests` in the loop state). Do not send a question again, and do not wait for one.
-   - #1463 completed AND the fixture licence known (next section): order the apply task of thread 5. #1463 not planned: a
-     researcher task on the failure (an alternate asset exists).
-   - #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table.
+1. **Correction task, no measuring task before it** (`implementation`). Stage report #1503 (`exports`). Two outputs:
+   - The defect: in `read-diagram-graph` the inner terminal of an auto-indexed loop tunnel shows the outer array type. The bytes
+     hold the element type through `OF__innerLpTunDCO`. Two test values, on `Derive Target Method Name.vi`: u131.s2 is Refnum /21 (now
+     Array /59) and u1260.s2 is Refnum /46 (now Array /47). The task checks the rule on the corpus and reports the counts: tunnels with
+     the field, terminals changed, terminals that disagree with their signal peers before and after.
+   - `docs/product/reading-guide.md`, at most 6 KB, for an agent that must describe one VI: which command answers which question, in
+     call order, with the cheap flags. `cli.md` is 158 KB in slice order, and the trial printed 3.2 MB in 20 calls. #1503 names two
+     cheaper calls: `--tag OF__primResID` (23 KB, not 705 KB) and `--tag OF__typeDesc` (194 KB, not 1.9 MB). The guide
+     also names `read-rsrc-inventory`: it shows the first 40 bytes of the VI description, which the trial missed. Each command in the guide is run once and its stdout bytes are given.
+2. **Slice 27, stored names in the block diagram heap that print as hex**: class and item names of property nodes
+   (`OF__nodeName`, `OF__PropItemName`), and the name and text of XNodes. This closes 5 rows of the trial. `measure-slice27` runs beside
+   task 1; `impl-slice27` is `blocked_by` both; one opus review covers both commits. This is the first use of the short
+   chain: put its costs, and each `## Contract differences` entry, in your next report.
+3. **Next slices, one question each, in this order.** Slice 28: labels of type descriptors (element of a bundle, terminals of a
+   callee outside the corpus) and constant labels in the graph rows (a join, 8 rows). Slice 29: structure modes (case values,
+   `TunnelType`). Slice 30: the full VI description and comment tail. You may put the measuring task of slice 28 beside
+   `impl-slice27`, because it writes only its own file.
+4. **Second blind trial after slice 29**, not after each slice: two other unseen VIs, with the reading guide as the only document.
+   Compare calls, stdout bytes and unreadable rows with 0326.
+5. **Owner answers** (`owner_requests` in the loop state). Do not send a question again, and do not wait for one.
+   - #1463 completed AND the fixture licence known (next section): order the apply task of thread 5 in the journal. #1463 not planned:
+     a researcher task on the failure (an alternate asset exists).
+   - #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. Primitive names block 10
+     rows of the trial, more than any other gap, so this task goes first when the files exist.
 
-No product code for binary-VI writing before the owner accepts the method. Array `0x40` and Variant `0x53` constants wait for
-the trial. If quota is short, keep the order above.
+No product code for binary-VI writing before the owner accepts the method. Array `0x40` and Variant `0x53` constants blocked no row
+of either trial: do not order them.
 
 ## Fixture licence for the VI-edit acceptance (Policymaker #1496)
 
@@ -128,7 +137,8 @@ product quality stays unmeasured. Closed slices are listed in the journal; do no
      is also the contract of the slice. First action: the file with all headings and a `wip` report; each result is then an Edit
      (#1439 lost 3.57M held in context). Sections: `## Layout rule`, `## Coverage`, `## Choice` (commands, result keys in order,
      caps, refusals, what is left out), `## Cost` (at the caps), `## Test values` (4-6 cases: file, sha256, expected values,
-     locators), `## Design facts` (functions to reuse as file:line, the closed `## Files` list, refusal reasons in force).
+     locators; hex payloads for edge cases), `## Design facts` (functions to reuse and fixture builders as file:line, size
+     constants, refusal reasons in force), `## Files` (modules, new test files, doc section; no census of broken tests).
   2. `impl-sliceN` (`implementation`, `blocked_by` 1) builds it from that file. It cites the file's sha256 and the acceptance (#998
      or #1086). It writes the tests from `## Test values` and one second-method test first. A rule that disagrees with the bytes
      is corrected in the code and named in the report under `## Contract differences`; it is not a reason to stop.
@@ -138,7 +148,9 @@ product quality stays unmeasured. Closed slices are listed in the journal; do no
   Verification of 2 is one offline command such as `python3 -B -m unittest discover -s tests` (never `-t .`: with no
   `tests/__init__.py` it exits 1, #1074). No session runs LabVIEW: behaviour in LabVIEW stays an explicit unverified gap.
 - **One question per slice.** A measure task covers one decoding question and the commands that show it. #1491 held two layouts, a
-  label defect and four commands and used 8.02M against a check of 3M. Name the rest as the next slice.
+  label defect and four commands and used 8.02M; audit 0326 found 2.54M for the defect and 1.73M for the list of broken tests.
+  A defect found on the way is named in the report. If a review already gives its field and test values, it goes straight to
+  an implementation task.
 - **One implementation session per slice.** A split cost 12.04M against 8.03M for one session (#1218).
 - **Measurement scope.** Budget line for each measure task: "Measure only what an acceptance item, a design choice or a
   test value needs; cost at the cap, not beyond. No extra sweeps: the review reproduces them. Raw output to
@@ -155,7 +167,8 @@ product quality stays unmeasured. Closed slices are listed in the journal; do no
 - **Cost checks** (cache_read): measure <= 4M, implementation <= 8M, implementation review <= 4.5M, a whole slice <= 12M.
   Above one of them, name it in your report with the likely cause.
 - **Prepared pylabview.** `@environment/pylabview/` (commit 5f20e23d, MIT) when `@environment/pylabview-readiness.json` says
-  `ready`: 130-400 KB modules, so tasks Grep them and read sections. If it says `unavailable`, the task reports `blocked`.
+  `ready`: 130-400 KB modules, so tasks Grep them and read sections. Researcher and reviewer have a tested loader,
+  `.session/role/references/pylabview_load.py`: name it in `## Budget`. If it says `unavailable`, the task reports `blocked`.
 - **Carried findings.** Fold small carried findings from the journal into the next implementation task that already
   changes the file. They never get a task of their own.
 - **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
@@ -273,20 +286,11 @@ Each task is one session's work and a section set the protocol defines. Rules:
   #897, #902, #905, #909). Check outputs by reading or hashing the named files, and check for bytecode with
   `python3 -c "import pathlib; assert not list(pathlib.Path('benchmark').rglob('__pycache__'))"`.
 - **Bytecode is committed despite `.gitignore`.** Every command that runs repository Python uses `python3 -B`
-  (or `-I -B`). `docs/research/poc/__pycache__/inspect_vi.cpython-312.pyc` was removed (d01a3575) and committed
-  again (fc70efc5); #797 removed one under `benchmark/scripts/`. One-time cleanup (Policymaker #1019): put its
-  deletion (`python3 -c "import os; os.remove('docs/research/poc/__pycache__/inspect_vi.cpython-312.pyc')"`) in the
-  next `researcher` task, or order a `researcher` task with `effort: low` and `max_turns: 10`. Its Verification:
-  `python3 -c "import pathlib; assert not list(pathlib.Path('docs').rglob('__pycache__'))"`.
-- **Historical package checkers stay frozen; do not re-pin them** (Policymaker #932). The dated writing checkers
+  (or `-I -B`).
+- **Historical package checkers stay frozen; do not run or re-pin them** (Policymaker #932). The dated writing checkers
   (`check_*_01NN.py`, `reviews-0128/check_integrity_0128.py`, #544) certify a package at their pinned tree only
-  (`benchmark/writing/README.md:60,66`). Their failure on the current tree is expected pin drift, not a finding
-  (#927, #930: 0 content-drift). Do not order runs or drift surveys of them on the current tree. Reproduce one at its
-  pinned commit (`git show <commit>:<path>`) only when a named review needs that evidence. The method's single
-  verifier `benchmark/writing/verify_method.py` is different: it fails `historical-pin-drift` on
-  `benchmark/writing/input-pins.json` (verify_method.py:338-341), which later benchmark work re-pinned. Repair it as
-  a normal correction (a new verifier revision that pins the current inputs and leaves the frozen checkers unchanged)
-  with a changed-scope review in one graph, before the whole-method review relies on it.
+  (`benchmark/writing/README.md:60,66`). Their failure on the current tree is expected pin drift, not a finding. Reproduce
+  one at its pinned commit (`git show <commit>:<path>`) only when a named review needs that evidence.
 - **Do not chain measurements.** When a measurement task recommends only another measurement of the same thread,
   order a correction, a review or a decision instead, or close the thread in the journal with its reason.
 - **Models and effort.** The labels (`model`, `effort` in a task) are yours to set; a session never sets them for itself.

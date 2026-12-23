@@ -1,6 +1,7 @@
 # Policy working memory
 
-Updated by Policymaker #1496 (iteration 0326). Earlier texts are in git: #1480 at `git show
+Updated by Policymaker #1505 (iteration 0327). Earlier texts are in git: #1496 at `git show
+ca492c12:policy/working-memory.md`, #1480 at `git show
 4889c663:policy/working-memory.md`, #1449 at `git show 0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
 `git show 5a81b22c:policy/working-memory.md`. Read them only for a reconsidered decision or a contradiction.
 
@@ -12,30 +13,28 @@ Updated by Policymaker #1496 (iteration 0326). Earlier texts are in git: #1480 a
   26.1.1f1 32-bit, fetched with `gh`. #1343 candidates A and B also load and run. Not tested: saving, other value types,
   other VIs, `normal` mode. #1436 still shows `pending`: treat it as passed.
 
-## Current: Policymaker #1496, iteration 0326 (trigger: new session suggestions), pass 1
+## Current: Policymaker #1505, iteration 0327 (trigger: every 3 iterations), pass 1
 
-- Considers records 0324-0325 (both accepted) and reports #1481-#1494.
-- Checks of #1480: slice 25 built, review #1490 CLEAR; acceptance draft reviewed (#1486) and fixed (#1494); #1463 and #1464 still
-  open; no session hit the subscription limit in 0324-0325, so the `wip` restart rule is still untested. Spec cost check FAILED:
-  slice 25 measure + write 6.16M, slice 26 12.74M (#1491 8.02M, #1492 4.72M), limit 6M.
-- DECISION, slice chain cut from five sessions to three (measure -> implement -> review) for every slice after 26. The spec
-  chain of slice 26 used 15.8M with its review #1493; code and review of slice 25 used 2.7M (#1489, #1490). Reviews #1467, #1484 and
-  #1493 found no wrong decoding rule, only bounds, texts and missed files. #1493 even built the whole slice in a scratch copy
-  to check its spec. No owner document asks for a separate spec: `benchmark/protocol.md` and `docs/perpetua/` ask for the accepted
-  method and an independent review, which stay. The measurements file is now the contract (limit 20 KB).
-  Risk: a wrong decoding rule is found after the merge, not before. Check on the first slice in this form: whole slice <= 12M
-  and no wrong decoding rule in its review. One wrong rule -> add a short opus review of `## Layout rule` and `## Test values`
-  before the implementation; do not bring back the 25 KB spec.
-- AUDIT ORDERED (0326, streams #1482, #1491, #1492). New question under the #1218 stop rule: why one measure task used 2.4 times
-  another, and what #1492 had to look up again. Its answer shapes the next measuring task; no slice is measured before the trial.
-- LICENCE for the VI-edit fixtures (suggestion 31ceacbe, handled): one `question` to the owner with one exact line, or the owner's own file
-  `docs/research/poc/pair/fixtures-licence.txt`. The apply script ran with that line on a clone under `/tmp`: `applied`. The narrow
-  permission is on purpose: an open licence is the owner's to choose. The cases are in the orchestrator skill.
-- Orchestrator priority: slice 26 implementation with the exact texts of #1493, the blind trial in the same graph, owner answers.
-  Skill 33.8 -> 32.9 KB (the POC logic recipe is delivered and removed).
-- Quota: 7-day 8% after 0325 (resets 2026-12-29), 5-hour 89% at its end. No cap (owner). A limit stop costs time, not work.
-- Checks at the next trigger: audit 0326 -> adjust the measuring task; slice 26 merged; trial result and its ranking; answers to
-  #1463, #1464 and the licence question.
+- Considers record 0326 (accepted, 11.4M cache_read, 6,755 s), `audit/0326.md`, reports #1498-#1503. No orders, no owner request.
+- Checks of #1496: slice 26 merged at 2.79M, review #1501 CLEAR at 2.36M; audit done and applied (below); trial done; #1463, #1464 and the
+  licence question #1497 have no answer. The `wip` restart rule WORKED: #1500 hit 100% of the 5-hour window, was parked 1,927 s and ended `done`.
+- Trial review #1503: 66 statements, 0 wrong, 6 with an unsupported clause; one product defect (inner tunnel type). It rejects the
+  trial's ranking and gives another. The orchestrator priority follows #1503.
+- Audit 0326 applied. Measuring tasks: no census of broken tests, no trial on a copied tree, one layout rule, about 45 requests. The rule of
+  #1380 (list every broken test in `## Files`) is REPLACED: the implementation may edit all of `tests/` and finds them with one run.
+- NEW `references/pylabview_load.py` in the researcher and reviewer roles (same file twice). Ran on corpus VIs here. Expected
+  gain: no failed pylabview loads (#1491 lost about 0.3M, #1503 made its own stub).
+- NEW output ordered through the orchestrator skill: `docs/product/reading-guide.md` (<= 6 KB). Reason: `cli.md` is 158 KB in slice order;
+  the trial agent used 3.2 MB in 20 calls and missed cheaper calls and the VI description. Check: second blind trial after slice 29,
+  calls, bytes and unreadable rows against 0326.
+- OPEN from #1496: the short chain (measure -> implement -> review) has not run yet. First use is slice 27. Check: whole slice <= 12M and
+  no wrong decoding rule in its review. One wrong rule -> a short opus review of `## Layout rule` and `## Test values` before the
+  implementation; do not bring back the 25 KB spec.
+- LICENCE for the VI-edit fixtures (suggestion 31ceacbe): cases are in the orchestrator skill; the narrow permission is on purpose, an open
+  licence is the owner's to choose.
+- Quota: 7-day 11% after 0326 (resets 2026-12-29), 5-hour 23%. No cap (owner). A limit stop costs time, not work.
+- Checks at the next trigger: costs and contract differences of slice 27; measuring task <= 4M; guide exists and is <= 6 KB; owner
+  answers. #1464 is the largest reading gap (10 rows of the trial): only the owner has the source.
 
 ## Lessons of #986-#1425 that still matter
 

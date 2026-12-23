@@ -31,6 +31,9 @@ in `.session/artifacts/` before opening author controls, observations, reports o
 task requires. If results appear early, record that exposure and preserve the initial observations.
 Assess current technical behavior separately from historical process or blind-review claims.
 
+For a second reading of VI bytes, `.session/role/references/pylabview_load.py` loads the prepared pylabview; its docstring
+shows how. It is a second parser, not an oracle for LabVIEW's meaning.
+
 1. Resolve the task's pinned baseline and candidate commits and specification from staged
    inputs. Confirm the intended diff and reviewed tree. If inputs are missing or the diff
    is unexpectedly empty, report what is needed; do not invent a specification.
