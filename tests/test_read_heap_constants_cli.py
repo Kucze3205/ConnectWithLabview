@@ -446,7 +446,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-12], self.HEADING)
+        self.assertEqual(headings[-13], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "OF__ConstValue", "reading", "reading_reason", "type-not-scalar",
@@ -539,6 +539,9 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         modes = REPO / "tests" / "test_read_diagram_graph_modes.py"
         s += _count(modes, with_set_up_class=True)
         f += _count(modes, built_only=True)
+        texts = REPO / "tests" / "test_read_diagram_graph_texts.py"
+        s += _count(texts, with_set_up_class=True)
+        f += _count(texts, built_only=True)
         self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
         ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
         self.assertEqual(ran, 865 + f)

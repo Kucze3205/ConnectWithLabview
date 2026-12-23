@@ -460,7 +460,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-8], self.HEADING)
+        self.assertEqual(headings[-9], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("read-heap-wires", "indent=2", "6,800,000", "3,200,000", "2,000,000",
                      "16 terminals", "64 hex bytes", "No LabVIEW was run", "a byte rule",

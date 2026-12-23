@@ -578,11 +578,18 @@ def build_parser():
     p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
                    help="sha256 the file must have")
     p.add_argument("--offset", type=_paging_arg(0), default=0,
-                   help="index of the first node to return (default 0)")
+                   help="index of the first node, with --texts of the first comment, to return "
+                        "(default 0)")
     p.add_argument("--limit", type=_paging_arg(1, heapgraph.MAX_LIMIT),
                    default=heapgraph.DEFAULT_LIMIT,
-                   help=f"nodes per page, 1 to {heapgraph.MAX_LIMIT} (default "
-                        f"{heapgraph.DEFAULT_LIMIT})")
+                   help=f"nodes, with --texts comments, per page, 1 to {heapgraph.MAX_LIMIT} "
+                        f"(default {heapgraph.DEFAULT_LIMIT})")
+    p.add_argument("--texts", action="store_true",
+                   help="instead of the nodes, list the whole VI description and the whole "
+                        "diagram comments")
+    p.add_argument("--text-offset", type=_paging_arg(0), default=None,
+                   help=f"with --texts: first byte of each text to return (default 0; "
+                        f"{heapgraph.TEXT_WINDOW} bytes per call)")
     p = sub.add_parser("read-connector-pane",
                        help="list the connected connector pane slots of a binary .vi/.vim/.ctl "
                             "file with label, type and direction, a byte rule, not LabVIEW's "
@@ -633,6 +640,8 @@ def main(argv=None):
         argv = sys.argv[1:]
     try:
         args = build_parser().parse_args(argv)
+        if getattr(args, "text_offset", None) is not None and not args.texts:
+            raise _UsageError("--text-offset needs --texts")
     except _UsageError as exc:
         if argv and argv[0] in READ_COMMANDS:
             result, code = xmlread._finish(
@@ -677,7 +686,7 @@ def main(argv=None):
             elif args.command in GRAPH_COMMANDS:
                 result, code = heapgraph.read_diagram_graph(
                     args.command, args.file, args.heap, args.expect_sha256, args.offset,
-                    args.limit)
+                    args.limit, args.texts, args.text_offset or 0)
             elif args.command in PANE_COMMANDS:
                 result, code = heappane.read_connector_pane(
                     args.command, args.file, args.expect_sha256, args.offset, args.limit)

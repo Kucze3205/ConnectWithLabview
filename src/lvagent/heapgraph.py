@@ -23,6 +23,8 @@ PEER_LIMIT = 16
 TEXT_LIMIT = 256
 LABEL_LIMIT = 128  # bytes of a terminal label
 NAME_PART = 16  # OF__partID of the name label of a front panel object
+TEXT_WINDOW = 4096  # bytes of one whole VI description or diagram comment (`--texts`)
+PAGE_TEXT_LIMIT = 16384  # comment window bytes on one `--texts` page
 FRAME_LIMIT = 64
 CHAIN_LIMIT = 32
 PAGE_TERMINAL_LIMIT = 4000
@@ -259,16 +261,16 @@ def _bytes_keys(body, key):
             key + "_truncated": len(body) > TEXT_LIMIT}
 
 
-def _label_keys(label, key="label"):
-    """The keys `key`, `key_hex`, `key_bytes`, `key_truncated` of the type label or case string
-    bytes `label`, all None without one."""
+def _label_keys(label, key="label", limit=LABEL_LIMIT, start=0):
+    """The keys `key`, `key_hex`, `key_bytes`, `key_truncated` of the window of `limit` bytes at
+    `start` of the stored bytes `label`, all None without one."""
     if label is None:
         return dict.fromkeys((key, key + "_hex", key + "_bytes", key + "_truncated"))
-    head = bytes(label[:LABEL_LIMIT])
+    head = bytes(label[start:start + limit])
     ascii_text = head.isascii()
     return {key: head.decode("ascii") if ascii_text else None,
             key + "_hex": None if ascii_text else head.hex(),
-            key + "_bytes": len(label), key + "_truncated": len(label) > LABEL_LIMIT}
+            key + "_bytes": len(label), key + "_truncated": len(label) > start + limit}
 
 
 def _second_string(blob):
@@ -418,8 +420,41 @@ def _row(ordinal, node, fp_defs, case_values):
             "terminals_truncated": len(node.terms) > TERMINAL_LIMIT, "terminals": []}
 
 
-def graph(raw, heap, offset, limit):
-    """The `diagram_graph` object of a successful read; raises `rsrcread.Refusal`."""
+def _description(raw, blocks, start):
+    """`vi_description`: the text of the first `STRG` block, nulls when absent or unusable."""
+    found = [b for b in blocks if b["type"] == "STRG"]
+    offset = body = None
+    if found:
+        payload = raw[found[0]["offset"]:found[0]["offset"] + found[0]["length"]]
+        size = int.from_bytes(payload[:4], "big")
+        if len(payload) >= 4 and size <= len(payload) - 4:
+            offset, body = found[0]["offset"] + 4, payload[4:4 + size]
+    return {"strg_blocks": len(found), "offset": offset,
+            **_label_keys(body, "text", TEXT_WINDOW, start)}
+
+
+def _comments(nodes, offset, limit, start):
+    """The page of the `SL__label` entries of the ordered `nodes`."""
+    found = [(ordinal, e) for ordinal, e in enumerate(nodes) if e.cls == "SL__label"]
+    entries, listed = [], 0
+    for ordinal, node in found[offset:offset + limit]:
+        rec = node.kid("OF__textRec")
+        body = _body(None if rec is None else rec.kid("OF__text"))
+        window = 0 if body is None else len(body[start:start + TEXT_WINDOW])
+        if entries and listed + window > PAGE_TEXT_LIMIT:
+            break
+        listed += window
+        entries.append({"node": ordinal, "uid": node.uid, "diagram": node.diag,
+                        **_label_keys(body, "text", TEXT_WINDOW, start)})
+    following = offset + len(entries)
+    return {"total_comments": len(found), "offset": offset, "limit": limit,
+            "returned": len(entries),
+            "next_offset": following if following < len(found) else None, "entries": entries}
+
+
+def graph(raw, heap, offset, limit, texts=False, text_offset=0):
+    """The `diagram_graph` object of a successful read; raises `rsrcread.Refusal`. With `texts`
+    it holds the VI description and the diagram comments instead of the node listing."""
     _, blocks = rsrcread.parse(raw)
     read = {}
     for name in (heap, "FPHb"):
@@ -434,6 +469,15 @@ def graph(raw, heap, offset, limit):
     fp_block, _, (fp_defs, *_rest) = read["FPHb"]
 
     nodes = sorted((e for e in cands if _is_node(e)), key=_order)
+    selected = {k: block[k] for k in ("type", "id", "offset", "length")}
+    compression = {"algorithm": "zlib", "declared_size": declared,
+                   "compressed_length": block["length"] - 4}
+    if texts:
+        return {"selected": heap, "block": selected, "compression": compression,
+                "text_offset": text_offset, "text_limit": TEXT_WINDOW,
+                "page_text_limit": PAGE_TEXT_LIMIT,
+                "vi_description": _description(raw, blocks, text_offset),
+                "comments": _comments(nodes, offset, limit, text_offset)}
     for node in nodes:
         node.terms = []
     owners = {}  # terminal uid -> (owner or None, slot)
@@ -553,11 +597,10 @@ def graph(raw, heap, offset, limit):
     following = offset + len(rows)
     return {
         "selected": heap,
-        "block": {k: block[k] for k in ("type", "id", "offset", "length")},
+        "block": selected,
         "front_panel_block": {k: fp_block[k] for k in ("type", "id", "offset", "length")},
         "save_versions": rsrcread.save_versions(raw, blocks),
-        "compression": {"algorithm": "zlib", "declared_size": declared,
-                        "compressed_length": block["length"] - 4},
+        "compression": compression,
         "framing": framing,
         "names": {"source": heapnames.SOURCE, "source_file": heapnames.SOURCE_FILE,
                   "source_sha256": heapnames.SOURCE_SHA256, "note": heapwires.NAMES_NOTE},
@@ -586,7 +629,8 @@ def new_graph_result(command, path=None):
     return result
 
 
-def read_diagram_graph(command, path, heap, expect_sha256, offset=0, limit=DEFAULT_LIMIT):
+def read_diagram_graph(command, path, heap, expect_sha256, offset=0, limit=DEFAULT_LIMIT,
+                       texts=False, text_offset=0):
     """Run `read-diagram-graph` on the file `path`; see the check order of the spec."""
     result = new_graph_result(command, path)
     try:
@@ -615,7 +659,7 @@ def read_diagram_graph(command, path, heap, expect_sha256, offset=0, limit=DEFAU
         return xmlread._finish(result, "original-hash",
                                f"file sha256 {result['sha256']} != expected {expect_sha256}")
     try:
-        result["diagram_graph"] = graph(data, heap, offset, limit)
+        result["diagram_graph"] = graph(data, heap, offset, limit, texts, text_offset)
     except rsrcread.Refusal as refusal:
         return xmlread._finish(result, refusal.reason, refusal.message)
     result["status"] = "read"
