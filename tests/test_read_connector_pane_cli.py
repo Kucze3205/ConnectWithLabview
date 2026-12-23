@@ -233,9 +233,9 @@ class Fix(hs.HeapWorkspace, unittest.TestCase):
     def test_f9_docs(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-4], "## Reading slice 25: connector pane")
-        self.assertEqual(headings[-5], "## Reading slice 24: diagram graph")
-        section = text[text.index(headings[-4]):]
+        self.assertEqual(headings[-5], "## Reading slice 25: connector pane")
+        self.assertEqual(headings[-6], "## Reading slice 24: diagram graph")
+        section = text[text.index(headings[-5]):]
         self.assertIn(USAGE, section)
         self.assertIn(hs.PANE_LIMITS, section.splitlines())
 

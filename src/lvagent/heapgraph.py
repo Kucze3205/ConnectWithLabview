@@ -30,6 +30,9 @@ PAGE_CONSTANT_LIMIT = 64
 CONST_JSON_LIMIT = 8192
 ITEM_NAME_LIMIT = 8
 PAGE_ITEM_NAME_LIMIT = 512
+CASE_RANGE_LIMIT = 64
+CASE_STRING_LIMIT = 64
+PAGE_CASE_VALUE_LIMIT = 512  # listed case ranges plus listed case strings
 
 LIMITS = (
     "No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser's reading of "
@@ -38,7 +41,7 @@ LIMITS = (
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
     "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
     "the terminal's VCTP type descriptor, the stored name of a type, which for a subVI terminal "
-    "normally but not always equals the callee's terminal name. Frame values, default frames and paired "
+    "normally but not always equals the callee's terminal name. Frame values, default frames, tunnel modes and paired "
     "registers are unverified. No execution order or behaviour is claimed. Node, method, XNode and "
     "item names are stored bytes, not what LabVIEW displays; XNode text is read for Error Ring only.")
 RULE = {
@@ -61,20 +64,34 @@ RULE = {
              "flat_index (the nested one of a typedef), the first 128 bytes, at an offset computed "
              "from the type code: for a constant it matched the heap name label in the corpus, for "
              "a subVI terminal it normally, not always, equals the callee's terminal name",
+    "case_values": "of an SL__select, from OF__SelectRangeArray32, or 64 when that is empty: "
+                   "ranges are [frame, start, end, start_type, end_type] as stored, frame a "
+                   "position in frames; for a string selector start and end are positions in "
+                   "strings; range types are not interpreted; a frame without a range is the "
+                   "default, default_frame null reading as 0",
+    "tunnel": "of an SL__lpTun DCO: type is OF__TunnelType as stored, null when absent; 1 was "
+              "auto-indexing in every corpus case, 2 is not named; conditional is "
+              "OF__IsConditional",
     "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning",
 }
 
-_LISTS = frozenset(("OF__termList", "OF__diagramList", "OF__sequenceList", "OF__propList"))
+_RANGE_ARRAYS = ("OF__SelectRangeArray32", "OF__SelectRangeArray64")
+_STRING_ARRAY = "OF__SelectStringArray"
+_RANGE_FIELDS = ("OF__diagramIdx", "OF__start", "OF__end", "OF__startRangeType",
+                 "OF__endRangeType")
+_LISTS = frozenset(("OF__termList", "OF__diagramList", "OF__sequenceList", "OF__propList",
+                    _STRING_ARRAY, *_RANGE_ARRAYS))
 _WANTED = _LISTS | frozenset((
     "OF__textRec", "OF__text", "OF__label", "OF__selString", "OF__dco", "OF__i", "OF__rsrDCO",
     "OF__mate", "OF__typeDesc", "OF__dIdx", "OF__SelectDefaultCase", "OF__defaultDiag",
     "OF__ConstValue", "OF__ddo", "OF__partsList", "OF__partID", "OF__innerLpTunDCO",
-    "OF__nodeName", "OF__methName", "OF__displayName", "OF__StateData", "OF__PropItemName"))
+    "OF__nodeName", "OF__methName", "OF__displayName", "OF__StateData", "OF__PropItemName",
+    "OF__TunnelType", "OF__IsConditional", *_RANGE_FIELDS))
 
 
 class _Entry:
     """One kept entry; `kids` holds the first direct child per wanted name."""
-    __slots__ = ("index", "offset", "name", "cls", "uid", "body", "kids", "items", "count",
+    __slots__ = ("index", "offset", "name", "cls", "uid", "body", "size", "kids", "items", "count",
                  "diag", "chain", "step", "in_sequence", "terms")
 
     def kid(self, name):
@@ -102,7 +119,7 @@ def _collect(h):
     defs, cands, terminals, signals = {}, [], [], []
     stack = []
     count, depth_max, end = 0, 0, 4
-    for (index, start, end, depth, scope, tag, _form, name, _size, pairs, body) in heapread.walk(h):
+    for (index, start, end, depth, scope, tag, _form, name, size, pairs, body) in heapread.walk(h):
         count = index + 1
         if depth > depth_max:
             depth_max = depth
@@ -130,14 +147,18 @@ def _collect(h):
             if parent is not None and parent.items is not None:
                 if parent.name == "OF__sequenceList":
                     parent.items.append(None)
-                elif parent.name == "OF__propList":
+                elif parent.name == "OF__propList" or parent.name in _RANGE_ARRAYS:
                     if name == "SL__arrayElement":
                         parent.items.append(None)
+                elif parent.name == _STRING_ARRAY:
+                    if name == "SL__arrayElement":
+                        parent.items.append(bytes(body or b""))
                 elif parent.name == "OF__diagramList" or uid is not None:
                     parent.items.append(uid)
             continue
         e = _Entry()
         e.index, e.offset, e.name, e.cls, e.uid, e.body = index, start, name, cls, uid, body
+        e.size = size
         e.kids = e.terms = e.diag = e.chain = e.step = None
         e.items = [] if name in _LISTS else None
         e.count = 0
@@ -156,8 +177,11 @@ def _collect(h):
                 if cls == "SL__diag":
                     parent.add_kid("diag class", e)
             elif (parent.name == "OF__sequenceList"
-                  or (parent.name == "OF__propList" and name == "SL__arrayElement")):
+                  or ((parent.name == "OF__propList" or parent.name in _RANGE_ARRAYS)
+                      and name == "SL__arrayElement")):
                 parent.items.append(e)
+            elif parent.name == _STRING_ARRAY and name == "SL__arrayElement":
+                parent.items.append(bytes(body or b"") if scope == "leaf" else None)
             elif parent.name == "OF__termList" and scope == "leaf" and uid is not None:
                 parent.items.append(uid)
             if (name == "OF__sequenceList"
@@ -235,15 +259,16 @@ def _bytes_keys(body, key):
             key + "_truncated": len(body) > TEXT_LIMIT}
 
 
-def _label_keys(label):
-    """The terminal keys of the type label bytes `label`, all None without one."""
+def _label_keys(label, key="label"):
+    """The keys `key`, `key_hex`, `key_bytes`, `key_truncated` of the type label or case string
+    bytes `label`, all None without one."""
     if label is None:
-        return dict.fromkeys(("label", "label_hex", "label_bytes", "label_truncated"))
+        return dict.fromkeys((key, key + "_hex", key + "_bytes", key + "_truncated"))
     head = bytes(label[:LABEL_LIMIT])
     ascii_text = head.isascii()
-    return {"label": head.decode("ascii") if ascii_text else None,
-            "label_hex": None if ascii_text else head.hex(),
-            "label_bytes": len(label), "label_truncated": len(label) > LABEL_LIMIT}
+    return {key: head.decode("ascii") if ascii_text else None,
+            key + "_hex": None if ascii_text else head.hex(),
+            key + "_bytes": len(label), key + "_truncated": len(label) > LABEL_LIMIT}
 
 
 def _second_string(blob):
@@ -282,6 +307,34 @@ def _item_names(d):
              for element in listed.items[:ITEM_NAME_LIMIT]]
     return {"item_name_count": count, "item_names": names,
             "item_names_truncated": count > ITEM_NAME_LIMIT}
+
+
+def _case_values(node):
+    """The row key `case_values`, None unless `node` is a case structure with a range array."""
+    arrays = [node.kid(name) for name in _RANGE_ARRAYS]
+    if node.cls != "SL__select" or all(array is None for array in arrays):
+        return None
+    ranges = next((array.items for array in arrays if array is not None and array.items), [])
+    listed = node.kid(_STRING_ARRAY)
+    strings = [] if listed is None else listed.items
+    return {"range_count": len(ranges),
+            "ranges": [[_int(element.kid(name), 8)
+                        if element is not None and element.cls == "SL__SelectorRange" else None
+                        for name in _RANGE_FIELDS] for element in ranges[:CASE_RANGE_LIMIT]],
+            "ranges_truncated": len(ranges) > CASE_RANGE_LIMIT,
+            "string_count": len(strings),
+            "strings": [_label_keys(body, "text") for body in strings[:CASE_STRING_LIMIT]],
+            "strings_truncated": len(strings) > CASE_STRING_LIMIT}
+
+
+def _tunnel(d):
+    """The terminal key `tunnel` of the DCO definition `d`, None unless it is a loop tunnel."""
+    if d is None or d.cls != "SL__lpTun":
+        return None
+    flag = d.kid("OF__IsConditional")
+    # a Boolean held by the size code of a header without a body
+    conditional = False if flag is None else {7: True, 0: False}.get(flag.size)
+    return {"type": _int(d.kid("OF__TunnelType")), "conditional": conditional}
 
 
 def _dco(term, defs, fp_defs):
@@ -339,7 +392,7 @@ def _chain(node):
     return "/".join(reversed(parts)), truncated, frame_of
 
 
-def _row(ordinal, node, fp_defs):
+def _row(ordinal, node, fp_defs, case_values):
     chain, truncated, frame_of = _chain(node)
     frame_count, frames = _frames(node)
     default = None
@@ -360,7 +413,7 @@ def _row(ordinal, node, fp_defs):
             "class_name": node.cls or None, "diagram": node.diag, "chain": chain,
             "chain_truncated": truncated, "frame_of": frame_of, "frame_count": frame_count,
             "frames": frames, "shown_frame": _int(node.kid("OF__dIdx")),
-            "default_frame": default, **label, **selector, **_names(node),
+            "default_frame": default, "case_values": case_values, **label, **selector, **_names(node),
             "terminal_count": len(node.terms),
             "terminals_truncated": len(node.terms) > TERMINAL_LIMIT, "terminals": []}
 
@@ -410,7 +463,7 @@ def graph(raw, heap, offset, limit):
         return [None, None] if owner is None else [owner.uid, slot]
 
     rows, typed, constants = [], [], []  # the requests for attach_types with their targets
-    listed_terminals = listed_constants = listed_names = 0
+    listed_terminals = listed_constants = listed_names = listed_values = 0
     for ordinal in range(offset, len(nodes)):
         if len(rows) >= limit:
             break
@@ -420,14 +473,19 @@ def graph(raw, heap, offset, limit):
         dcos = [_dco(term, defs, fp_defs) for term, _slot in shown]
         items = [_item_names(d) for _uid, d in dcos]
         named = sum(len(item["item_names"] or ()) for item in items)
+        case_values = _case_values(node)
+        valued = 0 if case_values is None else (len(case_values["ranges"])
+                                               + len(case_values["strings"]))
         if rows and (listed_terminals + len(shown) > PAGE_TERMINAL_LIMIT
                      or listed_constants + found > PAGE_CONSTANT_LIMIT
-                     or listed_names + named > PAGE_ITEM_NAME_LIMIT):
+                     or listed_names + named > PAGE_ITEM_NAME_LIMIT
+                     or listed_values + valued > PAGE_CASE_VALUE_LIMIT):
             break
         listed_terminals += len(shown)
         listed_constants += found
         listed_names += named
-        row = _row(ordinal, node, fp_defs)
+        listed_values += valued
+        row = _row(ordinal, node, fp_defs, case_values)
         for (term, slot), (dco, d), item in zip(shown, dcos, items):
             front = term.cls == "SL__fPTerm"
             dco_class = None if d is None else d.cls or None
@@ -450,7 +508,8 @@ def graph(raw, heap, offset, limit):
                     peers = [peer(uid) for uid in refs[1:PEER_LIMIT + 1]]
                 else:
                     role, count, peers = "sink", 1, [peer(refs[0])]
-            out = {"slot": slot, "uid": term.uid, "dco": dco, "dco_class": dco_class, **item,
+            out = {"slot": slot, "uid": term.uid, "dco": dco, "dco_class": dco_class,
+                   "tunnel": _tunnel(d), **item,
                    "type": None, "flat_index": None, **_label_keys(None), "const": None, "i": i, "pair": pair,
                    "signal": signal_ordinal, "role": role, "peer_count": count, "peers": peers}
             row["terminals"].append(out)
@@ -514,7 +573,9 @@ def graph(raw, heap, offset, limit):
                   "labels_unread": labels_unread, "frame_limit": FRAME_LIMIT,
                   "chain_limit": CHAIN_LIMIT, "page_terminal_limit": PAGE_TERMINAL_LIMIT,
                   "page_constant_limit": PAGE_CONSTANT_LIMIT, "item_name_limit": ITEM_NAME_LIMIT,
-                  "page_item_name_limit": PAGE_ITEM_NAME_LIMIT, "nodes": rows},
+                  "page_item_name_limit": PAGE_ITEM_NAME_LIMIT,
+                  "case_range_limit": CASE_RANGE_LIMIT, "case_string_limit": CASE_STRING_LIMIT,
+                  "page_case_value_limit": PAGE_CASE_VALUE_LIMIT, "nodes": rows},
     }
 
 

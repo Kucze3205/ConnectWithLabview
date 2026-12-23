@@ -28,16 +28,18 @@ SUMMARY_KEYS = ["nodes", "terminals", "signals", "unowned_terminals", "unresolve
 PAGE_KEYS = ["total_nodes", "offset", "limit", "returned", "next_offset", "terminal_limit",
              "peer_limit", "text_limit", "label_limit",
              "labels_unread", "frame_limit", "chain_limit", "page_terminal_limit",
-             "page_constant_limit", "item_name_limit", "page_item_name_limit", "nodes"]
+             "page_constant_limit", "item_name_limit", "page_item_name_limit",
+             "case_range_limit", "case_string_limit", "page_case_value_limit", "nodes"]
 ROW_KEYS = ["node", "index", "offset", "uid", "class_name", "diagram", "chain", "chain_truncated",
-            "frame_of", "frame_count", "frames", "shown_frame", "default_frame", "label",
+            "frame_of", "frame_count", "frames", "shown_frame", "default_frame", "case_values",
+            "label",
             "label_hex", "label_truncated", "selector_text", "selector_text_hex",
             "selector_text_truncated", "node_name", "node_name_hex", "node_name_truncated",
             "method_name", "method_name_hex", "method_name_truncated", "xnode_name",
             "xnode_name_hex", "xnode_name_truncated", "xnode_text", "xnode_text_hex",
             "xnode_text_truncated", "xnode_state_bytes", "terminal_count", "terminals_truncated",
             "terminals"]
-TERMINAL_KEYS = ["slot", "uid", "dco", "dco_class", "item_name_count", "item_names",
+TERMINAL_KEYS = ["slot", "uid", "dco", "dco_class", "tunnel", "item_name_count", "item_names",
                  "item_names_truncated", "type", "flat_index", "label", "label_hex", "label_bytes",
                  "label_truncated", "const", "i", "pair",
                  "signal", "role", "peer_count", "peers"]
@@ -361,8 +363,8 @@ class Graph(hs.HeapWorkspace, unittest.TestCase):
     def test_f10_docs(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-5], "## Reading slice 24: diagram graph")
-        section = text[text.index(headings[-5]):]
+        self.assertEqual(headings[-6], "## Reading slice 24: diagram graph")
+        section = text[text.index(headings[-6]):]
         self.assertIn(USAGE, section)
         self.assertIn(hs.GRAPH_LIMITS, section.splitlines())
 

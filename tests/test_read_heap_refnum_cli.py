@@ -185,7 +185,7 @@ class TextsAndDocs(Refnums):
 
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-6], self.HEADING)
+        self.assertEqual(headings[-7], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "control-refnum", "class-refnum", "layout-mismatch", "type-not-scalar",
                      "No LabVIEW"):

@@ -1133,7 +1133,7 @@ GRAPH_LIMITS = (
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
     "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
     "the terminal's VCTP type descriptor, the stored name of a type, which for a subVI terminal "
-    "normally but not always equals the callee's terminal name. Frame values, default frames and paired "
+    "normally but not always equals the callee's terminal name. Frame values, default frames, tunnel modes and paired "
     "registers are unverified. No execution order or behaviour is claimed. Node, method, XNode and "
     "item names are stored bytes, not what LabVIEW displays; XNode text is read for Error Ring only.")
 GRAPH_RULE = {
@@ -1151,6 +1151,14 @@ GRAPH_RULE = {
             "DTHP as read-heap-values --types does",
     "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
     "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel terminal the first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one; of a terminal the label stored in the VCTP type descriptor of its flat_index (the nested one of a typedef), the first 128 bytes, at an offset computed from the type code: for a constant it matched the heap name label in the corpus, for a subVI terminal it normally, not always, equals the callee's terminal name",
+    "case_values": "of an SL__select, from OF__SelectRangeArray32, or 64 when that is empty: "
+                   "ranges are [frame, start, end, start_type, end_type] as stored, frame a "
+                   "position in frames; for a string selector start and end are positions in "
+                   "strings; range types are not interpreted; a frame without a range is the "
+                   "default, default_frame null reading as 0",
+    "tunnel": "of an SL__lpTun DCO: type is OF__TunnelType as stored, null when absent; 1 was "
+              "auto-indexing in every corpus case, 2 is not named; conditional is "
+              "OF__IsConditional",
     "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning"}
 
 
@@ -1187,7 +1195,8 @@ def _graph_tree(h):
             continue
         attrs = dict(e["attrs"])
         n = {"index": index, "offset": e["start"], "tag": e["tag"], "cls": attrs.get(-2),
-             "uid": attrs.get(-3), "body": bytes(e["body"]), "open": e["scope"] == 0,
+             "uid": attrs.get(-3), "body": bytes(e["body"]), "size": e["size_spec"],
+             "open": e["scope"] == 0,
              "parent": stack[-1] if stack else None, "kids": []}
         if stack:
             stack[-1]["kids"].append(n)
@@ -1268,6 +1277,42 @@ def second_graph(bd, fp):
         return {"item_name_count": len(found),
                 "item_names": [stored(body_of(k, 530), "name") for k in found[:8]],
                 "item_names_truncated": len(found) > 8}
+
+    def case_values(n):  # slice 29 (contract 0328)
+        arrays = [child(n, 567), child(n, 568)]
+        if n["cls"] != 44 or arrays == [None, None]:
+            return None
+
+        def elements(a):
+            return [] if a is None else [k for k in a["kids"] if k["tag"] == -6]
+
+        def field(k, tag):
+            body = body_of(k, tag) if k["cls"] == 930 else None
+            return int.from_bytes(body, "big", signed=True) if body and len(body) <= 8 else None
+
+        def string(k):
+            if k["open"]:
+                return dict.fromkeys(("text", "text_hex", "text_bytes", "text_truncated"))
+            head = k["body"][:128]
+            plain = all(b < 128 for b in head)
+            return {"text": head.decode("ascii") if plain else None,
+                    "text_hex": None if plain else head.hex(), "text_bytes": len(k["body"]),
+                    "text_truncated": len(k["body"]) > 128}
+
+        ranges = elements(arrays[0]) or elements(arrays[1])
+        strings = elements(child(n, 569))
+        return {"range_count": len(ranges),
+                "ranges": [[field(k, tag) for tag in (4, 0, 1, 2, 3)] for k in ranges[:64]],
+                "ranges_truncated": len(ranges) > 64, "string_count": len(strings),
+                "strings": [string(k) for k in strings[:64]],
+                "strings_truncated": len(strings) > 64}
+
+    def tunnel(d):
+        if d is None or d["cls"] != 34:
+            return None
+        flag = child(d, 610)
+        conditional = False if flag is None else {7: True, 0: False}.get(flag["size"])
+        return {"type": number(child(d, 607)), "conditional": conditional}
 
     def element(n):
         return n["open"] and n["tag"] == -6 and n["cls"] is not None
@@ -1378,7 +1423,7 @@ def second_graph(bd, fp):
             count, peers = len(others), [peer(u) for u in others[:16]]
         return {"slot": slot, "uid": t["uid"], "dco": dco,
                 "dco_class": None if d is None else heapnames.class_name(d["tag"], d["cls"]),
-                **item_names(d), "i": i, "pair": pair, "signal": signal, "role": role, "peer_count": count,
+                "tunnel": tunnel(d), **item_names(d), "i": i, "pair": pair, "signal": signal, "role": role, "peer_count": count,
                 "peers": peers}
 
     rows = []
@@ -1402,7 +1447,7 @@ def second_graph(bd, fp):
             "node": ordinal, "index": n["index"], "offset": n["offset"], "uid": n["uid"],
             "class_name": heapnames.class_name(n["tag"], n["cls"]), "diagram": diagram(n),
             **chain(n), **frames(n), "shown_frame": number(child(n, 46)),
-            "default_frame": default, **label, **selector, **names(n),
+            "default_frame": default, "case_values": case_values(n), **label, **selector, **names(n),
             "terminal_count": len(n["terms"]), "terminals_truncated": len(n["terms"]) > 64,
             "terminals": [terminal(t, slot) for t, slot in n["terms"][:64]]})
     summary = {"nodes": len(nodes), "terminals": len(owners), "signals": len(signals),

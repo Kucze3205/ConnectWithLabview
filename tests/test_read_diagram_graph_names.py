@@ -226,7 +226,8 @@ class Built(hs.HeapWorkspace, unittest.TestCase):
         self.assertEqual((page["item_name_limit"], page["page_item_name_limit"]), (8, 512))
         keys = list(page)
         at = keys.index("page_constant_limit")
-        self.assertEqual(keys[at + 1:], ["item_name_limit", "page_item_name_limit", "nodes"])
+        self.assertEqual(keys[at + 1:], ["item_name_limit", "page_item_name_limit", "case_range_limit",
+                                       "case_string_limit", "page_case_value_limit", "nodes"])
         row = page["nodes"][0]
         keys = list(row)
         self.assertEqual(keys[keys.index("selector_text_truncated") + 1:keys.index("terminal_count")],
@@ -234,7 +235,7 @@ class Built(hs.HeapWorkspace, unittest.TestCase):
                           for s in ("", "_hex", "_truncated")] + ["xnode_state_bytes"])
         keys = list(row["terminals"][0])
         self.assertEqual(keys[keys.index("dco_class") + 1:keys.index("type")],
-                         ["item_name_count", "item_names", "item_names_truncated"])
+                         ["tunnel", "item_name_count", "item_names", "item_names_truncated"])
         for key in ("node_name", "method_name", "xnode_name", "xnode_text"):
             self.assertEqual(triple(row, key), NONE3)
         self.assertIsNone(row["xnode_state_bytes"])
