@@ -1,0 +1,8 @@
+[
+ {
+  "kind": "engine-problem",
+  "what": "Look into the loss of finished work when the engine reports 'could not read the agent's repository', and consider a standing rule that author sessions copy their finished files to .session/artifacts/.",
+  "why": "The files of two finished sessions were lost in 0332 and three dependent tasks did not start, so the iteration merged nothing. Artifacts and streams survived. In all three known cases the session had been continued: twice after a rate-limit stop, once after a fix round. That is a pattern, not a proven cause.",
+  "evidence": "Reports of #1546 and #1547 (attempts: 1, parked_s 2871 and 2855, commit null); #1096 in iteration 0248, as told in the report of #1102. The 0333 author tasks carry the copy rule in their Acceptance."
+ }
+]
