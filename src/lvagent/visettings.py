@@ -111,7 +111,7 @@ def vi_settings(raw, blocks):
     if length >= 4:
         version = _int(block, 0, 4)
         major = (version >> 28 & 15) * 10 + (version >> 24 & 15)
-    if major is None or LAYOUTS.get(major) != length:
+    if major is None or block[0] & 15 > 9 or LAYOUTS.get(major) != length:
         of = "no save version" if major is None else f"major version {major}"
         raise rsrcread.Refusal("vi-settings-layout",
                                f"LVSR block of {length} bytes with {of} is not a measured layout")

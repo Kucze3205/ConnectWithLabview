@@ -200,6 +200,12 @@ class BuiltPayloads(Run, unittest.TestCase):
         self.assertEqual((code, json.loads(out.getvalue())["reason"]),
                          (1, "path-not-regular-file"))
 
+    def test_refusals_before_the_file_is_read(self):
+        link = self.tmp / "link.vi"
+        link.symlink_to(self.write("x.vi", rsrc.build([("LVSR", 0, payload())])))
+        self.run_path(link, code=1, reason="path-not-regular-file")
+        self.run_path(self.write("big.vi", bytes(16 * 1024 * 1024 + 1)), code=2, reason="file-too-large")
+
     def test_documented_invocation(self):
         path = self.write("x.vi", rsrc.build([("LVSR", 0, payload())]))
         code, result = rs.run_json(COMMAND, str(path), "--expect-sha256", rs.sha256_file(path))

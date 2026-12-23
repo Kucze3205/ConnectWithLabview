@@ -296,7 +296,7 @@ class BuiltClasses(Run, unittest.TestCase):
         self.assertEqual(rows[4]["refnum_kind"], 8)
         self.assertEqual(rows[5]["child_count"], 2)
         self.assertEqual(rows[6]["name"], {"length": 2, "text": None, "hex": "61ff"})
-        self.assertEqual([r["flat_index"] for r in got["named_types"]["rows"]], [3])
+        self.assertEqual([r["flat_index"] for r in got["named_types"]["rows"]], [3, 4])
         self.assertEqual(got["refnum_classes"]["rows"],
                          [{"flat_index": 5, "class_code": 1, "class_name": "App"}])
 
@@ -374,7 +374,7 @@ CASES = {
     "F": ("Core/ActorFramework/Message Priority Queue/Message Priority Queue.lvclass",
           "b1461a85587554284a3224eec5baf8e76a8f5799fe4eadc32cd2ab275e349a3b", 13, 15158,
           "3e4286245dc0a1413a9ecaf27040625161d90d54ecbf8748097dd9d04f96e9ef", 11331,
-          "bc8ef9ace4479d4eb017d0905a0f90a3585e3f4cd277bce275317375b01cb98f", 36, 40, 1, 1),
+          "bc8ef9ace4479d4eb017d0905a0f90a3585e3f4cd277bce275317375b01cb98f", 36, 40, 1, 10),
 }
 NO_PROPERTY = ("Core/ActorFramework/Inspection API/AF Trace Format/AF Trace Format.lvclass",
                "437ccac0bb302fea25fcb7881af3cb1ed845f1e1569941ff99f482e72d857d16")
@@ -392,7 +392,10 @@ ROWS = {
           (0, 2, "Message Priority", 0x16, 0)],
     "E": [(0, 0, "Self-To-Caller Enqueuer", 0x70, 0), (0, 1, "Send-To-Self Enqueuer", 0x70, 1),
           (0, 2, "Nested Actors", 0x40, 3), (1, 0, "Nested Actor Enqueuer", 0x70, 2)],
-    "F": [(0, 0, "priority queue", 0x70, 8)],
+    "F": [(0, 0, "priority queue", 0x70, 8), (1, 0, "Priority Queue Internals", 0x50, 7),
+          (2, 0, "# Waiting", 0x07, 0), (2, 1, "Buffers", 0x40, 3), (3, 0, "queue", 0x70, 2),
+          (4, 0, "Message", 0x70, 1), (2, 2, "Wait Msg", 0x70, 4), (3, 0, "Message", 0x70, 1),
+          (2, 3, "Wait Prior", 0x70, 6), (3, 0, "priority", 0x03, 5)],
 }
 PRIORITY_TYPEDEF = ["Actor Framework.lvlib", "Message Enqueuer.lvclass", "Message Priority.ctl"]
 

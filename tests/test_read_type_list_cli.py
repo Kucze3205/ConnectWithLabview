@@ -26,7 +26,9 @@ LIMITS = ("No LabVIEW was run. The rows are the stored type descriptors of the V
           "type_label is the name that the parser pylabview gives the type code in its "
           "TD_FULL_TYPE enumeration: a label of that parser, not a LabVIEW type name, wire type "
           "or data type. The flags and the payload (the members of a cluster, the element of an "
-          "array, the name of a named type) are not decoded. A typeid join states the rule of "
+          "array) are not decoded, except the name of a TypeDef (type code 0xF1): typedef is the "
+          "qualified name as stored, not a claim that the file exists or that LabVIEW resolves it. "
+          "A typeid join states the rule of "
           "pylabview (the DTHP count and index shift, then the top-level list): it is a parser "
           "rule checked against the file, not LabVIEW's meaning of a TypeID, and a type found is "
           "not known to be the type LabVIEW means.")
@@ -79,7 +81,7 @@ class Cli(tc.Workspace, unittest.TestCase):
         self.assertEqual(typelist.LIMITS, LIMITS)
         self.assertEqual(typelist.new_type_result(COMMAND)["limits"], LIMITS)
         self.assertEqual(result["type_list"]["notes"], tc.NOTES)
-        self.assertEqual(len(result["type_list"]["notes"]), 7)
+        self.assertEqual(len(result["type_list"]["notes"]), 8)
         self.assertFalse(tc.FORBIDDEN & tc.keys_at_any_depth(result))
 
     def test_the_typeid_option_reaches_the_command(self):

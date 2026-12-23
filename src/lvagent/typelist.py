@@ -36,14 +36,17 @@ LIMITS = (
     "size, flags and a type code as bytes, with the payload left as bytes. A type_label is the "
     "name that the parser pylabview gives the type code in its TD_FULL_TYPE enumeration: a label "
     "of that parser, not a LabVIEW type name, wire type or data type. The flags and the payload "
-    "(the members of a cluster, the element of an array, the name of a named type) are not "
-    "decoded. A typeid join states the rule of pylabview (the DTHP count and index shift, then "
+    "(the members of a cluster, the element of an array) are not decoded, except the name of a "
+    "TypeDef (type code 0xF1): typedef is the qualified name as stored, not a claim that the file "
+    "exists or that LabVIEW resolves it. A typeid join states the rule of pylabview (the DTHP count and index shift, then "
     "the top-level list): it is a parser rule checked against the file, not LabVIEW's meaning of "
     "a TypeID, and a type found is not known to be the type LabVIEW means.")
 NOTES = [
     "index is the position in the flat descriptor list, counted from 0",
     "size is the stored descriptor size and includes its header",
-    "flags and the payload are not decoded",
+    "flags and the payload are not decoded, except the typedef object of a TypeDef (0xF1) payload",
+    "typedef is null with typedef_reason typedef-layout (the payload does not fit) or name-budget "
+    "(over 16384 stored name bytes in the rows of the page); both are null for another type code",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "top_refs is the number of top-level list entries that name the descriptor",
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "
@@ -308,6 +311,24 @@ def _block(block):
     return {k: block[k] for k in ("type", "id", "offset", "length")}
 
 
+def _add_typedefs(parsed, rows):
+    """Set `typedef` and `typedef_reason` on `rows`, in order, under one name-byte budget."""
+    from lvagent import heapvalues  # heapvalues imports this module
+    left = heapvalues.NAMED_PAGE_BYTES
+    for row in rows:
+        typedef = reason = None
+        if row["type_code"] == TYPEDEF:
+            payload = heapvalues._descriptor(parsed, row["index"])[2]
+            typedef, _inner, reason = heapvalues._typedef(payload)
+            if typedef is not None:
+                size = sum(part["length"] for part in typedef["name"])
+                if size > left:
+                    typedef, reason = None, "name-budget"
+                else:
+                    left -= size
+        row["typedef"], row["typedef_reason"] = typedef, reason
+
+
 def type_list(raw, blocks, typeid, offset, limit):
     """The `type_list` object of a successful read; raises `rsrcread.Refusal` for a refused file."""
     vctp, vctp_payload = heapread.select_block(raw, blocks, "VCTP")
@@ -323,12 +344,15 @@ def type_list(raw, blocks, typeid, offset, limit):
         raise rsrcread.Refusal("type-list-malformed", str(exc))
     total = parsed.flat_count
     rows = [parsed.row(i) for i in range(offset, min(offset + limit, total))]
+    _add_typedefs(parsed, rows)
     codes = [{"type_code": code, "type_label": typenames.label(code), "descriptors": found}
              for code, found in enumerate(parsed.code_counts) if found]
     joined = None
     if typeid is not None:
         joined = resolve_typeid(typeid, count, shift, parsed.top)
         joined["descriptor"] = (parsed.row(joined["flat_index"]) if joined["resolved"] else None)
+        if joined["descriptor"]:
+            _add_typedefs(parsed, [joined["descriptor"]])
     return {
         "vctp_block": _block(vctp),
         "dthp_block": _block(dthp),

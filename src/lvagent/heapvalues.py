@@ -41,7 +41,7 @@ TYPES_LIMITS = (
     "Descriptor flags are not decoded, and of descriptor payloads only what named_types, item, "
     "refnum_classes (the class code of a control refnum) and the sentences on constants below state is read. "
     "named_types gives the item names of an enum, the class "
-    "name of a class refnum and the name parts of the TypeDef around one of these, and item gives the item "
+    "name of a class refnum and the name parts of every TypeDef, and item gives the item "
     "of an enum constant: the parser's byte rule on stored bytes, not LabVIEW's meaning; no class, library "
     "or file is claimed to exist.")
 CONST_LIMITS = (
@@ -570,21 +570,23 @@ def _class_names(payload):
 
 
 def _named(parsed, index):
-    """`(kind, typedef, names)` of the VCTP descriptor `index`, `names` raw byte strings, or None."""
+    """`(kind, typedef, names, reason)` of the VCTP descriptor `index`, `names` raw byte strings, or None
+    when it is no TypeDef and no enum or class refnum with names that fit."""
     code, _flags, payload = _descriptor(parsed, index)
     typedef = None
     if code == 0xF1:
         header, code, reason = _typedef(payload)
         if reason is not None:
-            return None
+            return "typedef", None, [], reason
         typedef, payload = header["name"], _nested_payload(payload)
+    kind = names = None
     if code in (0x15, 0x16, 0x17):
         kind, names = "enum", _enum_names(payload)
     elif code == 0x70:
         kind, names = "class", _class_names(payload)
-    else:
-        return None
-    return None if names is None else (kind, typedef, names)
+    if names is not None:
+        return kind, typedef, names, None
+    return None if typedef is None else ("typedef", typedef, [], None)
 
 
 def _name_table(parsed, flats, memo):
@@ -599,7 +601,7 @@ def _name_table(parsed, flats, memo):
         total += 1
         if len(rows) == NAMED_MAX_ROWS:
             continue
-        kind, typedef, names = memo[flat]
+        kind, typedef, names, reason = memo[flat]
         cut = False
         if typedef is not None:
             size = sum(part["length"] for part in typedef)
@@ -607,7 +609,7 @@ def _name_table(parsed, flats, memo):
                 names_left -= len(typedef)
                 bytes_left -= size
             else:
-                typedef, cut = None, True
+                typedef, reason, cut = None, "name-budget", True
         shown = []
         for name in names:
             if len(shown) == NAMED_MAX_NAMES or not names_left or len(name) > bytes_left:
@@ -617,13 +619,13 @@ def _name_table(parsed, flats, memo):
             bytes_left -= len(name)
         cut = cut or len(shown) < len(names)
         truncated = truncated or cut
-        rows.append({"flat_index": flat, "kind": kind, "typedef": typedef, "count": len(names),
-                     "names": shown, "truncated": cut})
+        rows.append({"flat_index": flat, "kind": kind, "typedef": typedef, "typedef_reason": reason,
+                     "count": len(names), "names": shown, "truncated": cut})
     return {"total": total, "truncated": truncated or total > len(rows), "rows": rows}
 
 
 def named_types(parsed, flats):
-    """The stored names of the enums and class refnums among the VCTP indexes `flats`."""
+    """The stored names of the typedefs, enums and class refnums among the VCTP indexes `flats`."""
     return _name_table(parsed, flats, {})
 
 

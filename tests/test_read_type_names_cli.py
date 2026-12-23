@@ -16,18 +16,18 @@ TYPES_LIMITS = (
     "types (its parent) and the meaning of a TypeID are not claimed. Descriptor flags are not decoded, and of "
     "descriptor payloads only what named_types, item, "
     "refnum_classes (the class code of a control refnum) and the sentences on constants below state is read. "
-    "named_types gives the item names of an enum, the class name of a class refnum and the name parts of the "
-    "TypeDef around one of these, and item gives the item of an enum constant: the parser's byte rule on stored "
+    "named_types gives the item names of an enum, the class name of a class refnum and the name parts of "
+    "every TypeDef, and item gives the item of an enum constant: the parser's byte rule on stored "
     "bytes, not LabVIEW's meaning; no class, library or file is claimed to exist.")
 NOTE = "flags are not decoded; a descriptor payload is read only for typedef, named_types, item, reading and the class code of refnum_classes"
 LABEL_RULE = ("stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel terminal the "
               "first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one"
               "; of a terminal the label stored in the VCTP type descriptor of its flat_index (the nested one of a typedef), the first 128 bytes, at an offset computed from the type code: for a constant it matched the heap name label in the corpus, for a subVI terminal it normally, not always, equals the callee's terminal name")
 PANE_RULE = ("per flat_index of the page the stored item names of an enum or name parts of a class refnum, and "
-             "the name parts of the TypeDef around it; a byte rule, not LabVIEW's meaning; no class, library or "
+             "the name parts of every TypeDef (typedef_reason says why one is missing); a byte rule, not LabVIEW's meaning; no class, library or "
              "file is claimed to exist")
 
-ROW = ["flat_index", "kind", "typedef", "count", "names", "truncated"]
+ROW = ["flat_index", "kind", "typedef", "typedef_reason", "count", "names", "truncated"]
 
 
 def pstr(s): return bytes([len(s)]) + s
@@ -74,9 +74,9 @@ class Fix(tdc.Typedefs):
         _r, table, _ = self.full([(d, bytes(2)) for d in ds])
         self.assertEqual((table["total"], table["truncated"]), (3, False))
         self.assertEqual(table["rows"], [
-            dict(zip(ROW, (0, "class", None, 2, [ti(b"L.lvlib"), ti(b"C.lvclass")], False))),
-            dict(zip(ROW, (1, "enum", None, 1, [ti(b"A")], False))),
-            dict(zip(ROW, (2, "enum", [ti(b"E.ctl")], 1, [ti(b"B")], False)))])
+            dict(zip(ROW, (0, "class", None, None, 2, [ti(b"L.lvlib"), ti(b"C.lvclass")], False))),
+            dict(zip(ROW, (1, "enum", None, None, 1, [ti(b"A")], False))),
+            dict(zip(ROW, (2, "enum", [ti(b"E.ctl")], None, 1, [ti(b"B")], False)))])
         for r in table["rows"]:
             self.assertEqual(list(r), ROW)
 
@@ -156,7 +156,8 @@ class Fix(tdc.Typedefs):
 
     def test_f8_worst_page(self):
         d, table = self.delta([(tenum([b"\xe9"], [b"\x01" * 241] + [b"\xe9"] * 14), b"\x00\x00")] * 64)
-        self.assertLessEqual(d, 228165)
+        # slice 26 bound, plus the slice 34 key on each of the 64 rows
+        self.assertLessEqual(d, 228165 + 64 * len('            "typedef_reason": null,\n'))
         self.assertEqual((len(table["rows"]), any(r["truncated"] for r in table["rows"])), (64, False))
         self.assertEqual(sum(len(r["typedef"]) + len(r["names"]) for r in table["rows"]), 1024)
         self.assertEqual(sum(i["length"] for r in table["rows"] for i in r["typedef"] + r["names"]), 16384)

@@ -19,6 +19,8 @@ MAX_TEXT = 4 * 1024 * 1024  # characters of the property text
 DEFAULT_LIMIT = MAX_LIMIT = 200
 MAX_DEPTH = 8
 MAX_ROWS = 2000
+# refnum kinds whose payload names at most one referenced type in the measured layout
+TARGET_KINDS = (1, 8, 17, 18, 25, 32)
 ALPHABET = "".join(map(chr, range(0x21, 0x61)))  # the character of value 0 to 63
 TO_BASE64 = str.maketrans(ALPHABET, string.ascii_uppercase + string.ascii_lowercase
                           + string.digits + "+/")
@@ -30,9 +32,10 @@ LIMITS = (
     "No LabVIEW was run. The fields are the members of the cluster that TypeID 1 names in the "
     "type list of the control file stored in the property NI.LVClass.FlattenedPrivateDataCTL, "
     "decoded by a byte rule measured on files of save version 20.0; names are stored labels, not "
-    "what LabVIEW displays. Default values, fields of parent classes, element types other than "
-    "of arrays and clusters and the control's appearance are not read. LVVersion is a "
-    "declaration, not save-version authority.")
+    "what LabVIEW displays. A refnum of kind 1, 8, 17, 18, 25 or 32 has its referenced type as a "
+    "child. Default values, fields of parent classes, element types other than of arrays and "
+    "clusters, the referenced type of other refnum kinds and the control's appearance are not read. "
+    "LVVersion is a declaration, not save-version authority.")
 
 
 def new_class_result(command, path=None):
@@ -63,9 +66,22 @@ def inner_file(blob):
     return blob[INNER_OFFSET:-4]
 
 
+def _target(payload, index):
+    """The referenced type `[flat index]` or `[]` of the refnum payload of descriptor `index`:
+    `[u16 kind][u2p2 count][count u2p2]`; None when the layout does not fit."""
+    try:
+        count, pos = typelist._u2p2(payload, 2, "refnum count")
+        if count != 1:
+            return [] if count == 0 else None
+        child = typelist._u2p2(payload, 2 + pos, "refnum type")[0]
+    except typelist.Malformed:
+        return None
+    return [child] if child < index else None
+
+
 def _describe(parsed, index):
     """What a row takes from the VCTP descriptor `index`, and the indexes of its children (None
-    when it is no cluster or array); raises `typelist.Malformed`."""
+    when it is no cluster, array or followed refnum); raises `typelist.Malformed`."""
     code, _flags, payload = heapvalues._descriptor(parsed, index)
     parts = dims = kind = children = None
     if code == typelist.TYPEDEF:
@@ -74,6 +90,8 @@ def _describe(parsed, index):
             parts, code, payload = header["name"], inner, heapvalues._nested_payload(payload)
     if code == 0x70 and len(payload) >= 2:
         kind = int.from_bytes(payload[:2], "big")
+        if kind in TARGET_KINDS:
+            children = _target(payload, index)
     elif code == 0x50:
         count, pos = typelist._u2p2(payload, 0, "cluster count")
         children = []

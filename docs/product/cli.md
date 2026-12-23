@@ -665,7 +665,7 @@ Spec: `docs/research/0298-reading-slice16-spec.md` (sha256 `cf8d7b907007ee468975
 
 The 16 fields of slice 1 plus `type_list` (17 keys); `version_declaration` is `{"attribute": null, "value": null, "authority": "declaration-only"}`, the seven `native.*` fields are `unexecuted` and `save_version` is `unverified`, `overall_reading` is `unverified`. On success `status` is `read` and `message` is `type list listed as stored; see notes`. `type_list` has, in this order: `vctp_block` and `dthp_block` (`type`, `id`, `offset`, `length`), `save_versions`, `compression` (`algorithm`, `declared_size`, `compressed_length`), `heap_slice` (`count`, `index_shift`, `trailing_bytes`), `flat_count`, `top_count`, `descriptors`, `type_codes`, `unlabelled_descriptors`, `typeid`, `notes` and `label_source`.
 
-`descriptors` has `total`, `offset`, `limit`, `returned`, `next_offset` (`null` when the page reaches `total`), `preview_length` (40) and `rows`. A row has `index` (0-based position in the flat list), `offset` (of the size field in the decompressed `VCTP` data; the first row is at 4), `size` (stored, header included), `header_bytes` (4 or 6), `flags` (an integer 0..255, not decoded), `type_code` (0..255), `type_label` (pylabview's `TD_FULL_TYPE` name, or `null`), `top_refs` (the number of top-level list entries equal to the index, over the whole list) and `payload` (`length`, `preview_hex` of the first 40 bytes, `sha256` of all of them). `type_codes` has one object per distinct code over all descriptors, ascending (`type_code`, `type_label`, `descriptors`); `unlabelled_descriptors` counts the descriptors whose code has no label. Payloads of clusters, arrays, named types and all others stay bytes: the payload is what pylabview reads as the members of a cluster, the element of an array or the name of a named type, and this command does not decode it.
+`descriptors` has `total`, `offset`, `limit`, `returned`, `next_offset` (`null` when the page reaches `total`), `preview_length` (40) and `rows`. A row has `index` (0-based position in the flat list), `offset` (of the size field in the decompressed `VCTP` data; the first row is at 4), `size` (stored, header included), `header_bytes` (4 or 6), `flags` (an integer 0..255, not decoded), `type_code` (0..255), `type_label` (pylabview's `TD_FULL_TYPE` name, or `null`), `top_refs` (the number of top-level list entries equal to the index, over the whole list) `payload` (`length`, `preview_hex` of the first 40 bytes, `sha256` of all of them) and, since slice 34, `typedef` and `typedef_reason`. `type_codes` has one object per distinct code over all descriptors, ascending (`type_code`, `type_label`, `descriptors`); `unlabelled_descriptors` counts the descriptors whose code has no label. Payloads of clusters, arrays and all others stay bytes: the payload is what pylabview reads as the members of a cluster or the element of an array, and this command does not decode it. The one exception is the name of a TypeDef (`0xF1`), given in `typedef` (slice 34).
 
 **Reading rules.** The decompressed `VCTP` data is a u32 big-endian flat count `n`, `n` descriptors, a u2p2 top count `m`, `m` u2p2 entries, and nothing more. A u2p2 field is a u16 when bit 15 is clear, else 4 bytes with the value in the low 31 bits (pylabview `LVmisc.py:372-382`). A descriptor is a u2p2 size (header included), a flags byte and a type-code byte, then the payload; the header is 4 bytes, or 6 bytes with the 4-byte size form (no corpus descriptor has one; decoded on hand-built bytes only, pylabview `LVdatatype.py:451-455`). `DTHP` holds a u2p2 `count` and, when `count > 0`, a u2p2 `index_shift`. At the 16 MiB heap bound a block holds at most 4,194,302 descriptors of 4 bytes ((16,777,216 - 6) / 4); the largest test block has 4,194,300 descriptors and 5 top entries (4 + 16,777,200 + 2 + 10 bytes).
 
@@ -673,25 +673,26 @@ The 16 fields of slice 1 plus `type_list` (17 keys); `version_declaration` is `{
 
 **Limits text** (`limits`, exact):
 
-> No LabVIEW was run. The rows are the stored type descriptors of the VCTP block: an index, a size, flags and a type code as bytes, with the payload left as bytes. A type_label is the name that the parser pylabview gives the type code in its TD_FULL_TYPE enumeration: a label of that parser, not a LabVIEW type name, wire type or data type. The flags and the payload (the members of a cluster, the element of an array, the name of a named type) are not decoded. A typeid join states the rule of pylabview (the DTHP count and index shift, then the top-level list): it is a parser rule checked against the file, not LabVIEW's meaning of a TypeID, and a type found is not known to be the type LabVIEW means.
+> No LabVIEW was run. The rows are the stored type descriptors of the VCTP block: an index, a size, flags and a type code as bytes, with the payload left as bytes. A type_label is the name that the parser pylabview gives the type code in its TD_FULL_TYPE enumeration: a label of that parser, not a LabVIEW type name, wire type or data type. The flags and the payload (the members of a cluster, the element of an array) are not decoded, except the name of a TypeDef (type code 0xF1): typedef is the qualified name as stored, not a claim that the file exists or that LabVIEW resolves it. A typeid join states the rule of pylabview (the DTHP count and index shift, then the top-level list): it is a parser rule checked against the file, not LabVIEW's meaning of a TypeID, and a type found is not known to be the type LabVIEW means.
 
 **Notes** (`type_list.notes`, exact, in order):
 
 1. `index is the position in the flat descriptor list, counted from 0`
 2. `size is the stored descriptor size and includes its header`
-3. `flags and the payload are not decoded`
-4. `type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none`
-5. `top_refs is the number of top-level list entries that name the descriptor`
-6. `typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry top_index of the top-level list; pylabview's rule, not LabVIEW's meaning`
-7. `payload shows at most preview_length bytes as hex; sha256 is over the whole payload`
+3. `flags and the payload are not decoded, except the typedef object of a TypeDef (0xF1) payload`
+4. `typedef is null with typedef_reason typedef-layout (the payload does not fit) or name-budget (over 16384 stored name bytes in the rows of the page); both are null for another type code`
+5. `type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none`
+6. `top_refs is the number of top-level list entries that name the descriptor`
+7. `typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry top_index of the top-level list; pylabview's rule, not LabVIEW's meaning`
+8. `payload shows at most preview_length bytes as hex; sha256 is over the whole payload`
 
 **Label source.** `type_list.label_source` is one object of seven strings (`source`, `source_file`, `source_class`, `source_lines`, `source_sha256`, `source_commit`, `note`): pylabview `5f20e23de6a386021eb955c825cc43d221f09ff1`, `LVdatatype.py` sha256 `78c809d038d803e4c883f7cf4c5546dfff2d83f773f9b4526c66850b7749505b`, class `TD_FULL_TYPE` lines 47-125 (59 members, 57 non-negative codes copied, `Unknown` and `EnumValue` are not file codes). `src/lvagent/typenames.py` is generated by `python3 -B tests/typenames_gen.py`, which checks the sha256 before any `ast` parse; it is never edited by hand. A label is pylabview's name for a byte value: `Array`, `Cluster`, `TypeDef` and `Refnum` are labels, not LabVIEW type names. The corpus uses 33 codes, all labelled; 24 labelled codes are never seen.
 
-Cost: one read of the file (at most 16 MiB), one decompression (at most 16 MiB), one pass over the descriptors and one over the top list, O(decompressed size) in time and memory; a page is at most 1000 rows of about 250 B plus at most 80 hex characters, under about 0.4 MB. The test at the bound is a guard (under 120 s), not a timing claim.
+Cost: one read of the file (at most 16 MiB), one decompression (at most 16 MiB), one pass over the descriptors and one over the top list, O(decompressed size) in time and memory; a page is at most 1000 rows. Without names a row is about 250 B plus at most 80 hex characters; since slice 34 a row can also carry up to 16 name parts, and the 16,384 name-byte budget does not count empty parts. A built page of 1,000 rows with 16 one-byte control characters each printed 2,213,729 bytes (497,356 before slice 34). The test at the bound is a guard (under 120 s), not a timing claim.
 
 Tests: `tests/test_read_type_list_cases.py` (T1-T8, T10, T13, T12 in-process), `tests/test_read_type_list_labels.py` (T9), `tests/test_read_type_list_refusals.py` (T11) and `tests/test_read_type_list_cli.py` (T7 usage errors, T12, T14). T1-T5 and T9 need `LABVIEW_ENVIRONMENT` and skip as a whole without it; the second method (pylabview's parse of `Actor Core.vi`, `PIL` stubbed) runs in a subprocess.
 
-**Gaps (unverified).** No LabVIEW was run. A code label is not LabVIEW's meaning; flags and payloads are bytes; the join is a parser rule (95 of 95 checkable content comparisons agree, 365 of 460 pairs are unchecked); `DTHP` bytes after `count` and `shift` are reported in `trailing_bytes`, not asserted; the 6-byte descriptor header is not in the corpus; time and memory at the bound were not measured; the corpus is 442 files of two sources and one save-version family.
+**Gaps (unverified).** No LabVIEW was run. A code label is not LabVIEW's meaning; flags and payloads are bytes, except the TypeDef name; the join is a parser rule (95 of 95 checkable content comparisons agree, 365 of 460 pairs are unchecked); `DTHP` bytes after `count` and `shift` are reported in `trailing_bytes`, not asserted; the 6-byte descriptor header is not in the corpus; time and memory at the bound were not measured; the corpus is 442 files of two sources and one save-version family.
 
 ## Reading slice 17: types on heap values
 
@@ -899,21 +900,21 @@ Refusals and exit codes are those of `read-diagram-graph`, with `FPHb` as the on
 
 Spec: `docs/research/0325-reading-slice26-spec.md`, measurements `docs/research/0325-reading-slice26-measurements.md`, with the text corrections of spec review #1493. No LabVIEW was run. Three commands give the names stored in the type descriptors: `read-diagram-graph`, `read-connector-pane` and `read-heap-values --types`. No new command, flag, `reading_reason`, refusal or exit code. Output of `read-heap-values` without `--types` is byte-identical.
 
-**Names.** Enum items (codes `0x15`, `0x16`, `0x17`) and the name parts of a class refnum (code `0x70`, subtype `0x1E`), direct or inside one TypeDef (`0xF1`). A class name block that does not end in 0 is one name (pylabview's rule; 18 corpus descriptors, all `LabVIEW Object`). A descriptor that does not fit the layout is not named: no table row and no `item`, never a refusal.
+**Names.** Enum items (codes `0x15`, `0x16`, `0x17`) and the name parts of a class refnum (code `0x70`, subtype `0x1E`), direct or inside one TypeDef (`0xF1`); since slice 34 also the name parts of every other TypeDef. A class name block that does not end in 0 is one name (pylabview's rule; 18 corpus descriptors, all `LabVIEW Object`). An enum or class refnum that does not fit the layout is not named: no `item` and, outside a TypeDef, no table row, never a refusal.
 
-**Keys.** `types` (`read-diagram-graph`, `read-heap-values --types`) holds `named_types` (followed only by `refnum_classes`, slice 31), and `connector_pane` ends with it, after `slots`. `named_types`: `total`, `truncated`, `rows`, over the `flat_index` of every row of the page. Row: `flat_index, kind, typedef, count, names, truncated`; `kind` is `enum` or `class`, `typedef` the name parts of the TypeDef or null, `count` the true number of names. Names are `{"length", "text"}`, with `text` null and `hex` for a byte above 0x7F. Join a terminal's or slot's `flat_index` with `rows[].flat_index`.
+**Keys.** `types` (`read-diagram-graph`, `read-heap-values --types`) holds `named_types` (followed only by `refnum_classes`, slice 31), and `connector_pane` ends with it, after `slots`. `named_types`: `total`, `truncated`, `rows`, over the `flat_index` of every row of the page. Row: `flat_index, kind, typedef, typedef_reason, count, names, truncated`; `kind` is `enum`, `class` or, since slice 34, `typedef` (a TypeDef without readable enum or class names, `count` 0), `typedef` the name parts of the TypeDef or null, `count` the true number of names. Names are `{"length", "text"}`, with `text` null and `hex` for a byte above 0x7F. Join a terminal's or slot's `flat_index` with `rows[].flat_index`.
 
 **`item`.** The last key of the `reading` of an enum constant: the stored item at index `value`, or null when `value` is out of range. It is read from the full item list and spends no page budget. Cluster readings and their elements have none.
 
-**Caps.** 128 names per row, 64 rows, 1,024 names and 16,384 name bytes per page, spent in row order; typedef parts count toward the page budgets, not the 128. At the caps the table adds at most 228,165 bytes of stdout; 122,519 is the size of an all-ASCII table without typedefs. An `item` counts toward the 8,192 bytes of a graph constant. Only a TypeDef name near its 1,024-byte cap together with a long item, both of control characters, passes it (1,024 and 255 bytes do); the constant is then `{"value": null, "reason": "reading-too-long"}`, as for any constant over the limit. `item` adds 117 bytes for a 19-character name and at most 1,629 bytes per enum constant (255 control characters) in `read-heap-values`, so at most 1,629,000 bytes on a page of 1,000 rows; in `read-diagram-graph` a page is limited by 64 constants (a first row may hold up to 64) and the 8,192 bytes of each.
+**Caps.** 128 names per row, 64 rows, 1,024 names and 16,384 name bytes per page, spent in row order; typedef parts count toward the page budgets, not the 128. At the caps the table added at most 228,165 bytes of stdout in slice 26; the `typedef_reason` key of slice 34 adds 2,304 more on 64 rows where it is null, and 122,519 was the slice 26 size of an all-ASCII table without typedefs. An `item` counts toward the 8,192 bytes of a graph constant. Only a TypeDef name near its 1,024-byte cap together with a long item, both of control characters, passes it (1,024 and 255 bytes do); the constant is then `{"value": null, "reason": "reading-too-long"}`, as for any constant over the limit. `item` adds 117 bytes for a 19-character name and at most 1,629 bytes per enum constant (255 control characters) in `read-heap-values`, so at most 1,629,000 bytes on a page of 1,000 rows; in `read-diagram-graph` a page is limited by 64 constants (a first row may hold up to 64) and the 8,192 bytes of each.
 
-**Sizes.** Added stdout on `Actor Core.vi` at the default limit, fixed texts included: graph 5,848 bytes (11 rows), pane 1,107 (2), `read-heap-values --types` 5,732 (9), with `--tag OF__ConstValue` 1,830 (1). Page maxima in the corpus: 22 rows, 90 names, 1,286 bytes; widest enum 67 items.
+**Sizes.** As measured in slice 26, added stdout on `Actor Core.vi` at the default limit, fixed texts included: graph 5,848 bytes (11 rows), pane 1,107 (2), `read-heap-values --types` 5,732 (9), with `--tag OF__ConstValue` 1,830 (1). Page maxima in the corpus: 22 rows, 90 names, 1,286 bytes; widest enum 67 items.
 
 **Label correction.** The label of a front panel terminal in `read-diagram-graph` is that of the first `SL__label` with `OF__partID` 16 in the `OF__partsList`, null without one, as in `read-connector-pane`. 9 labels in 4 corpus files differ from slice 24.
 
 **Corpus counts.** 415 files: 352 enums and 1,128 class refnums, all named; 129 enum constants, none out of range.
 
-**Left out.** `named` on `read-type-list` rows; element types of arrays, clusters, queues, data value refs and events (an array of `Actor` still shows `Array`); enum members inside cluster constants; typedef names of kinds other than enum and class; control refnum classes (given since slice 31 in refnum_classes); the other refnum subtypes; the extra u32 that pylabview reads below 8.6.1 (not seen in the corpus, 20.0-24.0).
+**Left out.** Enum items and class names on `read-type-list` rows (slice 34 gives only the TypeDef name); element types of arrays, clusters, queues, data value refs and events (an array of `Actor` still shows `Array`); enum members inside cluster constants; control refnum classes (given since slice 31 in refnum_classes); the other refnum subtypes; the extra u32 that pylabview reads below 8.6.1 (not seen in the corpus, 20.0-24.0).
 
 **Not verified.** No LabVIEW was run: what LabVIEW displays for these names or items; that a named class, library or typedef file exists; that a class name is the wire's type in LabVIEW's sense; that the part-16 label is the label LabVIEW shows.
 
@@ -1043,7 +1044,7 @@ No new command or flag. `types` (`read-diagram-graph`, `read-heap-values --types
 
 **Cost.** Added stdout on `Check if Message Exists.vi` (5 rows), fixed texts included: `read-diagram-graph` 916 bytes, `read-heap-values --tag OF__typeDesc --types` 1,011. A table at the cap (64 rows, 5-digit indexes and codes, 15-character names) adds 8,931 bytes to a graph page.
 
-**Left out.** Strictness and its client type, TypeDef names, control refnums that are only array or cluster elements, `read-connector-pane`, other refnum kinds.
+**Left out.** Strictness and its client type, TypeDef names in `refnum_classes` (slice 34 gives them in `named_types`), control refnums that are only array or cluster elements, `read-connector-pane`, other refnum kinds.
 
 **Not verified.** No LabVIEW was run: the meaning of the field and of the names, that LabVIEW shows these class names, what strictness is, and that a code means the same class in other save versions or in files outside this corpus.
 
@@ -1073,17 +1074,17 @@ PYTHONPATH=src python3 -B -m lvagent read-class-private-data FILE --expect-sha25
 
 A field points back into the file by `locator` and `text_utf8_sha256`, the byte rule of the contract, `container.inner_sha256`, `vctp.sha256` and the row's `flat_index`.
 
-**Rows** are in preorder, members in stored order: `depth` (0 = field), `position` (in its parent, from 0), `name` (`length` and `text`; `text` null with `hex` when not ASCII; null without a readable label), `flat_index`, `type_code`, `type_label` (null when unnamed), `typedef`, `dims` (number of array dimensions, else null), `refnum_kind` (the u16 of type code `0x70`, else null; no name is guessed), `child_count` (cluster members, 1 for an array, else null), `typedef_name` (name parts or null). A TypeDef whose descriptor fits has `typedef: true` and the inner `type_code`; one that does not keeps code 241 and `typedef: false`. Only clusters and arrays are descended. The `typedef_name` parts of a page share 16,384 stored bytes; a row over that has `typedef_name` null.
+**Rows** are in preorder, members in stored order: `depth` (0 = field), `position` (in its parent, from 0), `name` (`length` and `text`; `text` null with `hex` when not ASCII; null without a readable label), `flat_index`, `type_code`, `type_label` (null when unnamed), `typedef`, `dims` (number of array dimensions, else null), `refnum_kind` (the u16 of type code `0x70`, else null; no name is guessed), `child_count` (cluster members, 1 for an array, 0 or 1 for a refnum of a followed kind (slice 34), else null), `typedef_name` (name parts or null). A TypeDef whose descriptor fits has `typedef: true` and the inner `type_code`; one that does not keeps code 241 and `typedef: false`. Clusters, arrays and, since slice 34, the referenced type of some refnum kinds are descended. The `typedef_name` parts of a page share 16,384 stored bytes; a row over that has `typedef_name` null.
 
 **Caps.** File 16 MiB (checked before reading), property text 4 MiB characters (checked before decoding), 16 MiB inflated type list. A row at depth 8 keeps `child_count` and its members are not listed. A walk of more than 2,000 rows is refused.
 
 **Refusals,** in check order: `path-not-regular-file` (exit 1), `file-too-large`, `unsupported-family` (exit 3; anything but a `.lvclass`), `original-hash`, `encoding-unsupported`, `not-well-formed`, `unknown-save-version`, `private-data-ambiguous` (two such properties), `private-data-not-bin`, `private-data-too-large`, `private-data-encoding` (a character outside `0x21`-`0x60`, a length of 1 over a multiple of 4, or non-zero unused bits), `private-data-layout` (the decoded bytes are not the measured variant), the `rsrc-*`, `heap-*` and `type-list-malformed` reasons of the stored file, `private-data-cluster-missing` (TypeID 1 does not name a cluster labelled `Cluster of class private data`), `private-data-too-many-rows`. Refusals without a named exit code exit 2.
 
-**Cost.** Stdout on `Message Scripter.lvclass` (13 fields, 15 rows): 11,591 bytes. The contract's prototype printed 382,044 bytes for a built page at the caps.
+**Cost.** Stdout on `Message Scripter.lvclass` (13 fields, 15 rows): 11,591 bytes in slice 32, 11,837 since slice 34. The contract's prototype printed 382,044 bytes for a built page at the caps.
 
-**Corpus counts.** 48 `.lvclass` files: 47 have the property, 1 has none; 60 top-level fields, 19 classes have none; 76 rows, at most 15 in one class.
+**Corpus counts.** 48 `.lvclass` files: 47 have the property, 1 has none; 60 top-level fields, 19 classes have none; 76 rows in slice 32 and 89 since slice 34, at most 15 in one class.
 
-**Left out.** Default values; fields of parent classes (read the parent's file); element types of refnums and of codes other than `0x40` and `0x50`; the control's appearance; class history; writing.
+**Left out.** Default values; fields of parent classes (read the parent's file); the referenced type of refnum kinds other than those of slice 34; element types of codes other than `0x40` and `0x50`; the control's appearance; class history; writing.
 
 **Not verified.** No LabVIEW was run: how LabVIEW writes or reads the property; that the listed fields are those LabVIEW shows; other save versions than 20.0; password-protected classes; a non-English label of the cluster.
 
@@ -1091,7 +1092,7 @@ Tests: `tests/test_read_class_private_data_cli.py` (built files never skip; the 
 
 ## Reading slice 33: VI settings
 
-Contract: `docs/research/0332-reading-slice33-measurements.md` (sha256 `8f370941fac26b16bb9d427652f57cf4784bef9ac20cdc8eece969b087a8130b`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+Contract: `docs/research/0332-reading-slice33-measurements.md` (sha256 `8f370941fac26b16bb9d427652f57cf4784bef9ac20cdc8eece969b087a8130b`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code; independent review #1558 VERDICT CLEAR. No LabVIEW was run.
 
 ```sh
 PYTHONPATH=src python3 -B -m lvagent read-vi-settings FILE --expect-sha256 HEX
@@ -1126,10 +1127,30 @@ The names come from pylabview `5f20e23d`. Flags and numbers that the contract ca
 
 **Refusals,** in check order: `path-not-regular-file` (exit 1), `file-too-large`, `unsupported-family` (exit 3), `original-hash`, `rsrc-*`, then `vi-settings-no-block` (no `LVSR`), `vi-settings-ambiguous` (more than one `LVSR` block) and `vi-settings-layout` (exit 2). The layout is refused unless the major save version and the block length are one of: 13 with 136 bytes, 14 with 137, 15 with 144, 16 to 26 with 160.
 
-**Comparing two versions of one VI.** Run the command on both and compare `settings` by `name`; this removes the swap between bits 5 and 24, which both mean reentrant. Then compare `numbers` and `words` by offset and report other differences as unnamed. In 122 source and package copy pairs the usual unnamed differences were offset 24 bit 13 (70 pairs) and offset 8 bit 6 (48), and the raw word at offset 4 differed by the 5/24 swap (52); these are observations, not a filter to apply.
+**Comparing two versions of one VI.** Run the command on both and compare `settings` by `name`; this removes the swap between bits 5 and 24, which are read as the same setting: a VI and its class item agree on "5 or 24" in 368 of 368 cases, but no file named for its setting has bit 5. Then compare `numbers` and `words` by offset and report other differences as unnamed. In 122 source and package copy pairs, offset 24 bit 13 differed in 90, offset 8 bit 6 in 49, and bits 5 and 24 at offset 4 were swapped in 53; these are observations, not a filter to apply.
 
 **Cost.** Input: at most 16 MiB and 1,024 blocks. Stdout on 442 loose corpus files: 6,110 to 6,911 bytes, median 6,812; none was refused. In those files `kind` is null in 6 and `reentrancy` in 1.
 
-**Not verified.** No LabVIEW was run: that LabVIEW shows these settings as stored, the meaning of the null cases, what selects bit 5 or 24, whether a difference between two saves changes execution, and save versions without a measured layout. `locked` has no check of the "library" part of pylabview's name, and 13.x to 16.x names carry over by the shared offsets only.
+**Not verified.** No LabVIEW was run: that LabVIEW shows these settings as stored, the meaning of the null cases, what selects bit 5 or 24, whether a difference between two saves changes execution, and save versions 17, 18, 19, 22 and 25, which are read with the 160-byte layout although no such file was measured. `locked` has no check of the "library" part of pylabview's name, and 13.x to 16.x names carry over by the shared offsets only.
 
 Tests: `tests/test_read_vi_settings.py` (built payloads never skip; the six real files of the contract and the separate parse need `LABVIEW_ENVIRONMENT`).
+
+## Reading slice 34: typedef file names
+
+Contract: `docs/research/0334-reading-slice34-measurements.md` (sha256 `363fe145899b089b293fa812add0fcebab8ac9ca8a0df65897d2b7c120a97432`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+No new command, flag, refusal or exit code. Files are opened for reading only. A TypeDef (`0xF1`) descriptor stores a qualified name whose last part is the file name; all parts are given as stored, as `{"length", "text"}` with `text` null and `hex` for a byte above 0x7F. A name has at most 16 parts and 1,024 bytes.
+
+**`read-type-list`.** Every row, and `typeid.descriptor`, ends with `typedef` (null, or the object that `read-heap-values --types` gives for a TypeDef constant: `flag`, `name` (the parts), `inner_code`, `inner_label`; in the other commands below `typedef` is the list of parts) and `typedef_reason`: null (name given, or not a TypeDef), `typedef-layout` (the payload does not fit) or `name-budget` (the rows of the page hold at most 16,384 name bytes, spent in row order; a later smaller name may still fit; `typeid.descriptor` has its own budget).
+
+**`named_types`** (`read-diagram-graph`, `read-connector-pane`, `read-heap-values --types`). Every TypeDef of the page has a row. `typedef_reason` follows `typedef`, with the same values. A TypeDef without readable enum or class names has `kind: "typedef"` and no names; a payload that does not fit gives `typedef: null` with `typedef-layout`. The caps of slice 26 (64 rows, 1,024 names, 16,384 name bytes) are unchanged and count the new rows, so a page can cut rows it showed before; `truncated` says so.
+
+**`read-class-private-data`.** A refnum (`0x70`) of kind 1, 8, 17, 18, 25 or 32 with one referenced type has it as a child row, with `child_count` 1; with none, `child_count` is 0; with more, a list that does not fit or an index not below the refnum's own, `child_count` is null. The depth cap of 8 and the row cap of 2,000 apply as for clusters. Kind 23 is not followed.
+
+**Cost.** Stdout bytes before and after: `read-type-list` on `Send Last Ack.vi` 20,471 and 23,799; `read-class-private-data` on `Message Priority Queue.lvclass` 4,090 and 8,992; `read-connector-pane` on `Send Last Ack.vi` 6,302 and 6,437.
+
+**Left out.** The typedef flag; whether a typedef is strict; the control file itself; the connector-pane copy in a `.lvclass`; the referenced type of other refnum kinds.
+
+**Not verified.** No LabVIEW was run: that the stored qualified name is the file LabVIEW resolves, that the file exists, and what LabVIEW calls the followed refnum kinds.
+
+Tests: `tests/test_read_typedef_names_cli.py` (built files never skip; the corpus class needs `LABVIEW_ENVIRONMENT`).

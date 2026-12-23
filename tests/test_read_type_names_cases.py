@@ -73,9 +73,10 @@ def own(data):
                     assert got
                 out.append(("class", td, got))
             else:
-                out.append(None)
+                out.append(None if td is None else ("typedef", td, []))
         except (AssertionError, IndexError, struct.error):
-            out.append(None)
+            # a class refnum that does not fit still leaves the name of its typedef (slice 34)
+            out.append(None if td is None else ("typedef", td, []))
     return out
 
 
@@ -100,9 +101,9 @@ class Corpus(unittest.TestCase):
         code, r = hs.read_graph(self.path["A"])
         g = r["diagram_graph"]
         t = g["types"]["named_types"]
-        self.assertEqual((t["total"], t["truncated"]), (11, False))
-        self.assertEqual([r["flat_index"] for r in t["rows"]], [5, 7, 10, 16, 39, 41, 47, 48, 52, 54, 56])
-        self.assertEqual([r["flat_index"] for r in t["rows"] if r["kind"] != "class"], [41])
+        self.assertEqual((t["total"], t["truncated"]), (12, False))
+        self.assertEqual([r["flat_index"] for r in t["rows"]], [5, 7, 10, 16, 33, 39, 41, 47, 48, 52, 54, 56])
+        self.assertEqual([r["flat_index"] for r in t["rows"] if r["kind"] != "class"], [33, 41])
         by = {r["flat_index"]: r for r in t["rows"]}
         self.assertEqual((by[5]["typedef"], by[5]["count"]), (None, 2))
         for f, n in ((5, "Actor"), (10, "Message Priority Queue"), (16, "Message"), (39, "Message Enqueuer")):

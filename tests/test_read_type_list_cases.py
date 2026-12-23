@@ -45,7 +45,9 @@ FLAGS = {0: 7873, 64: 9101, 65: 6, 66: 5, 128: 2, 192: 12, 193: 6}
 NOTES = [
     "index is the position in the flat descriptor list, counted from 0",
     "size is the stored descriptor size and includes its header",
-    "flags and the payload are not decoded",
+    "flags and the payload are not decoded, except the typedef object of a TypeDef (0xF1) payload",
+    "typedef is null with typedef_reason typedef-layout (the payload does not fit) or name-budget "
+    "(over 16384 stored name bytes in the rows of the page); both are null for another type code",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "top_refs is the number of top-level list entries that name the descriptor",
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "
@@ -76,7 +78,7 @@ ACTOR_TOP = (
 )
 FORBIDDEN = {"kind", "type_name", "datatype", "wire", "dependency"}
 ROW_KEYS = ["index", "offset", "size", "header_bytes", "flags", "type_code", "type_label",
-            "top_refs", "payload"]
+            "top_refs", "payload", "typedef", "typedef_reason"]
 
 
 def sha(raw):
