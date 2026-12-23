@@ -944,7 +944,7 @@ Spec: `docs/research/0328-reading-slice29-measurements.md`. No LabVIEW was run. 
 - `ranges_truncated`: `range_count` is over 64.
 - `string_count`, `strings`, `strings_truncated`: the same for `OF__SelectStringArray`, the first 64 as `{text, text_hex, text_bytes, text_truncated}`: the first 128 bytes, a string in `text` when all ASCII, else hex in `text_hex`; an empty string is `""`. An element that is not stored bytes is four nulls.
 
-**Reading the values.** `frame` is a position in the row's `frames` (which is cut at 64 and is not checked against it). Several ranges can name one frame, and they are not sorted by frame. Numbers, Booleans (0 False, 1 True), enums (the item position) and error clusters (0 No Error, 1 Error, or codes) are stored in `start` and `end`. For a string selector both are positions in `strings`. The range types are printed as stored and not interpreted. A frame without a range is the default frame; `default_frame` stays as stored (-1: none), and null reads as 0. For a Boolean or error selector what that 0 means is unknown.
+**Reading the values.** `frame` is a position in the row's `frames` (which is cut at 64 and is not checked against it). Several ranges can name one frame, and they are not sorted by frame. Numbers, Booleans (0 False, 1 True), enums (the item position) and error clusters (0 No Error, also -2147483648 with types 3, 1; 1 Error, or codes) are stored in `start` and `end`. For a string selector both are positions in `strings`. The range types are printed as stored and not interpreted. A frame without a range is the default frame; `default_frame` stays as stored (-1: none), and null reads as 0. For a Boolean or error selector what that 0 means is unknown.
 
 **Terminal key `tunnel`**, after `dco_class`. Null unless `dco_class` is `SL__lpTun`, else `{type, conditional}`; both sides of a tunnel carry the same one.
 
@@ -953,7 +953,7 @@ Spec: `docs/research/0328-reading-slice29-measurements.md`. No LabVIEW was run. 
 
 **`nodes` keys**, after `page_item_name_limit`: `case_range_limit` (64), `case_string_limit` (64), `page_case_value_limit` (512). A page ends before a row that would pass 512 listed ranges and strings together; the first row is always listed.
 
-**Sizes.** Per row `case_values` adds 31 bytes of stdout when null; per terminal `tunnel` adds 30 when null and at most 107 as an object, so at most 428,000 bytes on a page of 4,000 terminals. On built pages at the caps, against the same rows without case values: 8 rows of 64 strings of 128 control characters add 481,999 bytes, 4 rows of 64 ranges (8-byte values) and 64 such strings add 293,029. Stdout on `Send Error Report.vi` 37,966 bytes, `Derive Target Method Name.vi` 186,069, `Actor Core.vi` 173,212.
+**Sizes.** Per row `case_values` adds 31 bytes of stdout when null; per terminal `tunnel` adds 30 when null and at most 117 as an object (107 for type 1, 110 for a null type), so at most 468,000 bytes on a page of 4,000 terminals. On built pages at the caps, against the same rows without case values: 8 rows of 64 strings of 128 control characters add 481,999 bytes, 4 rows of 64 ranges (8-byte values) and 64 such strings add 293,029. Stdout on `Send Error Report.vi` 37,966 bytes, `Derive Target Method Name.vi` 186,069, `Actor Core.vi` 173,212.
 
 **Corpus counts.** 415 files: 318 case structures with 618 ranges and 47 strings; 408 loop tunnels, `type` 1 on 207, 2 on 6, absent on 195; 14 conditional.
 

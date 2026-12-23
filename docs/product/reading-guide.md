@@ -38,7 +38,7 @@ for n in g['nodes']['nodes']:
           n['selector_text'] or '', n['frames'] or '',
           *[n[k] for k in ('node_name', 'method_name', 'xnode_name', 'xnode_text') if n[k]])
     if v := n['case_values']:
-        print('  cases', v['ranges'], [x['text'] or x['text_hex'] for x in v['strings']], 'default', n['default_frame'])
+        print('  cases', v['ranges'], [x['text'] if x['text_hex'] is None else x['text_hex'] for x in v['strings']], 'default', n['default_frame'])
     for t in n['terminals']:
         names = [i['name'] for i in t['item_names'] or ()]
         if t['signal'] is None and t['const'] is None and not names and not t['tunnel']:
@@ -59,7 +59,7 @@ print('next', g['nodes']['next_offset'], json.dumps(g['types']['named_types']['r
 
 ## 3. Case values and tunnel modes (in call 3)
 
-- Case structure row `case_values.ranges`: `[frame, start, end, start_type, end_type]`; `frame` is a position in `frames`. Booleans: 0 False, 1 True. Enum: item position. Error cluster: 0 No Error, 1 Error, or codes. String selector: `start`, `end` are positions in `strings`.
+- Case structure row `case_values.ranges`: `[frame, start, end, start_type, end_type]`; `frame` is a position in `frames`. Booleans: 0 False, 1 True. Enum: item position. Error cluster: 0 No Error (also -2147483648 with types 3, 1), 1 Error, or codes. String selector: `start`, `end` are positions in `strings`.
 - A frame without a range is the default; `default_frame` null reads as 0 (meaning unknown for Boolean and error selectors), -1 is none. Range types are not interpreted.
 - Loop tunnel terminal `tunnel`: `type` 1 is auto-indexing, null is not indexing, 2 is not named (both as seen in the corpus); `conditional` as stored.
 
