@@ -26,7 +26,8 @@ GRAPH_KEYS = ["selected", "block", "front_panel_block", "save_versions", "compre
 SUMMARY_KEYS = ["nodes", "terminals", "signals", "unowned_terminals", "unresolved_refs",
                 "duplicate_term_uids"]
 PAGE_KEYS = ["total_nodes", "offset", "limit", "returned", "next_offset", "terminal_limit",
-             "peer_limit", "text_limit", "frame_limit", "chain_limit", "page_terminal_limit",
+             "peer_limit", "text_limit", "label_limit",
+             "labels_unread", "frame_limit", "chain_limit", "page_terminal_limit",
              "page_constant_limit", "item_name_limit", "page_item_name_limit", "nodes"]
 ROW_KEYS = ["node", "index", "offset", "uid", "class_name", "diagram", "chain", "chain_truncated",
             "frame_of", "frame_count", "frames", "shown_frame", "default_frame", "label",
@@ -37,7 +38,8 @@ ROW_KEYS = ["node", "index", "offset", "uid", "class_name", "diagram", "chain", 
             "xnode_text_truncated", "xnode_state_bytes", "terminal_count", "terminals_truncated",
             "terminals"]
 TERMINAL_KEYS = ["slot", "uid", "dco", "dco_class", "item_name_count", "item_names",
-                 "item_names_truncated", "type", "flat_index", "const", "i", "pair",
+                 "item_names_truncated", "type", "flat_index", "label", "label_hex", "label_bytes",
+                 "label_truncated", "const", "i", "pair",
                  "signal", "role", "peer_count", "peers"]
 USAGE = ("read-diagram-graph FILE --heap BDHb --expect-sha256 HEX [--offset N] [--limit N]")
 
@@ -171,8 +173,8 @@ class Graph(hs.HeapWorkspace, unittest.TestCase):
         self.assertEqual(list(graph["rule"]), list(hs.GRAPH_RULE))
         self.assertEqual(list(graph["summary"]), SUMMARY_KEYS)
         self.assertEqual(list(graph["nodes"]), PAGE_KEYS)
-        self.assertEqual([graph["nodes"][k] for k in PAGE_KEYS[5:14]],
-                         [64, 16, 256, 64, 32, 4000, 64, 8, 512])
+        self.assertEqual([graph["nodes"][k] for k in PAGE_KEYS[5:16]],
+                         [64, 16, 256, 128, 0, 64, 32, 4000, 64, 8, 512])
         self.assertTrue(graph["nodes"]["nodes"])
         for row in graph["nodes"]["nodes"]:
             self.assertEqual(list(row), ROW_KEYS)
@@ -359,8 +361,8 @@ class Graph(hs.HeapWorkspace, unittest.TestCase):
     def test_f10_docs(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-4], "## Reading slice 24: diagram graph")
-        section = text[text.index(headings[-4]):]
+        self.assertEqual(headings[-5], "## Reading slice 24: diagram graph")
+        section = text[text.index(headings[-5]):]
         self.assertIn(USAGE, section)
         self.assertIn(hs.GRAPH_LIMITS, section.splitlines())
 

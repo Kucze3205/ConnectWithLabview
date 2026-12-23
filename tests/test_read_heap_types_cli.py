@@ -295,7 +295,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-11], self.HEADING)
+        self.assertEqual(headings[-12], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "read-heap-values", "type", "heap_values.types",

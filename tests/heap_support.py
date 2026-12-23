@@ -1131,7 +1131,9 @@ GRAPH_LIMITS = (
     "heap entries under the listed rules, checked on one family of files. A node is not given a "
     "primitive or callee name, a slot is not a verified connector index, and source and sink come "
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
-    "stored text, not a verified callee or terminal name. Frame values, default frames and paired "
+    "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
+    "the terminal's VCTP type descriptor, the stored name of a type, which for a subVI terminal "
+    "normally but not always equals the callee's terminal name. Frame values, default frames and paired "
     "registers are unverified. No execution order or behaviour is claimed. Node, method, XNode and "
     "item names are stored bytes, not what LabVIEW displays; XNode text is read for Error Ring only.")
 GRAPH_RULE = {
@@ -1148,7 +1150,7 @@ GRAPH_RULE = {
             "named by its OF__innerLpTunDCO when that one has a typeDesc, joined to VCTP through "
             "DTHP as read-heap-values --types does",
     "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
-    "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel terminal the first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one",
+    "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel terminal the first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one; of a terminal the label stored in the VCTP type descriptor of its flat_index (the nested one of a typedef), the first 128 bytes, at an offset computed from the type code: for a constant it matched the heap name label in the corpus, for a subVI terminal it normally, not always, equals the callee's terminal name",
     "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning"}
 
 

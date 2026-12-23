@@ -20,7 +20,8 @@ TYPES_LIMITS = (
     "bytes, not LabVIEW's meaning; no class, library or file is claimed to exist.")
 NOTE = "flags are not decoded; a descriptor payload is read only for typedef, named_types, item and reading"
 LABEL_RULE = ("stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel terminal the "
-              "first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one")
+              "first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one"
+              "; of a terminal the label stored in the VCTP type descriptor of its flat_index (the nested one of a typedef), the first 128 bytes, at an offset computed from the type code: for a constant it matched the heap name label in the corpus, for a subVI terminal it normally, not always, equals the callee's terminal name")
 PANE_RULE = ("per flat_index of the page the stored item names of an enum or name parts of a class refnum, and "
              "the name parts of the TypeDef around it; a byte rule, not LabVIEW's meaning; no class, library or "
              "file is claimed to exist")
@@ -161,7 +162,7 @@ class Fix(tdc.Typedefs):
 
     def test_f9_texts_docs(self):
         text = (hs.REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
-        self.assertEqual(re.findall(r"^## .*$", text, re.M)[-2], "## Reading slice 26: type names")
+        self.assertEqual(re.findall(r"^## .*$", text, re.M)[-3], "## Reading slice 26: type names")
         result, _, _ = self.full([(enum([b"A"]), bytes(2))])
         limits = result["limits"]
         self.assertIn(TYPES_LIMITS, limits)

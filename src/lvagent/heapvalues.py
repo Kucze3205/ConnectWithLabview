@@ -76,7 +76,7 @@ TYPES_NOTES = [
     "a Cluster, or a TypeDef whose inner type is a Cluster, is read when every element is one of these or a "
     "Cluster (element-unread when one is not, cluster-layout when the descriptor does not fit)",
 ]
-TYPEDEF_MAX_PARTS = 16
+TYPEDEF_MAX_PARTS = typelist.TYPEDEF_MAX_PARTS
 TYPEDEF_MAX_NAME_BYTES = 1024
 NAMED_MAX_NAMES = 128  # names of one named_types row
 NAMED_MAX_ROWS = 64
@@ -362,22 +362,6 @@ def _typedef(payload):
              "inner_label": typenames.label(inner_code)}, inner_code, None)
 
 
-def _nested_start(payload):
-    """Offset in the payload of a 0xF1 descriptor of its nested descriptor header (after the name parts, as
-    `_typedef` skips them), or None when the payload does not fit."""
-    if len(payload) < 12:
-        return None
-    count = int.from_bytes(payload[4:8], "big")
-    if count > TYPEDEF_MAX_PARTS:
-        return None
-    pos = 8
-    for _ in range(count):
-        if pos >= len(payload):
-            return None
-        pos += 1 + payload[pos]
-    return pos if pos < len(payload) else None
-
-
 class _ClusterStop(Exception):
     """A structural error of the cluster plan; `reason` is the `reading_reason`."""
 
@@ -411,7 +395,7 @@ def _read_code(code, payload):
 
 def _nested_payload(payload):
     """The payload of the nested descriptor of a 0xF1 payload that `_typedef` accepts."""
-    nested = _nested_start(payload)
+    nested = typelist.nested_start(payload)
     field = typelist._u2p2(payload, nested, "nested descriptor")[1]
     return payload[nested + field + 2:]
 
@@ -423,7 +407,7 @@ def _plan_cluster(parsed, index, level, plan):
         raise _ClusterStop("cluster-layout")
     code, flags, payload = _descriptor(parsed, index)
     if code == 0xF1:
-        nested = _nested_start(payload)
+        nested = typelist.nested_start(payload)
         if nested is None or _typedef(payload)[2] is not None:
             raise _ClusterStop("typedef-layout")
         field = typelist._u2p2(payload, nested, "nested descriptor")[1]
@@ -630,7 +614,8 @@ def named_types(parsed, flats):
 
 def attach_types(raw, blocks, rows):
     """Set `type` on every row of the page and return the `types` object; raises `rsrcread.Refusal`
-    for a VCTP or DTHP the slice 16 reader refuses."""
+    for a VCTP or DTHP the slice 16 reader refuses. A row with `_label` also gets `label`, the
+    `TypeList.label` of its type."""
     vctp, vctp_payload = heapread.select_block(raw, blocks, "VCTP")
     dthp, dthp_payload = heapread.select_block(raw, blocks, "DTHP")
     try:
@@ -646,6 +631,7 @@ def attach_types(raw, blocks, rows):
     for row in rows:
         td = row.pop("_td", _UNSET)
         body = row.pop("_body", None)
+        labelled = row.pop("_label", False)
         if row["kind"] == "const":
             typeid = None if td is _UNSET else td
         elif row["kind"] == "typeid" and row["state"] == "decoded":
@@ -660,6 +646,8 @@ def attach_types(raw, blocks, rows):
         if flat is not None and flat not in memo:
             memo[flat] = parsed.row(flat)
         found = memo.get(flat)
+        if labelled:
+            row["label"] = None if flat is None else parsed.label(flat)
         row["type"] = {**joined,
                        "type_code": found["type_code"] if found else None,
                        "type_label": found["type_label"] if found else None,

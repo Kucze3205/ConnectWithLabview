@@ -27,6 +27,9 @@ MAX_TYPEID = 0xFFFFFFFF
 # 4 bytes each (the u32 flat count and the 2-byte top count leave 16,777,210 bytes), or at most
 # 8,388,605 two-byte top entries.
 MAX_DESCRIPTORS = (heapread.MAX_HEAP - 6) // 4
+TYPEDEF_MAX_PARTS = 16
+TYPEDEF, LABEL_FLAG = 0xF1, 0x40
+UNREAD = object()  # a descriptor that says it stores a label which no rule reads
 
 LIMITS = (
     "No LabVIEW was run. The rows are the stored type descriptors of the VCTP block: an index, a "
@@ -85,6 +88,93 @@ def _u2p2(data, pos, what):
     return struct.unpack_from(">I", data, pos)[0] & 0x7FFFFFFF, 4
 
 
+def nested_start(payload):
+    """Offset in the payload of a 0xF1 descriptor of its nested descriptor header (after the name
+    parts), or None when the payload does not fit."""
+    if len(payload) < 12:
+        return None
+    count = int.from_bytes(payload[4:8], "big")
+    if count > TYPEDEF_MAX_PARTS:
+        return None
+    pos = 8
+    for _ in range(count):
+        if pos >= len(payload):
+            return None
+        pos += 1 + payload[pos]
+    return pos if pos < len(payload) else None
+
+
+def _u16(data, pos):
+    if pos + 2 > len(data):
+        raise Malformed(f"label: u16 at offset {pos} does not fit in {len(data)} bytes")
+    return struct.unpack_from(">H", data, pos)[0]
+
+
+def _after_list(data, pos):
+    """The end of the `[u2p2 n][n u2p2]` list at `pos`."""
+    count, size = _u2p2(data, pos, "label")
+    pos += size
+    for _ in range(count):
+        pos += _u2p2(data, pos, "label")[1]
+    return pos
+
+
+def _label_offset(code, payload):
+    """Offset of the label in `payload` by the type code (slice 28), None without a rule."""
+    if code in (0x00, 0x21, 0x53, 0x80):
+        return 0
+    if 0x01 <= code <= 0x0E:
+        return 1
+    if 0x15 <= code <= 0x17:
+        pos = 2
+        for _ in range(_u16(payload, 0)):
+            if pos >= len(payload):
+                return None
+            pos += 1 + payload[pos]
+        return pos + (pos & 1) + 1
+    if 0x30 <= code <= 0x33 or code == 0x3F:
+        return 4
+    if code in (0x40, 0x4F):
+        pos = 2 + 4 * _u16(payload, 0)
+        return pos + _u2p2(payload, pos, "label")[1]
+    if code == 0x50:
+        return _after_list(payload, 0)
+    if code == 0x54:
+        return 2
+    if code != 0x70:
+        return None
+    reftype = _u16(payload, 0)
+    if reftype == 0x02:
+        return 2
+    if reftype in (0x01, 0x11, 0x12, 0x19):
+        return _after_list(payload, 2)
+    if reftype == 0x20:
+        return _after_list(payload, 2) + 1
+    if reftype == 0x08:
+        return _after_list(payload, 2) + 4
+    if reftype == 0x17:
+        return 6 + 8 * _u16(payload, 4)
+    if reftype == 0x1E and len(payload) > 4:
+        return 4 + 1 + payload[4] + ((1 + payload[4]) & 1)
+    return None
+
+
+def _label(flags, code, payload):
+    """The label bytes of a descriptor that is not a typedef, None without one, or `UNREAD`."""
+    if not flags & LABEL_FLAG:
+        return None
+    try:
+        at = _label_offset(code, payload)
+    except Malformed:
+        return UNREAD
+    if at is None or at >= len(payload):
+        return UNREAD
+    length = payload[at]
+    if at + 1 + length + ((1 + length) & 1) != len(payload):
+        return UNREAD
+    return bytes(payload[at + 1:at + 1 + length])
+
+
 class TypeList:
     """The parsed VCTP data: the descriptor offsets, the top list and the counters over all rows."""
 
@@ -92,6 +182,27 @@ class TypeList:
         self.data, self.offsets, self.top = data, offsets, top
         self.code_counts, self.top_refs = code_counts, top_refs
         self.flat_count, self.top_count = len(offsets), len(top)
+
+    def label(self, index):
+        """The stored label of descriptor `index` (of the nested one for a typedef): its bytes,
+        None without one, or `UNREAD`."""
+        start = self.offsets[index]
+        size, field = _u2p2(self.data, start, "descriptor")
+        flags, code = self.data[start + field], self.data[start + field + 1]
+        payload = self.data[start + field + 2:start + size]
+        if code == TYPEDEF:
+            at = nested_start(payload)
+            if at is None:
+                return UNREAD
+            try:
+                inner, field = _u2p2(payload, at, "nested descriptor")
+            except Malformed:
+                return UNREAD
+            if at + field + 2 > len(payload) or inner - 4 != len(payload) - at:
+                return UNREAD
+            flags, code = payload[at + field], payload[at + field + 1]
+            payload = payload[at + field + 2:]
+        return _label(flags, code, payload)
 
     def row(self, index):
         """The result row of descriptor `index`."""

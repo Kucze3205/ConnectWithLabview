@@ -98,7 +98,9 @@ class Corpus(unittest.TestCase):
         for path, raw, graph in self.graphs:
             summary, rows = hs.second_graph(hs.heap_of(raw, "BDHb"), hs.heap_of(raw, "FPHb"))
             got = [{**row, "terminals": [{k: v for k, v in t.items()
-                                          if k not in ("type", "flat_index", "const")}
+                                          if k not in ("type", "flat_index", "const", "label",
+                                                       "label_hex", "label_bytes",
+                                                       "label_truncated")}
                                          for t in row["terminals"]]}
                    for row in graph["nodes"]["nodes"]]
             self.assertEqual(graph["summary"], summary, path.name)

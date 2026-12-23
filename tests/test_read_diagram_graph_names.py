@@ -326,7 +326,7 @@ class Built(hs.HeapWorkspace, unittest.TestCase):
         page = self.read(self.budget_heap((4, 4)))
         self.assertEqual((page["returned"], page["next_offset"]), (2, None))
 
-    def test_output_bound_of_a_worst_page(self):
+    def test_output_bound_of_a_non_ascii_page(self):
         path = self.write("worst.vi", built(worst_names_heap(), s_fp()))
         code, out = hs.graph_stdout(path, "BDHb", "--offset", "32", "--limit", "1000")
         self.assertEqual(code, 0)
@@ -337,7 +337,7 @@ class Built(hs.HeapWorkspace, unittest.TestCase):
             self.assertEqual(len(row[key + "_hex"]), 512)
         self.assertEqual(sum(len(t["item_names"] or ()) for r in page["nodes"]
                              for t in r["terminals"]), 512)
-        # slice 24 bound of 14,000,000 plus the contract's 3.3 MB of new keys
+        # bound for non-ASCII texts; control characters print larger
         self.assertLessEqual(len(out), 17300000)
 
 

@@ -10,7 +10,8 @@ import json
 import os
 import stat
 
-from lvagent import family, heapnames, heapread, heapvalues, heapwires, rsrcread, xmlread
+from lvagent import (family, heapnames, heapread, heapvalues, heapwires, rsrcread, typelist,
+                     xmlread)
 
 EXIT_OK = xmlread.EXIT_OK
 DEFAULT_LIMIT = heapread.DEFAULT_LIMIT
@@ -20,6 +21,7 @@ CLASS, UID = -2, -3
 TERMINAL_LIMIT = 64
 PEER_LIMIT = 16
 TEXT_LIMIT = 256
+LABEL_LIMIT = 128  # bytes of a terminal label
 NAME_PART = 16  # OF__partID of the name label of a front panel object
 FRAME_LIMIT = 64
 CHAIN_LIMIT = 32
@@ -34,7 +36,9 @@ LIMITS = (
     "heap entries under the listed rules, checked on one family of files. A node is not given a "
     "primitive or callee name, a slot is not a verified connector index, and source and sink come "
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
-    "stored text, not a verified callee or terminal name. Frame values, default frames and paired "
+    "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
+    "the terminal's VCTP type descriptor, the stored name of a type, which for a subVI terminal "
+    "normally but not always equals the callee's terminal name. Frame values, default frames and paired "
     "registers are unverified. No execution order or behaviour is claimed. Node, method, XNode and "
     "item names are stored bytes, not what LabVIEW displays; XNode text is read for Error Ring only.")
 RULE = {
@@ -53,7 +57,10 @@ RULE = {
     "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
     "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel "
              "terminal the first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, "
-             "null without one",
+             "null without one; of a terminal the label stored in the VCTP type descriptor of its "
+             "flat_index (the nested one of a typedef), the first 128 bytes, at an offset computed "
+             "from the type code: for a constant it matched the heap name label in the corpus, for "
+             "a subVI terminal it normally, not always, equals the callee's terminal name",
     "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning",
 }
 
@@ -226,6 +233,17 @@ def _bytes_keys(body, key):
     return {key: head.decode("ascii") if ascii_text else None,
             key + "_hex": None if ascii_text else head.hex(),
             key + "_truncated": len(body) > TEXT_LIMIT}
+
+
+def _label_keys(label):
+    """The terminal keys of the type label bytes `label`, all None without one."""
+    if label is None:
+        return dict.fromkeys(("label", "label_hex", "label_bytes", "label_truncated"))
+    head = bytes(label[:LABEL_LIMIT])
+    ascii_text = head.isascii()
+    return {"label": head.decode("ascii") if ascii_text else None,
+            "label_hex": None if ascii_text else head.hex(),
+            "label_bytes": len(label), "label_truncated": len(label) > LABEL_LIMIT}
 
 
 def _second_string(blob):
@@ -433,12 +451,12 @@ def graph(raw, heap, offset, limit):
                 else:
                     role, count, peers = "sink", 1, [peer(refs[0])]
             out = {"slot": slot, "uid": term.uid, "dco": dco, "dco_class": dco_class, **item,
-                   "type": None, "flat_index": None, "const": None, "i": i, "pair": pair,
+                   "type": None, "flat_index": None, **_label_keys(None), "const": None, "i": i, "pair": pair,
                    "signal": signal_ordinal, "role": role, "peer_count": count, "peers": peers}
             row["terminals"].append(out)
             if typeid is not None:
                 typed.append((out, {"kind": "typeid", "state": "decoded",
-                                    "value": {"typeid": typeid}}))
+                                    "value": {"typeid": typeid}, "_label": True}))
             leaf = _constant_leaf(node, term)
             if leaf is not None:
                 body = leaf.body
@@ -451,10 +469,15 @@ def graph(raw, heap, offset, limit):
         rows.append(row)
 
     types = heapvalues.attach_types(raw, blocks, [r for _, r in typed + constants])
+    labels_unread = 0
     for out, request in typed:
         if request["type"] is not None:
             out["type"] = request["type"]["type_label"]
             out["flat_index"] = request["type"]["flat_index"]
+            if request["label"] is typelist.UNREAD:
+                labels_unread += 1
+            else:
+                out.update(_label_keys(request["label"]))
     for out, request in constants:
         found = request["type"]
         if found is None:
@@ -487,7 +510,8 @@ def graph(raw, heap, offset, limit):
         "nodes": {"total_nodes": total, "offset": offset, "limit": limit, "returned": len(rows),
                   "next_offset": following if following < total else None,
                   "terminal_limit": TERMINAL_LIMIT, "peer_limit": PEER_LIMIT,
-                  "text_limit": TEXT_LIMIT, "frame_limit": FRAME_LIMIT,
+                  "text_limit": TEXT_LIMIT, "label_limit": LABEL_LIMIT,
+                  "labels_unread": labels_unread, "frame_limit": FRAME_LIMIT,
                   "chain_limit": CHAIN_LIMIT, "page_terminal_limit": PAGE_TERMINAL_LIMIT,
                   "page_constant_limit": PAGE_CONSTANT_LIMIT, "item_name_limit": ITEM_NAME_LIMIT,
                   "page_item_name_limit": PAGE_ITEM_NAME_LIMIT, "nodes": rows},
