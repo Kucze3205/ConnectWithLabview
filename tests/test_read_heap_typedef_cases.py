@@ -126,7 +126,7 @@ class TypedefCorpus(unittest.TestCase):
                      {"length": 20, "text": "Message Priority.ctl"}],
             "inner_code": 0x16, "inner_label": "UnitUInt16"})
         self.assertEqual(row["body"]["hex"], "0002")
-        self.assertEqual(kind["reading"], {"form": "uint16", "width": 2, "body_width": 2, "value": 2})
+        self.assertEqual({k: v for k, v in kind["reading"].items() if k != "item"}, {"form": "uint16", "width": 2, "body_width": 2, "value": 2})
 
     def test_t4_second_method(self):
         walked = {}

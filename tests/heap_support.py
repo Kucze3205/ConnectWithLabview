@@ -1146,7 +1146,7 @@ GRAPH_RULE = {
     "type": "the typeDesc of the terminal's DCO joined to VCTP through DTHP as read-heap-values "
             "--types does",
     "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
-    "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes",
+    "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel terminal the first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one",
     "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning"}
 
 
@@ -1349,7 +1349,10 @@ def second_graph(bd, fp):
             default = number(child(n, 56))
         if n["cls"] == 22:
             d = fp_defs.get(uid_of(child(n, 48)))
-            label = text(of_class(child(child(d, 52), 194), 10), "label")
+            parts = child(child(d, 52), 194)
+            label = text(next((k for k in (parts["kids"] if parts else []) if k["cls"] == 10
+                               and child(k, 192) is not None
+                               and int.from_bytes(child(k, 192)["body"], "big", signed=True) == 16), None), "label")
             selector = text(None, "selector_text")
         else:
             label = text(n if n["cls"] == 10 else child(n, 127), "label")
@@ -1388,6 +1391,9 @@ PANE_RULE = {
     "type": "the OF__typeDesc of the DCO joined to VCTP through DTHP as read-heap-values "
             "--types does",
     "direction": "bit 0 of OF__objFlags: set is indicator, clear is control",
+    "named_types": "per flat_index of the page the stored item names of an enum or name parts of a class "
+                   "refnum, and the name parts of the TypeDef around it; a byte rule, not LabVIEW's "
+                   "meaning; no class, library or file is claimed to exist",
 }
 
 

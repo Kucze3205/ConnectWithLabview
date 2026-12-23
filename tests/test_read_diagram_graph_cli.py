@@ -88,7 +88,7 @@ def s_bd():
 
 
 def s_fp():
-    ddo = obj(80, 72, lst(194, obj(10, 73, rec(b"x in"))), tag=52)
+    ddo = obj(80, 72, lst(194, obj(10, 73, s8(192, 16), rec(b"x in"))), tag=52)
     return hs.forest(obj(18, 71, s8(283, 2), ddo))
 
 
@@ -336,8 +336,8 @@ class Graph(hs.HeapWorkspace, unittest.TestCase):
     def test_f10_docs(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-2], "## Reading slice 24: diagram graph")
-        section = text[text.index(headings[-2]):]
+        self.assertEqual(headings[-3], "## Reading slice 24: diagram graph")
+        section = text[text.index(headings[-3]):]
         self.assertIn(USAGE, section)
         self.assertIn(hs.GRAPH_LIMITS, section.splitlines())
 

@@ -18,7 +18,7 @@ REPO = base.hs.REPO
 K8, K30 = b"\x00\x08", b"\x00\x1e"
 P1 = bytes.fromhex("00000001" "03" "01" "43" "00" "0000000000000000")
 # the spec's exact texts (`## Interface`, fixed texts)
-NEW_SENTENCE = (" Except for the kind, its first 2 bytes, a Refnum descriptor payload (also one nested in a "
+NEW_SENTENCE = (" Except for the kind, its first 2 bytes, and the class name that named_types gives, a Refnum descriptor payload (also one nested in a "
                 "TypeDef or a Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte "
                 "big-endian number and one of kind 30 as the parser's byte rule of name parts and a version; no "
                 "LabVIEW meaning of the refnum, the class, the names or the version is claimed, and other kinds "
@@ -185,7 +185,7 @@ class TextsAndDocs(Refnums):
 
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-3], self.HEADING)
+        self.assertEqual(headings[-4], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "control-refnum", "class-refnum", "layout-mismatch", "type-not-scalar",
                      "No LabVIEW"):

@@ -5,13 +5,12 @@ import os
 import stat
 
 from lvagent import family, heapnames, heapread, heapvalues, rsrcread, xmlread
-from lvagent.heapgraph import TEXT_LIMIT
+from lvagent.heapgraph import NAME_PART, TEXT_LIMIT
 
 DEFAULT_LIMIT = 200
 MAX_LIMIT = 1000
 CLASS, UID = -2, -3
 SLOT, SLOT_COUNT = -6, -5
-NAME_PART = 16
 
 LIMITS = (
     "No LabVIEW was run. Slots, the pattern id, the slot count, labels, types and directions are "
@@ -32,6 +31,9 @@ RULE = {
     "type": "the OF__typeDesc of the DCO joined to VCTP through DTHP as read-heap-values "
             "--types does",
     "direction": "bit 0 of OF__objFlags: set is indicator, clear is control",
+    "named_types": "per flat_index of the page the stored item names of an enum or name parts of a class "
+                   "refnum, and the name parts of the TypeDef around it; a byte rule, not LabVIEW's "
+                   "meaning; no class, library or file is claimed to exist",
 }
 
 
@@ -124,15 +126,10 @@ def _records(h, wanted):
     most one child per level and ends four levels down, so an entry holds at most five.
     """
     records, stack = {}, []
-    class_names = {}
 
     def class_of(tag, pairs):
         value = _last(pairs, CLASS)
-        if value is None:
-            return None
-        if (tag, value) not in class_names:
-            class_names[tag, value] = heapnames.class_name(tag, value)
-        return class_names[tag, value]
+        return None if value is None else heapnames.class_name(tag, value)
 
     for (_index, _start, _end, _depth, scope, tag, _form, name, _size, pairs,
          body) in heapread.walk(h):
@@ -222,7 +219,7 @@ def pane(raw, offset, limit):
         if record is not None and record.typeid is not None:
             typed.append((row, {"kind": "typeid", "state": "decoded",
                                 "value": {"typeid": record.typeid}}))
-    heapvalues.attach_types(raw, blocks, [request for _, request in typed])
+    types = heapvalues.attach_types(raw, blocks, [request for _, request in typed])
     for row, request in typed:
         if request["type"] is not None:
             row["type"] = request["type"]["type_label"]
@@ -243,6 +240,7 @@ def pane(raw, offset, limit):
         "slots": {"total_rows": total, "offset": offset, "limit": limit, "returned": len(rows),
                   "next_offset": following if following < total else None,
                   "text_limit": TEXT_LIMIT, "rows": rows},
+        "named_types": types["named_types"],
     }
 
 

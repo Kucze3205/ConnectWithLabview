@@ -38,7 +38,11 @@ TYPES_LIMITS = (
     "With --types a type is the parser's join rule (DTHP count and index shift, then the top list) "
     "checked against the file; the label is pylabview's TD_FULL_TYPE name and not a LabVIEW type "
     "name. The node a row types (its parent) and the meaning of a TypeID are not claimed. "
-    "Descriptor flags and payloads are not decoded.")
+    "Descriptor flags are not decoded, and of descriptor payloads only what named_types, item and the "
+    "sentences on constants below state is read. named_types gives the item names of an enum, the class "
+    "name of a class refnum and the name parts of the TypeDef around one of these, and item gives the item "
+    "of an enum constant: the parser's byte rule on stored bytes, not LabVIEW's meaning; no class, library "
+    "or file is claimed to exist.")
 CONST_LIMITS = (
     "Exception to the sentences above on the type of a constant and on the node a row types: the type "
     "of an OF__ConstValue row is its parent's first OF__typeDesc child, by the parser's rule. A reading "
@@ -48,21 +52,21 @@ CONST_LIMITS = (
     "checked against the file. Text is ASCII only: the code page is not read, so bytes above 0x7F are "
     "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
     "not claimed. A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, not "
-    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag and the nested "
-    "descriptor payload are not decoded."
+    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag is not "
+    "decoded."
     " Except for the count, element references and label length of a Cluster descriptor, which are read, a "
     "Cluster constant (type code 0x50, or a TypeDef of one) is read as the parser's byte rule of its elements "
     "in order, with no padding and with the count taken from the descriptor and the element references and the "
     "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
     "claimed, and an element without a rule leaves the whole cluster unread."
-    " Except for the kind, its first 2 bytes, a Refnum descriptor payload (also one nested in a TypeDef or a "
+    " Except for the kind, its first 2 bytes, and the class name that named_types gives, a Refnum descriptor payload (also one nested in a TypeDef or a "
     "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
     "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
     "names or the version is claimed, and other kinds are not read.")
 TYPES_NOTES = [
     next(n for n in typelist.NOTES if n.startswith("typeid rule:")),
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
-    "flags and descriptor payloads are not decoded",
+    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item and reading",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
     "reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of kind 8 or 30, or a "
@@ -73,6 +77,10 @@ TYPES_NOTES = [
 ]
 TYPEDEF_MAX_PARTS = 16
 TYPEDEF_MAX_NAME_BYTES = 1024
+NAMED_MAX_NAMES = 128  # names of one named_types row
+NAMED_MAX_ROWS = 64
+NAMED_PAGE_NAMES = 1024
+NAMED_PAGE_BYTES = 16384  # stored name bytes of one named_types table
 
 # type_code -> (form, width, struct format or None for the Boolean rule)
 _FORMS = {
@@ -529,6 +537,96 @@ def _cluster_row(parsed, flat, body):
             "value": {"count": len(elements), "elements": elements}}, None
 
 
+def _enum_names(payload):
+    """The raw items of an enum payload `[u16 count]` and `count` pstr, or None when they do not fit."""
+    if len(payload) < 2:
+        return None
+    names, pos = [], 2
+    for _ in range(int.from_bytes(payload[:2], "big")):
+        if pos >= len(payload) or pos + 1 + payload[pos] > len(payload):
+            return None
+        names.append(payload[pos + 1:pos + 1 + payload[pos]])
+        pos += 1 + payload[pos]
+    return names
+
+
+def _class_names(payload):
+    """The raw name parts of a class refnum payload, or None when it is not one or does not fit."""
+    if len(payload) < 5 or payload[:4] != b"\x00\x1e\x00\x00":
+        return None
+    block = payload[5:5 + payload[4]]
+    if not block or len(block) != payload[4]:
+        return None
+    if block[-1]:
+        return [block]
+    names, pos = [], 0
+    while pos < len(block) and block[pos]:
+        end = pos + 1 + block[pos]
+        if end > len(block):
+            return None
+        names.append(block[pos + 1:end])
+        pos = end
+    return names if names and pos < len(block) else None
+
+
+def _named(parsed, index):
+    """`(kind, typedef, names)` of the VCTP descriptor `index`, `names` raw byte strings, or None."""
+    code, _flags, payload = _descriptor(parsed, index)
+    typedef = None
+    if code == 0xF1:
+        header, code, reason = _typedef(payload)
+        if reason is not None:
+            return None
+        typedef, payload = header["name"], _nested_payload(payload)
+    if code in (0x15, 0x16, 0x17):
+        kind, names = "enum", _enum_names(payload)
+    elif code == 0x70:
+        kind, names = "class", _class_names(payload)
+    else:
+        return None
+    return None if names is None else (kind, typedef, names)
+
+
+def _name_table(parsed, flats, memo):
+    """The `named_types` object of `flats`; `memo` keeps `_named` by flat index."""
+    rows, total, truncated = [], 0, False
+    names_left, bytes_left = NAMED_PAGE_NAMES, NAMED_PAGE_BYTES
+    for flat in sorted({f for f in flats if f is not None}):
+        if flat not in memo:
+            memo[flat] = _named(parsed, flat)
+        if memo[flat] is None:
+            continue
+        total += 1
+        if len(rows) == NAMED_MAX_ROWS:
+            continue
+        kind, typedef, names = memo[flat]
+        cut = False
+        if typedef is not None:
+            size = sum(part["length"] for part in typedef)
+            if len(typedef) <= names_left and size <= bytes_left:
+                names_left -= len(typedef)
+                bytes_left -= size
+            else:
+                typedef, cut = None, True
+        shown = []
+        for name in names:
+            if len(shown) == NAMED_MAX_NAMES or not names_left or len(name) > bytes_left:
+                break
+            shown.append(_text_item(name))
+            names_left -= 1
+            bytes_left -= len(name)
+        cut = cut or len(shown) < len(names)
+        truncated = truncated or cut
+        rows.append({"flat_index": flat, "kind": kind, "typedef": typedef, "count": len(names),
+                     "names": shown, "truncated": cut})
+    return {"total": total, "truncated": truncated or total > len(rows), "rows": rows}
+
+
+def named_types(parsed, flats):
+    """The stored names of the enums and class refnums among the VCTP indexes `flats`."""
+    return _name_table(parsed, flats, {})
+
+
 def attach_types(raw, blocks, rows):
     """Set `type` on every row of the page and return the `types` object; raises `rsrcread.Refusal`
     for a VCTP or DTHP the slice 16 reader refuses."""
@@ -543,7 +641,7 @@ def attach_types(raw, blocks, rows):
         count, shift, _trailing = typelist.parse_dthp(dthp_payload)
     except typelist.Malformed as exc:
         raise rsrcread.Refusal("type-list-malformed", str(exc))
-    memo = {}
+    memo, named = {}, {}
     for row in rows:
         td = row.pop("_td", _UNSET)
         body = row.pop("_body", None)
@@ -586,6 +684,12 @@ def attach_types(raw, blocks, rows):
             else:
                 code, _flags, payload = _descriptor(parsed, flat)
                 reading, reason = _reading(_read_code(code, payload), short)
+            if reading is not None:
+                if flat not in named:
+                    named[flat] = _named(parsed, flat)
+                if named[flat] is not None and named[flat][0] == "enum":
+                    names, value = named[flat][2], reading["value"]
+                    reading["item"] = _text_item(names[value]) if 0 <= value < len(names) else None
             row["type"]["reading"] = reading
             row["type"]["reading_reason"] = reason
     return {
@@ -595,6 +699,7 @@ def attach_types(raw, blocks, rows):
         "flat_count": parsed.flat_count,
         "top_count": parsed.top_count,
         "notes": list(TYPES_NOTES),
+        "named_types": _name_table(parsed, (row["type"]["flat_index"] for row in rows if row["type"]), named),
     }
 
 

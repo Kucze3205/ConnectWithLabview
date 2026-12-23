@@ -22,7 +22,7 @@ RESULT_KEYS = ["status", "reason", "message", "command", "path", "family", "sha2
                "root", "version_declaration", "case", "values", "native", "overall_reading",
                "gap", "limits", "connector_pane"]
 PANE_KEYS = ["selected", "block", "save_versions", "compression", "framing", "rule", "summary",
-             "con_id", "slot_count", "slots"]
+             "con_id", "slot_count", "slots", "named_types"]
 SLOTS_KEYS = ["total_rows", "offset", "limit", "returned", "next_offset", "text_limit", "rows"]
 ROW_KEYS = ["slot", "dco", "ddo_class", "label", "label_hex", "label_truncated", "type",
             "flat_index", "direction", "obj_flags"]
@@ -233,9 +233,9 @@ class Fix(hs.HeapWorkspace, unittest.TestCase):
     def test_f9_docs(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], "## Reading slice 25: connector pane")
-        self.assertEqual(headings[-2], "## Reading slice 24: diagram graph")
-        section = text[text.index(headings[-1]):]
+        self.assertEqual(headings[-2], "## Reading slice 25: connector pane")
+        self.assertEqual(headings[-3], "## Reading slice 24: diagram graph")
+        section = text[text.index(headings[-2]):]
         self.assertIn(USAGE, section)
         self.assertIn(hs.PANE_LIMITS, section.splitlines())
 

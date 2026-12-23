@@ -32,7 +32,7 @@ LAST_NOTE = ("reading is null unless the type code is a fixed-width scalar, a St
              "descriptor does not fit)")
 NEW_SENTENCE = ("A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, "
                 "not LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef "
-                "flag and the nested descriptor payload are not decoded.")
+                "flag is not decoded.")
 LAYOUT = "typedef-layout"
 
 
@@ -91,9 +91,9 @@ class ScalarThroughTypedef(Typedefs):
         self.assertEqual(first["typedef"], {"flag": 0, "name": [item(b"A.lvlib"), item(b"B.ctl")],
                                             "inner_code": 22, "inner_label": "UnitUInt16"})
         self.assertEqual(len(first["typedef"]["name"]), 2)
-        self.assertEqual((first["reading"], first["reading_reason"]), (uint16(2), None))
-        self.assertEqual(list(first["reading"]), READING_KEYS)
-        self.assertEqual((got[1]["reading"], got[1]["reading_reason"]), (uint16(0, 3), None))
+        self.assertEqual((first["reading"], first["reading_reason"]), (dict(uint16(2), item=None), None))
+        self.assertEqual(list(first["reading"]), READING_KEYS + ["item"])
+        self.assertEqual((got[1]["reading"], got[1]["reading_reason"]), (dict(uint16(0, 3), item=None), None))
         self.assertEqual((got[2]["reading"], got[2]["reading_reason"]), (None, "width-mismatch"))
         self.assertEqual(got[2]["typedef"], first["typedef"])
         self.assertEqual((got[3]["reading"], got[3]["reading_reason"]),
@@ -170,7 +170,7 @@ class Layout(Typedefs):
                           (typedef([]), b"\x00\x02"),
                           (typedef([b""]), b"\x00\x02")])
         for kind in got:
-            self.assertEqual((kind["reading"], kind["reading_reason"]), (uint16(2), None))
+            self.assertEqual((kind["reading"], kind["reading_reason"]), (dict(uint16(2), item=None), None))
         self.assertEqual(len(got[0]["typedef"]["name"]), 16)
         self.assertEqual(sum(i["length"] for i in got[0]["typedef"]["name"]), 1024)
         self.assertEqual(sum(i["length"] for i in got[1]["typedef"]["name"]), 1024)
@@ -203,7 +203,7 @@ class NonAscii(Typedefs):
     def test_t10_non_ascii_part(self):
         kind = self.one(typedef([b"A\xe9B", b"C.ctl"]))
         self.assertEqual(kind["typedef"]["name"], [{"length": 3, "text": None, "hex": "41e942"}, item(b"C.ctl")])
-        self.assertEqual((kind["reading"], kind["reading_reason"]), (uint16(2), None))
+        self.assertEqual((kind["reading"], kind["reading_reason"]), (dict(uint16(2), item=None), None))
 
 
 class OtherRows(Typedefs):
@@ -279,7 +279,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-6], self.HEADING)
+        self.assertEqual(headings[-7], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "typedef", "typedef-layout", "inner_code", "16 parts", "1024 bytes",
                      "type-not-scalar", "No LabVIEW"):

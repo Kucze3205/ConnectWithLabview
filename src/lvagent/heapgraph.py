@@ -20,6 +20,7 @@ CLASS, UID = -2, -3
 TERMINAL_LIMIT = 64
 PEER_LIMIT = 16
 TEXT_LIMIT = 256
+NAME_PART = 16  # OF__partID of the name label of a front panel object
 FRAME_LIMIT = 64
 CHAIN_LIMIT = 32
 PAGE_TERMINAL_LIMIT = 4000
@@ -46,7 +47,9 @@ RULE = {
     "type": "the typeDesc of the terminal's DCO joined to VCTP through DTHP as read-heap-values "
             "--types does",
     "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
-    "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes",
+    "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel "
+             "terminal the first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, "
+             "null without one",
     "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning",
 }
 
@@ -54,7 +57,7 @@ _LISTS = frozenset(("OF__termList", "OF__diagramList", "OF__sequenceList"))
 _WANTED = _LISTS | frozenset((
     "OF__textRec", "OF__text", "OF__label", "OF__selString", "OF__dco", "OF__i", "OF__rsrDCO",
     "OF__mate", "OF__typeDesc", "OF__dIdx", "OF__SelectDefaultCase", "OF__defaultDiag",
-    "OF__ConstValue", "OF__ddo", "OF__partsList"))
+    "OF__ConstValue", "OF__ddo", "OF__partsList", "OF__partID"))
 
 
 class _Entry:
@@ -93,7 +96,11 @@ def _collect(h):
         if depth > depth_max:
             depth_max = depth
         if scope == "close":
-            stack.pop()
+            e = stack.pop()
+            # A label is chosen at its close, when its OF__partID child has been read.
+            if (e.cls == "SL__label" and stack and stack[-1].name == "OF__partsList"
+                    and _int(e.kid("OF__partID")) == NAME_PART):
+                stack[-1].add_kid("name label", e)
             continue
         parent = stack[-1] if stack else None
         cls = uid = None
@@ -133,8 +140,6 @@ def _collect(h):
                 e.in_sequence = parent.name == "OF__sequenceList"
             if wanted:
                 parent.add_kid(name, e)
-            if parent.name == "OF__partsList" and cls == "SL__label":
-                parent.add_kid("label class", e)
             if parent.name == "OF__diagramList":
                 parent.items.append(uid)
                 if cls == "SL__diag":
@@ -256,7 +261,7 @@ def _row(ordinal, node, fp_defs):
         d = fp_defs.get(_uid_of(node.kid("OF__dco")))
         ddo = None if d is None else d.kid("OF__ddo")
         parts = None if ddo is None else ddo.kid("OF__partsList")
-        label = _text(None if parts is None else parts.kid("label class"), "label")
+        label = _text(None if parts is None else parts.kid("name label"), "label")
         selector = _text(None, "selector_text")
     else:
         label = _text(node if node.cls == "SL__label" else node.kid("OF__label"), "label")

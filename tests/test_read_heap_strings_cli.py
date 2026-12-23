@@ -34,14 +34,14 @@ CONST_LIMITS = (
     "checked against the file. Text is ASCII only: the code page is not read, so bytes above 0x7F are "
     "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
     "not claimed. A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, not "
-    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag and the nested "
-    "descriptor payload are not decoded."
+    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag is not "
+    "decoded."
     " Except for the count, element references and label length of a Cluster descriptor, which are read, a "
     "Cluster constant (type code 0x50, or a TypeDef of one) is read as the parser's byte rule of its elements "
     "in order, with no padding and with the count taken from the descriptor and the element references and the "
     "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
     "claimed, and an element without a rule leaves the whole cluster unread."
-    " Except for the kind, its first 2 bytes, a Refnum descriptor payload (also one nested in a TypeDef or a "
+    " Except for the kind, its first 2 bytes, and the class name that named_types gives, a Refnum descriptor payload (also one nested in a TypeDef or a "
     "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
     "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
     "names or the version is claimed, and other kinds are not read.")
@@ -297,7 +297,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-7], self.HEADING)
+        self.assertEqual(headings[-8], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "String", "Path", "layout-mismatch", "body-too-long",
                      "type-not-scalar", "No LabVIEW", "corpus-scale estimate",

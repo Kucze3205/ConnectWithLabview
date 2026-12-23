@@ -27,13 +27,13 @@ SPEC_SHA256 = "1bc4abdb04cf8ac1355e5875fb6b81795a4f9ef9fa310f454fe2b717efb5d62a"
 MEASUREMENTS_SHA256 = "818ccd04840642bcbdde7dbb0869a0a260de46f3bc90113412998a24f7fc5fab"
 TYPE_KEYS = ["requested", "resolved", "unresolved_reason", "top_index", "flat_index", "type_code",
              "type_label", "size", "flags"]
-TYPES_KEYS = ["vctp_block", "dthp_block", "heap_slice", "flat_count", "top_count", "notes"]
+TYPES_KEYS = ["vctp_block", "dthp_block", "heap_slice", "flat_count", "top_count", "notes", "named_types"]
 BLOCK_KEYS = ["type", "id", "offset", "length"]
 NOTES = [
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "
     "top_index of the top-level list; pylabview's rule, not LabVIEW's meaning",
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
-    "flags and descriptor payloads are not decoded",
+    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item and reading",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
     "reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of "
@@ -295,7 +295,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-9], self.HEADING)
+        self.assertEqual(headings[-10], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "read-heap-values", "type", "heap_values.types",

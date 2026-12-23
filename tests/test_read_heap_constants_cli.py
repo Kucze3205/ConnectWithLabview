@@ -33,12 +33,12 @@ MEASUREMENTS_SHA256 = "8c9befa804d6b8261f2b9a494f8f437626489e84c426737c209381fe6
 TYPE_KEYS = ["requested", "resolved", "unresolved_reason", "top_index", "flat_index", "type_code",
              "type_label", "size", "flags"]
 READING_KEYS = ["form", "width", "body_width", "value"]
-TYPES_KEYS = ["vctp_block", "dthp_block", "heap_slice", "flat_count", "top_count", "notes"]
+TYPES_KEYS = ["vctp_block", "dthp_block", "heap_slice", "flat_count", "top_count", "notes", "named_types"]
 NOTES = [
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "
     "top_index of the top-level list; pylabview's rule, not LabVIEW's meaning",
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
-    "flags and descriptor payloads are not decoded",
+    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item and reading",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
     "reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of "
@@ -56,14 +56,14 @@ CONST_LIMITS = (
     "checked against the file. Text is ASCII only: the code page is not read, so bytes above 0x7F are "
     "given as hex. The meaning of a string or path, of path_type, and of any file, name or location is "
     "not claimed. A TypeDef constant (type code 0xF1) is given the qualified name as stored in the descriptor, not "
-    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag and the nested "
-    "descriptor payload are not decoded."
+    "LabVIEW's meaning of it; its reading is the byte rule of the inner type; the typedef flag is not "
+    "decoded."
     " Except for the count, element references and label length of a Cluster descriptor, which are read, a "
     "Cluster constant (type code 0x50, or a TypeDef of one) is read as the parser's byte rule of its elements "
     "in order, with no padding and with the count taken from the descriptor and the element references and the "
     "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
     "claimed, and an element without a rule leaves the whole cluster unread."
-    " Except for the kind, its first 2 bytes, a Refnum descriptor payload (also one nested in a TypeDef or a "
+    " Except for the kind, its first 2 bytes, and the class name that named_types gives, a Refnum descriptor payload (also one nested in a TypeDef or a "
     "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
     "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
     "names or the version is claimed, and other kinds are not read.")
@@ -446,7 +446,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-8], self.HEADING)
+        self.assertEqual(headings[-9], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "OF__ConstValue", "reading", "reading_reason", "type-not-scalar",
@@ -526,6 +526,8 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         f += _count(REPO / "tests" / "test_read_diagram_graph_cli.py")
         s += _count(REPO / "tests" / "test_read_connector_pane_cases.py", with_set_up_class=True)
         f += _count(REPO / "tests" / "test_read_connector_pane_cli.py")
+        s += _count(REPO / "tests" / "test_read_type_names_cases.py", with_set_up_class=True)
+        f += _count(REPO / "tests" / "test_read_type_names_cli.py")
         self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
         ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
         self.assertEqual(ran, 865 + f)
