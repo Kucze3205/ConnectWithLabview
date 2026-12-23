@@ -80,7 +80,7 @@ Add one object, `types.refnum_classes`, after `named_types` in the dict that `at
 - `class_code`: integer. `class_name`: from a fixed table of the 35 pairs above (code to name; no counts in the product), else `null`. An unknown code therefore shows as its number only.
 - Odd content: a payload of kind `0x0008` too short for its client list or code gives a row with `class_code` null and `class_name` null. A TypeDef that does not fit `_typedef` gives no row. No new refusal.
 - Note added to `types.notes` (not as the last item, which tests compare): `class_name is the node_name that property and invoke nodes of one measured corpus store beside this class_code; not a list from LabVIEW`. The sentences that say which descriptor payload parts are read (`heapvalues.py:41`, `:62`, `:70`) add the class code.
-- Left out: strictness and its client type; TypeDef names; control refnums that are only array or cluster elements; `read-front-panel` (`heappane.py:243` copies `named_types` only); other refnum kinds.
+- Left out: strictness and its client type; TypeDef names; control refnums that are only array or cluster elements; `read-connector-pane` (`heappane.py:243` copies `named_types` only); other refnum kinds.
 - Against: class rows inside `named_types`. They would share its 64-row cap in `flat_index` order (corpus page maxima 25 control refnum types and 21 named rows), so they could push enum rows out; and its `names` are bytes stored in the descriptor, while this name comes from a table. A key on each terminal would repeat up to 4,000 times a page.
 
 ## Cost
