@@ -27,7 +27,7 @@ Corpus `$LABVIEW_ENVIRONMENT/actor-framework`, 415 files (405 `.vi`, 9 `.ctl`, 1
 | texts | 114 | 440 |
 | files with none | 301 | 198 (217 have some) |
 | empty (`d` = 0) | 0 | 0 |
-| maximum / median bytes | 1,251 / 268 | 714 / 94 |
+| maximum / median bytes | 1,251 / 264.5 | 714 / 94 |
 | total bytes | 36,035 | 60,347 |
 | over 40 (inventory preview length) | 112 | 368 |
 | over 128 (inventory and heap-values value limit) | 85 cut to 40 by `read-rsrc-inventory` | 156 null in `read-heap-values` |
