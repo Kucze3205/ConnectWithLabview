@@ -214,12 +214,11 @@ class NoPylabview(unittest.TestCase):
 class Docs(unittest.TestCase):
     """T14 [fix]: the new last section of `docs/product/cli.md`."""
 
-    @classmethod
-    def setUpClass(cls):
+    def setUp(self):
         text = (rs.REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         marker = "## Reading slice 16: type list"
-        cls.text = text
-        cls.section = text[text.index(marker):].split("\n## ", 1)[0]
+        self.text = text
+        self.section = text[text.index(marker):].split("\n## ", 1)[0]
 
     def test_the_section_exists_once(self):
         self.assertEqual(self.text.count("## Reading slice 16: type list"), 1)

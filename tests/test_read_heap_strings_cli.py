@@ -41,7 +41,8 @@ CONST_LIMITS = (
     "in order, with no padding and with the count taken from the descriptor and the element references and the "
     "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
     "claimed, and an element without a rule leaves the whole cluster unread."
-    " Except for the kind, its first 2 bytes, and the class name that named_types gives, a Refnum descriptor payload (also one nested in a TypeDef or a "
+    " Except for the kind, its first 2 bytes, the class code that refnum_classes gives, and the class name "
+    "that named_types gives, a Refnum descriptor payload (also one nested in a TypeDef or a "
     "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
     "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
     "names or the version is claimed, and other kinds are not read.")
@@ -296,8 +297,6 @@ class Docs(unittest.TestCase):
     def test_s11_the_last_section_of_cli_md(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
-        headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-12], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "String", "Path", "layout-mismatch", "body-too-long",
                      "type-not-scalar", "No LabVIEW", "corpus-scale estimate",

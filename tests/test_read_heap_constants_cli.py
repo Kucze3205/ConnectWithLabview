@@ -6,13 +6,10 @@ fixture row (M§Layout), from a test-side `struct` read of bytes the tests build
 VCTP/DTHP builders (copied from tests/test_read_type_list_cases.py), never from the output of the
 command under test. Nothing here needs `LABVIEW_ENVIRONMENT`; no test skips.
 """
-import ast
 import hashlib
 import json
 import math
 import os
-import pathlib
-import re
 import struct
 import subprocess
 import sys
@@ -33,14 +30,17 @@ MEASUREMENTS_SHA256 = "8c9befa804d6b8261f2b9a494f8f437626489e84c426737c209381fe6
 TYPE_KEYS = ["requested", "resolved", "unresolved_reason", "top_index", "flat_index", "type_code",
              "type_label", "size", "flags"]
 READING_KEYS = ["form", "width", "body_width", "value"]
-TYPES_KEYS = ["vctp_block", "dthp_block", "heap_slice", "flat_count", "top_count", "notes", "named_types"]
+TYPES_KEYS = ["vctp_block", "dthp_block", "heap_slice", "flat_count", "top_count", "notes", "named_types", "refnum_classes"]
 NOTES = [
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "
     "top_index of the top-level list; pylabview's rule, not LabVIEW's meaning",
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
-    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item and reading",
+    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item, reading and the "
+    "class code of refnum_classes",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
+    "class_name is the node_name that property and invoke nodes of one measured corpus store beside this "
+    "class_code; not a list from LabVIEW",
     "reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of "
     "kind 8 or 30, or a TypeDef whose inner type is "
     "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout; "
@@ -63,7 +63,8 @@ CONST_LIMITS = (
     "in order, with no padding and with the count taken from the descriptor and the element references and the "
     "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
     "claimed, and an element without a rule leaves the whole cluster unread."
-    " Except for the kind, its first 2 bytes, and the class name that named_types gives, a Refnum descriptor payload (also one nested in a TypeDef or a "
+    " Except for the kind, its first 2 bytes, the class code that refnum_classes gives, and the class name "
+    "that named_types gives, a Refnum descriptor payload (also one nested in a TypeDef or a "
     "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
     "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
     "names or the version is claimed, and other kinds are not read.")
@@ -445,8 +446,6 @@ class Docs(unittest.TestCase):
     def test_c8_the_last_section_of_cli_md(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
-        headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-13], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "OF__ConstValue", "reading", "reading_reason", "type-not-scalar",
@@ -489,16 +488,41 @@ class NoPylabview(unittest.TestCase):
         self.assertEqual((proc.returncode, proc.stdout.strip()), (0, b"ok"), proc.stderr)
 
 
-def _count(path, with_set_up_class=False, built_only=False):
-    """Test methods of the file (or classes with `setUpClass`) by its syntax tree; `built_only`
-    leaves out the methods of classes with `setUpClass`."""
-    tree = ast.parse(pathlib.Path(path).read_text(encoding="utf-8"))
-    classes = [(c, any(isinstance(f, ast.FunctionDef) and f.name == "setUpClass" for f in c.body))
-               for c in tree.body if isinstance(c, ast.ClassDef)]
-    if with_set_up_class:
-        return sum(corpus for _c, corpus in classes)
-    return sum(1 for c, corpus in classes if not (built_only and corpus)
-               for f in c.body if isinstance(f, ast.FunctionDef) and f.name.startswith("test_"))
+# A class with a `setUpClass` of its own or of a base is a corpus class: without the environment it is skipped
+# there, as a whole. `METHOD_SKIPS` are the older tests, from before #1096, that skip one by one.
+METHOD_SKIPS = 63
+SUITE = r"""
+import io, json, sys, unittest
+sys.dont_write_bytecode = True
+sys.path.insert(0, "src")
+
+def flat(suite):
+    for test in suite:
+        yield from flat(test) if isinstance(test, unittest.TestSuite) else [test]
+
+def name(cls):
+    return cls.__module__ + "." + cls.__qualname__
+
+started, held, single = set(), [], []
+
+class Result(unittest.TextTestResult):
+    def startTest(self, test):
+        started.add(name(type(test)))
+        super().startTest(test)
+
+    def addSkip(self, test, reason):
+        (single if isinstance(test, unittest.TestCase) else held).append(test.id())
+        super().addSkip(test, reason)
+
+suite = unittest.defaultTestLoader.discover("tests")
+corpus = {name(type(t)) for t in flat(suite)
+          if any("setUpClass" in vars(c) for c in type(t).__mro__ if c is not unittest.TestCase)}
+result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=Result).run(suite)
+whole = {h[len("setUpClass ("):-1] for h in held if h.startswith("setUpClass (")}
+print(json.dumps({"failed": [t.id() for t, _ in result.failures + result.errors], "corpus": len(corpus),
+                  "not_held": sorted(corpus - whole), "started": sorted(corpus & started),
+                  "single": len(single)}))
+"""
 
 
 class SuiteWithoutEnvironment(unittest.TestCase):
@@ -508,46 +532,12 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         env = {k: v for k, v in os.environ.items()
                if k != "LABVIEW_ENVIRONMENT" and not k.startswith("PYTHON")}
         env["LVAGENT_SUITE_CHILD"] = "1"
-        proc = subprocess.run([sys.executable, "-I", "-B", "-m", "unittest", "discover", "-s", "tests"],
-                              cwd=REPO, env=env, capture_output=True, timeout=3000)
-        lines = proc.stderr.decode("utf-8").strip().splitlines()
-        self.assertEqual(proc.returncode, 0, "\n".join(lines[-15:]))
-        s = _count(REPO / "tests" / "test_read_heap_constants_cases.py", with_set_up_class=True)
-        f = _count(__file__)
-        s += _count(REPO / "tests" / "test_read_heap_strings_cases.py", with_set_up_class=True)
-        f += _count(REPO / "tests" / "test_read_heap_strings_cli.py")
-        s += _count(REPO / "tests" / "test_read_heap_typedef_cases.py", with_set_up_class=True)
-        f += _count(REPO / "tests" / "test_read_heap_typedef_cli.py")
-        s += _count(REPO / "tests" / "test_read_heap_cluster_cases.py", with_set_up_class=True)
-        f += _count(REPO / "tests" / "test_read_heap_cluster_cli.py")
-        s += _count(REPO / "tests" / "test_read_heap_wires_cases.py", with_set_up_class=True)
-        f += _count(REPO / "tests" / "test_read_heap_wires_cli.py")
-        s += _count(REPO / "tests" / "test_read_heap_refnum_cases.py", with_set_up_class=True)
-        f += _count(REPO / "tests" / "test_read_heap_refnum_cli.py")
-        s += _count(REPO / "tests" / "test_read_diagram_graph_cases.py", with_set_up_class=True)
-        f += _count(REPO / "tests" / "test_read_diagram_graph_cli.py")
-        s += _count(REPO / "tests" / "test_read_connector_pane_cases.py", with_set_up_class=True)
-        f += _count(REPO / "tests" / "test_read_connector_pane_cli.py")
-        s += _count(REPO / "tests" / "test_read_type_names_cases.py", with_set_up_class=True)
-        f += _count(REPO / "tests" / "test_read_type_names_cli.py")
-        names = REPO / "tests" / "test_read_diagram_graph_names.py"  # corpus and built classes
-        s += _count(names, with_set_up_class=True)
-        f += _count(names, built_only=True)
-        labels = REPO / "tests" / "test_read_diagram_graph_labels.py"
-        s += _count(labels, with_set_up_class=True)
-        f += _count(labels, built_only=True)
-        modes = REPO / "tests" / "test_read_diagram_graph_modes.py"
-        s += _count(modes, with_set_up_class=True)
-        f += _count(modes, built_only=True)
-        texts = REPO / "tests" / "test_read_diagram_graph_texts.py"
-        s += _count(texts, with_set_up_class=True)
-        f += _count(texts, built_only=True)
-        named = REPO / "tests" / "test_read_link_entries_2013.py"
-        s += _count(named, with_set_up_class=True)
-        f += _count(named, built_only=True)
-        self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
-        ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
-        self.assertEqual(ran, 865 + f)
+        proc = subprocess.run([sys.executable, "-I", "-B", "-c", SUITE], cwd=REPO, env=env,
+                              capture_output=True, timeout=3000)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-3000:])
+        got = json.loads(proc.stdout.splitlines()[-1])
+        self.assertGreater(got.pop("corpus"), 0)
+        self.assertEqual(got, {"failed": [], "not_held": [], "started": [], "single": METHOD_SKIPS})
 
 
 if __name__ == "__main__":

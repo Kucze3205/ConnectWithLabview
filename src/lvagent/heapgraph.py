@@ -1,6 +1,6 @@
 """`lvagent read-diagram-graph`: the block diagram nodes of a binary VI with their terminals.
 
-Contract: docs/product/cli.md (reading slice 24). Spec: docs/research/0321-reading-slice24-spec.md.
+Contract: docs/product/cli.md (reading slices 24 and 30). Spec: docs/research/0321-reading-slice24-spec.md.
 Read-only and stdlib only. One pass over `heapread.walk` per heap (`BDHb`, `FPHb`) keeps the
 entries the rules name; each open entry inherits its nearest diagram and frame list, so no row
 walks to the root. This is the parser's reading of byte rules, not LabVIEW's meaning.
@@ -23,7 +23,7 @@ PEER_LIMIT = 16
 TEXT_LIMIT = 256
 LABEL_LIMIT = 128  # bytes of a terminal label
 NAME_PART = 16  # OF__partID of the name label of a front panel object
-TEXT_WINDOW = 4096  # bytes of one whole VI description or diagram comment (`--texts`)
+TEXT_WINDOW = 4096  # bytes of a VI description or diagram comment per call (`--texts`)
 PAGE_TEXT_LIMIT = 16384  # comment window bytes on one `--texts` page
 FRAME_LIMIT = 64
 CHAIN_LIMIT = 32

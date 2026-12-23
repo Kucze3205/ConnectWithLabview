@@ -14,11 +14,12 @@ TYPES_LIMITS = (
     "With --types a type is the parser's join rule (DTHP count and index shift, then the top list) checked "
     "against the file; the label is pylabview's TD_FULL_TYPE name and not a LabVIEW type name. The node a row "
     "types (its parent) and the meaning of a TypeID are not claimed. Descriptor flags are not decoded, and of "
-    "descriptor payloads only what named_types, item and the sentences on constants below state is read. "
+    "descriptor payloads only what named_types, item, "
+    "refnum_classes (the class code of a control refnum) and the sentences on constants below state is read. "
     "named_types gives the item names of an enum, the class name of a class refnum and the name parts of the "
     "TypeDef around one of these, and item gives the item of an enum constant: the parser's byte rule on stored "
     "bytes, not LabVIEW's meaning; no class, library or file is claimed to exist.")
-NOTE = "flags are not decoded; a descriptor payload is read only for typedef, named_types, item and reading"
+NOTE = "flags are not decoded; a descriptor payload is read only for typedef, named_types, item, reading and the class code of refnum_classes"
 LABEL_RULE = ("stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel terminal the "
               "first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one"
               "; of a terminal the label stored in the VCTP type descriptor of its flat_index (the nested one of a typedef), the first 128 bytes, at an offset computed from the type code: for a constant it matched the heap name label in the corpus, for a subVI terminal it normally, not always, equals the callee's terminal name")
@@ -134,7 +135,7 @@ class Fix(tdc.Typedefs):
         want = sorted({t["flat_index"] for n in g["nodes"]["nodes"] for t in n["terminals"]} - {None})
         self.assertEqual([r["flat_index"] for r in rows], want)
         self.assertEqual([r["kind"] for r in rows], ["class", "enum"])
-        self.assertEqual(list(g["types"])[-1], "named_types")
+        self.assertEqual(list(g["types"])[-2:], ["named_types", "refnum_classes"])
 
     def test_f7_label(self):
         A = dg.obj(10, 74, dg.s8(192, 1), dg.rec(b"caption"))
@@ -162,12 +163,12 @@ class Fix(tdc.Typedefs):
 
     def test_f9_texts_docs(self):
         text = (hs.REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
-        self.assertEqual(re.findall(r"^## .*$", text, re.M)[-4], "## Reading slice 26: type names")
+        self.assertEqual(re.findall(r"^## .*$", text, re.M).count("## Reading slice 26: type names"), 1)
         result, _, _ = self.full([(enum([b"A"]), bytes(2))])
         limits = result["limits"]
         self.assertIn(TYPES_LIMITS, limits)
         self.assertIn("its reading is the byte rule of the inner type; the typedef flag is not decoded.", limits)
-        self.assertIn("its first 2 bytes, and the class name that named_types gives, a Refnum", limits)
+        self.assertIn("and the class name that named_types gives, a Refnum", limits)
         notes = result["heap_values"]["types"]["notes"]
         self.assertEqual(notes[2], NOTE)
         _code, found = hs.graph_of_bytes(self, dg.built(dg.s_bd(), dg.s_fp()))

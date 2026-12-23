@@ -639,7 +639,7 @@ Reused: `path-not-regular-file` 1, `unsupported-family` 3, `original-hash` 2, `f
 
 ### Reading slice 14 limits and tests
 
-Cost: linear in the file size (at most 16 MiB), one regex pass and one `PTH0` search per selected block; a row is at most 4,600 B + 6 B per component byte in `indent=2` form, measured in situ (200,440 B for the heaviest possible row; slice 14 said 4,500 B and 200,340 B before the label), a page at most 1000 rows. Tests: `tests/test_read_link_entries_cases.py` (T1-T7, T9), `tests/test_read_link_entries_refusals.py` (T8) and `tests/test_read_link_entries_cli.py` (T10). T1-T3 need `LABVIEW_ENVIRONMENT` and skip as a whole without it (slice 15 edits this file's notes, key lists and the row bound; `tests/test_read_link_entries_refusals.py` only moves `GOOD_BLOCK`). Unverified (spec `## Gaps`): no LabVIEW run, the framing is a corpus regularity of 442 files and not a documented format; save versions other than the corpus's and those of the held-out check (see `## What this tool does not establish`), `PTH1`/`PTH2` and other path encodings are untested; a path is not a resolved file and which entry is a typedef is not stated; the meaning of idents, of a second path and of `n`, the qualifier and flag bytes between `n` and the path, the two bytes after the header of an empty block and the link save flags are undecoded; entries with `n` >= 256 and a marker-like byte pattern inside an entry are undetected unless the header count disagrees, and a `PTH0` text inside a qualifier string would be read as a path; the corpus has one block id 0 of each type and several blocks of a type are untested on real files; T11 (the one-line edit of `tests/test_read_heap_values_cases.py`) is carried from review #1291.
+Cost: linear in the file size (at most 16 MiB), one regex pass and one `PTH0` search per selected block; a row is at most 4,600 B + 6 B per component byte in `indent=2` form, measured in situ (200,440 B for the heaviest possible row; slice 14 said 4,500 B and 200,340 B before the label), a page at most 1000 rows. Tests: `tests/test_read_link_entries_cases.py` (T1-T7, T9), `tests/test_read_link_entries_refusals.py` (T8), `tests/test_read_link_entries_cli.py` (T10) and `tests/test_read_link_entries_2013.py` (the header below save version 14; its corpus class also needs `LABVIEW_ENVIRONMENT`). T1-T3 need `LABVIEW_ENVIRONMENT` and skip as a whole without it (slice 15 edits this file's notes, key lists and the row bound; `tests/test_read_link_entries_refusals.py` only moves `GOOD_BLOCK`). Unverified (spec `## Gaps`): no LabVIEW run, the framing is a corpus regularity of 442 files and not a documented format; save versions other than the corpus's and those of the held-out check (see `## What this tool does not establish`), `PTH1`/`PTH2` and other path encodings are untested; a path is not a resolved file and which entry is a typedef is not stated; the meaning of idents, of a second path and of `n`, the qualifier and flag bytes between `n` and the path, the two bytes after the header of an empty block and the link save flags are undecoded; entries with `n` >= 256 and a marker-like byte pattern inside an entry are undetected unless the header count disagrees, and a `PTH0` text inside a qualifier string would be read as a path; the corpus has one block id 0 of each type and several blocks of a type are untested on real files; T11 (the one-line edit of `tests/test_read_heap_values_cases.py`) is carried from review #1291.
 
 ## Reading slice 15: linker ident labels
 
@@ -703,11 +703,11 @@ Spec: `docs/research/0301-reading-slice17-spec.md` (sha256 `1bc4abdb04cf8ac1355e
 
 The node a row types is its parent, the last entry of its `enclosing`; the command does not name it and pairs an `OF__ConstValue` row with the typeDesc of its parent only under slice 18.
 
-**Object `heap_values.types`.** Present with the flag, after `values`, for any `--tag` and on every page with equal content: `vctp_block` and `dthp_block` (`type`, `id`, `offset`, `length`), `heap_slice` (`count`, `index_shift`, `null` when `count` is 0), `flat_count`, `top_count`, `notes` and, since slice 26, `named_types`, which depends on the page.
+**Object `heap_values.types`.** Present with the flag, after `values`, for any `--tag` and on every page with equal content: `vctp_block` and `dthp_block` (`type`, `id`, `offset`, `length`), `heap_slice` (`count`, `index_shift`, `null` when `count` is 0), `flat_count`, `top_count`, `notes` and, since slice 26, `named_types` and, since slice 31, `refnum_classes`; the last two depend on the page.
 
 **Refusals.** No new reason. After the heap is read, the VCTP and DTHP blocks can be refused with the reasons and messages of `read-type-list`: `heap-block-missing`, `heap-block-ambiguous`, `heap-decompression`, `heap-too-large` and `type-list-malformed`. A heap refusal wins over a type-list refusal. `--types=1` is a `usage` refusal; a usage error keeps the base `limits` text.
 
-**Limits text.** With the flag `limits` is the base text, one space, then: a `type` is the parser's join rule (DTHP count and index shift, then the top list) checked against the file; the label is pylabview's `TD_FULL_TYPE` name and not a LabVIEW type name; the node a row types and the meaning of a TypeID are not claimed; descriptor flags are not decoded, and of descriptor payloads only what named_types, item and the constant sentences state is read. Refusal results of a read made with the flag carry the same text.
+**Limits text.** With the flag `limits` is the base text, one space, then: a `type` is the parser's join rule (DTHP count and index shift, then the top list) checked against the file; the label is pylabview's `TD_FULL_TYPE` name and not a LabVIEW type name; the node a row types and the meaning of a TypeID are not claimed; descriptor flags are not decoded, and of descriptor payloads only what named_types, item, refnum_classes (slice 31) and the constant sentences state is read. Refusal results of a read made with the flag carry the same text.
 
 **Not verified.** No LabVIEW run; agreement with pylabview is agreement of two parsers. The `TypeList.row` cost per row and the printed (indented) page size with the flag are not measured; a file with typeDesc rows and no DTHP or VCTP is tested with built files only; `OF__ConstValue` rows are typed only under slice 18.
 
@@ -819,7 +819,7 @@ Caps: heap 16 MiB, 2,000,000 entries, `--limit` 1000, 16 terminals and 64 hex by
 
 Spec: `docs/research/0320-reading-slice23-spec.md` (sha256 `864e27ebd7dc1e46c7222f315a2b1c69e5220686accf152acb87ebcf14c36565`, with the text corrections of spec review #1446), measurements `docs/research/0320-reading-slice23-measurements.md` (sha256 `31c878aa27823fb98a14f8609f5738c6675a3206636abe02ab4e2dc070233f8c`). No LabVIEW was run for the spec, the measurements or the implementation; a refnum reading is the parser's byte rule, not LabVIEW's meaning of a refnum or a class.
 
-No new command, flag, row field, `reading_reason`, refusal or exit code. With `--types` a Refnum (`0x70`) constant of kind 8 (control refnum) or 30 (class constant) is read as a direct row, through a TypeDef (`0xF1`) and as a Cluster element (which keeps `type_code` `0x70` or `0xF1`). The kind is the first 2 bytes of the descriptor payload (also of one nested in a TypeDef); of the rest, only the class name that slice 26 gives is decoded. Output without `--types` is byte-identical. This replaces the statements of slices 18-21 that a Refnum is not read, for these two kinds.
+No new command, flag, row field, `reading_reason`, refusal or exit code. With `--types` a Refnum (`0x70`) constant of kind 8 (control refnum) or 30 (class constant) is read as a direct row, through a TypeDef (`0xF1`) and as a Cluster element (which keeps `type_code` `0x70` or `0xF1`). The kind is the first 2 bytes of the descriptor payload (also of one nested in a TypeDef); of the rest, only the class name that slice 26 gives and the class code that slice 31 gives are decoded. Output without `--types` is byte-identical. This replaces the statements of slices 18-21 that a Refnum is not read, for these two kinds.
 
 **Kind 8.** `{"form": "control-refnum", "width": 4, "body_width": 4|5, "value": u32}`: a 4-byte big-endian number, or five zero bytes (value 0); any other body is `width-mismatch`.
 
@@ -855,7 +855,7 @@ Refusals and exit codes are those of `read-heap-wires`, `heap-sizespec-5` among 
 
 ## Reading slice 30: VI description and whole comments
 
-Contract: `docs/research/0329-reading-slice30-measurements.md` (sha256 `8b04947adf8217cef18df2e8b768bffaf51552c883d56dcd07a2acd8aa05f194`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+Contract: `docs/research/0329-reading-slice30-measurements.md` (sha256 `1b5877f8f1f040958421d5f250c9016c1769824c253c5d6633d6d664bcfb6530`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code; independent review #1526 VERDICT CLEAR. No LabVIEW was run.
 
 ```
 PYTHONPATH=src python3 -B -m lvagent read-diagram-graph FILE --heap BDHb --expect-sha256 HEX --texts [--text-offset N] [--offset I] [--limit L]
@@ -901,7 +901,7 @@ Spec: `docs/research/0325-reading-slice26-spec.md`, measurements `docs/research/
 
 **Names.** Enum items (codes `0x15`, `0x16`, `0x17`) and the name parts of a class refnum (code `0x70`, subtype `0x1E`), direct or inside one TypeDef (`0xF1`). A class name block that does not end in 0 is one name (pylabview's rule; 18 corpus descriptors, all `LabVIEW Object`). A descriptor that does not fit the layout is not named: no table row and no `item`, never a refusal.
 
-**Keys.** `types` (`read-diagram-graph`, `read-heap-values --types`) ends with `named_types`, and so does `connector_pane`, after `slots`. `named_types`: `total`, `truncated`, `rows`, over the `flat_index` of every row of the page. Row: `flat_index, kind, typedef, count, names, truncated`; `kind` is `enum` or `class`, `typedef` the name parts of the TypeDef or null, `count` the true number of names. Names are `{"length", "text"}`, with `text` null and `hex` for a byte above 0x7F. Join a terminal's or slot's `flat_index` with `rows[].flat_index`.
+**Keys.** `types` (`read-diagram-graph`, `read-heap-values --types`) holds `named_types` (followed only by `refnum_classes`, slice 31), and `connector_pane` ends with it, after `slots`. `named_types`: `total`, `truncated`, `rows`, over the `flat_index` of every row of the page. Row: `flat_index, kind, typedef, count, names, truncated`; `kind` is `enum` or `class`, `typedef` the name parts of the TypeDef or null, `count` the true number of names. Names are `{"length", "text"}`, with `text` null and `hex` for a byte above 0x7F. Join a terminal's or slot's `flat_index` with `rows[].flat_index`.
 
 **`item`.** The last key of the `reading` of an enum constant: the stored item at index `value`, or null when `value` is out of range. It is read from the full item list and spends no page budget. Cluster readings and their elements have none.
 
@@ -986,3 +986,63 @@ Spec: `docs/research/0328-reading-slice29-measurements.md`. No LabVIEW was run. 
 **Left out.** Rendered selector labels, names of range types, enum item names of a case (see `named_types` for a terminal's enum), a resolved default frame, `OF__DefaultTunnelType`, the stop condition of a while loop, event and disable structures.
 
 **Not verified.** No LabVIEW was run: what LabVIEW displays or executes for any of these values; range types 1 and 3; the default of a Boolean or error selector without a stored field; the reading of `TunnelType`; 64-bit ranges; the stop condition of a while loop.
+
+## Reading slice 31: the class of refnum terminals
+
+Contract: `docs/research/0330-reading-slice31-measurements.md` (sha256 `2d62a8b74bed008ce8b654e59c6ed59d1ba1112db3bacbcf4d2e4e9d90d064c0`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+No new command or flag. `types` (`read-diagram-graph`, `read-heap-values --types`) ends with `refnum_classes`, after `named_types`; `read-connector-pane` does not have it.
+
+**Object.** `{"total": n, "truncated": bool, "rows": [{"flat_index": n, "class_code": n, "class_name": str or null}]}`. One row for each distinct `flat_index` among the page's typed terminals and constants whose descriptor is a control refnum (type code `0x70`, kind `0x0008`, direct or inside one TypeDef), ascending. Join a terminal's `flat_index` with `rows[].flat_index`. At most 64 rows; `total` counts all and `truncated` is `total > 64` (a corpus default page of `read-diagram-graph` has at most 25).
+
+**Rule.** The descriptor payload is `u16 kind | u2p2 n | n x u2p2 client type index | u16 class code | ...`; `class_code` is that u16. A payload of kind `0x0008` too short for its client list or code gives `class_code` and `class_name` null. A TypeDef that does not fit gives no row. There is no new refusal. A code outside the table below gives `class_name` null, so it shows as its number only.
+
+**Note.** `types.notes` has one more item (not the last): `class_name is the node_name that property and invoke nodes of one measured corpus store beside this class_code; not a list from LabVIEW`. The limits text and the note on descriptor payloads name the class code.
+
+**Table and counts.** The corpus is the 415 loose `actor-framework/` files. A name was taken from property and invoke nodes: nodes / files whose slot 0 has the code; the last column is all block diagram terminals of that code / files.
+
+| code | class name | property nodes / files | invoke nodes / files | terminals / files |
+|---|---|---|---|---|
+| 0x1 | `App` | 34 / 27 | 36 / 28 | 402 / 97 |
+| 0x2 | `VI` | 32 / 27 | 56 / 30 | 613 / 69 |
+| 0x5 | `Txt` | 0 / 0 | 4 / 4 | 12 / 4 |
+| 0x6 | `Ctl` | 25 / 12 | 6 / 6 | 189 / 18 |
+| 0x8 | `Bool` | 14 / 5 | 0 / 0 | 37 / 7 |
+| 0xb | `Path` | 6 / 4 | 0 / 0 | 16 / 4 |
+| 0x1b | `Str` | 5 / 4 | 0 / 0 | 16 / 5 |
+| 0x1d | `CmbBox` | 6 / 1 | 0 / 0 | 19 / 1 |
+| 0x1e | `Clust` | 8 / 8 | 0 / 0 | 44 / 8 |
+| 0x1f | `Pnl` | 7 / 7 | 0 / 0 | 26 / 7 |
+| 0x24 | `GObj` | 1 / 1 | 7 / 7 | 136 / 25 |
+| 0x38 | `ConPane` | 3 / 3 | 2 / 1 | 29 / 4 |
+| 0x41 | `SubPanel` | 0 / 0 | 4 / 1 | 8 / 1 |
+| 0x49 | `Project` | 9 / 9 | 4 / 4 | 66 / 12 |
+| 0x4a | `ProjectItem` | 38 / 28 | 10 / 7 | 419 / 59 |
+| 0x4b | `Pane` | 3 / 2 | 0 / 0 | 11 / 2 |
+| 0x4d | `BuildSpec` | 0 / 0 | 4 / 1 | 13 / 1 |
+| 0x50 | `Library` | 16 / 15 | 10 / 7 | 221 / 33 |
+| 0x55 | `LVClassLibrary` | 18 / 17 | 7 / 7 | 140 / 26 |
+| 0x5b | `LVTarget` | 0 / 0 | 1 / 1 | 7 / 1 |
+| 0x5f | `TargetItem` | 9 / 9 | 9 / 8 | 288 / 54 |
+| 0x66 | `LVClassControl` | 5 / 5 | 1 / 1 | 32 / 6 |
+| 0x4000 | `Diag` | 3 / 2 | 0 / 0 | 11 / 2 |
+| 0x4001 | `Term` | 9 / 7 | 5 / 5 | 69 / 8 |
+| 0x400b | `CtrlTerm` | 1 / 1 | 1 / 1 | 20 / 3 |
+| 0x400e | `Lcl` | 1 / 1 | 0 / 0 | 5 / 1 |
+| 0x4011 | `SubVI` | 8 / 8 | 2 / 2 | 50 / 9 |
+| 0x4018 | `CaseSel` | 3 / 2 | 3 / 2 | 41 / 3 |
+| 0x402a | `Tun` | 1 / 1 | 0 / 0 | 4 / 1 |
+| 0x4037 | `Wire` | 2 / 2 | 3 / 2 | 22 / 3 |
+| 0x4039 | `InrTerm` | 0 / 0 | 1 / 1 | 6 / 1 |
+| 0x405c | `Bundler` | 1 / 1 | 3 / 2 | 27 / 2 |
+| 0x405d | `Unbundler` | 2 / 2 | 4 / 2 | 24 / 2 |
+| 0x405e | `NmdUnbndl` | 0 / 0 | 1 / 1 | 12 / 1 |
+| 0x4075 | `LVClassConstant` | 2 / 2 | 0 / 0 | 10 / 2 |
+
+`0x8` also appears as `Bool (strict)` (1 property node); the table takes `Bool`. Codes seen on terminals with no name: `0x3` (39 terminals / 21 files), `0x11` (3 / 1), `0x4017` (1 / 1). Of 3,088 control refnum terminals 3,045 get a name. Class refnums (kind `0x1E`) are named by `named_types`; other refnum kinds have no class code and no row.
+
+**Left out.** Strictness and its client type, TypeDef names, control refnums that are only array or cluster elements, `read-connector-pane`, other refnum kinds.
+
+**Not verified.** No LabVIEW was run: the meaning of the field and of the names, that LabVIEW shows these class names, what strictness is, and that a code means the same class in other save versions or in files outside this corpus.
+
+Tests: `tests/test_read_refnum_classes_cli.py` (built files never skip; the worked VIs and the separate parse of the corpus need `LABVIEW_ENVIRONMENT`).

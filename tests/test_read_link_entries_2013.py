@@ -74,10 +74,13 @@ class NamedHeader(lc.Workspace, unittest.TestCase):
 
     def test_a_name_past_the_end_of_the_block_is_refused(self):
         self.assert_refused(vi(b"\x00\x01LVIN\x1fProto"), "linkinfo-header")
+        self.assert_refused(vi(EMPTY_13[:16]), "linkinfo-header")
 
     def test_the_layout_follows_the_lvsr_version(self):
         self.assert_refused(vi(EMPTY_13, V14), "linkinfo-count-mismatch")
         self.assert_refused(vi(EMPTY_13, None), "linkinfo-count-mismatch")
+        blocks = [("vers", 0, rsrc.version_payload(V14)), ("LVSR", 0, rsrc.version_payload(V13))]
+        self.summary(rsrc.build(blocks + [("LIvi", 0, EMPTY_13)]))
 
 
 class CorpusNamedHeader(lc.Workspace, unittest.TestCase):

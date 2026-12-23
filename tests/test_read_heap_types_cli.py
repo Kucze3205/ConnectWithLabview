@@ -27,15 +27,18 @@ SPEC_SHA256 = "1bc4abdb04cf8ac1355e5875fb6b81795a4f9ef9fa310f454fe2b717efb5d62a"
 MEASUREMENTS_SHA256 = "818ccd04840642bcbdde7dbb0869a0a260de46f3bc90113412998a24f7fc5fab"
 TYPE_KEYS = ["requested", "resolved", "unresolved_reason", "top_index", "flat_index", "type_code",
              "type_label", "size", "flags"]
-TYPES_KEYS = ["vctp_block", "dthp_block", "heap_slice", "flat_count", "top_count", "notes", "named_types"]
+TYPES_KEYS = ["vctp_block", "dthp_block", "heap_slice", "flat_count", "top_count", "notes", "named_types", "refnum_classes"]
 BLOCK_KEYS = ["type", "id", "offset", "length"]
 NOTES = [
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "
     "top_index of the top-level list; pylabview's rule, not LabVIEW's meaning",
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
-    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item and reading",
+    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item, reading and the "
+    "class code of refnum_classes",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
+    "class_name is the node_name that property and invoke nodes of one measured corpus store beside this "
+    "class_code; not a list from LabVIEW",
     "reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of "
     "kind 8 or 30, or a TypeDef whose inner type is "
     "one of these (typedef-layout when the descriptor does not fit) and the body matches its layout; "
@@ -294,8 +297,6 @@ class Docs(unittest.TestCase):
     def test_u8_the_last_section_of_cli_md(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
-        headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-14], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "read-heap-values", "type", "heap_values.types",

@@ -363,8 +363,8 @@ class Graph(hs.HeapWorkspace, unittest.TestCase):
     def test_f10_docs(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-7], "## Reading slice 24: diagram graph")
-        section = text[text.index(headings[-7]):]
+        self.assertEqual(headings.count("## Reading slice 24: diagram graph"), 1)
+        section = text[text.index("## Reading slice 24: diagram graph"):]
         self.assertIn(USAGE, section)
         self.assertIn(hs.GRAPH_LIMITS, section.splitlines())
 

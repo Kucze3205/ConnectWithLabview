@@ -17,10 +17,10 @@ Every command is `PYTHONPATH=src python3 -B -m lvagent CMD FILE --expect-sha256 
 | 1 | Save version | `read-rsrc-inventory` | 16,311 |
 | 1a | VI description, diagram comments | `read-diagram-graph --heap BDHb --texts` | 2,450 |
 | 2 | Inputs and outputs | `read-connector-pane` | 5,754 |
-| 3 | Nodes, wires, constants, structures | `read-diagram-graph --heap BDHb` | 186,069 |
+| 3 | Nodes, wires, constants, structures | `read-diagram-graph --heap BDHb` | 187,305 |
 | 4 | Linked files | `read-link-entries` | 7,356 |
 | 5 | Which primitive (number only) | `read-heap-values --heap BDHb --tag OF__primResID` | 23,398 |
-| if `const.value` is null | Constant bytes | `read-heap-values --heap BDHb --tag OF__ConstValue --types` | 32,117 |
+| if `const.value` is null | Constant bytes | `read-heap-values --heap BDHb --tag OF__ConstValue --types` | 32,625 |
 | if a type matters | One type descriptor | `read-type-list --offset FLAT_INDEX --limit 1` | 6,819 |
 
 1a: `diagram_graph.vi_description` and `comments.entries[]` hold the whole `text` (`text_hex` if non-ASCII). If `text_truncated`, add `--text-offset 4096`, then 8192. Calls 1 and 3 cut these texts.
@@ -48,7 +48,7 @@ for n in g['nodes']['nodes']:
               t['role'], t['peers'], f"pair={t['pair']}" if t['pair'] else '',
               json.dumps(t['tunnel']) if t['tunnel'] else '',
               json.dumps(t['const']) if t['const'] else '', *names)
-print('next', g['nodes']['next_offset'], json.dumps(g['types']['named_types']['rows']))
+print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for k in ('named_types', 'refnum_classes')])
 ```
 
 - `peers` are `[node uid, slot]`: this is the wiring; `[]` is unwired. `source`/`sink` come from stored order.
@@ -56,7 +56,7 @@ print('next', g['nodes']['next_offset'], json.dumps(g['types']['named_types']['r
 - `iUse` is a SubVI call (label: file name), `prim` a primitive, `fPTerm` a front panel terminal, `sRN` the inside of a structure or a holder of constants.
 - A wire crosses a structure border where the same `dco` is on the structure node (outside) and on an `sRN` node (inside).
 - `pair`: the partner's `dco` (e.g. shift register).
-- `named_types` gives enum items and class names for a `flat_index`.
+- By `flat_index`: `named_types` has enum items, class names, `refnum_classes` a control refnum's class (names not from LabVIEW) or, if null, `class_code`.
 
 ## 3. Case values and tunnel modes
 
@@ -84,7 +84,7 @@ Say so instead of guessing.
 
 - Primitive names: only the `primResID` number.
 - What a `<vilib>` callee or an XNode does.
-- The class of a refnum terminal; what an output tunnel gives when a frame leaves it unwired.
+- Refnum strictness; a null `class_name`; what an output tunnel gives when a frame leaves it unwired.
 - What range types mean (open or inclusive bounds); event and disable structure frames.
 - A while loop's stop condition (stop or continue if true).
 - Front panel free labels, tip strips, control documentation.

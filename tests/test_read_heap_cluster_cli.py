@@ -336,7 +336,7 @@ class NotesAndLimits(Clusters):
         pool.row(cluster([]), b"\x00")
         result = self.read(self.build(pool), "BDHb", "--types")
         notes = result["heap_values"]["types"]["notes"]
-        self.assertEqual(len(notes), 6)
+        self.assertEqual(len(notes), 7)
         self.assertEqual(notes[-1], LAST_NOTE)
         self.assertEqual(notes[:5], base.NOTES[:5])
         self.assertEqual(notes, base.NOTES)
@@ -353,8 +353,6 @@ class Docs(unittest.TestCase):
     def test_f6_the_last_section_of_cli_md(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
-        headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-10], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("cluster", "element-unread", "cluster-layout", "CLUSTER_KEEP", "No LabVIEW"):
             self.assertIn(word, section)

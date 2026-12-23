@@ -38,8 +38,9 @@ TYPES_LIMITS = (
     "With --types a type is the parser's join rule (DTHP count and index shift, then the top list) "
     "checked against the file; the label is pylabview's TD_FULL_TYPE name and not a LabVIEW type "
     "name. The node a row types (its parent) and the meaning of a TypeID are not claimed. "
-    "Descriptor flags are not decoded, and of descriptor payloads only what named_types, item and the "
-    "sentences on constants below state is read. named_types gives the item names of an enum, the class "
+    "Descriptor flags are not decoded, and of descriptor payloads only what named_types, item, "
+    "refnum_classes (the class code of a control refnum) and the sentences on constants below state is read. "
+    "named_types gives the item names of an enum, the class "
     "name of a class refnum and the name parts of the TypeDef around one of these, and item gives the item "
     "of an enum constant: the parser's byte rule on stored bytes, not LabVIEW's meaning; no class, library "
     "or file is claimed to exist.")
@@ -59,7 +60,8 @@ CONST_LIMITS = (
     "in order, with no padding and with the count taken from the descriptor and the element references and the "
     "label length from the nested payload; the label, the element names and the meaning of the cluster are not "
     "claimed, and an element without a rule leaves the whole cluster unread."
-    " Except for the kind, its first 2 bytes, and the class name that named_types gives, a Refnum "
+    " Except for the kind, its first 2 bytes, the class code that refnum_classes gives, and the class name "
+    "that named_types gives, a Refnum "
     "descriptor payload (also one nested in a TypeDef or a "
     "Cluster) is not decoded; a Refnum constant of kind 8 is read as a 4-byte big-endian number and one of kind "
     "30 as the parser's byte rule of name parts and a version; no LabVIEW meaning of the refnum, the class, the "
@@ -67,9 +69,12 @@ CONST_LIMITS = (
 TYPES_NOTES = [
     next(n for n in typelist.NOTES if n.startswith("typeid rule:")),
     "type is null for rows that are neither decoded typeid rows nor OF__ConstValue rows",
-    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item and reading",
+    "flags are not decoded; a descriptor payload is read only for typedef, named_types, item, reading and the "
+    "class code of refnum_classes",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "type of an OF__ConstValue row is the first OF__typeDesc child of its parent",
+    "class_name is the node_name that property and invoke nodes of one measured corpus store beside this "
+    "class_code; not a list from LabVIEW",
     "reading is null unless the type code is a fixed-width scalar, a String, a Path, a Refnum of kind 8 or 30, or a "
     "TypeDef whose inner type is one of these (typedef-layout when the descriptor does not fit) and the body matches "
     "its layout; "
@@ -82,6 +87,16 @@ NAMED_MAX_NAMES = 128  # names of one named_types row
 NAMED_MAX_ROWS = 64
 NAMED_PAGE_NAMES = 1024
 NAMED_PAGE_BYTES = 16384  # stored name bytes of one named_types table
+CLASS_MAX_ROWS = 64  # rows of refnum_classes
+# class code of a control refnum -> class name (reading slice 31)
+CLASS_NAMES = {
+    0x1: "App", 0x2: "VI", 0x5: "Txt", 0x6: "Ctl", 0x8: "Bool", 0xB: "Path", 0x1B: "Str", 0x1D: "CmbBox",
+    0x1E: "Clust", 0x1F: "Pnl", 0x24: "GObj", 0x38: "ConPane", 0x41: "SubPanel", 0x49: "Project",
+    0x4A: "ProjectItem", 0x4B: "Pane", 0x4D: "BuildSpec", 0x50: "Library", 0x55: "LVClassLibrary",
+    0x5B: "LVTarget", 0x5F: "TargetItem", 0x66: "LVClassControl", 0x4000: "Diag", 0x4001: "Term",
+    0x400B: "CtrlTerm", 0x400E: "Lcl", 0x4011: "SubVI", 0x4018: "CaseSel", 0x402A: "Tun", 0x4037: "Wire",
+    0x4039: "InrTerm", 0x405C: "Bundler", 0x405D: "Unbundler", 0x405E: "NmdUnbndl", 0x4075: "LVClassConstant",
+}
 
 # type_code -> (form, width, struct format or None for the Boolean rule)
 _FORMS = {
@@ -612,6 +627,29 @@ def named_types(parsed, flats):
     return _name_table(parsed, flats, {})
 
 
+def _class_row(parsed, index):
+    """The `refnum_classes` row of the VCTP descriptor `index`, None if it is not a control refnum."""
+    code, _flags, payload = _descriptor(parsed, index)
+    if code == 0xF1:
+        _header, code, reason = _typedef(payload)
+        if reason is not None:
+            return None
+        payload = _nested_payload(payload)
+    if code != 0x70 or payload[:2] != b"\x00\x08":
+        return None
+    try:
+        class_code = typelist._u16(payload, typelist._after_list(payload, 2))
+    except typelist.Malformed:
+        class_code = None
+    return {"flat_index": index, "class_code": class_code, "class_name": CLASS_NAMES.get(class_code)}
+
+
+def _class_table(parsed, flats):
+    """The `refnum_classes` object of `flats`."""
+    found = [row for row in (_class_row(parsed, f) for f in sorted({f for f in flats if f is not None})) if row]
+    return {"total": len(found), "truncated": len(found) > CLASS_MAX_ROWS, "rows": found[:CLASS_MAX_ROWS]}
+
+
 def attach_types(raw, blocks, rows):
     """Set `type` on every row of the page and return the `types` object; raises `rsrcread.Refusal`
     for a VCTP or DTHP the slice 16 reader refuses. A row with `_label` also gets `label`, the
@@ -681,6 +719,7 @@ def attach_types(raw, blocks, rows):
                     reading["item"] = _text_item(names[value]) if 0 <= value < len(names) else None
             row["type"]["reading"] = reading
             row["type"]["reading_reason"] = reason
+    flats = [row["type"]["flat_index"] for row in rows if row["type"]]
     return {
         "vctp_block": typelist._block(vctp),
         "dthp_block": typelist._block(dthp),
@@ -688,7 +727,8 @@ def attach_types(raw, blocks, rows):
         "flat_count": parsed.flat_count,
         "top_count": parsed.top_count,
         "notes": list(TYPES_NOTES),
-        "named_types": _name_table(parsed, (row["type"]["flat_index"] for row in rows if row["type"]), named),
+        "named_types": _name_table(parsed, flats, named),
+        "refnum_classes": _class_table(parsed, flats),
     }
 
 

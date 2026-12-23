@@ -261,7 +261,7 @@ class NotesAndLimits(Typedefs):
     def test_t12_notes_and_limits(self):
         result = self.read(self.built_cases([(typedef([b"T.ctl"]), b"\x00\x02")]), "BDHb", "--types")
         notes = result["heap_values"]["types"]["notes"]
-        self.assertEqual(len(notes), 6)
+        self.assertEqual(len(notes), 7)
         self.assertEqual(notes[-1], LAST_NOTE)
         self.assertEqual(notes[:5], base.NOTES[:5])
         self.assertEqual(notes, list(heapvalues.TYPES_NOTES))
@@ -278,8 +278,6 @@ class Docs(unittest.TestCase):
     def test_t13_the_last_section_of_cli_md(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
-        headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-11], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "typedef", "typedef-layout", "inner_code", "16 parts", "1024 bytes",
                      "type-not-scalar", "No LabVIEW"):
