@@ -1,0 +1,10 @@
+{
+ "report": {
+  "body": "<!-- session-report -->\n```yaml\nbranch: task/1498\niteration: 326\nrunner: Linux\ncause: terminal_reason=completed\nturns: 32\npeak_context: 89656\ntokens_in: 32\ntokens_out: 17804\ncache_read: 915023\ncache_write: 89654\nmodels: {\"claude-sonnet-5-6\":{\"cache_read\":915023,\"cache_write\":89654,\"in\":32,\"out\":17804}}\nprovider: claude\nmodel: claude-sonnet-5-6\neffort: medium\nagent_s: 120\nlimit_snapshots: [{\"ended_at\":\"2026-12-23T01:53:56Z\",\"five_hour\":{\"resets_at\":\"2026-12-23T02:30:00Z\",\"used_pct\":98},\"measured\":true,\"seven_day\":{\"resets_at\":\"2026-12-29T19:00:00Z\",\"used_pct\":9}}]\ntotal_s: 181\ncommit: ffba4b8a\nmerged: true\nstatus: done\n```\nReport: `audit/0326.md` (copy in `audit/latest.md`). No new measures or script files; the three scripts ran unchanged, plus inline queries for per-turn sums.\n\n- #1491 took 87 stream turns against 45 for #1482. The largest additions are a second question (label defect, 2.54M) and the census of broken tests with limit texts (1.73M, against 0.68M in #1482). Carried layout reading adds 0.9M in tool token-turns.\n- Three proposals for the Policymaker are in section 5: no broken-test census in measuring, one layout rule and about 45 turns per task, and the pylabview loading recipe in Context.\n- Not measured: implementation cost under the new slice chain, so all savings are estimates.\n",
+  "comment": 7975600600,
+  "issue": 1498,
+  "snapshot": "3f59e50400ed45a53afdb68e86dd1fb6aa2af5750b0903710a431c10f1c28191",
+  "source": "https://github.com/Kucze3205/ConnectWithLabview/issues/1498#issuecomment-7975600600"
+ },
+ "schema_version": 1
+}
