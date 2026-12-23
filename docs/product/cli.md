@@ -850,3 +850,21 @@ No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser'
 **Caps.** Per row 64 terminals, 16 peers, 256 text bytes, 64 frames and the innermost 32 chain components. A page ends before a row that would pass 4,000 listed terminals or 64 constants; the first row is always listed. A page within all the caps can reach 18,606,093 bytes of stdout.
 
 Refusals and exit codes are those of `read-heap-wires`, `heap-sizespec-5` among them; no reason is new. A symlink or other non-regular path is `path-not-regular-file`, exit 1. Both heaps and the type list are read for every page. Unverified: slot as connector index, signal direction, frame and default values, label as callee name, `pair` as the other register side.
+
+## Reading slice 25: connector pane
+
+Spec: `docs/research/0324-reading-slice25-spec.md`, measurements `docs/research/0324-reading-slice25-measurements.md`. No LabVIEW was run. The command `read-connector-pane` lists the connected connector pane slots of one VI file: slot number, control label, type, direction. It reads the `FPHb` heap only, so there is no `--heap`.
+
+```
+PYTHONPATH=src python3 -B -m lvagent read-connector-pane FILE --expect-sha256 HEX [--offset N] [--limit N]
+```
+
+`--limit` is 1 to 1000 (default 200) and `--offset` is 0 or more (default 0); both count rows. The limits text of the result is:
+
+No LabVIEW was run. Slots, the pattern id, the slot count, labels, types and directions are the parser's reading of FPHb entries under the listed rules, checked on one family of files. A slot is not verified to be the connector index LabVIEW shows, con_id is a raw number with no geometry, and direction is bit 0 of the stored object flags, not LabVIEW's meaning. Empty slots are not listed. Default values and wiring requirement flags are not read. A label is stored text, not a verified terminal name. No behaviour is claimed.
+
+**Keys.** `connector_pane`: `selected, block, save_versions, compression, framing, rule, summary, con_id, slot_count, slots`. `summary`: `connected`. `slots`: `total_rows, offset, limit, returned, next_offset, text_limit, rows`. Row: `slot, dco, ddo_class, label, label_hex, label_truncated, type, flat_index, direction, obj_flags`. Absent values are null. A label is the first 256 bytes, ASCII as `label`, otherwise hex in `label_hex`.
+
+**Naming the slots of a called VI.** The command reads one file and does no callee lookup. Find the callee file with `read-link-entries` on the caller (the path whose file name is the node label), run `read-connector-pane` on it, and join `rows[].slot` to the node's terminal `slot` from `read-diagram-graph`.
+
+Refusals and exit codes are those of `read-diagram-graph`, with `FPHb` as the only heap; no reason is new. Unverified: that slot numbers, `con_id`, `slot_count` and the direction bit mean what the connector pane shows.

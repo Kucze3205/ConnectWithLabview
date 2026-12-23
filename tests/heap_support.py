@@ -1365,3 +1365,81 @@ def second_graph(bd, fp):
                "unowned_terminals": unowned, "unresolved_refs": unresolved,
                "duplicate_term_uids": duplicates}
     return summary, rows
+
+
+# ---- slice 25 (spec 0324): read-connector-pane ----
+
+PANE_COMMAND = "read-connector-pane"
+PANE_LIMITS = (
+    "No LabVIEW was run. Slots, the pattern id, the slot count, labels, types and directions are "
+    "the parser's reading of FPHb entries under the listed rules, checked on one family of files. "
+    "A slot is not verified to be the connector index LabVIEW shows, con_id is a raw number with "
+    "no geometry, and direction is bit 0 of the stored object flags, not LabVIEW's meaning. Empty "
+    "slots are not listed. Default values and wiring requirement flags are not read. A label is "
+    "stored text, not a verified terminal name. No behaviour is claimed.")
+PANE_RULE = {
+    "pane": "the first OF__conPane entry under SL__rootObject > OF__root; con_id is its "
+            "OF__conId, slot_count the attribute -5 of its OF__cons",
+    "slot": "one row per SL__arrayElement of OF__cons in stored order; attribute -6, else the "
+            "previous slot + 1, the first 0",
+    "dco": "uid of the OF__ConnectionDCO child, joined to the first SL__fPDCO with that uid",
+    "label": "the OF__textRec text of the first SL__label with OF__partID 16 in the "
+             "OF__partsList of the DCO's OF__ddo",
+    "type": "the OF__typeDesc of the DCO joined to VCTP through DTHP as read-heap-values "
+            "--types does",
+    "direction": "bit 0 of OF__objFlags: set is indicator, clear is control",
+}
+
+
+def pane_argv(path, sha=None, *extra):
+    """The arguments of a `read-connector-pane` call; the hash defaults to the file's sha256."""
+    path = pathlib.Path(path)
+    sha = rsrc.sha256_bytes(path.read_bytes()) if sha is None else sha
+    return [PANE_COMMAND, str(path), "--expect-sha256", sha, *extra]
+
+
+def read_pane(path, sha=None, *extra):
+    """`(exit code, result)` of `read-connector-pane` through `cli.main` in this process."""
+    code, out, _ = rsrc.run_main_checked(pane_argv(path, sha, *extra), [path])
+    return code, json.loads(out)
+
+
+def pane_stdout(path, *extra):
+    """`(exit code, stdout text)` of the same call."""
+    code, out, _ = rsrc.run_main_checked(pane_argv(path, None, *extra), [path])
+    return code, out
+
+
+def second_pane(h):
+    """`(slot, dco, OF__conNum or 0)` per connector pane element of the FPHb `h`."""
+    root = {"tag": None, "attrs": {}, "body": b"", "kids": []}
+    stack = [root]
+    for e in second_parse(h):
+        if e["scope"] == 2:
+            stack.pop()
+            continue
+        item = {"tag": e["tag"], "attrs": dict(e["attrs"]), "body": e["body"], "kids": []}
+        stack[-1]["kids"].append(item)
+        if e["scope"] == 0:
+            stack.append(item)
+
+    def kid(item, tag):
+        return next((k for k in item["kids"] if k["tag"] == tag), None)
+
+    cons = kid(kid(kid(root["kids"][0], 214), 38), 42)  # OF__root, OF__conPane, OF__cons
+    con_num, pending = {}, [root]
+    while pending:
+        item = pending.pop()
+        pending += reversed(item["kids"])
+        if item["attrs"].get(-2) == 18 and -3 in item["attrs"]:  # SL__fPDCO
+            num = kid(item, 37)  # OF__conNum
+            con_num.setdefault(item["attrs"][-3], 0 if num is None else
+                               int.from_bytes(num["body"], "big", signed=True))
+    rows, slot = [], -1
+    for element in cons["kids"]:
+        if element["tag"] == -6:
+            slot = element["attrs"].get(-6, slot + 1)
+            ref = kid(element, 0)  # OF__ConnectionDCO
+            uid = None if ref is None else ref["attrs"].get(-3)
+            rows.append((slot, uid, con_num.get(uid)))
+    return rows

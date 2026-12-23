@@ -152,12 +152,12 @@ class Registration(unittest.TestCase):
 
     def test_the_command_is_registered_last(self):
         self.assertEqual(cli.TYPE_COMMANDS, (COMMAND,))
-        self.assertEqual(cli.READ_COMMANDS[-2], COMMAND)
-        self.assertEqual(cli.READ_COMMANDS[-3], "read-link-entries")
+        self.assertEqual(cli.READ_COMMANDS[-3], COMMAND)
+        self.assertEqual(cli.READ_COMMANDS[-4], "read-link-entries")
         proc = rs.run_cli("no-such-command")
         message = json.loads(proc.stdout)["message"].replace("'", "")
         self.assertTrue(message.endswith("find-declared-references, read-link-entries, "
-                                         "read-type-list, read-diagram-graph)"), message)
+                                         "read-type-list, read-diagram-graph, read-connector-pane)"), message)
 
     def test_help_names_the_options(self):
         proc = rs.run_cli(COMMAND, "--help")

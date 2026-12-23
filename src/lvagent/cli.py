@@ -14,9 +14,9 @@ import stat
 import sys
 import tempfile
 
-from lvagent import (family, heapcompare, heapgraph, heaprefs, heapread, heapvalues, heapwires,
-                     linkinfo, refindex, rsrccompare, rsrcread, typelist, xmlmember, xmloutline,
-                     xmlread, xmltext)
+from lvagent import (family, heapcompare, heapgraph, heappane, heaprefs, heapread, heapvalues,
+                     heapwires, linkinfo, refindex, rsrccompare, rsrcread, typelist, xmlmember,
+                     xmloutline, xmlread, xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
@@ -33,10 +33,11 @@ HEAP_VALUES_COMMANDS = ("read-heap-values",)
 LINK_COMMANDS = ("read-link-entries",)
 TYPE_COMMANDS = ("read-type-list",)
 GRAPH_COMMANDS = ("read-diagram-graph",)
+PANE_COMMANDS = ("read-connector-pane",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
                  + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
                  + HEAP_REFS_COMMANDS + HEAP_WIRES_COMMANDS + HEAP_VALUES_COMMANDS
-                 + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS)
+                 + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + PANE_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -582,6 +583,19 @@ def build_parser():
                    default=heapgraph.DEFAULT_LIMIT,
                    help=f"nodes per page, 1 to {heapgraph.MAX_LIMIT} (default "
                         f"{heapgraph.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-connector-pane",
+                       help="list the connected connector pane slots of a binary .vi/.vim/.ctl "
+                            "file with label, type and direction, a byte rule, not LabVIEW's "
+                            "meaning")
+    p.add_argument("file", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first slot row to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, heappane.MAX_LIMIT),
+                   default=heappane.DEFAULT_LIMIT,
+                   help=f"rows per page, 1 to {heappane.MAX_LIMIT} (default "
+                        f"{heappane.DEFAULT_LIMIT})")
     return parser
 
 
@@ -605,6 +619,8 @@ def _new_read_result(command, path=None, **kinds):
         return typelist.new_type_result(command, path)
     if command in GRAPH_COMMANDS:
         return heapgraph.new_graph_result(command, path)
+    if command in PANE_COMMANDS:
+        return heappane.new_pane_result(command, path)
     return xmlread.new_result(command, path, **kinds)
 
 
@@ -662,6 +678,9 @@ def main(argv=None):
                 result, code = heapgraph.read_diagram_graph(
                     args.command, args.file, args.heap, args.expect_sha256, args.offset,
                     args.limit)
+            elif args.command in PANE_COMMANDS:
+                result, code = heappane.read_connector_pane(
+                    args.command, args.file, args.expect_sha256, args.offset, args.limit)
             elif args.command in HEAP_COMPARE_COMMANDS:
                 result, code = heapcompare.read_heap_compare(
                     args.command, args.left, args.right, args.heap, args.expect_left_sha256,

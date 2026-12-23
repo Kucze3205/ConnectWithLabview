@@ -348,7 +348,7 @@ class RepositoryFixtures(rf.RefsWorkspace, unittest.TestCase):
             "read-xml-member-inventory, read-xml-outline, read-xml-member-outline, "
             "read-rsrc-inventory, read-rsrc-member-inventory, read-rsrc-compare, "
             "read-heap-tree, compare-heap-tree, read-heap-refs, read-heap-wires, read-heap-values, "
-            "find-declared-references, read-link-entries, read-type-list, read-diagram-graph)"))
+            "find-declared-references, read-link-entries, read-type-list, read-diagram-graph, read-connector-pane)"))
 
 
 if __name__ == "__main__":

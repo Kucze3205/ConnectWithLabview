@@ -51,7 +51,7 @@ HEAP_LIMITS = (
 
 def new_result(command, path=None, member=False, outline=False, rsrc=False, heap=False,
                heap_compare=False, heap_refs=False, heap_values=False, linkinfo=False,
-               heap_wires=False, diagram_graph=False):
+               heap_wires=False, diagram_graph=False, connector_pane=False):
     """A result with every field present; native fields can only be unexecuted/unverified.
 
     `member=True` (the archive member commands) adds the key `member`, `None` until the
@@ -71,6 +71,7 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
     with the same version declaration; the command sets its own limits text.
     `linkinfo=True` (`read-link-entries`) adds the key `link_entries`, `None` until the linker
     blocks are read, with the same version declaration; the command sets its own limits text.
+    `connector_pane=True` (`read-connector-pane`) adds the key `connector_pane` in the same way.
     """
     result = {
         "status": None,
@@ -131,6 +132,10 @@ def new_result(command, path=None, member=False, outline=False, rsrc=False, heap
                                          "authority": "declaration-only"}
     if linkinfo:
         result["link_entries"] = None
+        result["version_declaration"] = {"attribute": None, "value": None,
+                                         "authority": "declaration-only"}
+    if connector_pane:
+        result["connector_pane"] = None
         result["version_declaration"] = {"attribute": None, "value": None,
                                          "authority": "declaration-only"}
     return result

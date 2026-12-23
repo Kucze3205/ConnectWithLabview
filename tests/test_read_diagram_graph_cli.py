@@ -321,7 +321,10 @@ class Graph(hs.HeapWorkspace, unittest.TestCase):
                             "bad hash": base[:-1] + ["z" * 64]}.items():
             with self.subTest(label):
                 code, out, _ = rsrc.run_main_checked(argv)
-                self.assertEqual((code, json.loads(out)["reason"]), (1, "usage"))
+                result = json.loads(out)
+                self.assertEqual(
+                    (code, result["reason"], result["diagram_graph"], result["limits"]),
+                    (1, "usage", None, hs.GRAPH_LIMITS))
 
     def test_f9_real_process(self):
         proc = rs.run_cli(*hs.graph_argv(ADD, "BDHb", None, "--limit", "2"))
@@ -333,8 +336,8 @@ class Graph(hs.HeapWorkspace, unittest.TestCase):
     def test_f10_docs(self):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-1], "## Reading slice 24: diagram graph")
-        section = text[text.index(headings[-1]):]
+        self.assertEqual(headings[-2], "## Reading slice 24: diagram graph")
+        section = text[text.index(headings[-2]):]
         self.assertIn(USAGE, section)
         self.assertIn(hs.GRAPH_LIMITS, section.splitlines())
 
