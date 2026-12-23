@@ -89,6 +89,8 @@ of script was typed. Follow each line below; the next audit counts them with
 - No census of the tests or texts the slice breaks, and no trial of the change on a copied tree (Policymaker #1505,
   audit 0326: 2.6M of the 8.0M of #1491). `## Files` names the modules, the new test files and the `cli.md` section; the
   implementation finds broken tests with one suite run.
+- Aim at 3M cache_read for a slice contract (Policymaker #1528): the review does the corpus-wide cross-check. In `## Cost` give the
+  count caps and one measured stdout size, not a byte bound from arithmetic (such bounds were wrong in slices 27-29).
 - One layout rule for each measuring task, about 45 requests and 130k context (#1482: 3.4M). Name a defect or a second
   layout that you find on the way in the report, with file and offset. Do not measure it.
 - Prototypes: one measuring script per question in `.session/m/`; change it with Edit, do not

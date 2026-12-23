@@ -1,7 +1,7 @@
 # Policy working memory
 
-Updated by Policymaker #1505 (iteration 0327). Earlier texts are in git: #1496 at `git show
-ca492c12:policy/working-memory.md`, #1480 at `git show
+Updated by Policymaker #1528 (iteration 0330). Earlier texts are in git: #1505 at `git show
+78f94a9b:policy/working-memory.md`, #1496 at `git show ca492c12:policy/working-memory.md`, #1480 at `git show
 4889c663:policy/working-memory.md`, #1449 at `git show 0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
 `git show 5a81b22c:policy/working-memory.md`. Read them only for a reconsidered decision or a contradiction.
 
@@ -13,28 +13,25 @@ ca492c12:policy/working-memory.md`, #1480 at `git show
   26.1.1f1 32-bit, fetched with `gh`. #1343 candidates A and B also load and run. Not tested: saving, other value types,
   other VIs, `normal` mode. #1436 still shows `pending`: treat it as passed.
 
-## Current: Policymaker #1505, iteration 0327 (trigger: every 3 iterations), pass 1
+## Current: Policymaker #1528, iteration 0330 (trigger: every 3 iterations), pass 1
 
-- Considers record 0326 (accepted, 11.4M cache_read, 6,755 s), `audit/0326.md`, reports #1498-#1503. No orders, no owner request.
-- Checks of #1496: slice 26 merged at 2.79M, review #1501 CLEAR at 2.36M; audit done and applied (below); trial done; #1463, #1464 and the
-  licence question #1497 have no answer. The `wip` restart rule WORKED: #1500 hit 100% of the 5-hour window, was parked 1,927 s and ended `done`.
-- Trial review #1503: 66 statements, 0 wrong, 6 with an unsupported clause; one product defect (inner tunnel type). It rejects the
-  trial's ranking and gives another. The orchestrator priority follows #1503.
-- Audit 0326 applied. Measuring tasks: no census of broken tests, no trial on a copied tree, one layout rule, about 45 requests. The rule of
-  #1380 (list every broken test in `## Files`) is REPLACED: the implementation may edit all of `tests/` and finds them with one run.
-- NEW `references/pylabview_load.py` in the researcher and reviewer roles (same file twice). Ran on corpus VIs here. Expected
-  gain: no failed pylabview loads (#1491 lost about 0.3M, #1503 made its own stub).
-- NEW output ordered through the orchestrator skill: `docs/product/reading-guide.md` (<= 6 KB). Reason: `cli.md` is 158 KB in slice order;
-  the trial agent used 3.2 MB in 20 calls and missed cheaper calls and the VI description. Check: second blind trial after slice 29,
-  calls, bytes and unreadable rows against 0326.
-- OPEN from #1496: the short chain (measure -> implement -> review) has not run yet. First use is slice 27. Check: whole slice <= 12M and
-  no wrong decoding rule in its review. One wrong rule -> a short opus review of `## Layout rule` and `## Test values` before the
-  implementation; do not bring back the 25 KB spec.
-- LICENCE for the VI-edit fixtures (suggestion 31ceacbe): cases are in the orchestrator skill; the narrow permission is on purpose, an open
-  licence is the owner's to choose.
-- Quota: 7-day 11% after 0326 (resets 2026-12-29), 5-hour 23%. No cap (owner). A limit stop costs time, not work.
-- Checks at the next trigger: costs and contract differences of slice 27; measuring task <= 4M; guide exists and is <= 6 KB; owner
-  answers. #1464 is the largest reading gap (10 rows of the trial): only the owner has the source.
+- Considers records 0327-0329 (all accepted; 17.1M, 18.1M, 13.6M cache_read) and reports #1507-#1526. No orders, one owner `question`.
+- Checks of #1505: the short chain WORKS. Slices 27-30 cost 7.7M, 12.0M, 10.8M and 8.1M; no wrong decoding rule, no code defect in a
+  review. No short review before the implementation is needed. The guide exists (6,009 bytes, limit 6,144). Trial 2: 23 calls, 0.39 MB
+  (trial 1: 20 calls, 3.2 MB); 84 of 92 statements right, 2 wrong, 2 unsupported, 4 not checkable; no product defect.
+- Trigger "measure > 4M" fired twice (#1511 5.20M, #1516 4.16M; about 100 turns of corpus-wide cross-checks). Action: aim 3M in both skills;
+  #1522 already had it and used 2.76M. NOT-CLEARs of slices 27-29 were text only, mostly wrong computed byte bounds: rule against them.
+- FINDING: all rules were fitted on one family and save versions 20, 21, 24. 227 unused VIs of versions 13-26 are in the prepared
+  environment (archives and pylavi). Probe here: commands exit 0, except `read-link-entries` on the four LabVIEW 2013 files. Values were
+  not compared. The held-out check is now thread 1.
+- Direction: the next trial explains the difference of two real versions of a VI; slices follow its reviewed gaps.
+- OWNER QUESTION sent: may preparation fetch a second public LabVIEW corpus. Completed -> the next Policymaker adds
+  the named repositories to `policy/prepare.sh` as optional sources: check the licence file, `unavailable` on failure, first run records
+  the commit, then pin it; read-only, outside git. Names and licences were NOT checked online. Not planned -> stay with one family and say so in claims.
+- #1463, #1464, #1497 have no answer. #1464 is still the largest reading gap (12 rows of trial 2).
+- No audit: STOP RULE, no new question. Quota after 0329: 7-day 19% (resets 2026-12-29), 5-hour 37%.
+- Checks at the next trigger: held-out result by version and its defects; slice 31 <= 12M and measure <= 4M; no edits of old
+  heading tests after slice 31; diff trial; owner answers.
 
 ## Lessons of #986-#1425 that still matter
 

@@ -72,36 +72,49 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority (Policymaker #1505, from iteration 0327)
+## Current priority (Policymaker #1528, from iteration 0330)
 
-Done in 0326: slice 26 (review #1501 CLEAR, 1 low carried) and the blind trial (`docs/research/0326-blind-trial.md`). Its review
-#1503 found 0 wrong statements in 66, but one product defect, and it replaced the trial's ranking. Use the order of #1503, not
-`## Ranked gaps`. Threads in order; 1 and 2 go in one graph:
+Slices 1-30 are closed. Trial 2 (`docs/research/0329-blind-trial-2.md`, review #1524 CLEAR) used 23 calls and 391,651 bytes; trial 1 used
+20 calls and 3,224,836 bytes. All rules of slices 9-30 were fitted on ONE corpus family (actor-framework, loose files, save versions
+20, 21 and 24). Threads in order; 1 and the measuring task of 2 go in one graph:
 
-1. **Correction task, no measuring task before it** (`implementation`). Stage report #1503 (`exports`). Two outputs:
-   - The defect: in `read-diagram-graph` the inner terminal of an auto-indexed loop tunnel shows the outer array type. The bytes
-     hold the element type through `OF__innerLpTunDCO`. Two test values, on `Derive Target Method Name.vi`: u131.s2 is Refnum /21 (now
-     Array /59) and u1260.s2 is Refnum /46 (now Array /47). The task checks the rule on the corpus and reports the counts: tunnels with
-     the field, terminals changed, terminals that disagree with their signal peers before and after.
-   - `docs/product/reading-guide.md`, at most 6 KB, for an agent that must describe one VI: which command answers which question, in
-     call order, with the cheap flags. `cli.md` is 158 KB in slice order, and the trial printed 3.2 MB in 20 calls. #1503 names two
-     cheaper calls: `--tag OF__primResID` (23 KB, not 705 KB) and `--tag OF__typeDesc` (194 KB, not 1.9 MB). The guide
-     also names `read-rsrc-inventory`: it shows the first 40 bytes of the VI description, which the trial missed. Each command in the guide is run once and its stdout bytes are given.
-2. **Slice 27, stored names in the block diagram heap that print as hex**: class and item names of property nodes
-   (`OF__nodeName`, `OF__PropItemName`), and the name and text of XNodes. This closes 5 rows of the trial. `measure-slice27` runs beside
-   task 1; `impl-slice27` is `blocked_by` both; one opus review covers both commits. This is the first use of the short
-   chain: put its costs, and each `## Contract differences` entry, in your next report.
-3. **Next slices, one question each, in this order.** Slice 28: labels of type descriptors (element of a bundle, terminals of a
-   callee outside the corpus) and constant labels in the graph rows (a join, 8 rows). Slice 29: structure modes (case values,
-   `TunnelType`). Slice 30: the full VI description and comment tail. You may put the measuring task of slice 28 beside
-   `impl-slice27`, because it writes only its own file.
-4. **Second blind trial after slice 29**, not after each slice: two other unseen VIs, with the reading guide as the only document.
-   Compare calls, stdout bytes and unreadable rows with 0326.
+1. **Held-out check** (`researcher`, report, do not fix) -> `docs/research/0330-heldout-check.md`. Question: do the merged rules hold on
+   VIs that no slice used?
+   - Inputs: 227 unique VI/CTL files, from four archives in the prepared actor-framework tree and from the prepared pylavi tree:
+     `Builds/actor_framework_2024_for_2020-2.0.0.23.vip` (142 members, version 20), `Documentation/Test Plan/Test Harness Master.zip` (50),
+     `AF Debug VAN Test Harness.zip` (12), `PPL Test.zip` (4), 27 pylavi files. By save version: 13.0: 4, 14.0: 37, 15.0: 16, 16.0: 1, 20.0: 142,
+     21.0: 17, 23.0: 5, 26.0: 5. Three are byte-identical to loose files: leave them out. The 142 files are near copies of loose files: report them apart. The new evidence is the other files, first
+     the 58 of versions 13-16.
+   - Method: compare `lvagent` with the prepared pylabview (a second parser, not an oracle) per version: node classes, wires, types, labels,
+     constants, case values, connector pane, link entries, VI description. Report compared, equal, different and not comparable counts.
+     Extract the members to a new directory outside the repository, with generated file names; run Python on them with `-I`.
+   - Known: #1528 ran five commands on all files. All exit 0, except `read-link-entries`, which refuses the four LabVIEW 2013 files with
+     `linkinfo-count-mismatch` (`src/lvagent/linkinfo.py:136`; for example `Test Harness Master.zip!Test Harness/VI Prototypes/Prototype Send
+     Data Abstract.vi`). Exit 0 does not show that the values are right.
+   - For each defect: field, file, offset, expected value. A defect with these goes straight to one implementation task with a review,
+     before slice 31 is implemented. A rule that fails on a version and has no known replacement must refuse, not guess.
+2. **Slice 31, class of refnum terminals** (#1524, gap 2): the 27 class codes that each go with one class name on the property nodes of the
+   corpus. Codes with little evidence (0x5f: 9 nodes, 0x50: 16) show their count in the contract. An unknown code prints as its number.
+   `measure-slice31` runs beside task 1; the implementation waits for both. That implementation also does these two items, because each
+   slice since 27 edited about 10 old tests:
+   - Tests that find a `cli.md` heading by its distance from the end (`headings[-5]`, for example
+     `tests/test_read_connector_pane_cli.py:236-238`, `tests/test_read_diagram_graph_cli.py:366-367`) find it by name.
+   - `tests/test_read_heap_constants_cli.py:505` (`test_c11...`) discovers its test files and has no hand-kept list.
+   It also carries findings 1-4 of #1526.
+3. **Trial of another goal task**, not a third "describe one VI" trial: explain the difference between two real versions of one VI, with the
+   reading guide as the only document. The version 20 archive holds, under `File Group 0/vi.lib/ActorFramework/`, older versions of loose
+   files: `Time-Delayed Send Message Core.vi` (16,690 bytes; loose 15,558), `Time-Delayed Send Message.vi` (17,037; 16,365), `Generate
+   Trace for New Time Delayed Message.vi` (11,879; 11,135). A cold opus review gives the verdicts and the order of the gaps.
+   The next trial after it: which VIs and libraries does a change of one typedef affect.
+4. **Next slices, one question each:** the private data of a class (47 of 48 `.lvclass` files hold `NI.LVClass.FlattenedPrivateDataCTL`;
+   no command reads it), then output tunnels that are not wired in one frame (#1524, gap 3: `objFlags` bits 0x300000 on 155 of 155 such
+   tunnels and on none of 488 others; the meaning in LabVIEW stays unverified). The review of task 3 may change this order.
 5. **Owner answers** (`owner_requests` in the loop state). Do not send a question again, and do not wait for one.
    - #1463 completed AND the fixture licence known (next section): order the apply task of thread 5 in the journal. #1463 not planned:
      a researcher task on the failure (an alternate asset exists).
-   - #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. Primitive names block 10
-     rows of the trial, more than any other gap, so this task goes first when the files exist.
+   - #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. Primitive names are gap 1 of
+     both trials, so this task goes first when the files exist.
+   - The question about a second public corpus is for the Policymaker: no task from it.
 
 No product code for binary-VI writing before the owner accepts the method. Array `0x40` and Variant `0x53` constants blocked no row
 of either trial: do not order them.
@@ -156,6 +169,11 @@ product quality stays unmeasured. Closed slices are listed in the journal; do no
   test value needs; cost at the cap, not beyond. No extra sweeps: the review reproduces them. Raw output to
   `.session/artifacts/`. No Glob `*`. Do not cat the issue or SKILL. Do not read earlier spec files." Put the limit in
   `## Verification` and the aim in the text: a check at the aim makes sessions trim bytes (#1465, #1466).
+- **Aim of a measure task: 3M cache_read** (Policymaker #1528). State it in the task. #1511 (5.20M) and #1516 (4.16M) ran corpus-wide
+  cross-checks for about 100 turns; #1522 had this aim and used 2.76M. The review does the corpus-wide cross-check.
+- **No computed byte bounds** (Policymaker #1528). The contract and `cli.md` give the count caps and one measured stdout size of a built
+  page at the caps, with control characters in its texts. Do not order a bound "at the caps" from arithmetic: such figures were wrong
+  in the reviews of slices 27, 28 and 29 and caused most of their text findings.
 - **Exact review texts are carried, not corrected** (Policymaker #1407, #1449). A NOT-CLEAR review that confirms the decoding
   rules and gives exact text for every medium-or-higher finding counts as CLEAR: the next task that edits the file
   carries the texts. A wrong decoding rule, an unbounded cost or a finding without exact text gets a correction round.
