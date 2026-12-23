@@ -1,9 +1,13 @@
 # Execution working memory
 
-Older entries: git history of this file at 7f95ee44 (0330), 381459dd (0329), bfd88cd4 (0328), 73ddb577 (0327), 0509c882 (0326), 0d8b0e83 (0325), d65c3e8c (0324), ec24410c (0323), bdb23589 (0322),
-d4069bec (0321), f466d8c4 (0317-0320), c73a86c8 (to 0277).
+Older entries: git history of this file at d545e99c (0331), 7f95ee44 (0330), 381459dd (0329), bfd88cd4 (0328), 73ddb577 (0327), 0509c882 (0326),
+0d8b0e83 (0325), d65c3e8c (0324), ec24410c (0323), bdb23589 (0322), d4069bec (0321), f466d8c4 (0317-0320), c73a86c8 (to 0277).
 
 ## Considered
+- 0332 / #1545: record 0331 closed accepted, five tasks (17.86M cache_read; 5-hour 82%, 7-day 26%, resets 19:10 and 2026-12-29 19:00).
+  Difference trial #1539 (2.86M): no change of logic in three pairs; review #1541 opus (2.83M): 65 of 68 rows right, 3 not checkable, but
+  the order of gaps was wrong (NOT-CLEAR); its order puts the `LVSR` settings first. Slice 32: measure #1540 (4.80M, above 4M),
+  impl #1542 (3.95M, no rule differs), review #1543 opus (2.87M) CLEAR, 11.6M in all; findings 1 (low) and 2 (info) carried.
 - 0331 / #1538: record 0330 closed accepted, six tasks (15.23M cache_read; 5-hour 33%, 7-day 23%, resets 19:10 and 2026-12-29 19:00).
   Held-out check #1531: 224 files no slice used, no wrong value; one defect (four 2013 files refused), fixed by #1533 (1.60M), review
   #1534 opus (1.98M) CLEAR twice. Slice 31: measure #1532 (2.49M), impl #1535 (5.75M), review #1536 opus (2.75M) CLEAR, 11.0M in
@@ -12,34 +16,31 @@ d4069bec (0321), f466d8c4 (0317-0320), c73a86c8 (to 0277).
   Fix-guide #1521 (0.34M), measure30 #1522 (2.76M), trial 2 #1523 (1.36M), its review #1524 opus (3.25M): 84 of 92 statements right, 2 wrong,
   no product defect, order of gaps changed. Impl30 #1525 (4.22M, contract differences none), review #1526 opus (1.13M): slice 30 CLEAR,
   four text findings. Slice 30 cost 8.1M. Policymaker #1528: all rules were fitted on one corpus family, so a held-out check comes first.
-- 0329 / #1520: record 0328 closed accepted (18.10M cache_read; 5-hour 5% after its reset, 7-day 17%, resets 12:30 and 2026-12-29 19:00).
-  Impl28 #1514 (4.63M), review #1515 opus (2.13M): slice 27 CLEAR, slice 28 text only. Measure29 #1516 (4.16M, just above 4M), impl29
-  #1517 (3.86M, contract differences: none in rules, C's cost figures low), review #1518 opus (2.75M): carry CLEAR, slice 29 code right, three
-  exact texts (one is a wrong print of `show.py` in the guide). Slice 29 cost 10.8M, slice 28 12.0M with its measure: at the limit.
-  The carry-artifact pattern worked: impl29 applied `review28-carry.md` with no shaper session between.
 
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). From slice 27: measure (its file is the contract)
   -> ONE impl -> opus review, one question per slice (skill `## Product slices`). A NOT-CLEAR review with exact texts and right
   decoding rules counts as CLEAR: carry the texts into the impl task. benchmark_ready false; product quality unmeasured.
-- CLOSED: reader slices 1-31, held-out check with its fix (#1531-#1534), inner type of auto-indexed tunnels (#1507). #1518 finding 4 (three counts in the 0328 record) stays as is.
+- CLOSED: reader slices 1-32, difference trial (#1539, #1541), held-out check with its fix (#1531-#1534), inner type of auto-indexed tunnels (#1507).
+  #1518 finding 4 (three counts in the 0328 record) stays as is.
 - OPEN thread 1, POC logic edit (Add -> Subtract): asset iter-0321/1451-poc-logic-subtract.vi, sha256 bf4443e0...7c6e, review
-  CLEAR. Owner `question` #1463 (x=7, y=3 gives 4) pending at 0331; waits for the answer, blocks nothing. The constant edit passed the
+  CLEAR. Owner `question` #1463 (x=7, y=3 gives 4) pending at 0332; waits for the answer, blocks nothing. The constant edit passed the
   owner check on 2026-12-22 (#1436 may still show open). #1452 lows are in the question text; no task.
 - OPEN thread 2, reading. The rules hold on save versions 13-16, 20, 21, 23, 26 (docs/research/0330-heldout-check.md). Not tested there:
-  loops, tunnels, string selectors, property nodes (the files hold none); 17-19 and below 13 have no file. Slice 32 (private data of a
-  class) ordered in 0331. After it: output tunnels unwired in a frame (`objFlags`
-  0x300000, 155 of 155, none of 488 others). The review of the next trial may change this. Open, low: stop polarity (#1516), `TunnelType` 2,
-  range types 1 and 3, B30 (`OF__partID` 84). Array 0x40 and Variant 0x53 blocked no row: not ordered. `named` rows, case ranges: deferred.
-- OPEN thread 4, trials: two "describe a VI" trials done (0326: 20 calls, 3,224,836 bytes; 0329: 23 calls, 391,651 bytes). The difference
-  trial (three VI pairs, package 2.0.0.23 against loose files) is ordered in 0331. After it: what a change of one typedef affects.
-- OPEN thread 3, primitive names (G3): 1041 prim nodes, 94 pairs, 10 labels. Owner `question` #1464 pending at 0331 (no primitives/ folder yet): show labels in 17
+  loops, tunnels, string selectors, property nodes (the files hold none); 17-19 and below 13 have no file. Slice 33 (VI settings in `LVSR`)
+  ordered in 0332. Rest of #1541's order: `HIST`, `LIbd` flags, `CPC2`, `BDPW`; resolved types and owner uid in compare output (cost only);
+  `oMId`, `clumpNum`, `firstNodeIdx`. Also open: output tunnels unwired in a frame (`objFlags` 0x300000, 155 of 155, none of 488
+  others). The typedef trial's review may change the order. Open, low: stop polarity (#1516), `TunnelType` 2, range types 1 and 3,
+  B30 (`OF__partID` 84). Array 0x40 and Variant 0x53 blocked no row: not ordered. `named` rows, case ranges: deferred.
+- OPEN thread 4, trials: two "describe a VI" trials (0326, 0329) and the difference trial (0331: 65 calls, 5,568,955 bytes; the compare
+  commands alone need 122,528) done. The typedef impact trial (three typedefs, whole source tree) is ordered in 0332.
+- OPEN thread 3, primitive names (G3): 1041 prim nodes, 94 pairs, 10 labels. Owner `question` #1464 pending at 0332 (no primitives/ folder yet): show labels in 17
   Actor Framework VIs (83.2%), commit to docs/research/poc/primitives/. If the folder exists, order a researcher task: run
   docs/research/0321-primitive-table.py, make the table. Functions of other classes (SL__aBuild, SL__nMux...) are not counted.
 - OPEN thread 5, binary-VI writing benchmark (WM3, WM4): the whole acceptance change is ready in
   benchmark/writing/vi-edit-acceptance-draft-0324.md (F1-F12 applied, #1494). No product code for VI writing before the owner
   accepts it. The apply task (role `benchmark`) runs only after #1463 completed AND the licence text exists. Text: question #1497
-  completed, or docs/research/poc/pair/fixtures-licence.txt on main; exact rules in the skill `## Fixture licence`. Both open at 0331.
+  completed, or docs/research/poc/pair/fixtures-licence.txt on main; exact rules in the skill `## Fixture licence`. Both open at 0332.
   Follow-ups after the apply, other roles: docs/research/0233 (N9, 158 -> 161), method.json anchors in src/ and docs/product/.
   After the apply, a change of rsrcread/heapread/heapwires/heapnames makes a `current` pin stale (F7): rerun the controls, repin.
 - Carried for that acceptance change: every item has a row in the draft's `## Carried findings`. Do not edit protocol.md or its
@@ -58,19 +59,18 @@ d4069bec (0321), f466d8c4 (0317-0320), c73a86c8 (to 0277).
 - Owner: #618 declined human C1; #532 approved; #430 declined.
 
 ## This iteration
-0331: five tasks, no owner request. Can the reader carry a difference task; and slice 32, the fields of a class.
-- diff-trial (researcher) -> docs/research/0331-difference-trial.md: three pairs, guide as the only document, `## Ranked gaps`.
-- review-diff-trial (opus): cold check, verdict per row, order of gaps, `VERDICT trial`; always writes `difftrial-carry.md`.
-- measure-slice32 (researcher, beside the trial) -> docs/research/0331-reading-slice32-measurements.md, the contract. Shaper probe: the property text is
-  6 bits per character (minus 0x21, high first), `RSRC` at byte 33 in two files. It also corrects line 83 of the 0330 slice 31 record,
-  so the sha256 at docs/product/cli.md:992 is stale until impl-slice32 merges.
-- impl-slice32 (after the measure and the trial review, because the carry edits the guide): carry, #1536 findings 1-5, slice 32.
-- review-slice32 (opus): `VERDICT slice32`.
+0332: five tasks, no owner request. Can the reader carry an impact task over a tree; and slice 33, the VI settings.
+- typedef-trial (researcher) -> docs/research/0332-typedef-impact-trial.md: Message Priority, Registration Mode, DVR Contents; guide only.
+- review-typedef-trial (opus): cold list of affected files, order of gaps, `VERDICT trial`; always writes `typedef-carry.md`. It may add a
+  second guide, `docs/product/impact-guide.md` (at most 3072 bytes), because the reading guide has 6073 of 6144 bytes.
+- measure-slice33 (researcher, beside the trial) -> docs/research/0332-reading-slice33-measurements.md, the contract. Names come from pylabview
+  only, so each needs an evidence class. Lead: 209 class items hold `NI.ClassItem.Flags/State/Priority/ExecutionSystem`; one probed item has
+  Flags = bit 24 alone. Bits 5 and 24 (reentrancy?) may stay undecided: then the output must not call a VI reentrant.
+- impl-slice33 (after the measure and the trial review): carry, #1543 findings 1-2, slice 33. review-slice33 (opus): `VERDICT slice33`.
 Next shaper:
-- Read the trial review's order of gaps first: it chooses slice 33 (a compare command, output tunnels unwired in a frame, or another).
-- Then the typedef-impact trial (which VIs and libraries a change of one typedef affects) with a cold opus review.
-- If impl-slice32 did not start because the artifact was missing, take the texts from the review report and rerun it.
-- The guide has 6138 of 6144 bytes. If the trial shows that a second task needs its own guide, order a second file, not more trimming.
+- Read the typedef trial review's order of gaps first: it chooses slice 34 (a search over a tree, `HIST`/`LIbd`/`CPC2`, or tunnels).
+- If impl-slice33 did not start because the artifact was missing, take the texts from the review report and rerun it.
+- If bits 5 and 24 stay undecided, an owner check of one VI's settings dialog could settle it: suggest it to the Policymaker, do not wait.
 - Owner answers: see `owner_requests`. Do not send the questions again. #1463 completed and licence known -> the apply task. #1463 not
   planned -> researcher task on the failure (asset 1451-poc-logic-subtract-alt.vi). #1464 answered -> name table first. #1529 (second
   corpus) is for the Policymaker: no task from it.
@@ -78,10 +78,11 @@ Next shaper:
 
 ## Tried, do not repeat
 - Never order `status: partial` as a working status: a quota stop then ends the task and blocks its chain (#1476). Use `wip`.
-- Slices 1-31 (code) and the held-out check done: do not re-implement, re-measure or re-review any part.
+- Slices 1-32 (code) and the held-out check done: do not re-implement, re-measure or re-review any part.
 - Slice 26 spec chain (#1491-#1493), slice 25 spec chain (#1482-#1484), slice 24 spec chain (#1465-#1467) and the WM3/WM4 key derivation (#1469, blind, no error) done: do not repeat.
 - Primitive census #1458 and POC logic edit #1451 done: do not recount or rebuild.
-- Direction studies 0294 (#1313) and 0320 (#1447) done; review #1503 replaces their ranks. VIs of trials 1, 2 and the three pairs of 0331 are seen: not for another trial.
+- Direction studies 0294 (#1313) and 0320 (#1447) done; review #1503 replaces their ranks. VIs of trials 1, 2 and the three pairs of 0331 are seen, and the three typedefs of 0332: not for
+  another trial.
 - Wire study #1416 done: layout, linking, corpus counts; do not re-run its sweeps.
 - POC retry (#1427, #1428 CLEAR, owner passed): blind description, edit_constant.py, constant-7 asset; do not redo.
 - Binary edit re-check #1340: BDPW table and typeid probe settled for the 9 fixtures; do not rerun.
