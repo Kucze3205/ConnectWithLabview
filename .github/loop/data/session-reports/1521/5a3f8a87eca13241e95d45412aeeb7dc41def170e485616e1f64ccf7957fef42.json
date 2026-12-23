@@ -1,0 +1,10 @@
+{
+ "report": {
+  "body": "<!-- session-report -->\n```yaml\nbranch: task/1521\niteration: 329\nrunner: Linux\ncause: terminal_reason=completed\nturns: 18\npeak_context: 39459\ntokens_in: 22\ntokens_out: 4273\ncache_read: 340469\ncache_write: 20047\nmodels: {\"claude-sonnet-5-6\":{\"cache_read\":340469,\"cache_write\":20047,\"in\":22,\"out\":4273}}\nprovider: claude\nmodel: claude-sonnet-5-6\neffort: medium\nagent_s: 479\nlimit_snapshots: [{\"ended_at\":\"2026-12-23T08:15:28Z\",\"five_hour\":{\"resets_at\":\"2026-12-23T12:30:00Z\",\"used_pct\":14},\"measured\":true,\"seven_day\":{\"resets_at\":\"2026-12-29T19:00:00Z\",\"used_pct\":17}}]\ntotal_s: 545\ncommit: 9bd4c0b7\ncheck: pass\nverdict: accepted\nimproved: true\ndetail: routine change outside gate.owner_paths; `check` passed, accepted without the owner\nmerged: true\nstatus: done\n```\nFindings 1 to 3 of review #1518 (read from the staged export) are applied with its exact new text. No old text remains at the named places, and no search hit for it was found elsewhere in `docs/product/`, `src/` or `tests/`.\n\n- Finding 1 (`strings` expression of `show.py`): `docs/product/reading-guide.md:41`.\n- Finding 2 (`tunnel` byte bound): `docs/product/cli.md:956`.\n- Finding 3 (error cluster values): `docs/product/reading-guide.md:62`, `docs/product/cli.md:947`.\n\n`show.py`, extracted from the edited guide and run on the `read-diagram-graph --heap BDHb --limit 1000` output of `Replace Diagram Contents.vi`, prints for u87:\n\n```\n87 select 951.0/443.0   Default  [2205, 3174]\n  cases [[0, 0, 0, 0, 0]] [''] default 1\n```\n\nVerification passed (exit 0) with `LABVIEW_ENVIRONMENT` set: 1,111 tests run, OK, 0 skipped. The guide is 6,041 bytes (limit 6,144). `git diff` shows 2 lines changed in each of the two documents and nothing else; no test pinned an old text, and no `__pycache__` was found.\n",
+  "comment": 7985155825,
+  "issue": 1521,
+  "snapshot": "fb4226e301733be78a0f34225cab5f498fa408785036c8e4e1449712f9eb80c6",
+  "source": "https://github.com/Kucze3205/ConnectWithLabview/issues/1521#issuecomment-7985155825"
+ },
+ "schema_version": 1
+}
