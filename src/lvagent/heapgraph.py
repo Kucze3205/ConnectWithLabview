@@ -44,8 +44,9 @@ RULE = {
     "terminal": "a term or fPTerm entry of a node's termList; the slot is its position there",
     "signal": "the first listed terminal of a signal's first termList is called the source, the "
               "others sinks",
-    "type": "the typeDesc of the terminal's DCO joined to VCTP through DTHP as read-heap-values "
-            "--types does",
+    "type": "the typeDesc of the terminal's DCO, or for a terminal of an sRN node that of the DCO "
+            "named by its OF__innerLpTunDCO when that one has a typeDesc, joined to VCTP through "
+            "DTHP as read-heap-values --types does",
     "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
     "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel "
              "terminal the first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, "
@@ -57,7 +58,7 @@ _LISTS = frozenset(("OF__termList", "OF__diagramList", "OF__sequenceList"))
 _WANTED = _LISTS | frozenset((
     "OF__textRec", "OF__text", "OF__label", "OF__selString", "OF__dco", "OF__i", "OF__rsrDCO",
     "OF__mate", "OF__typeDesc", "OF__dIdx", "OF__SelectDefaultCase", "OF__defaultDiag",
-    "OF__ConstValue", "OF__ddo", "OF__partsList", "OF__partID"))
+    "OF__ConstValue", "OF__ddo", "OF__partsList", "OF__partID", "OF__innerLpTunDCO"))
 
 
 class _Entry:
@@ -88,7 +89,6 @@ def _collect(h):
     A chain is `None` or `(owner uid, position, outer chain, length)`.
     """
     defs, cands, terminals, signals = {}, [], [], []
-    class_names = {}
     stack = []
     count, depth_max, end = 0, 0, 4
     for (index, start, end, depth, scope, tag, _form, name, _size, pairs, body) in heapread.walk(h):
@@ -109,11 +109,8 @@ def _collect(h):
             value = _last(pairs, CLASS)
             uid = _last(pairs, UID)
             if value is not None:
-                key = (tag, value)
-                if key not in class_names:
-                    # an unknown class is still classed
-                    class_names[key] = heapnames.class_name(tag, value) or ""
-                cls = class_names[key]
+                # an unknown class is still classed
+                cls = heapnames.class_name(tag, value) or ""
         wanted = parent is not None and name in _WANTED
         if parent is not None:
             position = parent.count
@@ -219,6 +216,16 @@ def _constant_leaf(node, term):
     if dco is None or dco.cls != "SL__bDConstDCO":
         return None
     return dco.kid("OF__ConstValue")
+
+
+def _type_id(node, d, defs):
+    """The type id of a terminal of `node` whose DCO is `d`."""
+    if node.cls == "SL__sRN":  # the inner side of a structure tunnel
+        inner = defs.get(_uid_of(d.kid("OF__innerLpTunDCO")))
+        found = None if inner is None else _int(inner.kid("OF__typeDesc"), 8)
+        if found is not None:
+            return found
+    return _int(d.kid("OF__typeDesc"), 8)
 
 
 def _frames(node):
@@ -340,7 +347,7 @@ def graph(raw, heap, offset, limit):
             dco_class = None if d is None else d.cls or None
             i = pair = typeid = None
             if d is not None:
-                typeid = _int(d.kid("OF__typeDesc"), 8)
+                typeid = _type_id(node, d, defs)
                 if not front:
                     if dco_class == "SL__nmxDCO":
                         i = _int(d.kid("OF__i"))

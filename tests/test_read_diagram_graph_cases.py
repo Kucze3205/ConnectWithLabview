@@ -240,6 +240,20 @@ class WorkedVIs(unittest.TestCase):
         self.assertEqual(t["const"], {"value": None, "reason": "type-not-scalar"})
         self.joins(raw, rows, 44, 1)
 
+    def test_t5_indexed_tunnel_inner_type(self):
+        path = rs.cache_root() / "Providers/MessageRescripter/Support/Derive Target Method Name.vi"
+        raw = path.read_bytes()
+        self.assertEqual(rsrc.sha256_bytes(raw),
+                         "eff885922731da2cbdf5890cb13369a52083fc56010503081693686548d99c9f")
+        rows = heapgraph.graph(raw, "BDHb", 0, 1000)["nodes"]["nodes"]
+        got = {t["uid"]: (row["uid"], t["slot"], t["type"], t["flat_index"])
+               for row in rows for t in row["terminals"]}
+        # inner terminals: the element type; outer terminals: the array type
+        self.assertEqual(got[95], (131, 2, "Refnum", 21))
+        self.assertEqual(got[1238], (1260, 2, "Refnum", 46))
+        self.assertEqual(got[92][2:], ("Array", 59))
+        self.assertEqual(got[1235][2:], ("Array", 47))
+
 
 if __name__ == "__main__":
     unittest.main()

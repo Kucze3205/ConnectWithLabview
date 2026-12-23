@@ -223,6 +223,24 @@ class Graph(hs.HeapWorkspace, unittest.TestCase):
         self.assertNotIn(58, [r["uid"] for r in rows])
         self.assertNotIn(59, [r["uid"] for r in rows])
 
+    def test_f2b_loop_tunnel_inner_type(self):
+        """With the field, without it, and with a field naming a missing DCO."""
+        def outer(uid, dco, *kids):
+            return term(uid, obj(34, dco, s8(283, 2), *kids, tag=48))
+
+        inner_dco = obj(35, 101, s8(283, 1), tag=117)
+        inside = obj(29, 21, lst(268, term(110, ref(100)), term(120, ref(102)),
+                                 term(130, ref(103))))
+        loop = obj(32, 10, lst(268, outer(111, 100, inner_dco), outer(121, 102),
+                               outer(131, 103, hs.leaf(117, b"", uid=999))),
+                   lst(63, obj(27, 20, lst(164, inside))))
+        graph = self.read(top([loop]))
+        got = {t["uid"]: (t["type"], t["flat_index"])
+               for row in graph["nodes"]["nodes"] for t in row["terminals"]}
+        element, whole = ("Boolean", 0), ("NumInt32", 1)
+        self.assertEqual(got, {110: element, 111: whole, 120: whole, 121: whole,
+                               130: whole, 131: whole})
+
     def test_f3_caps(self):
         graph = self.read(caps_heap())
         self.assertEqual(graph["nodes"]["total_nodes"], 35)

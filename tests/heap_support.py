@@ -1143,8 +1143,9 @@ GRAPH_RULE = {
     "terminal": "a term or fPTerm entry of a node's termList; the slot is its position there",
     "signal": "the first listed terminal of a signal's first termList is called the source, the "
               "others sinks",
-    "type": "the typeDesc of the terminal's DCO joined to VCTP through DTHP as read-heap-values "
-            "--types does",
+    "type": "the typeDesc of the terminal's DCO, or for a terminal of an sRN node that of the DCO "
+            "named by its OF__innerLpTunDCO when that one has a typeDesc, joined to VCTP through "
+            "DTHP as read-heap-values --types does",
     "constant": "the ConstValue of a bDConstDCO held inline by a terminal of an sRN node",
     "label": "stored text, ASCII as a string, otherwise hex; the first 256 bytes; of a front panel terminal the first SL__label with OF__partID 16 in the OF__partsList of the DCO's OF__ddo, null without one",
     "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning"}
