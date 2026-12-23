@@ -542,6 +542,9 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         texts = REPO / "tests" / "test_read_diagram_graph_texts.py"
         s += _count(texts, with_set_up_class=True)
         f += _count(texts, built_only=True)
+        named = REPO / "tests" / "test_read_link_entries_2013.py"
+        s += _count(named, with_set_up_class=True)
+        f += _count(named, built_only=True)
         self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
         ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
         self.assertEqual(ran, 865 + f)

@@ -22,6 +22,8 @@ DEFAULT_LIMIT = rsrcread.DEFAULT_LIMIT
 MAX_LIMIT = rsrcread.MAX_LIMIT
 BLOCKS = ("LIvi", "LIfp", "LIbd")
 HEADER_SIZE = 10
+# Saves below this major version put the VI's name between the header ident and the count.
+NAMED_HEADER_BELOW = 14
 MAX_PATHS_PER_ENTRY = 8
 MAX_COMPONENTS = 16
 PATH_TYPES = {0: "absolute", 1: "relative", 2: "not-a-path", 3: "unc"}
@@ -117,21 +119,46 @@ def _scan_paths(span, base):
     return paths, unparsed, other
 
 
-def decode_block(payload):
+def _named_count_offset(payload):
+    """Offset of the u32 count below `NAMED_HEADER_BELOW`: after the name, padding and u16 `N`."""
+    at = 7 + payload[6]
+    at += at & 1
+    if at + 6 > len(payload):
+        raise rsrcread.Refusal("linkinfo-header", "the name runs past the end of the block")
+    extra = struct.unpack_from(">H", payload, at)[0]
+    if extra:
+        raise rsrcread.Refusal("linkinfo-header",
+                               f"u16 {extra} before the count; only 0 is read")
+    return at + 2
+
+
+def _save_major(raw, blocks):
+    """Major save version of the first LVSR declaration, None without one."""
+    for d in rsrcread.save_versions(raw, blocks)["declarations"]:
+        if d["source"] == "LVSR":
+            return int(d["decoded"].split(".")[0])
+    return None
+
+
+def decode_block(payload, major=None):
     """`(header_ident, header_count, entries, unparsed, other)` of one linker block payload.
 
-    `entries` is a list of `(offset, length, ident, n, paths)`; raises `rsrcread.Refusal` with
-    `linkinfo-header` or `linkinfo-count-mismatch`.
+    `major` is the save version that chooses the header layout. `entries` is a list of
+    `(offset, length, ident, n, paths)`; raises `rsrcread.Refusal` with `linkinfo-header` or
+    `linkinfo-count-mismatch`.
     """
     if len(payload) < HEADER_SIZE:
         raise rsrcread.Refusal("linkinfo-header",
                                f"block of {len(payload)} bytes is shorter than {HEADER_SIZE}")
-    first, ident, count = struct.unpack_from(">H4sI", payload)
+    first, ident = struct.unpack_from(">H4s", payload)
     if first != 1:
         raise rsrcread.Refusal("linkinfo-header", f"first u16 is {first}, not 1")
     if not _HEADER_IDENT.match(ident):
         raise rsrcread.Refusal("linkinfo-header", "header ident is not 4 characters of [A-Za-z0-9]")
-    marks = [m.start() for m in _MARKER.finditer(payload, HEADER_SIZE)]
+    named = major is not None and major < NAMED_HEADER_BELOW
+    at = _named_count_offset(payload) if named else 6
+    count = struct.unpack_from(">I", payload, at)[0]
+    marks = [m.start() for m in _MARKER.finditer(payload, at + 4)]
     if len(marks) != count:
         raise rsrcread.Refusal("linkinfo-count-mismatch",
                                f"{len(marks)} entry markers, header count {count}")
@@ -163,11 +190,12 @@ def _row(block, block_id, header_ident, index, entry):
 def link_entries(raw, blocks, offset, limit):
     """The `link_entries` object of the RSRC bytes `raw` with the block table `blocks`."""
     summaries, decoded = [], []
+    major = _save_major(raw, blocks)
     for b in blocks:
         if b["type"] not in BLOCKS:
             continue
         ident, count, entries, unparsed, other = decode_block(
-            raw[b["offset"]:b["offset"] + b["length"]])
+            raw[b["offset"]:b["offset"] + b["length"]], major)
         paths = sum(len(e[4]) for e in entries)
         empty = sum(1 for e in entries for p in e[4] if p[1] is None)
         summaries.append({"block": b["type"], "block_id": b["id"], "offset": b["offset"],
