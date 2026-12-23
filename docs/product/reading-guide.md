@@ -16,14 +16,13 @@ Every command is `PYTHONPATH=src python3 -B -m lvagent CMD FILE --expect-sha256 
 |---|---|---|---|
 | 1 | Description, save version | `read-rsrc-inventory` | 16,311 |
 | 2 | Inputs and outputs | `read-connector-pane` | 5,754 |
-| 3 | Nodes, wires, constants, structures | `read-diagram-graph --heap BDHb` | 117,292 |
+| 3 | Nodes, wires, constants, structures | `read-diagram-graph --heap BDHb` | 153,982 |
 | 4 | Called files | `read-link-entries` | 7,356 |
 | 5 | Which primitive (number only) | `read-heap-values --heap BDHb --tag OF__primResID` | 23,398 |
 | 6 | Labels of constants | `read-heap-values --heap BDHb --tag OF__typeDesc` | 194,002 |
 | 6 | (and) stored texts | `read-heap-values --heap BDHb --tag OF__text` | 28,841 |
 | if `const.value` is null | Constant bytes | `read-heap-values --heap BDHb --tag OF__ConstValue --types` | 32,117 |
 | if a type matters | One type descriptor | `read-type-list --offset FLAT_INDEX --limit 1` | 6,819 |
-| if property/method names matter | Heap entries | `read-heap-tree --heap BDHb --limit 1000`, all pages | 1,899,436 |
 
 1: in `rsrc.strings.entries` an entry of block `STRG` is the description; over 128 characters only `preview` (first 40) is given.
 2: `connector_pane.slots.rows`: `slot, label, type, direction`.
@@ -38,13 +37,15 @@ import json, sys
 g = json.load(open(sys.argv[1]))['diagram_graph']
 for n in g['nodes']['nodes']:
     print(n['uid'], (n['class_name'] or '?')[4:], n['chain'] or 'top', n['label'] or '',
-          n['selector_text'] or '', n['frames'] or '')
+          n['selector_text'] or '', n['frames'] or '',
+          *[n[k] for k in ('node_name', 'method_name', 'xnode_name', 'xnode_text') if n[k]])
     for t in n['terminals']:
-        if t['signal'] is None and t['const'] is None:
+        names = [i['name'] for i in t['item_names'] or ()]
+        if t['signal'] is None and t['const'] is None and not names:
             continue
         print(' ', t['slot'], t['dco'], (t['dco_class'] or '?')[4:], t['type'], t['flat_index'],
               t['role'], t['peers'], f"pair={t['pair']}" if t['pair'] else '',
-              json.dumps(t['const']) if t['const'] else '')
+              json.dumps(t['const']) if t['const'] else '', *names)
 print('next', g['nodes']['next_offset'], json.dumps(g['types']['named_types']['rows']))
 ```
 
@@ -72,30 +73,19 @@ for r in load(sys.argv[2]):
           [e['uid'] for e in r['enclosing'] if e['uid']][-2:], r['value'])
 ```
 
-## 4. Property and method names (only if needed)
+## 4. Property, method and XNode names (in call 3)
 
-```python
-# names.py tree0.json tree1.json ... (all pages, in order): ancestor uids, kind, name
-import json, sys
-up = {}
-for f in sys.argv[1:]:
-    for r in json.load(open(f))['heap']['entries']['entries']:
-        if r['scope'] == 'close':
-            continue
-        up[r['depth']] = next((a['value'] for a in r['attributes'] if a['id'] == -3), None)
-        if r['name'] in ('OF__PropItemName', 'OF__nodeName'):
-            uids = [up[d] for d in range(r['depth']) if up.get(d) is not None]
-            print(uids, r['name'], bytes.fromhex((r['body'] or {}).get('hex', '')).decode('latin-1'))
-```
-
-The node is the deepest of those uids that the graph lists.
+- Row `node_name`: the class on a property, invoke or event registration node; `method_name`: the invoked method.
+- Row `xnode_name`, `xnode_text`: an XNode's name and, for `Error Ring` only, its selected text.
+- Terminal `item_names`: the property (`name`) on that terminal; two entries (`Label`, `Text`) mean a nested one. `item_names_truncated`: over 8.
+- A `name_hex` or `*_hex` key holds a non-ASCII value. These are stored bytes, not what LabVIEW displays.
 
 ## Cannot be read today
 
 Say so instead of guessing.
 
 - Primitive names: only the `primResID` number.
-- What a `<vilib>` callee or an XNode does, and its terminal names.
+- What a `<vilib>` callee or an XNode does, its terminal names, and invoke parameter names.
 - Which values select which case frame; the default frame is an unverified number.
 - Loop and tunnel modes beyond the type hint above.
 - Description or comment text past the cut.

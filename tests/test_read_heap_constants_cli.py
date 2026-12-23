@@ -446,7 +446,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-9], self.HEADING)
+        self.assertEqual(headings[-10], self.HEADING)
         section = text[text.index(self.HEADING):]
         section = section[:section.index("\n## ", 1)]
         for word in ("--types", "OF__ConstValue", "reading", "reading_reason", "type-not-scalar",
@@ -489,13 +489,15 @@ class NoPylabview(unittest.TestCase):
         self.assertEqual((proc.returncode, proc.stdout.strip()), (0, b"ok"), proc.stderr)
 
 
-def _count(path, with_set_up_class=False):
-    """Test methods of the file (or classes with `setUpClass`) by its syntax tree."""
+def _count(path, with_set_up_class=False, built_only=False):
+    """Test methods of the file (or classes with `setUpClass`) by its syntax tree; `built_only`
+    leaves out the methods of classes with `setUpClass`."""
     tree = ast.parse(pathlib.Path(path).read_text(encoding="utf-8"))
+    classes = [(c, any(isinstance(f, ast.FunctionDef) and f.name == "setUpClass" for f in c.body))
+               for c in tree.body if isinstance(c, ast.ClassDef)]
     if with_set_up_class:
-        return sum(1 for c in tree.body if isinstance(c, ast.ClassDef)
-                   and any(isinstance(f, ast.FunctionDef) and f.name == "setUpClass" for f in c.body))
-    return sum(1 for c in tree.body if isinstance(c, ast.ClassDef)
+        return sum(corpus for _c, corpus in classes)
+    return sum(1 for c, corpus in classes if not (built_only and corpus)
                for f in c.body if isinstance(f, ast.FunctionDef) and f.name.startswith("test_"))
 
 
@@ -528,6 +530,9 @@ class SuiteWithoutEnvironment(unittest.TestCase):
         f += _count(REPO / "tests" / "test_read_connector_pane_cli.py")
         s += _count(REPO / "tests" / "test_read_type_names_cases.py", with_set_up_class=True)
         f += _count(REPO / "tests" / "test_read_type_names_cli.py")
+        names = REPO / "tests" / "test_read_diagram_graph_names.py"  # corpus and built classes
+        s += _count(names, with_set_up_class=True)
+        f += _count(names, built_only=True)
         self.assertEqual(lines[-1], f"OK (skipped={73 + s})")
         ran = int(re.search(r"^Ran (\d+) tests?", "\n".join(lines), re.M).group(1))
         self.assertEqual(ran, 865 + f)

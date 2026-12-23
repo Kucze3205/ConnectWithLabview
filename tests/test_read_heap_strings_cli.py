@@ -297,7 +297,7 @@ class Docs(unittest.TestCase):
         text = (REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
         self.assertEqual(text.count(self.HEADING), 1)
         headings = re.findall(r"^## .*$", text, re.M)
-        self.assertEqual(headings[-8], self.HEADING)
+        self.assertEqual(headings[-9], self.HEADING)
         section = text[text.index(self.HEADING):]
         for word in ("--types", "String", "Path", "layout-mismatch", "body-too-long",
                      "type-not-scalar", "No LabVIEW", "corpus-scale estimate",

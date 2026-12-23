@@ -26,6 +26,8 @@ CHAIN_LIMIT = 32
 PAGE_TERMINAL_LIMIT = 4000
 PAGE_CONSTANT_LIMIT = 64
 CONST_JSON_LIMIT = 8192
+ITEM_NAME_LIMIT = 8
+PAGE_ITEM_NAME_LIMIT = 512
 
 LIMITS = (
     "No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser's reading of "
@@ -33,7 +35,8 @@ LIMITS = (
     "primitive or callee name, a slot is not a verified connector index, and source and sink come "
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
     "stored text, not a verified callee or terminal name. Frame values, default frames and paired "
-    "registers are unverified. No execution order or behaviour is claimed.")
+    "registers are unverified. No execution order or behaviour is claimed. Node, method, XNode and "
+    "item names are stored bytes, not what LabVIEW displays; XNode text is read for Error Ring only.")
 RULE = {
     "node": "a classed array element of a diagram's zPlaneList or nodeList, or of a sequenceList, "
             "that owns a termList or sequenceList or is a label; and every front panel terminal",
@@ -54,11 +57,12 @@ RULE = {
     "reading": "a byte rule fitted on one family of files, not LabVIEW's meaning",
 }
 
-_LISTS = frozenset(("OF__termList", "OF__diagramList", "OF__sequenceList"))
+_LISTS = frozenset(("OF__termList", "OF__diagramList", "OF__sequenceList", "OF__propList"))
 _WANTED = _LISTS | frozenset((
     "OF__textRec", "OF__text", "OF__label", "OF__selString", "OF__dco", "OF__i", "OF__rsrDCO",
     "OF__mate", "OF__typeDesc", "OF__dIdx", "OF__SelectDefaultCase", "OF__defaultDiag",
-    "OF__ConstValue", "OF__ddo", "OF__partsList", "OF__partID", "OF__innerLpTunDCO"))
+    "OF__ConstValue", "OF__ddo", "OF__partsList", "OF__partID", "OF__innerLpTunDCO",
+    "OF__nodeName", "OF__methName", "OF__displayName", "OF__StateData", "OF__PropItemName"))
 
 
 class _Entry:
@@ -119,6 +123,9 @@ def _collect(h):
             if parent is not None and parent.items is not None:
                 if parent.name == "OF__sequenceList":
                     parent.items.append(None)
+                elif parent.name == "OF__propList":
+                    if name == "SL__arrayElement":
+                        parent.items.append(None)
                 elif parent.name == "OF__diagramList" or uid is not None:
                     parent.items.append(uid)
             continue
@@ -141,7 +148,8 @@ def _collect(h):
                 parent.items.append(uid)
                 if cls == "SL__diag":
                     parent.add_kid("diag class", e)
-            elif parent.name == "OF__sequenceList":
+            elif (parent.name == "OF__sequenceList"
+                  or (parent.name == "OF__propList" and name == "SL__arrayElement")):
                 parent.items.append(e)
             elif parent.name == "OF__termList" and scope == "leaf" and uid is not None:
                 parent.items.append(uid)
@@ -197,15 +205,72 @@ def _int(e, widest=4):
 def _text(e, key):
     """The keys `key`, `key_hex`, `key_truncated` of the text of the entry `e`."""
     rec = None if e is None else e.kid("OF__textRec")
-    leaf = None if rec is None else rec.kid("OF__text")
-    if leaf is None:
+    return _stored(None if rec is None else rec.kid("OF__text"), key)
+
+
+def _body(leaf):
+    """The body of the entry `leaf`, empty without one; None without the entry."""
+    return None if leaf is None else leaf.body or b""
+
+
+def _stored(leaf, key):
+    return _bytes_keys(_body(leaf), key)
+
+
+def _bytes_keys(body, key):
+    """The keys `key`, `key_hex`, `key_truncated` of the stored bytes `body`."""
+    if body is None:
         return {key: None, key + "_hex": None, key + "_truncated": None}
-    body = b"" if leaf.body is None else leaf.body
     head = bytes(body[:TEXT_LIMIT])
     ascii_text = head.isascii()
     return {key: head.decode("ascii") if ascii_text else None,
             key + "_hex": None if ascii_text else head.hex(),
             key + "_truncated": len(body) > TEXT_LIMIT}
+
+
+def _second_string(blob):
+    """The second of the two u32-length strings opening `blob`, None when they do not fit."""
+    end = 0
+    for _ in range(2):
+        start = end + 4
+        if start > len(blob):
+            return None
+        end = start + int.from_bytes(blob[end:start], "big")
+        if end > len(blob):
+            return None
+    return blob[start:end]
+
+
+def _names(node):
+    """The row keys of the stored node, method and XNode names."""
+    xnode = node.cls == "SL__xNode"
+    display = node.kid("OF__displayName") if xnode else None
+    state = _body(node.kid("OF__StateData")) if xnode else None
+    ring = display is not None and display.body == b"Error Ring"
+    text = _second_string(state) if ring and state is not None else None
+    return {**_stored(node.kid("OF__nodeName"), "node_name"),
+            **_stored(node.kid("OF__methName"), "method_name"),
+            **_stored(display, "xnode_name"), **_bytes_keys(text, "xnode_text"),
+            "xnode_state_bytes": None if state is None else len(state)}
+
+
+def _item_names(d):
+    """The terminal keys of the property item names of the DCO definition `d`."""
+    listed = None if d is None else d.kid("OF__propList")
+    if listed is None:
+        return {"item_name_count": None, "item_names": None, "item_names_truncated": None}
+    count = len(listed.items)
+    names = [_stored(None if element is None else element.kid("OF__PropItemName"), "name")
+             for element in listed.items[:ITEM_NAME_LIMIT]]
+    return {"item_name_count": count, "item_names": names,
+            "item_names_truncated": count > ITEM_NAME_LIMIT}
+
+
+def _dco(term, defs, fp_defs):
+    """`(uid, definition)` of the DCO of a terminal, each None when not found."""
+    dco = _uid_of(term.kid("OF__dco"))
+    found = fp_defs if term.cls == "SL__fPTerm" else defs
+    return dco, None if dco is None else found.get(dco)
 
 
 def _constant_leaf(node, term):
@@ -277,7 +342,7 @@ def _row(ordinal, node, fp_defs):
             "class_name": node.cls or None, "diagram": node.diag, "chain": chain,
             "chain_truncated": truncated, "frame_of": frame_of, "frame_count": frame_count,
             "frames": frames, "shown_frame": _int(node.kid("OF__dIdx")),
-            "default_frame": default, **label, **selector,
+            "default_frame": default, **label, **selector, **_names(node),
             "terminal_count": len(node.terms),
             "terminals_truncated": len(node.terms) > TERMINAL_LIMIT, "terminals": []}
 
@@ -327,23 +392,26 @@ def graph(raw, heap, offset, limit):
         return [None, None] if owner is None else [owner.uid, slot]
 
     rows, typed, constants = [], [], []  # the requests for attach_types with their targets
-    listed_terminals = listed_constants = 0
+    listed_terminals = listed_constants = listed_names = 0
     for ordinal in range(offset, len(nodes)):
         if len(rows) >= limit:
             break
         node = nodes[ordinal]
         shown = node.terms[:TERMINAL_LIMIT]
         found = sum(_constant_leaf(node, term) is not None for term, _slot in shown)
+        dcos = [_dco(term, defs, fp_defs) for term, _slot in shown]
+        items = [_item_names(d) for _uid, d in dcos]
+        named = sum(len(item["item_names"] or ()) for item in items)
         if rows and (listed_terminals + len(shown) > PAGE_TERMINAL_LIMIT
-                     or listed_constants + found > PAGE_CONSTANT_LIMIT):
+                     or listed_constants + found > PAGE_CONSTANT_LIMIT
+                     or listed_names + named > PAGE_ITEM_NAME_LIMIT):
             break
         listed_terminals += len(shown)
         listed_constants += found
+        listed_names += named
         row = _row(ordinal, node, fp_defs)
-        for term, slot in shown:
+        for (term, slot), (dco, d), item in zip(shown, dcos, items):
             front = term.cls == "SL__fPTerm"
-            dco = _uid_of(term.kid("OF__dco"))
-            d = None if dco is None else (fp_defs if front else defs).get(dco)
             dco_class = None if d is None else d.cls or None
             i = pair = typeid = None
             if d is not None:
@@ -364,7 +432,7 @@ def graph(raw, heap, offset, limit):
                     peers = [peer(uid) for uid in refs[1:PEER_LIMIT + 1]]
                 else:
                     role, count, peers = "sink", 1, [peer(refs[0])]
-            out = {"slot": slot, "uid": term.uid, "dco": dco, "dco_class": dco_class,
+            out = {"slot": slot, "uid": term.uid, "dco": dco, "dco_class": dco_class, **item,
                    "type": None, "flat_index": None, "const": None, "i": i, "pair": pair,
                    "signal": signal_ordinal, "role": role, "peer_count": count, "peers": peers}
             row["terminals"].append(out)
@@ -421,7 +489,8 @@ def graph(raw, heap, offset, limit):
                   "terminal_limit": TERMINAL_LIMIT, "peer_limit": PEER_LIMIT,
                   "text_limit": TEXT_LIMIT, "frame_limit": FRAME_LIMIT,
                   "chain_limit": CHAIN_LIMIT, "page_terminal_limit": PAGE_TERMINAL_LIMIT,
-                  "page_constant_limit": PAGE_CONSTANT_LIMIT, "nodes": rows},
+                  "page_constant_limit": PAGE_CONSTANT_LIMIT, "item_name_limit": ITEM_NAME_LIMIT,
+                  "page_item_name_limit": PAGE_ITEM_NAME_LIMIT, "nodes": rows},
     }
 
 

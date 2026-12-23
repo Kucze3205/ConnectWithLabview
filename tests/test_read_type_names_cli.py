@@ -161,7 +161,7 @@ class Fix(tdc.Typedefs):
 
     def test_f9_texts_docs(self):
         text = (hs.REPO / "docs" / "product" / "cli.md").read_text(encoding="utf-8")
-        self.assertEqual(re.findall(r"^## .*$", text, re.M)[-1], "## Reading slice 26: type names")
+        self.assertEqual(re.findall(r"^## .*$", text, re.M)[-2], "## Reading slice 26: type names")
         result, _, _ = self.full([(enum([b"A"]), bytes(2))])
         limits = result["limits"]
         self.assertIn(TYPES_LIMITS, limits)

@@ -1132,7 +1132,8 @@ GRAPH_LIMITS = (
     "primitive or callee name, a slot is not a verified connector index, and source and sink come "
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
     "stored text, not a verified callee or terminal name. Frame values, default frames and paired "
-    "registers are unverified. No execution order or behaviour is claimed.")
+    "registers are unverified. No execution order or behaviour is claimed. Node, method, XNode and "
+    "item names are stored bytes, not what LabVIEW displays; XNode text is read for Error Ring only.")
 GRAPH_RULE = {
     "node": "a classed array element of a diagram's zPlaneList or nodeList, or of a sequenceList, "
             "that owns a termList or sequenceList or is a label; and every front panel terminal",
@@ -1228,6 +1229,43 @@ def second_graph(bd, fp):
         return {key: head.decode("ascii") if plain else None,
                 key + "_hex": None if plain else head.hex(),
                 key + "_truncated": len(leaf["body"]) > 256}
+
+    def stored(body, key):  # slice 27 (contract 0327): the text rule of labels
+        if body is None:
+            return {key: None, key + "_hex": None, key + "_truncated": None}
+        head = body[:256]
+        plain = all(b < 128 for b in head)
+        return {key: head.decode("ascii") if plain else None,
+                key + "_hex": None if plain else head.hex(),
+                key + "_truncated": len(body) > 256}
+
+    def body_of(n, tag):
+        found = child(n, tag)
+        return None if found is None else found["body"]
+
+    def names(n):
+        xnode = n["cls"] == 261
+        display = body_of(n, 318) if xnode else None
+        state = body_of(n, 574) if xnode else None
+        text = None
+        if display == b"Error Ring" and state is not None and len(state) >= 4:
+            at = 4 + int.from_bytes(state[:4], "big")
+            if at + 4 <= len(state):
+                size = int.from_bytes(state[at:at + 4], "big")
+                if at + 4 + size <= len(state):
+                    text = state[at + 4:at + 4 + size]
+        return {**stored(body_of(n, 165), "node_name"), **stored(body_of(n, 151), "method_name"),
+                **stored(display, "xnode_name"), **stored(text, "xnode_text"),
+                "xnode_state_bytes": None if state is None else len(state)}
+
+    def item_names(d):
+        listed = child(d, 206)
+        if listed is None:
+            return {"item_name_count": None, "item_names": None, "item_names_truncated": None}
+        found = [k for k in listed["kids"] if k["tag"] == -6]
+        return {"item_name_count": len(found),
+                "item_names": [stored(body_of(k, 530), "name") for k in found[:8]],
+                "item_names_truncated": len(found) > 8}
 
     def element(n):
         return n["open"] and n["tag"] == -6 and n["cls"] is not None
@@ -1338,7 +1376,7 @@ def second_graph(bd, fp):
             count, peers = len(others), [peer(u) for u in others[:16]]
         return {"slot": slot, "uid": t["uid"], "dco": dco,
                 "dco_class": None if d is None else heapnames.class_name(d["tag"], d["cls"]),
-                "i": i, "pair": pair, "signal": signal, "role": role, "peer_count": count,
+                **item_names(d), "i": i, "pair": pair, "signal": signal, "role": role, "peer_count": count,
                 "peers": peers}
 
     rows = []
@@ -1362,7 +1400,7 @@ def second_graph(bd, fp):
             "node": ordinal, "index": n["index"], "offset": n["offset"], "uid": n["uid"],
             "class_name": heapnames.class_name(n["tag"], n["cls"]), "diagram": diagram(n),
             **chain(n), **frames(n), "shown_frame": number(child(n, 46)),
-            "default_frame": default, **label, **selector,
+            "default_frame": default, **label, **selector, **names(n),
             "terminal_count": len(n["terms"]), "terminals_truncated": len(n["terms"]) > 64,
             "terminals": [terminal(t, slot) for t, slot in n["terms"][:64]]})
     summary = {"nodes": len(nodes), "terminals": len(owners), "signals": len(signals),
