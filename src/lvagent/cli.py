@@ -14,7 +14,7 @@ import stat
 import sys
 import tempfile
 
-from lvagent import (family, heapcompare, heapgraph, heappane, heaprefs, heapread, heapvalues,
+from lvagent import (classdata, family, heapcompare, heapgraph, heappane, heaprefs, heapread, heapvalues,
                      heapwires, linkinfo, refindex, rsrccompare, rsrcread, typelist, xmlmember,
                      xmloutline, xmlread, xmltext)
 
@@ -34,10 +34,12 @@ LINK_COMMANDS = ("read-link-entries",)
 TYPE_COMMANDS = ("read-type-list",)
 GRAPH_COMMANDS = ("read-diagram-graph",)
 PANE_COMMANDS = ("read-connector-pane",)
+CLASS_DATA_COMMANDS = ("read-class-private-data",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
                  + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
                  + HEAP_REFS_COMMANDS + HEAP_WIRES_COMMANDS + HEAP_VALUES_COMMANDS
-                 + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + PANE_COMMANDS)
+                 + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + PANE_COMMANDS
+                 + CLASS_DATA_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -603,6 +605,18 @@ def build_parser():
                    default=heappane.DEFAULT_LIMIT,
                    help=f"rows per page, 1 to {heappane.MAX_LIMIT} (default "
                         f"{heappane.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-class-private-data",
+                       help="list the fields of the private data of a .lvclass file, a byte "
+                            "rule, not LabVIEW's meaning")
+    p.add_argument("file", help=".lvclass path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first field row to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, classdata.MAX_LIMIT),
+                   default=classdata.DEFAULT_LIMIT,
+                   help=f"rows per page, 1 to {classdata.MAX_LIMIT} (default "
+                        f"{classdata.DEFAULT_LIMIT})")
     return parser
 
 
@@ -628,6 +642,8 @@ def _new_read_result(command, path=None, **kinds):
         return heapgraph.new_graph_result(command, path)
     if command in PANE_COMMANDS:
         return heappane.new_pane_result(command, path)
+    if command in CLASS_DATA_COMMANDS:
+        return classdata.new_class_result(command, path)
     return xmlread.new_result(command, path, **kinds)
 
 
@@ -689,6 +705,9 @@ def main(argv=None):
                     args.limit, args.texts, args.text_offset or 0)
             elif args.command in PANE_COMMANDS:
                 result, code = heappane.read_connector_pane(
+                    args.command, args.file, args.expect_sha256, args.offset, args.limit)
+            elif args.command in CLASS_DATA_COMMANDS:
+                result, code = classdata.read_class_private_data(
                     args.command, args.file, args.expect_sha256, args.offset, args.limit)
             elif args.command in HEAP_COMPARE_COMMANDS:
                 result, code = heapcompare.read_heap_compare(

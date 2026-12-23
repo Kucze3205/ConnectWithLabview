@@ -142,7 +142,8 @@ class CommandLine(unittest.TestCase):
         self.assertTrue(message.endswith("read-heap-tree, compare-heap-tree, "
                                          "read-heap-refs, read-heap-wires, read-heap-values, "
                                          "find-declared-references, read-link-entries, "
-                                         "read-type-list, read-diagram-graph, read-connector-pane)"), message)
+                                         "read-type-list, read-diagram-graph, read-connector-pane, "
+                                         "read-class-private-data)"), message)
 
     def test_t15_the_command_is_a_read_command_and_not_a_rsrc_compare(self):
         from lvagent import cli

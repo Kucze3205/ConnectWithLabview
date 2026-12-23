@@ -913,7 +913,7 @@ Spec: `docs/research/0325-reading-slice26-spec.md`, measurements `docs/research/
 
 **Corpus counts.** 415 files: 352 enums and 1,128 class refnums, all named; 129 enum constants, none out of range.
 
-**Left out.** `named` on `read-type-list` rows; element types of arrays, clusters, queues, data value refs and events (an array of `Actor` still shows `Array`); enum members inside cluster constants; typedef names of kinds other than enum and class; control refnum classes (not stored); the other refnum subtypes; the extra u32 that pylabview reads below 8.6.1 (not seen in the corpus, 20.0-24.0).
+**Left out.** `named` on `read-type-list` rows; element types of arrays, clusters, queues, data value refs and events (an array of `Actor` still shows `Array`); enum members inside cluster constants; typedef names of kinds other than enum and class; control refnum classes (given since slice 31 in refnum_classes); the other refnum subtypes; the extra u32 that pylabview reads below 8.6.1 (not seen in the corpus, 20.0-24.0).
 
 **Not verified.** No LabVIEW was run: what LabVIEW displays for these names or items; that a named class, library or typedef file exists; that a class name is the wire's type in LabVIEW's sense; that the part-16 label is the label LabVIEW shows.
 
@@ -979,7 +979,7 @@ Spec: `docs/research/0328-reading-slice29-measurements.md`. No LabVIEW was run. 
 
 **`nodes` keys**, after `page_item_name_limit`: `case_range_limit` (64), `case_string_limit` (64), `page_case_value_limit` (512). A page ends before a row that would pass 512 listed ranges and strings together; the first row is always listed.
 
-**Sizes.** Per row `case_values` adds 31 bytes of stdout when null; per terminal `tunnel` adds 30 when null and at most 117 as an object (107 for type 1, 110 for a null type), so at most 468,000 bytes on a page of 4,000 terminals. On built pages at the caps, against the same rows without case values: 8 rows of 64 strings of 128 control characters add 481,999 bytes, 4 rows of 64 ranges (8-byte values) and 64 such strings add 293,029. Stdout on `Send Error Report.vi` 37,966 bytes, `Derive Target Method Name.vi` 186,069, `Actor Core.vi` 173,212.
+**Sizes.** Per row `case_values` adds 31 bytes of stdout when null; per terminal `tunnel` adds 30 when null and at most 117 as an object (107 for type 1, 110 for a null type), so at most 468,000 bytes on a page of 4,000 terminals. On built pages at the caps, against the same rows without case values: 8 rows of 64 strings of 128 control characters add 481,999 bytes, 4 rows of 64 ranges (8-byte values) and 64 such strings add 293,029. Stdout since slice 31 on `Send Error Report.vi` 38,249 bytes, `Derive Target Method Name.vi` 187,305, `Actor Core.vi` 173,495.
 
 **Corpus counts.** 415 files: 318 case structures with 618 ranges and 47 strings; 408 loop tunnels, `type` 1 on 207, 2 on 6, absent on 195; 14 conditional.
 
@@ -989,7 +989,7 @@ Spec: `docs/research/0328-reading-slice29-measurements.md`. No LabVIEW was run. 
 
 ## Reading slice 31: the class of refnum terminals
 
-Contract: `docs/research/0330-reading-slice31-measurements.md` (sha256 `2d62a8b74bed008ce8b654e59c6ed59d1ba1112db3bacbcf4d2e4e9d90d064c0`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+Contract: `docs/research/0330-reading-slice31-measurements.md` (sha256 `10a135eab7b5fa84f27c7b555d5667acace2415eea1f51a98a0c8a470ffd14d6`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code; independent review #1536 VERDICT CLEAR. No LabVIEW was run.
 
 No new command or flag. `types` (`read-diagram-graph`, `read-heap-values --types`) ends with `refnum_classes`, after `named_types`; `read-connector-pane` does not have it.
 
@@ -1041,8 +1041,50 @@ No new command or flag. `types` (`read-diagram-graph`, `read-heap-values --types
 
 `0x8` also appears as `Bool (strict)` (1 property node); the table takes `Bool`. Codes seen on terminals with no name: `0x3` (39 terminals / 21 files), `0x11` (3 / 1), `0x4017` (1 / 1). Of 3,088 control refnum terminals 3,045 get a name. Class refnums (kind `0x1E`) are named by `named_types`; other refnum kinds have no class code and no row.
 
+**Cost.** Added stdout on `Check if Message Exists.vi` (5 rows), fixed texts included: `read-diagram-graph` 916 bytes, `read-heap-values --tag OF__typeDesc --types` 1,011. A table at the cap (64 rows, 5-digit indexes and codes, 15-character names) adds 8,931 bytes to a graph page.
+
 **Left out.** Strictness and its client type, TypeDef names, control refnums that are only array or cluster elements, `read-connector-pane`, other refnum kinds.
 
 **Not verified.** No LabVIEW was run: the meaning of the field and of the names, that LabVIEW shows these class names, what strictness is, and that a code means the same class in other save versions or in files outside this corpus.
 
 Tests: `tests/test_read_refnum_classes_cli.py` (built files never skip; the worked VIs and the separate parse of the corpus need `LABVIEW_ENVIRONMENT`).
+
+## Reading slice 32: class private data
+
+Contract: `docs/research/0331-reading-slice32-measurements.md` (sha256 `3328f6c11d17b9cf0826a6b3ddd1f798f5d90f66448e4fbb915cfd62435ba4b9`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent read-class-private-data FILE --expect-sha256 HEX [--offset N] [--limit N]
+```
+
+`FILE` is a `.lvclass`, opened for reading only. The control file stored in its property `NI.LVClass.FlattenedPrivateDataCTL` is decoded in memory; nothing is extracted or written. `--limit` is 1 to 200 (default 200) rows; `--offset` is the first row.
+
+**Result.** The `read-xml-values` fields (`values` stays `[]`, own `limits` text) and one last key, `private_data`, null on a refusal or usage error. Its keys, in order:
+
+1. `present`: whether the property exists. When false, `status` is `read` and every other key is null.
+2. `locator`: `/LVClass/Property[n]/text()`, `n` 1-based among the root's `Property` children.
+3. `text_length` (characters after XML unescape) and `text_utf8_sha256`.
+4. `container`: `variant_version` (8 hex, reported and not checked), `decoded_length`, `inner_offset` (33), `inner_length`, `inner_sha256`.
+5. `save_versions` of the stored control file.
+6. `vctp`: `length` and `sha256` of the decompressed block, `flat_count`, `typeid` (1), `flat_index` of the private data cluster.
+7. `field_count`: the top-level fields, whatever the page.
+8. `fields`: `total`, `offset`, `limit`, `returned`, `next_offset`, `rows`. `total` counts the rows at every depth.
+9. `named_types` and `refnum_classes` over the page's `flat_index` values, with the shapes and caps of slices 26 and 31.
+
+A field points back into the file by `locator` and `text_utf8_sha256`, the byte rule of the contract, `container.inner_sha256`, `vctp.sha256` and the row's `flat_index`.
+
+**Rows** are in preorder, members in stored order: `depth` (0 = field), `position` (in its parent, from 0), `name` (`length` and `text`; `text` null with `hex` when not ASCII; null without a readable label), `flat_index`, `type_code`, `type_label` (null when unnamed), `typedef`, `dims` (number of array dimensions, else null), `refnum_kind` (the u16 of type code `0x70`, else null; no name is guessed), `child_count` (cluster members, 1 for an array, else null), `typedef_name` (name parts or null). A TypeDef whose descriptor fits has `typedef: true` and the inner `type_code`; one that does not keeps code 241 and `typedef: false`. Only clusters and arrays are descended. The `typedef_name` parts of a page share 16,384 stored bytes; a row over that has `typedef_name` null.
+
+**Caps.** File 16 MiB (checked before reading), property text 4 MiB characters (checked before decoding), 16 MiB inflated type list. A row at depth 8 keeps `child_count` and its members are not listed. A walk of more than 2,000 rows is refused.
+
+**Refusals,** in check order: `path-not-regular-file` (exit 1), `file-too-large`, `unsupported-family` (exit 3; anything but a `.lvclass`), `original-hash`, `encoding-unsupported`, `not-well-formed`, `unknown-save-version`, `private-data-ambiguous` (two such properties), `private-data-not-bin`, `private-data-too-large`, `private-data-encoding` (a character outside `0x21`-`0x60`, a length of 1 over a multiple of 4, or non-zero unused bits), `private-data-layout` (the decoded bytes are not the measured variant), the `rsrc-*`, `heap-*` and `type-list-malformed` reasons of the stored file, `private-data-cluster-missing` (TypeID 1 does not name a cluster labelled `Cluster of class private data`), `private-data-too-many-rows`. Refusals without a named exit code exit 2.
+
+**Cost.** Stdout on `Message Scripter.lvclass` (13 fields, 15 rows): 11,591 bytes. The contract's prototype printed 382,044 bytes for a built page at the caps.
+
+**Corpus counts.** 48 `.lvclass` files: 47 have the property, 1 has none; 60 top-level fields, 19 classes have none; 76 rows, at most 15 in one class.
+
+**Left out.** Default values; fields of parent classes (read the parent's file); element types of refnums and of codes other than `0x40` and `0x50`; the control's appearance; class history; writing.
+
+**Not verified.** No LabVIEW was run: how LabVIEW writes or reads the property; that the listed fields are those LabVIEW shows; other save versions than 20.0; password-protected classes; a non-English label of the cluster.
+
+Tests: `tests/test_read_class_private_data_cli.py` (built files never skip; the worked classes and the separate parse need `LABVIEW_ENVIRONMENT`).
