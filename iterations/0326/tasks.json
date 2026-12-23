@@ -1,0 +1,26 @@
+[
+ {
+  "id": "order-1496-order-1496-audit-measure-cost-0326",
+  "title": "Audit 0326: why measuring session #1491 used 8.0M cache_read",
+  "role": "audit",
+  "effort": "medium",
+  "body": "## Goal\nFind why the measuring session #1491 (reader slice 26, iteration 0325) used 8.02M cache_read in 142 turns, when #1482 (slice 25, iteration 0324), under nearly the same task form, used 3.38M in 110 turns. Also find what the spec-writing session #1492 (4.72M, 95 turns) read or worked out again that was already in the measurements file of #1491. The Policymaker rule of #1480 fired: measure plus write used 6.16M for slice 25 and 12.74M for slice 26, against a limit of 6M.\nExpected gain: one or two rules for the measuring task of the next slice. The Policymaker #1496 removed the spec-writing and spec-review sessions from later slices, so the implementation session will now work directly from the measurements file. The next Policymaker reads `audit/0326.md` to see what that file must contain and how large one measuring task may be.\n\n## Acceptance\n- [ ] Run the existing scripts with `python3 -B` on the three streams: `audit/metrics/context_growth.py`, `audit/metrics/traffic_causes.py`, `audit/metrics/budget_check.py`. Write no new script unless one of them fails on these streams; then fix only that script.\n- [ ] One table in the form of `audit/0285.md` section 1 for #1482, #1491 and #1492.\n- [ ] The top 3 causes of the difference between #1491 and #1482 by token-turns, with turn numbers and bytes. Say how much belongs to each acceptance item of #1491 (layout, coverage, label defect, choice, cost, test values), as far as the turns can be assigned.\n- [ ] For #1492: list the source files, tests and byte facts it looked up although the measurements file or its `## Design facts` could have given them, with bytes and turn numbers. These are what an implementation session would have to look up too.\n- [ ] At most 3 proposals for the measuring task and its file, each with the number behind it and the expected cache_read saving per slice.\n- [ ] `audit/0326.md` is at most 8 KB and `audit/latest.md` is a copy of it. Change no file outside `audit/`. Say what you could not measure.\n\n## Verification\npython3 -c \"import os,sys; a=open('audit/0326.md').read(); sys.exit(not (os.path.getsize('audit/0326.md') <= 8192 and a == open('audit/latest.md').read()))\"\n\n## Context\n- `audit/0285.md`: the last cost audit of a spec session, its table form and its conventions.\n- Records with the task bodies: `iterations/0324.json` (#1482), `iterations/0325.json` (#1491, #1492).\n- `docs/research/0325-reading-slice26-measurements.md`: what #1491 left for #1492.\n- `execution/roles/orchestrator/SKILL.md` section `## Product slices on the accepted methods`: the slice chain in force from now on.\n\n## Budget\nTurn cap: 40\nRun the scripts and read their output, not the raw streams. Read `audit/0285.md` sections 1-2 only, and the records by Python key, never whole.",
+  "blocked_by": [],
+  "limits": {
+   "max_turns": 40,
+   "timeout_minutes": 60
+  },
+  "exports": [
+   {
+    "source": "streams",
+    "sessions": [
+     1482,
+     1491,
+     1492
+    ]
+   }
+  ],
+  "pass": 1,
+  "issue": 1498
+ }
+]
