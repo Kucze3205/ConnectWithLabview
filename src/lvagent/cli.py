@@ -15,8 +15,8 @@ import sys
 import tempfile
 
 from lvagent import (classdata, family, heapcompare, heapgraph, heappane, heaprefs, heapread, heapvalues,
-                     heapwires, linkinfo, refindex, rsrccompare, rsrcread, typelist, xmlmember,
-                     xmloutline, xmlread, xmltext)
+                     heapwires, linkinfo, refindex, rsrccompare, rsrcread, typelist, visettings,
+                     xmlmember, xmloutline, xmlread, xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
 MEMBER_COMMANDS = ("read-xml-member-values", "read-xml-member-inventory",
@@ -35,11 +35,12 @@ TYPE_COMMANDS = ("read-type-list",)
 GRAPH_COMMANDS = ("read-diagram-graph",)
 PANE_COMMANDS = ("read-connector-pane",)
 CLASS_DATA_COMMANDS = ("read-class-private-data",)
+SETTINGS_COMMANDS = ("read-vi-settings",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
                  + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
                  + HEAP_REFS_COMMANDS + HEAP_WIRES_COMMANDS + HEAP_VALUES_COMMANDS
                  + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + PANE_COMMANDS
-                 + CLASS_DATA_COMMANDS)
+                 + CLASS_DATA_COMMANDS + SETTINGS_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -617,6 +618,13 @@ def build_parser():
                    default=classdata.DEFAULT_LIMIT,
                    help=f"rows per page, 1 to {classdata.MAX_LIMIT} (default "
                         f"{classdata.DEFAULT_LIMIT})")
+    p = sub.add_parser("read-vi-settings",
+                       help="list the VI settings in the LVSR block of a binary .vi/.vim/.ctl "
+                            "file as stored, named only where the bytes corroborate the name, "
+                            "not LabVIEW's meaning")
+    p.add_argument("file", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
     return parser
 
 
@@ -644,6 +652,8 @@ def _new_read_result(command, path=None, **kinds):
         return heappane.new_pane_result(command, path)
     if command in CLASS_DATA_COMMANDS:
         return classdata.new_class_result(command, path)
+    if command in SETTINGS_COMMANDS:
+        return visettings.new_settings_result(command, path)
     return xmlread.new_result(command, path, **kinds)
 
 
@@ -709,6 +719,9 @@ def main(argv=None):
             elif args.command in CLASS_DATA_COMMANDS:
                 result, code = classdata.read_class_private_data(
                     args.command, args.file, args.expect_sha256, args.offset, args.limit)
+            elif args.command in SETTINGS_COMMANDS:
+                result, code = visettings.read_vi_settings(
+                    args.command, args.file, args.expect_sha256)
             elif args.command in HEAP_COMPARE_COMMANDS:
                 result, code = heapcompare.read_heap_compare(
                     args.command, args.left, args.right, args.heap, args.expect_left_sha256,

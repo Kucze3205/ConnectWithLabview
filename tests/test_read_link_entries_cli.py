@@ -103,12 +103,12 @@ class Cli(lc.Workspace, unittest.TestCase):
 
     def test_the_command_is_registered_last(self):
         self.assertEqual(cli.LINK_COMMANDS, (COMMAND,))
-        self.assertEqual(cli.READ_COMMANDS[-5], COMMAND)
+        self.assertEqual(cli.READ_COMMANDS[-6], COMMAND)
         proc = rs.run_cli("no-such-command")
         message = json.loads(proc.stdout)["message"].replace("'", "")
         self.assertTrue(message.endswith("find-declared-references, read-link-entries, "
                                          "read-type-list, read-diagram-graph, read-connector-pane, "
-                                         "read-class-private-data)"), message)
+                                         "read-class-private-data, read-vi-settings)"), message)
 
     def test_an_internal_error_is_reported_with_the_link_result(self):
         from unittest import mock

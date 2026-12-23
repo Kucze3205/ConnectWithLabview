@@ -130,7 +130,7 @@ class CommandLine(unittest.TestCase):
                                          "read-heap-wires, read-heap-values, find-declared-references, "
                                          "read-link-entries, read-type-list, "
                                          "read-diagram-graph, read-connector-pane, "
-                                         "read-class-private-data)"), message)
+                                         "read-class-private-data, read-vi-settings)"), message)
 
     def test_t14_the_command_is_a_read_command_and_not_a_compare(self):
         self.assertIn(hs.REFS_COMMAND, cli.READ_COMMANDS)

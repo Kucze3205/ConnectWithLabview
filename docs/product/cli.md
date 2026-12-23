@@ -106,7 +106,7 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
   - anything unknown (`limitation-unsupported-family-or-version`).
 - Only two exact changes map to an accepted method task: WP1 (`Bld_version.build` 2→3 on the pinned `.lvproj` original; label `WP1-project-build-text`, `src/lvagent/cli.py:210-214`) and WP2 (`.lvlib` `NI.Lib.Version` `1.0.0.0`→`1.1.0.0` on the pinned original; label `WP2-library-version-text`, `src/lvagent/cli.py:215-219`). Any other `.lvproj` property or value, and any other `.lvlib` edit, has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
 - WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
-- The only reading commands are `read-xml-values` and `read-xml-inventory` (reading slice 1), `read-xml-member-values` and `read-xml-member-inventory` (reading slice 2), and `read-xml-outline` and `read-xml-member-outline` (reading slice 3; both take `--under` since reading slice 4), documented in the reading sections below. They resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
+- The XML reading commands are `read-xml-values` and `read-xml-inventory` (reading slice 1), `read-xml-member-values` and `read-xml-member-inventory` (reading slice 2), and `read-xml-outline` and `read-xml-member-outline` (reading slice 3; both take `--under` since reading slice 4), documented in the reading sections below, with the binary and class readers of later slices. The XML commands resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
 - Non-UTF-8 declared encodings, entities, CDATA and comments inside the target text are refused rather than rewritten.
 
 ## Deviations from spec
@@ -1051,7 +1051,7 @@ Tests: `tests/test_read_refnum_classes_cli.py` (built files never skip; the work
 
 ## Reading slice 32: class private data
 
-Contract: `docs/research/0331-reading-slice32-measurements.md` (sha256 `3328f6c11d17b9cf0826a6b3ddd1f798f5d90f66448e4fbb915cfd62435ba4b9`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+Contract: `docs/research/0331-reading-slice32-measurements.md` (sha256 `3328f6c11d17b9cf0826a6b3ddd1f798f5d90f66448e4fbb915cfd62435ba4b9`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code; independent review #1543 VERDICT CLEAR. No LabVIEW was run.
 
 ```sh
 PYTHONPATH=src python3 -B -m lvagent read-class-private-data FILE --expect-sha256 HEX [--offset N] [--limit N]
@@ -1088,3 +1088,48 @@ A field points back into the file by `locator` and `text_utf8_sha256`, the byte 
 **Not verified.** No LabVIEW was run: how LabVIEW writes or reads the property; that the listed fields are those LabVIEW shows; other save versions than 20.0; password-protected classes; a non-English label of the cluster.
 
 Tests: `tests/test_read_class_private_data_cli.py` (built files never skip; the worked classes and the separate parse need `LABVIEW_ENVIRONMENT`).
+
+## Reading slice 33: VI settings
+
+Contract: `docs/research/0332-reading-slice33-measurements.md` (sha256 `8f370941fac26b16bb9d427652f57cf4784bef9ac20cdc8eece969b087a8130b`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent read-vi-settings FILE --expect-sha256 HEX
+```
+
+`FILE` is a `.vi`, `.vim` or `.ctl`, opened for reading only. There is no paging and no compare command. The result is the `read-link-entries` envelope with the key `vi_settings` in place of `link_entries` (null on a refusal or error), keys in this order:
+
+1. `block`: `id`, `offset` of the `LVSR` payload in the file, `length`.
+2. `save_versions`: as other commands give it.
+3. `settings`: always these 12 rows `{name, value, offset, bits}`, in this order. Offsets are in the `LVSR` payload; bit 0 is the least significant.
+
+| name | offset, bits | value |
+|---|---|---|
+| `kind` | 34, `[]` | 2 is `"vi"`, 6 is `"control"`, else null |
+| `reentrancy` | 4, `[5,7,24]` | none of 5, 24, 7: `"none"`; 5 or 24: `"preallocated"`, with 7 `"shared"`; 5 and 24 both, or 7 alone: null |
+| `inlined` | 8, `[17]` | bool |
+| `debugging_allowed` | 24, `[9]` | bool |
+| `run_when_opened` | 4, `[14]` | bool |
+| `suspend_when_called` | 4, `[12]` | bool |
+| `locked` | 4, `[13]` | bool |
+| `automatic_error_handling` | 8, `[29]` | bool |
+| `clear_indicators_when_called` | 8, `[24]` | bool |
+| `separate_compiled_code` | 8, `[10]` | bool |
+| `typedef` | 4, `[20]` | bool |
+| `class_private_data` | 8, `[27]` | bool |
+
+4. `words`: the flag words at offsets 4, 8, 12, 16, 18, 20, 22, 24 as `{offset, width, raw_hex, unnamed_bits}`; `unnamed_bits` are the set bits that no `bits` list above names at that offset.
+5. `numbers`: offsets 28, 32, 34, 36, 68, 72, 76, 78, 112, 116, 136 as `{offset, width, signed, value}`; 136 is absent when the block has 136 bytes.
+6. `notes`: three sentences. A name is shown only where a second stored fact in a corpus agreed, not from a LabVIEW run; null means the stored bits do not decide; unnamed bits and numbers can differ between two saves of the same source.
+
+The names come from pylabview `5f20e23d`. Flags and numbers that the contract calls named only or contradicted (among them dynamic dispatch, template, strict typedef, Global, priority and execution system) have no name here; priority and execution system are the unnamed numbers at 32 and 36. The signature and the 16-byte digests are not output.
+
+**Refusals,** in check order: `path-not-regular-file` (exit 1), `file-too-large`, `unsupported-family` (exit 3), `original-hash`, `rsrc-*`, then `vi-settings-no-block` (no `LVSR`), `vi-settings-ambiguous` (more than one `LVSR` block) and `vi-settings-layout` (exit 2). The layout is refused unless the major save version and the block length are one of: 13 with 136 bytes, 14 with 137, 15 with 144, 16 to 26 with 160.
+
+**Comparing two versions of one VI.** Run the command on both and compare `settings` by `name`; this removes the swap between bits 5 and 24, which both mean reentrant. Then compare `numbers` and `words` by offset and report other differences as unnamed. In 122 source and package copy pairs the usual unnamed differences were offset 24 bit 13 (70 pairs) and offset 8 bit 6 (48), and the raw word at offset 4 differed by the 5/24 swap (52); these are observations, not a filter to apply.
+
+**Cost.** Input: at most 16 MiB and 1,024 blocks. Stdout on 442 loose corpus files: 6,110 to 6,911 bytes, median 6,812; none was refused. In those files `kind` is null in 6 and `reentrancy` in 1.
+
+**Not verified.** No LabVIEW was run: that LabVIEW shows these settings as stored, the meaning of the null cases, what selects bit 5 or 24, whether a difference between two saves changes execution, and save versions without a measured layout. `locked` has no check of the "library" part of pylabview's name, and 13.x to 16.x names carry over by the shared offsets only.
+
+Tests: `tests/test_read_vi_settings.py` (built payloads never skip; the six real files of the contract and the separate parse need `LABVIEW_ENVIRONMENT`).

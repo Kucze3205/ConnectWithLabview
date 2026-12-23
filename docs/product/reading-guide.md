@@ -79,7 +79,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 `CMD LEFT RIGHT --expect-left-sha256 HEX --expect-right-sha256 HEX`: first `read-rsrc-compare` (which blocks differ), then `compare-heap-tree --heap BDHb` and `--heap FPHb` (which entries differ).
 
 - Equal heaps can still differ in types: compare terminals by `named_types`; `flat_index` moves.
-- `LVSR` differs: VI settings may differ; no command decodes them.
+- `LVSR` differs: run `read-vi-settings` on each; compare `settings`.
 
 ## Data of a class
 

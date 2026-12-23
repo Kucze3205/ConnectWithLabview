@@ -225,8 +225,11 @@ class Payloads(Run, unittest.TestCase):
             self.assertEqual(result["status"], "error")
 
     def test_no_property(self):
-        result = self.built(lvclass(prop("x", name="NI.LVClass.Other")))
-        self.assertEqual(result["private_data"], dict.fromkeys(KEYS) | {"present": False})
+        nested = f'<Item Name="m.vi" Type="VI">{prop(G)}</Item>'  # only a child of the root counts
+        for properties in (prop("x", name="NI.LVClass.Other"), nested):
+            with self.subTest(properties=properties):
+                result = self.built(lvclass(properties))
+                self.assertEqual(result["private_data"], dict.fromkeys(KEYS) | {"present": False})
 
 
 class BuiltClasses(Run, unittest.TestCase):
