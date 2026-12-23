@@ -1,7 +1,7 @@
 # Policy working memory
 
-Updated by Policymaker #1480 (iteration 0324). Earlier texts are in git: #1449 at `git show
-0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
+Updated by Policymaker #1496 (iteration 0326). Earlier texts are in git: #1480 at `git show
+4889c663:policy/working-memory.md`, #1449 at `git show 0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
 `git show 5a81b22c:policy/working-memory.md`. Read them only for a reconsidered decision or a contradiction.
 
 ## Owner note 2026-12-22 (sessions cannot read owner comments, so it is here)
@@ -12,29 +12,30 @@ Updated by Policymaker #1480 (iteration 0324). Earlier texts are in git: #1449 a
   26.1.1f1 32-bit, fetched with `gh`. #1343 candidates A and B also load and run. Not tested: saving, other value types,
   other VIs, `normal` mode. #1436 still shows `pending`: treat it as passed.
 
-## Current: Policymaker #1480, iteration 0324 (trigger: every 3 iterations), pass 1
+## Current: Policymaker #1496, iteration 0326 (trigger: new session suggestions), pass 1
 
-- Considers records 0321-0323 (all accepted) and reports #1451-#1478. Checks of #1449: POC logic edit done and CLEAR, question
-  #1463 sent; census done, question #1464 sent; slices 23 and 24 merged with CLEAR reviews; no turn-cap crash. All met.
-- CAUSE FOUND, our own rule: #1066 told workers to report `status: partial` after the first saved file. The engine parks and
-  restarts a session at a subscription limit only when its report has no final status
-  (`.github/loop/session_finalize.py:95-105`); `partial` ends it. #1368, #1415, #1455 and #1476 ended so and blocked their
-  chains; #1344, #1371, #1418, #1454 and #1473 (`wip`) restarted and ended `done`. All four worker skills and the
-  orchestrator now say `wip` until the end, `partial` only near the turn or time cap. A restart loses `.session/`.
-  Check: a session stopped by the limit shows `attempts` >= 1 and ends `done`; no `rate_limit` stop ends `partial`. A `wip`
-  report at a turn cap that ends `crashed` is the opposite risk: one case -> raise that profile's cap, keep `wip`.
-- Spec cost over my thresholds in 0322: measure #1465 7.00M (3M), write #1466 4.80M (1.8M). Causes: redo of #1455 with
-  unexplained artifacts (same cause as above), the largest slice so far, and trimming to a hard 25 KB check (123k output tokens
-  for 25.6 KB). Limits are now 32 KB and 16 KB, aims 20 KB and 10 KB. Check: slice 25 measure + write <= 6M. If not, order
-  one audit of those two streams (this is a new evidence question for the #1218 stop rule).
-- Orchestrator priority section rewritten: slice 25 chain again, VI-edit acceptance package as a draft (so that one small task
-  remains after #1463), owner answers, then a blind trial after slice 26 (type names) that re-ranks the reading work.
-- Quota on the doubled limits: 7-day 75 -> 87% over 51.5M cache_read, so about 4.3M per point (430M a week); 5-hour about
-  0.3M per point (30M a window). The pace of 0321-0323 is about 100M a day, so the 7-day window can be used up about
-  2026-12-26. The #1449 rule (narrow the graph above 95%) is dropped: the owner chose no cap, and with `wip` a limit stop costs
-  time, not work. The owner is told in the report. Reconsider only if the owner asks or a limit stop loses work again.
-- Checks at the next trigger: the restart check above; slice 25 reviewed; acceptance draft reviewed; answers to #1463, #1464.
-- No suggestions pending. orders.json {"wake":false,"tasks":[]}: no audit and no evaluator question.
+- Considers records 0324-0325 (both accepted) and reports #1481-#1494.
+- Checks of #1480: slice 25 built, review #1490 CLEAR; acceptance draft reviewed (#1486) and fixed (#1494); #1463 and #1464 still
+  open; no session hit the subscription limit in 0324-0325, so the `wip` restart rule is still untested. Spec cost check FAILED:
+  slice 25 measure + write 6.16M, slice 26 12.74M (#1491 8.02M, #1492 4.72M), limit 6M.
+- DECISION, slice chain cut from five sessions to three (measure -> implement -> review) for every slice after 26. The spec
+  chain of slice 26 used 15.8M with its review #1493; code and review of slice 25 used 2.7M (#1489, #1490). Reviews #1467, #1484 and
+  #1493 found no wrong decoding rule, only bounds, texts and missed files. #1493 even built the whole slice in a scratch copy
+  to check its spec. No owner document asks for a separate spec: `benchmark/protocol.md` and `docs/perpetua/` ask for the accepted
+  method and an independent review, which stay. The measurements file is now the contract (limit 20 KB).
+  Risk: a wrong decoding rule is found after the merge, not before. Check on the first slice in this form: whole slice <= 12M
+  and no wrong decoding rule in its review. One wrong rule -> add a short opus review of `## Layout rule` and `## Test values`
+  before the implementation; do not bring back the 25 KB spec.
+- AUDIT ORDERED (0326, streams #1482, #1491, #1492). New question under the #1218 stop rule: why one measure task used 2.4 times
+  another, and what #1492 had to look up again. Its answer shapes the next measuring task; no slice is measured before the trial.
+- LICENCE for the VI-edit fixtures (suggestion 31ceacbe, handled): one `question` to the owner with one exact line, or the owner's own file
+  `docs/research/poc/pair/fixtures-licence.txt`. The apply script ran with that line on a clone under `/tmp`: `applied`. The narrow
+  permission is on purpose: an open licence is the owner's to choose. The cases are in the orchestrator skill.
+- Orchestrator priority: slice 26 implementation with the exact texts of #1493, the blind trial in the same graph, owner answers.
+  Skill 33.8 -> 32.9 KB (the POC logic recipe is delivered and removed).
+- Quota: 7-day 8% after 0325 (resets 2026-12-29), 5-hour 89% at its end. No cap (owner). A limit stop costs time, not work.
+- Checks at the next trigger: audit 0326 -> adjust the measuring task; slice 26 merged; trial result and its ranking; answers to
+  #1463, #1464 and the licence question.
 
 ## Lessons of #986-#1425 that still matter
 
@@ -59,9 +60,9 @@ Updated by Policymaker #1480 (iteration 0324). Earlier texts are in git: #1449 a
   #967->#976); one verifier finding/check family per benchmark task, >=50 turns (#974); whole live pin map recomputed
   on any pinned-file change (#863); no `git status` acceptance items (#911); frozen dated checkers check_*_01NN.py are
   not run, surveyed or re-pinned, and measurements are not chained (#932); fix + review in one graph (#671).
-- Spec chain: two sessions (measure, write) + digest in Context (#1284), all at the profile cap (#1449). Written read
+- Slice chain: measure, implement, review (#1496, replaces #1284), all at the profile cap (#1449). Written read
   rules in Budget lines broke in audits 0273 and 0285: prefer structural fixes.
-- Cost triggers: single implementation/benchmark task >8M cache_read (slice impls 4.4-6.1M), spec review >4.5M, or
+- Cost triggers: single implementation/benchmark task >8M cache_read (slice impls 2.1-6.1M), measure task >4M, or
   implementation review >4.5M (#1254) -> read its report for whole-file reads and add a scoping rule. Provider-waiting retries (attempts, parked_s) inflate cache_read; not task work.
   Token counters are not subscription quota.
 - policy/session-state.py measures printed bytes (8 MiB cap, #729); check policy/checks/session_state_size.py.

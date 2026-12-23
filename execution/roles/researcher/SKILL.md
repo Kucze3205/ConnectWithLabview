@@ -55,7 +55,7 @@ So:
    minutes or 15 requests remain (`Turn cap` in `## Budget`), or when you stop on purpose. Start no new item then.
 5. When every acceptance item is met and Verification passes, write the final report with `status: done` at once,
    before any optional check or polish (#1316).
-6. A spec-writing task writes the spec file with all its headings before it checks any detail, then fills it with
+6. A measuring task writes its file with all the headings before it checks any detail, then fills it with
    Edits (#1391 reached its cap with no file saved and lost 1.18M).
 
 ## Keep reads, writes and output out of the context (Policymaker #1160, #1174, #1190, #1218)
@@ -73,20 +73,17 @@ of script was typed. Follow each line below; the next audit counts them with
 - No single Read, Bash or Grep result over about 3 KB. Add `| cut -c1-160 | head -40` to
   excerpts; Read docs and specs with a `limit` of at most 25 lines, code at most 40. Keep all
   source, test and doc excerpts of the session under about 40 KB in total.
-- Aim at 20 KB for a spec and 10 KB for a measurements file; the limits are 32 KB and 16 KB. Below the limit do
-  not trim text to save bytes (Policymaker #1480: #1466 wrote 123k output tokens for a 25.6 KB spec that ended 3
-  bytes under its limit). Put measurement tables and appendices in a separate file
-  `docs/research/NNNN-<slice>-measurements.md` and cite its sections. If the slice does not fit,
-  specify a smaller slice and name the rest as the next slice.
+- Aim at 12 KB for a measurements file; the limit is 20 KB. Below the limit do not trim text to save bytes
+  (Policymaker #1480: #1466 wrote 123k output tokens for a 25.6 KB spec that ended 3 bytes under its limit). If the
+  slice does not fit, measure a smaller slice and name the rest as the next one.
 - Measure only what an acceptance item, a design choice or a test value needs. Measure cost at the
-  stated cap, not beyond it. Do not add robustness sweeps: the spec review reproduces them. Raw
+  stated cap, not beyond it. Do not add robustness sweeps: the review reproduces them. Raw
   listings go to `.session/artifacts/` (Policymaker #1228:
   #1223 used 10.30M in 111 turns with a 31.8 KB measurements file and 2,000,000-entry runs).
-- Spec in two tasks (Policymaker #1273, `audit/0285.md`): a measuring task writes only the
-  measurements file and ends it with `## Design facts` (<= 3 KB: functions to reuse as file:line
-  and signature, the `## Files` list, the refusal reasons in force). A spec-writing task works from
-  that file and the digest in `## Context`: it does not read earlier spec files, reads source only
-  at the lines `## Design facts` names, and writes no new measuring script.
+- A measurements file is the contract of its slice (Policymaker #1496): no separate spec follows, and the
+  implementation task builds from it. So `## Choice` states commands, result keys in order, caps and refusals, `## Test values`
+  gives exact expected values with locators, and `## Design facts` names the functions to reuse as file:line. Do not
+  read earlier spec files.
 - Close `## Files` with one Grep (Policymaker #1380: reviews #1296 f1, #1360 f2-f3 and #1378 f1 each
   found an existing test or doc line the slice breaks, costing a fix and a re-review). The measuring
   task Greps `tests/` and `docs/` once for each name or text the slice changes or appends after (the
