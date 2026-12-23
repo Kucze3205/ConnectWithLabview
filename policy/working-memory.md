@@ -1,6 +1,7 @@
 # Policy working memory
 
-Updated by Policymaker #1528 (iteration 0330). Earlier texts are in git: #1505 at `git show
+Updated by Policymaker #1560 (iteration 0334). Earlier texts are in git: #1528 at `git show
+e3763d56:policy/working-memory.md`, #1505 at `git show
 78f94a9b:policy/working-memory.md`, #1496 at `git show ca492c12:policy/working-memory.md`, #1480 at `git show
 4889c663:policy/working-memory.md`, #1449 at `git show 0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
 `git show 5a81b22c:policy/working-memory.md`. Read them only for a reconsidered decision or a contradiction.
@@ -13,34 +14,39 @@ Updated by Policymaker #1528 (iteration 0330). Earlier texts are in git: #1505 a
   26.1.1f1 32-bit, fetched with `gh`. #1343 candidates A and B also load and run. Not tested: saving, other value types,
   other VIs, `normal` mode. #1436 still shows `pending`: treat it as passed.
 
-## Current: Policymaker #1528, iteration 0330 (trigger: every 3 iterations), pass 1
+## Current: Policymaker #1560, iteration 0334 (trigger: one suggestion, #1553), pass 1
 
-- Considers records 0327-0329 (all accepted; 17.1M, 18.1M, 13.6M cache_read) and reports #1507-#1526. No orders, one owner `question`.
-- Checks of #1505: the short chain WORKS. Slices 27-30 cost 7.7M, 12.0M, 10.8M and 8.1M; no wrong decoding rule, no code defect in a
-  review. No short review before the implementation is needed. The guide exists (6,009 bytes, limit 6,144). Trial 2: 23 calls, 0.39 MB
-  (trial 1: 20 calls, 3.2 MB); 84 of 92 statements right, 2 wrong, 2 unsupported, 4 not checkable; no product defect.
-- Trigger "measure > 4M" fired twice (#1511 5.20M, #1516 4.16M; about 100 turns of corpus-wide cross-checks). Action: aim 3M in both skills;
-  #1522 already had it and used 2.76M. NOT-CLEARs of slices 27-29 were text only, mostly wrong computed byte bounds: rule against them.
-- FINDING: all rules were fitted on one family and save versions 20, 21, 24. 227 unused VIs of versions 13-26 are in the prepared
-  environment (archives and pylavi). Probe here: commands exit 0, except `read-link-entries` on the four LabVIEW 2013 files. Values were
-  not compared. The held-out check is now thread 1.
-- Direction: the next trial explains the difference of two real versions of a VI; slices follow its reviewed gaps.
-- OWNER QUESTION sent: may preparation fetch a second public LabVIEW corpus. Completed -> the next Policymaker adds
-  the named repositories to `policy/prepare.sh` as optional sources: check the licence file, `unavailable` on failure, first run records
-  the commit, then pin it; read-only, outside git. Names and licences were NOT checked online. Not planned -> stay with one family and say so in claims.
-- #1463, #1464, #1497 have no answer. #1464 is still the largest reading gap (12 rows of trial 2).
-- No audit: STOP RULE, no new question. Quota after 0329: 7-day 19% (resets 2026-12-29), 5-hour 37%.
-- Checks at the next trigger: held-out result by version and its defects; slice 31 <= 12M and measure <= 4M; no edits of old
-  heading tests after slice 31; diff trial; owner answers.
+- Considers records 0330-0333 and reports #1529-#1558. No orders. One `engine-change` request sent (one diff, two defects).
+- DEFECT 1, reproduced in a test (`crashed` before the patch, `done` and merged after it): a resume or a fix round that changes files is lost.
+  The session starts from its own earlier commit C1 on `task/N`. "Prepare the checks" replaces C1 and force-pushes. "Take in results" is a
+  new checkout without C1, so `read-tree` fails and `fetch_candidate` keeps nothing. Engine tests share one repository between the
+  two jobs, so they do not see it. In history: #1546 and #1547 lost, #1096 lost after a fix round. #1344 was kept (not checked why).
+  Patch: fetch the baseline by its id. The local test proves this for a git server; GitHub itself was not tested.
+- DEFECT 2, shown in code and by a stub: `stream_filter.end_session` runs `pkill -TERM -f "claude -p"` on the whole machine, and
+  `test_stream.py` reaches it. A session that runs the engine tests stops itself with exit 143 and no result event. This fits Policymaker
+  #1552 (exit 143, 0 tokens, 17 min, no limit) and maybe #1134; their streams were NOT read. The patch limits it to its own pipeline.
+- With the patch, 42 of 45 engine test modules pass. `test_owner_provider`, `test_policy_check` and `test_policy_inputs` fail in the same way
+  without it: not caused by the patch (the first two read the real model list in the clone; the third fails on import, not examined).
+- Interim, until the PR is merged: author skills copy finished files to artifacts on a restart; the orchestrator recovers from artifacts and
+  streams. After the merge, delete the interim text in the three author skills and in the Policymaker skill.
+- Checks of #1528: held-out 224 files, no wrong value, one defect fixed (#1531-#1534). Slices 31, 32: 11.0M, 11.6M; slice 33 about 5.4M without
+  the lost #1547; all CLEAR. Difference trial and typedef trial done; the author's order of gaps was wrong in both, the reviewer's order is used.
+- Trigger "measure > 4M" fired for #1540 (4.80M, 95 turns). No new rule: #1532 used 2.49M with the same rules, and the whole slice stayed below 12M.
+  Act if the measure task of slice 34 is again above 4M: then take the cost prototype at the caps out of the measure task.
+- Direction: slices 34-36 follow #1556's gaps, then the typedef task again with other typedefs, as a before/after comparison.
+- Open owner questions: #1529 (completed -> add the named repositories to `policy/prepare.sh` as optional sources: check the licence file,
+  `unavailable` on failure, first run records the commit, then pin it; read-only, outside git; not planned -> stay with one family and say
+  so in claims), #1463, #1464, #1497. #1436 is passed in fact.
+- No audit: STOP RULE, no new question. Quota after 0333: 7-day 30% (resets 2026-12-29), 5-hour 40%.
+- Checks at the next trigger: engine change merged or refused; any new "could not read" loss; slice 34 cost; owner answers.
 
 ## Lessons of #986-#1425 that still matter
 
 - Cost: the shaper reads more when it plans two chains (#1425). Implementation reviews find few code defects but are the
   only independent check: kept (#1254). Idle parked time costs no quota.
 - STOP RULE (#1218): no further cost audit after 0264, 0268, 0270, 0273, 0285 without a new evidence question.
-- Engine-side events: 0267 and 0291 stalled outside policy. A third Policymaker session with 0 tokens and no limit pause (#1134,
-  #1187), a second "could not read the agent's repository" (#1096), or a second iteration stalled by a session that never
-  started (0291/#1301) -> owner `question` naming them.
+- Engine-side events: 0267 and 0291 stalled outside policy. A second iteration stalled by a session that never started (0291/#1301), or
+  a Policymaker session with exit 143 and 0 tokens AFTER the engine change of #1560 is merged -> owner `question` naming them.
 - A `rate_limit` stop keeps the profile cap (#1139). #1131: a stopped session's work is at its `iter/NNNN/N` tag.
 - `policy/prepare.sh` fetches pylabview 5f20e23d; if a session reports `unavailable`, revert or use a `capability`.
 - Not adopted: implementation in the spec graph gated by a verdict artifact (#1284: a wrong gate costs ~6M).

@@ -72,52 +72,35 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority (Policymaker #1528, from iteration 0330)
+## Current priority (Policymaker #1560, from iteration 0334)
 
-Slices 1-30 are closed. Trial 2 (`docs/research/0329-blind-trial-2.md`, review #1524 CLEAR) used 23 calls and 391,651 bytes; trial 1 used
-20 calls and 3,224,836 bytes. All rules of slices 9-30 were fitted on ONE corpus family (actor-framework, loose files, save versions
-20, 21 and 24). Threads in order; 1 and the measuring task of 2 go in one graph:
+Reader slices 1-33, the held-out check, the difference trial and the typedef impact trial are closed. The typedef trial (review
+#1556) found 51 of 62 affected files, named 2 wrongly and missed 11. One sweep of the source tree took 1,769 of its 1,783 calls and
+54.25 of its 54.44 MB. The next slices close the gaps in the order of #1556, one question each:
 
-1. **Held-out check** (`researcher`, report, do not fix) -> `docs/research/0330-heldout-check.md`. Question: do the merged rules hold on
-   VIs that no slice used?
-   - Inputs: 227 unique VI/CTL files, from four archives in the prepared actor-framework tree and from the prepared pylavi tree:
-     `Builds/actor_framework_2024_for_2020-2.0.0.23.vip` (142 members, version 20), `Documentation/Test Plan/Test Harness Master.zip` (50),
-     `AF Debug VAN Test Harness.zip` (12), `PPL Test.zip` (4), 27 pylavi files. By save version: 13.0: 4, 14.0: 37, 15.0: 16, 16.0: 1, 20.0: 142,
-     21.0: 17, 23.0: 5, 26.0: 5. Three are byte-identical to loose files: leave them out. The 142 files are near copies of loose files: report them apart. The new evidence is the other files, first
-     the 58 of versions 13-16.
-   - Method: compare `lvagent` with the prepared pylabview (a second parser, not an oracle) per version: node classes, wires, types, labels,
-     constants, case values, connector pane, link entries, VI description. Report compared, equal, different and not comparable counts.
-     Extract the members to a new directory outside the repository, with generated file names; run Python on them with `-I`.
-   - Known: #1528 ran five commands on all files. All exit 0, except `read-link-entries`, which refuses the four LabVIEW 2013 files with
-     `linkinfo-count-mismatch` (`src/lvagent/linkinfo.py:136`; for example `Test Harness Master.zip!Test Harness/VI Prototypes/Prototype Send
-     Data Abstract.vi`). Exit 0 does not show that the values are right.
-   - For each defect: field, file, offset, expected value. A defect with these goes straight to one implementation task with a review,
-     before slice 31 is implemented. A rule that fails on a version and has no known replacement must refuse, not guess.
-2. **Slice 31, class of refnum terminals** (#1524, gap 2): the 27 class codes that each go with one class name on the property nodes of the
-   corpus. Codes with little evidence (0x5f: 9 nodes, 0x50: 16) show their count in the contract. An unknown code prints as its number.
-   `measure-slice31` runs beside task 1; the implementation waits for both. That implementation also does these two items, because each
-   slice since 27 edited about 10 old tests:
-   - Tests that find a `cli.md` heading by its distance from the end (`headings[-5]`, for example
-     `tests/test_read_connector_pane_cli.py:236-238`, `tests/test_read_diagram_graph_cli.py:366-367`) find it by name.
-   - `tests/test_read_heap_constants_cli.py:505` (`test_c11...`) discovers its test files and has no hand-kept list.
-   It also carries findings 1-4 of #1526.
-3. **Trial of another goal task**, not a third "describe one VI" trial: explain the difference between two real versions of one VI, with the
-   reading guide as the only document. The version 20 archive holds, under `File Group 0/vi.lib/ActorFramework/`, older versions of loose
-   files: `Time-Delayed Send Message Core.vi` (16,690 bytes; loose 15,558), `Time-Delayed Send Message.vi` (17,037; 16,365), `Generate
-   Trace for New Time Delayed Message.vi` (11,879; 11,135). A cold opus review gives the verdicts and the order of the gaps.
-   The next trial after it: which VIs and libraries does a change of one typedef affect.
-4. **Next slices, one question each:** the private data of a class (47 of 48 `.lvclass` files hold `NI.LVClass.FlattenedPrivateDataCTL`;
-   no command reads it), then output tunnels that are not wired in one frame (#1524, gap 3: `objFlags` bits 0x300000 on 155 of 155 such
-   tunnels and on none of 488 others; the meaning in LabVIEW stays unverified). The review of task 3 may change this order.
-5. **Owner answers** (`owner_requests` in the loop state). Do not send a question again, and do not wait for one.
-   - #1463 completed AND the fixture licence known (next section): order the apply task of thread 5 in the journal. #1463 not planned:
-     a researcher task on the failure (an alternate asset exists).
-   - #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. Primitive names are gap 1 of
-     both trials, so this task goes first when the files exist.
-   - The question about a second public corpus is for the Policymaker: no task from it.
+1. **Slice 34, the typedef name** (#1556, gap 1): the output does not show the typedef file name for cluster typedefs, cut type
+   descriptors and refnum fields (12 rows; it caused both wrong rows, because the type preview stops at 40 bytes, before the name).
+   Test values: rows P25-P31 and D3-D7 of the trial, checked against `iter-0333/1556-cold.md`.
+   Its implementation task also carries, by exact text:
+   - `iter-0333/1556-typedef-carry.md` (16 edits of the reading guide, limit 6,144 bytes) and `iter-0333/1556-impact-guide.md` (new
+     `docs/product/impact-guide.md`, limit 3,072 bytes). Slice 33 changed the guide after these texts were written: check them against it first.
+   - Findings 1-6 of review #1558.
+2. **Slice 35, the users of one typedef in a source tree** (gap 2; 17 rows, 9 of them need slice 34): one read-only command, one bounded
+   result with file and locator, and an explicit list of the files it could not read. State which kinds of use it does not see.
+3. **Slice 36, the connector-pane copies in `.lvclass` files** (gap 4): 11 missed files. No command decodes them.
+4. **Repeat the typedef task** with three other typedefs and a cold opus review. Compare found, wrong and missed files, calls and bytes with
+   0332. This shows if slices 34-36 helped; it is not a claim of product quality.
+5. Then the rest of the journal's thread 2 (`HIST`, `LIbd` flags, `CPC2`, `BDPW`, unwired output tunnels). Values that depend on a typedef
+   without a link (gap 3) stay a text in the impact guide.
+
+**Owner answers** (`owner_requests` in the loop state). Do not send a question again, and do not wait for one.
+- #1463 completed AND the fixture licence known (next section): order the apply task of thread 5 in the journal. #1463 not planned:
+  a researcher task on the failure (an alternate asset exists).
+- #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. It goes before slice 34.
+- #1529 (second public corpus) and the engine change of #1560 are for the Policymaker: no task from them.
 
 No product code for binary-VI writing before the owner accepts the method. Array `0x40` and Variant `0x53` constants blocked no row
-of either trial: do not order them.
+of any trial: do not order them.
 
 ## Fixture licence for the VI-edit acceptance (Policymaker #1496)
 
@@ -325,6 +308,8 @@ Each task is one session's work and a section set the protocol defines. Rules:
   `## Budget`.
 - **A crashed task with artifacts is resumed from them.** Give the redo its artifacts as inputs
   (`{"issue": N, "name": X}`) and name what they already hold, so the session does not redo it.
+  This also holds when the report says "nothing was kept": the artifacts still exist, and the session stream holds each
+  written file (`exports` with `source: streams`; #1553 brought back two documents this way). Do not order the work from zero.
 - **Results.** Text and code go to git. Big and binary outputs go to `.session/artifacts/` and a later task lists them
   under `inputs`.
 - A task that needs something beyond the accepted limits is not forbidden: the engine asks the owner and the task waits.
