@@ -65,6 +65,12 @@ def _parts(items):
             for item in items]
 
 
+def _ends(parts, last):
+    """Whether the name `parts` ends with the parts `last`."""
+    return [refindex.fold(part) for part in parts[-len(last):]] == [
+        refindex.fold(part) for part in last]
+
+
 class _Asked:
     def __init__(self, name):
         self.parts = [refindex.fold(part) for part in name.split(":")]
@@ -85,8 +91,7 @@ class _Asked:
         return 0 < len(short) < len(full) and full[-len(short):] == short
 
     def shortens(self, parts):
-        return (len(parts) < len(self.parts)
-                and [refindex.fold(part) for part in parts] == self.parts[-len(parts):])
+        return len(parts) < len(self.parts) and _ends(self.parts, parts)
 
 
 class _File:
@@ -240,10 +245,12 @@ def _link(span, paths, at, asked, typedefs, found):
         return
     if not asked.matches(name):
         if not asked.shortens(name):
+            if asked.is_partial(name):
+                found.reasons.add("partial-name")
             return
         # a link inside one library stores a short name: the type list says whose it is
         if not any(map(asked.matches, typedefs)):
-            if not any(map(asked.is_file, typedefs)):
+            if not any(_ends(typedef, name) for typedef in typedefs):
                 found.reasons.add("link-name")
             return
     found.use("link", at, name=":".join(name),
@@ -372,14 +379,19 @@ def _members(root, filename, asked, found):
     qualified = len(asked.parts) > 1
     if qualified and library and owner != asked.parts[-2]:
         return
+    container = next((node.text for node in root.findall("Property")
+                      if node.get("Name") == "NI.Lib.ContainingLib" and node.text), None)
+    owners = ([container] if container else []) + [filename]
     for locator, rules, _type, name, url in refindex.scan_xml(root, asked.file, True):
         if ("name" if url is None else "url-basename") not in rules:
             continue
-        if qualified and not library:
-            found.reasons.add("partial-name")
-            continue
         leaf = name if url is None else url.rsplit("/", 1)[-1]
-        found.name([filename, leaf] if library else [leaf])
+        parts = [*owners, leaf] if library else [leaf]
+        if not asked.matches(parts):
+            if asked.is_partial(parts):
+                found.reasons.add("partial-name")
+            continue
+        found.name(parts)
         found.use("member", locator + ("/@Name" if url is None else "/@URL"))
 
 

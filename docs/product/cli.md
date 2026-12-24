@@ -1200,7 +1200,7 @@ PYTHONPATH=src python3 -B -m lvagent find-typedef-users FOLDER --typedef NAME [-
 **Envelope.** That of `find-declared-references`, with `typedef_users` in place of `references`: `typedef, files_read, bytes_read, skipped {symlinks, hidden_folders}, names_total, names, definitions_total, definitions, total_files, offset, limit, returned, next_offset, rows, undecided {total, returned, rows}`.
 
 - `rows`: `path` (relative to `FOLDER`, `/`), `sha256`, `names`, `uses_total`, `uses`; ordered by the bytes of `path`.
-- `names` (top level): `{name, files, definitions}` over the user rows of all pages. A row's names come from type lists, stored copies and member entries, not from links. A member entry is named `library file:leaf` (`.lvproj`: `leaf`), so a name with fewer parts than asked can be listed beside the full one.
+- `names` (top level): `{name, files, definitions}` over the user rows of all pages. A row's names come from type lists, stored copies and member entries, not from links. A member entry is named `containing library:library file:leaf`, without the first part when none is stored (`.lvproj`: `leaf`).
 - `definitions`: `{path, sha256, names}` of each `.ctl` or `.ctt` whose file name is the asked one, of any owner. It is a user row only when it has a use and one of its own `names` does not match `NAME`; for a file name alone every name matches, so read `definitions[].names`.
 - `undecided.rows`: `{path, reason}`: the file (or folder) was not fully read, or a name in it could not be decided. It can also be a user row. One bad file never stops the search.
 
@@ -1218,8 +1218,8 @@ PYTHONPATH=src python3 -B -m lvagent find-typedef-users FOLDER --typedef NAME [-
 
 `match` is `is` (the typedef) or `holds` (a type that contains it through clusters, arrays or refnums of kind 1, 8, 17, 18, 25 or 32; function, variant, set and map types are not followed).
 
-- `member`: the last part of `URL` (without one, `Name`) is the file name. For a name of two or more parts the library file's name must equal the part before it, so a `.lvproj` counts for a file name only, and is undecided (`partial-name`) for a longer name. Earlier parts are not compared.
-- `link`: a short stored name (a suffix of the asked one) counts when the file's type list has a matching typedef; with no typedef of that file name it is `link-name` undecided, as is a path ending in the file name with no readable name.
+- `member`: the last part of `URL` (without one, `Name`) is the file name. Its owner parts are the library file's name and, before it, the library that contains that file (`NI.Lib.ContainingLib`), when stored. They are compared like a type list name: with fewer or more parts than `NAME` the entry is undecided (`partial-name`). A `.lvproj` stores no owner, so it counts for a file name only and is undecided for a longer name.
+- `link`: a short stored name (a suffix of the asked one) counts when the file's type list has a matching typedef; when no typedef of the file ends with the short name it is `link-name` undecided, as is a path ending in the file name with no readable name. A stored name with more owner parts than `NAME` is `partial-name` undecided.
 
 **Caps.** `--offset` 0; `--limit` 100 by default, 200 at most; each page searches the folder again. Lists: 32 `names`, 32 `definitions`, 32 `uses` per row, 200 `undecided` rows, each with its total. The whole run is refused over 2,000 LabVIEW files (`too-many-files`), 128 MiB (`total-too-large`), 100,000 directory entries (`too-many-entries`) or 32 folder levels (`folder-too-deep`). A file over 16 MiB is undecided (`file-too-large`).
 
@@ -1229,7 +1229,7 @@ PYTHONPATH=src python3 -B -m lvagent find-typedef-users FOLDER --typedef NAME [-
 
 **Exit codes.** 0 `read` (also with undecided files or no user), 1 `usage`, `path-not-directory`, `internal`, 2 the four caps.
 
-**Cost** on the 480 files of `actor-framework/` (7,873,984 bytes, none undecided), in one run each: `Message Priority.ctl` (full name) 43 files, 39,007 bytes of stdout, 0.6 s; `Registration Mode.ctl` 12 files, 15,934 bytes, 0.5 s; `DVR Contents.ctl` 7 files, 19,501 bytes, 0.5 s.
+**Cost** on the 480 files of `actor-framework/` (7,873,984 bytes, none undecided), in one run each: `Message Priority.ctl` (full name) 43 files, 38,821 bytes of stdout, 0.6 s; `Registration Mode.ctl` 12 files, 15,934 bytes, 0.5 s; `DVR Contents.ctl` 7 files, 19,311 bytes, 0.5 s.
 
 **Left out.** Values that depend on the typedef without a link, names in string constants, front panel objects off the pane (only `type-list`), archive members, other file types, node classes and constant values (read them at `at`), which file a stored name loads. Old heaps (`BDHc`, `BDHP`) are not read. Only the first 64 terminals of a diagram node are seen, so a larger node can lose a `constant` or `terminal` use (the file is still listed by `type-list`). Names outside ASCII are read as UTF-8, else Windows-1252; the stored encoding is not measured.
 

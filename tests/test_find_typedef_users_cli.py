@@ -175,8 +175,11 @@ class TwoOwners(Tree):
     def test_case_is_folded_per_part(self):
         self.assertEqual(self.paths(self.find("a.LVLIB:t.CTL")), ["A.lvlib", "a.vi"])
         self.assertEqual(self.paths(self.find("X.lvlib:T.ctl")), [])
-        # a member entry is compared with the library file name only (C `## Choice`)
-        self.assertEqual(self.paths(self.find("P.lvlib:A.lvlib:T.ctl")), ["A.lvlib"])
+        # this library stores no containing library, so a longer name is not decided
+        found = self.find("P.lvlib:A.lvlib:T.ctl")
+        self.assertEqual(self.paths(found), [])
+        self.assertEqual(self.undecided(found), [("A.lvlib", "partial-name"),
+                                                 ("a.vi", "partial-name")])
 
     def test_bare_name_takes_all(self):
         found = self.find("T.ctl")
@@ -420,6 +423,34 @@ class Uses(Tree):
             "D.lvclass", "M.lvclass", "P.lvproj", "long.vi", "short.vi")])
         bare = self.find("T.ctl")
         self.assertEqual((len(bare["rows"]), bare["undecided"]["total"]), (5, 0))
+
+    def test_a_link_that_the_type_list_does_not_explain_is_undecided(self):
+        full = entry([b"A.lvlib", b"C.lvclass", b"T.ctl"], [b"T.ctl"])
+        part = entry([b"C.lvclass", b"T.ctl"], [b"T.ctl"])
+        self.put("full.vi", vi(vctp(typedef(b"Z.ctl")), links(full)))
+        self.put("part.vi", vi(vctp(typedef(b"E.lvclass", b"T.ctl")), links(part)))
+        found = self.find("C.lvclass:T.ctl")
+        self.assertEqual(self.paths(found), ["part.vi"])
+        self.assertEqual(self.undecided(found), [("full.vi", "partial-name")])
+        found = self.find("A.lvlib:C.lvclass:T.ctl")
+        self.assertEqual(self.paths(found), ["full.vi"])
+        self.assertEqual(self.undecided(found), [("part.vi", "link-name")])
+
+    def test_a_member_is_named_with_the_library_that_contains_its_class(self):
+        inside = '<Property Name="NI.Lib.ContainingLib" Type="Str">{}</Property>'
+        for folder, stored in (("a", inside.format("A.lvlib")), ("b", inside.format("B.lvlib")),
+                               ("n", "")):
+            self.put(f"{folder}/C.lvclass", (
+                f'<LVClass LVVersion="20008000">{stored}'
+                '<Item Name="T.ctl" URL="../T.ctl"/></LVClass>').encode())
+        found = self.find("A.lvlib:C.lvclass:T.ctl")
+        self.assertEqual(self.paths(found), ["a/C.lvclass"])
+        self.assertEqual(found["rows"][0]["names"], ["A.lvlib:C.lvclass:T.ctl"])
+        self.assertEqual(self.undecided(found), [("n/C.lvclass", "partial-name")])
+        found = self.find("C.lvclass:T.ctl")
+        self.assertEqual(self.paths(found), ["n/C.lvclass"])
+        self.assertEqual(self.undecided(found), [("a/C.lvclass", "partial-name"),
+                                                 ("b/C.lvclass", "partial-name")])
 
     def test_members(self):
         self.put("P.lvproj", b'<Project LVVersion="20008000"><Item Name="My Computer">'

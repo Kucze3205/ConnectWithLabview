@@ -319,6 +319,8 @@ OMITTED_KEYS = ["whitespace_text", "tail_text", "unaddressable_attribute",
 READ_COMMANDS = ["read-xml-values", "read-xml-inventory", "read-xml-outline",
                  "read-xml-member-values", "read-xml-member-inventory",
                  "read-xml-member-outline"]
+
+
 def offered_commands():
     """The commands that the unknown-command message offers."""
     # argparse quotes the choices from Python 3.12 or 3.14 on, not before: compare unquoted
