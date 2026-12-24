@@ -1,0 +1,1073 @@
+{
+ "schema_version": 1,
+ "iteration": 336,
+ "status": "closed",
+ "failure": null,
+ "started": "2026-12-24T03:26:05Z",
+ "ended": "2026-12-24T04:39:41Z",
+ "engine_version": "0.9.0",
+ "input_state": {
+  "schema_version": 1,
+  "iteration": 336,
+  "engine_version": "0.9.0",
+  "policy_rev": "layered-v1:194f5d3d80cef7b4ed380d5b6416a08d08dbc6bf8bbba74f549d2e8ccbc3fbd0",
+  "evaluator_rev": "7b259468f34a90a8bb9d2007ab17a6000a1397da",
+  "goal": {
+   "text": "# Cel projektu\n\nStworzyć narzędzie, które pozwoli agentom AI czytać oraz pisać kod, projekty i wszystkie artefakty LabVIEW tak samo jak zwykły kod.\n\nPriorytetem jest obsługa wszystkich wersji LabVIEW. Jeżeli rozpoznanie wykaże, że wymaga to znacznie większego nakładu czasu niż obsługa jednej wersji, dopuszczonym wariantem zapasowym jest LabVIEW 2024. Przed wyborem wariantu przedstawić oszacowanie różnicy nakładu i ograniczenia zgodności; nie ustalono liczbowego progu „znacznie większego”. Wariant zapasowy dotyczy wersji LabVIEW, a nie ograniczenia rodzajów artefaktów.\n\nPrzed implementacją narzędzia opracować wiarygodny benchmark lub inną powtarzalną metodę weryfikacji, która pozwoli sprawdzić, czy narzędzie działa.\n\n## Pisanie\n\nPisanie obejmuje tworzenie i zmienianie artefaktów tak samo jak w zwykłym kodzie: agent czyta, zmienia, sprawdza wynik i uczciwie raportuje. Sposób zapisu wybiera pętla i uzasadnia ten wybór. Edycja nie wymaga LabVIEW; sprawdzenie (kompilacja i uruchomienie) może go wymagać, tak jak zwykły kod wymaga interpretera lub kompilatora. Artefakty skompilowane zmienia się przez źródła i przebudowę. Zmieniony plik zachowuje swoją wersję zapisu; zmiana wersji jest widocznym brakiem. Oszacowanie przed wyborem wariantu zapasowego obejmuje też pisanie.\n\nPisanie rozszerza istniejący benchmark i dane pętli, zamiast budować je od nowa. Implementacja odczytu może ruszyć przed pisaniem; implementacja pisania czeka na akceptację metody obejmującej zadania zapisu.\n\n## Proof of concept\n\nPrzed dalszym przygotowaniem benchmarku pętla dostarcza POC, który ma pokazać, że koncepcja ma sens i że gotowy produkt może powstać. Agent, który nie widział wcześniej danego VI, poprawnie opisuje jego diagram i zmienia jego logikę bez użycia LabVIEW. Wynik otwiera się w LabVIEW bez złamanej strzałki, zachowuje się zgodnie z poleceniem i zachowuje wersję zapisu. Prace nad benchmarkiem niepotrzebne do POC czekają do jego dostarczenia.\n\nPOC jest wyjątkiem od zasady „najpierw metoda, potem implementacja”. Nie jest produktem ani dowodem jakości; jego kod może trafić do produktu dopiero normalną drogą z testami i przeglądem. Pętla dostarcza pliki, raport i krótką instrukcję, według której właściciel sprawdza wynik ręcznie w swoim LabVIEW. Jeśli POC się nie uda, raport pokazuje dowody i możliwe drogi wyjścia, a pętla nie zmienia celu sama. Pętla nie czeka na odpowiedź właściciela: po dostarczeniu wraca do pracy, a brak odpowiedzi nie jest akceptacją metody, jakości ani produktu.\n\n## Uzgodnione zasady sukcesu — 18.10.2026\n\nWłaściciel zaakceptował następujące zasady:\n\n- Osobno sprawdzać wierność odczytu artefaktów oraz poprawność odpowiedzi agenta i ich poparcie wskazaniem źródła w oryginalnym artefakcie.\n- Stosować niezależnie ustalone odpowiedzi wzorcowe, przypadki niewykorzystywane przy budowie rozwiązania oraz powtarzalne porównanie z pracą bez narzędzia. Szczegóły metody określa `docs/perpetua/evaluation.md`.\n- Sprawdzać rzeczywiste zadania, np. wyjaśnienie obliczeń VI i zależności wykonania, znalezienie zależności projektu i skutków zmiany typedefu oraz wyjaśnienie znaczenia różnicy między diagramami. Przykłady nie ograniczają zakresu celu.\n- Raportować pokrycie według rodzajów artefaktów i wersji. Brak obsługi, zależności, licencji, środowiska lub dostępnego diagramu pozostaje widocznym brakiem; nie jest zaliczeniem pełnego odczytu ani zgodą na wyłączenie przypadku z zakresu.\n\nPełny cel pozostaje w mocy. Konkretne progi jakości i wykonywalna bramka zakończenia wymagają osobnej akceptacji właściciela po przygotowaniu wiarygodnego benchmarku. Uzgodnienie tych zasad nie potwierdza gotowości benchmarku ani skuteczności produktu i nie zastępuje akceptacji metody przed implementacją.\n\nPrzyszła bramka ma wymagać końcowego potwierdzenia właściciela (`owner_confirms: true`). Na tym etapie nie przyjęto komendy bramki i nie tworzy się `goal/gate.yml`; bez zaakceptowanej bramki pętla nie może samodzielnie ogłosić osiągnięcia celu.\n",
+   "gate_accepted": false,
+   "gate": null
+  },
+  "policy_params": {
+   "shaper": "orchestrator",
+   "criterion": "best quality of accepted results per unit of subscription quota consumed; wall-clock time only breaks ties",
+   "models": {
+    "default": {
+     "provider": "claude",
+     "model": "claude-sonnet-5-6"
+    },
+    "opus": {
+     "provider": "claude",
+     "model": "claude-opus-5-6"
+    }
+   },
+   "efforts": [
+    "low",
+    "medium",
+    "high"
+   ],
+   "ceilings": {
+    "job_minutes": 240,
+    "iteration_minutes": null,
+    "max_turns": 150
+   },
+   "policymaker_session": {
+    "model": "opus",
+    "effort": "high",
+    "max_turns": 60,
+    "timeout_minutes": 90
+   },
+   "policymaker_triggers": {
+    "every_iterations": 3,
+    "no_progress": 3
+   },
+   "limits": {
+    "fix_rounds": 2,
+    "successor_generations": 3
+   },
+   "cadence": {
+    "min_interval_minutes": null,
+    "daily_iterations": null
+   },
+   "policymaker_only_roles": [
+    "evaluator",
+    "audit"
+   ],
+   "audit_exports_window": 3,
+   "stream_retention_iterations": null,
+   "startup_token_warning": 100000,
+   "owner_gate": {
+    "reserved_paths": []
+   }
+  },
+  "engine_params": {
+   "no_progress_iterations": 10,
+   "quiet_minutes": 1440,
+   "owner_wait_counts": false
+  },
+  "limits": {
+   "tools": [
+    "Read",
+    "Grep",
+    "Glob",
+    "Write",
+    "Edit",
+    "Skill",
+    "Bash(git:*)",
+    "Bash(python3:*)",
+    "Bash(echo:*)",
+    "Bash(printf:*)",
+    "Bash(mkdir:*)"
+   ]
+  },
+  "gate": {
+   "kind": "owner",
+   "command": "",
+   "timeout_minutes": 120,
+   "env_passthrough": [],
+   "owner_paths": [
+    "benchmark/protocol.md",
+    "benchmark/resources-proposal.md",
+    "docs/perpetua/"
+   ]
+  },
+  "owner_requests": {
+   "open": [
+    {
+     "number": 1579,
+     "kind": "engine-change",
+     "title": "Apply an engine fix: one large scratch file deletes a finished report",
+     "decision": "pending",
+     "proposal_sha": "b9b1e3a5fe8aedbcbce88ee7d39428b2a54ecedba0455a3c60bbc1c3ed8eae36",
+     "base_commit": "3ef69ebc8206b2caa494b3c12c99931ad432383b",
+     "detail": null,
+     "readiness": null
+    },
+    {
+     "number": 1561,
+     "kind": "engine-change",
+     "title": "Apply an engine fix: resumed sessions lose their finished files",
+     "decision": "pending",
+     "proposal_sha": "084553241e01ec2b870beb93c342207f72719228665879ea9c7a819f3ead0aed",
+     "base_commit": "e3763d56a0d03f38af787df080e0f7f300fa0bef",
+     "detail": null,
+     "readiness": null
+    },
+    {
+     "number": 1529,
+     "kind": "question",
+     "title": "Approve the download of two more public LabVIEW projects as test data",
+     "decision": "pending",
+     "proposal_sha": "80e8afcd57c55b7d12e8092825feb4ce05bf5a0b370dffdda3794f5ce5fd0bac",
+     "base_commit": "78f94a9bd1d6d951fdb89db52b60eefc22897042",
+     "detail": null,
+     "readiness": null
+    },
+    {
+     "number": 1497,
+     "kind": "question",
+     "title": "Confirm one licence sentence for your nine fixture VIs",
+     "decision": "pending",
+     "proposal_sha": "f159cdb28b09beb18d39676e8fb421c371a7a3f9c47e594f95709b77a0167459",
+     "base_commit": "4889c6634721af1959d0c26a156aace1a4db164f",
+     "detail": null,
+     "readiness": null
+    },
+    {
+     "number": 1464,
+     "kind": "question",
+     "title": "Show the function labels in 17 Actor Framework VIs so the reader can learn the function names",
+     "decision": "pending",
+     "proposal_sha": "e035caa050a9cc800b213c3ed94b52178f25da988e448b04678f959095062437",
+     "base_commit": "424ecd4f0a2b87c9adb9690747267f3e5cce1fd1",
+     "detail": null,
+     "readiness": null
+    },
+    {
+     "number": 1463,
+     "kind": "question",
+     "title": "Open the offline-edited VI poc-logic-subtract.vi in LabVIEW and say if all checks pass",
+     "decision": "pending",
+     "proposal_sha": "00d4324397f0039590e0c6591615c33e52bed6bbc243026fd44e4248a4888804",
+     "base_commit": "d4069bec6f744113a70e9ec6b5d4c237850d7b6d",
+     "detail": null,
+     "readiness": null
+    },
+    {
+     "number": 1436,
+     "kind": "question",
+     "title": "Open the offline-edited VI poc-retry-constant-7.vi in LabVIEW and say if all three checks pass",
+     "decision": "pending",
+     "proposal_sha": "501af2b7679ce551c5b264e5edf7e0e25bb54de75ed7e2950ab29f564fccada5",
+     "base_commit": "f520b80ddaa687b93e898a234e4f30e6cd53bcb9",
+     "detail": null,
+     "readiness": null
+    }
+   ],
+   "recently_closed": [
+    {
+     "number": 1433,
+     "kind": "question",
+     "title": "The policy does not work with this engine",
+     "decision": "pending",
+     "proposal_sha": "7fc85d06d1a4a5bdb558f1660f3a031f37ea67121931955475de84c7c1abf195",
+     "base_commit": "6ce0f663d66581b70dc4058aeb60b3352a65e84d",
+     "detail": null,
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 1343,
+     "kind": "question",
+     "title": "Open two offline-edited constant VIs in LabVIEW and say if they load",
+     "decision": "approved",
+     "proposal_sha": "9efa98af68b97f327cbd650236c709446cb241e52d1279e2de34e4a3fc4f2225",
+     "base_commit": "38e131c3ff7d03b6bc6b37d43df30e9048c95a1b",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 1188,
+     "kind": "notice",
+     "title": "Iteration 0267 stalled",
+     "decision": "approved",
+     "proposal_sha": "b8c42c947589803d465a867d55133713ff0ddd29ca9a874479d60b37df3a13af",
+     "base_commit": "b1968379e6bbdd91851bf552894d00ccf5ea49dc",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 1086,
+     "kind": "merge-acceptance",
+     "title": "Accept the change of task #1084: Finish the 0245 acceptance bundle on task/1079 now that tests/** is writable",
+     "decision": "approved",
+     "proposal_sha": "217eb942f8d456c7a0348a4a96c3b946f1690ecd62692e69367b7e9b161e18fe",
+     "base_commit": "bb3fff39d9d87715847f022be8ac9237f34c9a15",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 998,
+     "kind": "merge-acceptance",
+     "title": "Accept the change of task #996: Owner acceptance section for the writing method in benchmark/protocol.md",
+     "decision": "approved",
+     "proposal_sha": "514c8b10b5c34581fe4d9dec948b99e0a005ba571c58a03d26c501c4aca0198a",
+     "base_commit": "8c923747b53b3461dc5621a17c365c5d6f07e54a",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 972,
+     "kind": "notice",
+     "title": "Iteration 0227 stalled",
+     "decision": "approved",
+     "proposal_sha": "3d0cefb5cdb24d0e5e43a68663869187624f48b4da07c88b87103e7e4107fa67",
+     "base_commit": "2a60a364fc8b544f17d56a36426ef37d067cb5c3",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 618,
+     "kind": "question",
+     "title": "Commission the human C1 check using the prepared entry point",
+     "decision": "declined",
+     "proposal_sha": "1420b8de7a97423a7669539c82284b3723d529a7f9d1738c69e9fa7ced50afb9",
+     "base_commit": "8cd9fb87e7957ad116454f2e1995af17f1a860a3",
+     "detail": "The owner declined; configuration was not changed.",
+     "readiness": null,
+     "answer": "not_planned"
+    },
+    {
+     "number": 532,
+     "kind": "question",
+     "title": "Supply one unchanged Save As control for the public constant VI",
+     "decision": "approved",
+     "proposal_sha": "43c901fd2397f545c006447a53fcbdff2642ac6c8622396349ca5b84ed2b6a61",
+     "base_commit": "74e247484dd767ec25363e7d555768ae3434329c",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 525,
+     "kind": "question",
+     "title": "Decide if the Policymaker runs every 3 iterations to use less Claude quota",
+     "decision": "approved",
+     "proposal_sha": "f0596ff8be40fb1127b29a465e03ad783f84523a3b1a411cb2a1d67c78a2e812",
+     "base_commit": "5311fd78af4147246322e8e36b15b01dbf67ed2a",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    },
+    {
+     "number": 516,
+     "kind": "question",
+     "title": "Author eight public LabVIEW examples for the controlled comparison",
+     "decision": "approved",
+     "proposal_sha": "f8daf9d9218c66092eb5af8ab84235178a36e5996866b64c969335b88d83260a",
+     "base_commit": "ec0df1dd4aab94dd4d5a7e822bec80ef740ba468",
+     "detail": "The owner accepted the frozen request.",
+     "readiness": null,
+     "answer": "completed"
+    }
+   ]
+  },
+  "no_progress": 0,
+  "policymaker_sessions": [
+   {
+    "issue": 1578,
+    "status": "done"
+   },
+   {
+    "issue": 1560,
+    "status": "done"
+   },
+   {
+    "issue": 1552,
+    "status": "crashed"
+   },
+   {
+    "issue": 1528,
+    "status": "done"
+   },
+   {
+    "issue": 1505,
+    "status": "done"
+   }
+  ],
+  "outboxes": [
+   787,
+   837,
+   851,
+   989,
+   1013,
+   1023,
+   1074,
+   1088,
+   1110,
+   1135,
+   1163,
+   1225,
+   1279,
+   1488,
+   1553,
+   1571
+  ],
+  "audit_report": "audit/latest.md",
+  "audit_rev": "ffba4b8aea3753468d760fe3170437b601ec4a07",
+  "startup_notices": [],
+  "rollbacks": {
+   "target": "d76ccffde5cc710a3d5e393dc6f0d8cf02d63b48",
+   "streak": 1,
+   "reason": "the iteration did not close within the quiet time",
+   "at": "2026-12-19T10:52:06Z"
+  }
+ },
+ "policy": {
+  "rev_start": "layered-v1:8c240278063b4d08375ff0b7ad8ea929b6aa67e8371ad6aaf7413a76cefcce78",
+  "rev_end": "layered-v1:194f5d3d80cef7b4ed380d5b6416a08d08dbc6bf8bbba74f549d2e8ccbc3fbd0",
+  "commit_end": "edbb417f35795b2cd745cb34b08a6c662aa48979",
+  "orders_refused": null,
+  "session": 1578,
+  "trigger": "every 3 iterations",
+  "passes": 1,
+  "changes": [
+   {
+    "id": "change-1578",
+    "issue": 1578,
+    "role": "policymaker",
+    "base_commit": "3ef69ebc8206b2caa494b3c12c99931ad432383b",
+    "applied_base_commit": "70e4d457fceb4c0a380ff90eb54559b2eb4305bc",
+    "accepted_commit": "3d73396fe920362805d69b56acb59e2e92dc6d03",
+    "policy_rev_before": "layered-v1:8c240278063b4d08375ff0b7ad8ea929b6aa67e8371ad6aaf7413a76cefcce78",
+    "policy_rev_after": "layered-v1:194f5d3d80cef7b4ed380d5b6416a08d08dbc6bf8bbba74f549d2e8ccbc3fbd0",
+    "changed_paths": [
+     "execution/roles/benchmark/SKILL.md",
+     "execution/roles/implementation/SKILL.md",
+     "execution/roles/orchestrator/SKILL.md",
+     "execution/roles/researcher/SKILL.md",
+     "execution/roles/reviewer/SKILL.md",
+     "policy/suggestion-decisions.json",
+     "policy/working-memory.md"
+    ],
+    "verifier_issue": null,
+    "applied_at": "2026-12-24T03:32:55Z"
+   }
+  ]
+ },
+ "decided_by": "orchestrator",
+ "tasks": [
+  {
+   "id": "fix-slice35",
+   "title": "Correct reader slice 35: warn about partly stored typedef names, and pin the command list once",
+   "role": "implementation",
+   "effort": "high",
+   "body": "## Goal\nCorrect reader slice 35 (`find-typedef-users`) with the exact texts of its review #1576, and stop each new command from breaking six test files.\nExpected gain: a qualified typedef name no longer leaves out uses without a warning (F1, F2), and the next new command edits one command-list test instead of six.\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] All 15 edits of `.session/inputs/1576-slice35-carry.md` are applied, each checked against the current text first. Edits 1-11 (F1 and F2, the `undecided` reason `partial-name`) go in together. An edit that does not fit is named in the report with its reason.\n- [ ] Built-tree tests, which need no corpus, cover F1 and F2: a file that stores only a shorter name, a `.lvproj` entry without an owner, and a partly qualified `NAME`. Each gives a row or a `partial-name` entry in `undecided`, never silence. Name for each whether the carry holds it or you added it.\n- [ ] On `actor-framework/` the full and the bare names of `Message Priority.ctl`, `Registration Mode.ctl` and `DVR Contents.ctl` still give 43, 12 and 7 rows. The review measured 0 undecided for the full names, and 9 rows with 9 undecided for the full name of `Time-Delay Override Options.ctl`. Report your numbers; a difference is explained, not fitted.\n- [ ] The full command list is pinned in one test only, `tests/test_read_refs_cases.py`. In `test_read_type_list_cli.py`, `test_read_link_entries_cli.py`, `test_compare_heap_cli.py`, `test_read_heap_refs_cli.py` and `test_read_heap_values_cli.py` the test checks that its own command is registered and listed in the message, with no position from the end (`READ_COMMANDS[-6]`, `[-7]`) and no list of other commands. Test names and docstrings that say `registered last` are corrected.\n- [ ] Proof of that: on a copy of the tree outside the repository, register one dummy command at the end; only the test in `test_read_refs_cases.py` fails among these six files. Say in the report what you saw.\n- [ ] No other product behaviour changes. `docs/product/reading-guide.md` stays at most 6144 bytes and `docs/product/impact-guide.md` at most 3072 bytes.\n- [ ] Run the Verification command once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it; report run, skip and failure counts of both. A test that needs the corpus skips as a whole (`self.skipTest`).\n- [ ] The report cites the reading method acceptance #1086 and says that no LabVIEW was run. Use `python3 -B`; leave no `__pycache__`; do not run `git commit`.\n\n## Verification\npython3 -B -m unittest discover -s tests\n\n## Context\n- `.session/inputs/1576-slice35-carry.md`: the exact old and new texts. The reviewer ran the suite on a patched copy: 1,271 run, 0 failures.\n- `docs/research/0335-reading-slice35-measurements.md` is the contract of the slice. It says that the type list stores the full parts; the bytes also hold shorter forms, so the review is right there. Do not edit that file.\n- The six tests are the finding of #1572 and #1575: every new command had to change all of them.\n- `trial-typedef` in this graph starts from your merged code; `trial-project` runs beside you and does not touch your files.\n\n## Budget\nTurn cap: 150\n- Read `src/lvagent/typedefusers.py` and the carry file whole; `docs/product/cli.md` (204 KB), `src/lvagent/cli.py` and the tests by Grep and section.\n- Aim at 3M cache_read. Do not measure the slice again.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+   "blocked_by": [],
+   "inputs": [
+    {
+     "issue": 1576,
+     "name": "slice35-carry.md"
+    }
+   ],
+   "exports": [],
+   "limits": {
+    "max_turns": 150
+   },
+   "issue": 1581
+  },
+  {
+   "id": "review-fix-slice35",
+   "title": "Review the correction of reader slice 35 (F1, F2 and the command-list tests)",
+   "role": "reviewer",
+   "effort": "high",
+   "body": "## Goal\nReview the changed scope of `fix-slice35`: findings F1 and F2 of #1576, the other carried texts, and the change of the command-list tests. Report, do not fix.\nExpected gain: one VERDICT line that closes reader slice 35.\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] Pin main HEAD, the reviewed commit and the sha256 of each changed file. The commit changes nothing outside its task.\n- [ ] F1 and F2 are closed, shown with your own built trees, made before you open the new tests: a file that stores only a shorter name, a `.lvproj` entry without an owner, a partly qualified `NAME`, two owners with one file name, and a name that matches nothing. No use is left out without a row or an `undecided` entry, and no use of another owner's typedef is shown as certain.\n- [ ] On `actor-framework/`, compare with `.session/inputs/1576-own-users-all.json` for the three typedefs of 0332 and `Time-Delay Override Options.ctl`, full and bare names: expected, found, extra, missed and undecided files.\n- [ ] Say if `partial-name` entries are useful or noise: how many of them, for these four typedefs, are true users.\n- [ ] Each of the 15 edits of `.session/inputs/1576-slice35-carry.md` is in the tree or dropped for a good reason.\n- [ ] The full command list is pinned in one test only. The other five files still fail when their own command is removed from the list; show it on a copy.\n- [ ] `docs/product/cli.md` (section of the command) and `docs/product/impact-guide.md` state nothing that the code does not do. The commands of the impact guide run.\n- [ ] Run the suite once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it. Report run, skip and failure counts of both.\n- [ ] Always write the artifact `slice35-fix-carry.md`: for each finding, the file, the exact old text and the exact new text, or the one line `none`. Write no repository file; evidence goes to `.session/artifacts/` (plain file names). No LabVIEW was run: state that gap. Use `python3 -B`.\n- [ ] The report ends with `VERDICT slice35: CLEAR` or `NOT-CLEAR`.\n\n## Verification\npython3 -B -m unittest discover -s tests\n\n## Context\n- The authors are Sonnet; you are the other model. The rest of slice 35 was reviewed in #1576 and is right as built: do not review it again.\n- Do not name, open or list users of `Validation Mode.ctl`, `TDM Registration Mode.ctl` or `This Actor.ctl` in the report: a blind trial on them runs beside you.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 100\n- Changed files by `git show` and by section; `docs/research/0335-reading-slice35-measurements.md` only where F1 and F2 need it.\n- Aim at 1.5M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+   "blocked_by": [
+    "fix-slice35"
+   ],
+   "inputs": [
+    {
+     "issue": 1576,
+     "name": "slice35-carry.md"
+    },
+    {
+     "issue": 1576,
+     "name": "own-users-all.json"
+    }
+   ],
+   "exports": [],
+   "limits": {
+    "max_turns": 100
+   },
+   "model": "opus",
+   "issue": 1582
+  },
+  {
+   "id": "trial-typedef",
+   "title": "Blind trial: which files does a change of one typedef affect, with three new typedefs",
+   "role": "researcher",
+   "effort": "high",
+   "body": "## Goal\nBlind development trial: which files does a change of one typedef affect, and how? Use product commands only, with `docs/product/impact-guide.md` and `docs/product/reading-guide.md` as the only documents. Measure and report; do not fix the product or the guides.\nWrite `docs/research/0336-typedef-impact-trial.md` (aim 12 KB, limit 24 KB). It is a development trial, **not a benchmark result and not evidence of product quality**.\nExpected gain: whether the reader now carries this task over a source tree, at what cost, and what is still missing. The next shaper reads `## Ranked gaps` and the review.\n\nThe root R is `$LABVIEW_ENVIRONMENT/actor-framework/`. The scope is every loose LabVIEW file under R (`.vi`, `.ctl`, `.lvclass`, `.lvlib`, `.lvproj`); members of archives are out of scope.\n- Typedef 1: `Providers/MessageMakerProvider/AFPP Shared/Validation Mode.ctl`; sha256 `d61b3696f00ce33278a17eda007321f2c7612e0d5f77379d047184c525e56b0c`\n- Typedef 2: `Core/ActorFramework/tracing/Support/TDM Registration Mode.ctl`; sha256 `34c1de076e29afc199a90e2c427e7c3c34a00ae3206a356d7bab18470de8b068`\n- Typedef 3: `Core/ActorFramework/tracing/Support/This Actor.ctl`; sha256 `c4fbf8c20837a5e5d3be6bf889de85b08aecbaf06886e9c679653de7838b6d82`\n\n## Acceptance\n- [ ] First action: `docs/research/0336-typedef-impact-trial.md` with the headings `## Method`, `## Typedef 1`, `## Typedef 2`, `## Typedef 3`, `## Calls and bytes`, `## Not readable`, `## Ranked gaps` (`pending` under each), the three sha256, and a report `status: wip`. Keep it `wip` until you finish. Edit each result into the file at once; no line `pending` is left at the end.\n- [ ] Blindness: the only documents are the two guides. Do not read `docs/product/cli.md`, any other file in `docs/`, nor `src/`, `tests/`, `benchmark/`, `journal/`, the history or the Markdown files under R. If you needed `--help`, log it in `## Method` with the question it answered: that is a finding on the guide.\n- [ ] Every fact about a LabVIEW file comes from a product command. No own parser, no pylabview, no byte search. Own scripts may list the files under R, run a command, log it, and select, join or compare its stdout.\n- [ ] Each typedef section starts with 2-5 sentences for a programmer: what the typedef is (kind, items or fields), its owner and scope if a command shows it, what it affects, and what to check after a change. Name one concrete change that fits the typedef and say what it means for the places found.\n- [ ] Then a table with one row per affected file: path under R, direct or through another file (name it), where it is used (pane slot, terminal or constant uid, case selector, class data, member), a locator (command and field), and a mark: `read`, `inferred` (say from what) or `not readable`. Group equal rows when that saves space, but name every file.\n- [ ] Say how the reference is tied to this typedef and not to another file with a similar name, and list every file that the output leaves undecided.\n- [ ] Look also for places that depend on the values without a link: constants that count the items, plain enums with the same items, case structures without a default. Say how you searched.\n- [ ] Say which places need an edit and which only a new save, as far as stored data shows it. A claim about what LabVIEW does by itself is `inferred` and unverified.\n- [ ] Count the rows per typedef and mark, and the affected files per kind.\n- [ ] Every call is logged (command, exit code, stdout bytes, sha256 of stdout, file). `## Calls and bytes` gives calls, stdout bytes and wall time per part, and the bytes of output you put in your context. The raw log goes to `.session/artifacts/calls.jsonl`.\n- [ ] `## Not readable` lists every statement a programmer would need and you could not make, and every place where the output or a guide misled you or cost needless calls.\n- [ ] `## Ranked gaps`: at most 6 gaps, ranked by the number of rows they block, with counts and row numbers; for each, whether the missing thing is a command, a join, a size, a decoding, a guide text or an outside source. No design and no further measurement.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -c \"import os,sys; f='docs/research/0336-typedef-impact-trial.md'; t=open(f,encoding='utf-8').read(); L=[x.strip() for x in t.splitlines()]; m=[x for x in ['## Method', '## Typedef 1', '## Typedef 2', '## Typedef 3', '## Calls and bytes', '## Not readable', '## Ranked gaps'] if x not in L]+[x for x in ['d61b3696f00ce33278a17eda007321f2c7612e0d5f77379d047184c525e56b0c', '34c1de076e29afc199a90e2c427e7c3c34a00ae3206a356d7bab18470de8b068', 'c4fbf8c20837a5e5d3be6bf889de85b08aecbaf06886e9c679653de7838b6d82'] if x not in t]; n=os.path.getsize(f); p='pending' in L; print(n, m, p); sys.exit(bool(m) or p or n not in range(1,24576+1))\"\n\n## Context\n- An independent reviewer derives the affected files from the bytes, so an honest `not readable` is worth more than a guess, and a missed file counts.\n- An earlier trial did this task with three other typedefs. Do not open its document; the reviewer makes the comparison.\n- Functions of primitives are not decoded: report the integer and mark the function `not readable`.\n\n## Budget\nTurn cap: 120\n- Aim at 2.5M cache_read.\n- The two guides whole, once.\n- Save outputs outside the repository or under `.session/`; print selections only. Typedef 1 first, complete; then 2 and 3.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+   "blocked_by": [
+    "fix-slice35"
+   ],
+   "inputs": [],
+   "exports": [],
+   "limits": {
+    "max_turns": 120
+   },
+   "issue": 1583
+  },
+  {
+   "id": "review-trial-typedef",
+   "title": "Check the second typedef impact trial against the bytes",
+   "role": "reviewer",
+   "effort": "high",
+   "body": "## Goal\nCheck the typedef impact trial `docs/research/0336-typedef-impact-trial.md` (task `trial-typedef` of this graph, merged before this session) against the bytes, and compare it with the trial of 0332. Report, do not fix.\nExpected gain: files found, wrong and missed, the change in cost since 0332, and an order of gaps that can choose the next slice.\n\nThe root R is `$LABVIEW_ENVIRONMENT/actor-framework/`. The scope is every loose LabVIEW file under R (`.vi`, `.ctl`, `.lvclass`, `.lvlib`, `.lvproj`); members of archives are out of scope.\n- Typedef 1: `Providers/MessageMakerProvider/AFPP Shared/Validation Mode.ctl`; sha256 `d61b3696f00ce33278a17eda007321f2c7612e0d5f77379d047184c525e56b0c`\n- Typedef 2: `Core/ActorFramework/tracing/Support/TDM Registration Mode.ctl`; sha256 `34c1de076e29afc199a90e2c427e7c3c34a00ae3206a356d7bab18470de8b068`\n- Typedef 3: `Core/ActorFramework/tracing/Support/This Actor.ctl`; sha256 `c4fbf8c20837a5e5d3be6bf889de85b08aecbaf06886e9c679653de7838b6d82`\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] Cold check first, before you open the trial file, its log or any document of 0332-0335: with the prepared pylabview (only if `$LABVIEW_ENVIRONMENT/pylabview-readiness.json` says `ready`) or your own parser, not with `lvagent`, derive for each typedef the full list of files that refer to it, direct or through another typedef or class, with the kind of use, and the places that depend on its values without a link. Save it as `.session/artifacts/cold.md`.\n- [ ] Keep names that contain another name apart: `TDM Registration Mode.ctl` ends in `Registration Mode.ctl`. Say how your check does it.\n- [ ] Pin main HEAD and the sha256 of the trial file, both guides and the three typedefs.\n- [ ] For each typedef report found, missed and wrong files (counts and names). For each missed one say: the product output holds it and the guide leads to it (agent), holds it but the guide does not lead to it (guide gap), or does not hold it (product gap). An output that contradicts the bytes is a product defect: give file, uid or offset, and expected value.\n- [ ] Give the other statements one verdict each: right, wrong, unsupported or not checkable, with counts, and the bytes for each wrong or unsupported one. Name an opening sentence that would make a programmer miss a place that breaks.\n- [ ] Rerun three calls of the log `.session/inputs/calls.jsonl` and compare exit code, size and hash.\n- [ ] A table beside 0332: files expected, found, wrong, missed; calls; stdout bytes; share of the tree sweep. The figures of 0332: 62 expected, 51 found, 2 wrong, 11 missed; 1,783 calls; 54,437,037 bytes. Say what the difference shows and what it does not: the typedefs differ and are fewer in use.\n- [ ] Say if `## Ranked gaps` holds. If not, give your order with counts and row numbers. Propose no design.\n- [ ] ALWAYS write `.session/artifacts/typedef-carry.md`, also when there is nothing to carry (then the one line `none`): corrections of `docs/product/impact-guide.md` (limit 3072 bytes), `docs/product/reading-guide.md` (limit 6144) or `docs/product/cli.md`, each with file, old text, exact new text and the guide size after it. No fact about the corpus files in them.\n- [ ] No LabVIEW was run; pylabview is a second parser, not an oracle for LabVIEW's meaning. State both limits. Claim no product quality.\n- [ ] Write no repository file: findings in `.session/report.md`, evidence in `.session/artifacts/` (plain file names). Use `python3 -B`. The report ends with `VERDICT trial: CLEAR` (the ranked gaps can direct the next work) or `NOT-CLEAR`.\n\n## Verification\npython3 -B -c \"import os,sys; f='docs/research/0336-typedef-impact-trial.md'; t=open(f,encoding='utf-8').read(); L=[x.strip() for x in t.splitlines()]; m=[x for x in ['## Method', '## Typedef 1', '## Typedef 2', '## Typedef 3', '## Calls and bytes', '## Not readable', '## Ranked gaps'] if x not in L]+[x for x in ['d61b3696f00ce33278a17eda007321f2c7612e0d5f77379d047184c525e56b0c', '34c1de076e29afc199a90e2c427e7c3c34a00ae3206a356d7bab18470de8b068', 'c4fbf8c20837a5e5d3be6bf889de85b08aecbaf06886e9c679653de7838b6d82'] if x not in t]; n=os.path.getsize(f); p='pending' in L; print(n, m, p); sys.exit(bool(m) or p or n not in range(1,24576+1))\"\n\n## Context\n- The author is Sonnet and worked with product commands and the two guides only. You are the other model.\n- 0332 is `docs/research/0332-typedef-impact-trial.md`; its review was #1556. Open the first only for the comparison.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 100\n- Later reads, after `cold.md` is saved: the trial file, the log, the two guides, 0332 by section, `docs/product/cli.md` by Grep.\n- pylabview modules are 130-400 KB: Grep them and read sections; loader `.session/role/references/pylabview_load.py`.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+   "blocked_by": [
+    "trial-typedef"
+   ],
+   "inputs": [
+    {
+     "from": "trial-typedef",
+     "name": "calls.jsonl"
+    }
+   ],
+   "exports": [],
+   "limits": {
+    "max_turns": 100
+   },
+   "model": "opus",
+   "issue": 1584
+  },
+  {
+   "id": "trial-project",
+   "title": "Blind trial: the dependencies of a project and a library, and what a moved file breaks",
+   "role": "researcher",
+   "effort": "high",
+   "body": "## Goal\nBlind development trial of a goal task that no trial has tested: find the dependencies of a project and of a library, and say what breaks when one file moves. Use product commands only, with `docs/product/reading-guide.md` and `docs/product/impact-guide.md` as the only documents. Measure and report; do not fix the product or the guides.\nWrite `docs/research/0336-project-dependency-trial.md` (aim 14 KB, limit 24 KB). It is a development trial, **not a benchmark result and not evidence of product quality**.\nExpected gain: whether the reader can carry this task, what it costs, and which gaps block most rows. The next shaper reads `## Ranked gaps` and the review.\n\nThe root R is `$LABVIEW_ENVIRONMENT/actor-framework/`. No file is moved: both moves are questions about stored references.\n- Project P: `Tooling/CI CD.lvproj`; sha256 `8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a`\n- Library L: `Core/AFDebug/AF Debug.lvlib`; sha256 `012d7216facfa8f4a8f25644961c70e25c23fc608fb9a1015a26a8c4e4b6486f`\n- Move M1: only `Tooling/deployment/VIP_Post-Install Custom Action.vi` moves to `Tooling/support/`\n- Move M2: only `Core/AFDebug/Protected Actor Handle/Protected Actor Handle.lvclass` moves to `Core/AFDebug/`; its member VIs stay\n\nA dependency is a file that the subject names, or that a needed file in the tree names, and so on until nothing new appears. Four states: `in tree` (the stored path leads to a file under R), `LabVIEW` (the path starts in a place of the LabVIEW installation such as `<vilib>`, `<resource>` or `<instrlib>`), `missing` (the path should be in the tree and is not there), `undecided` (say why).\n\n## Acceptance\n- [ ] First action: `docs/research/0336-project-dependency-trial.md` with the headings `## Method`, `## Project`, `## Library`, `## Moved files`, `## Calls and bytes`, `## Not readable`, `## Ranked gaps` (`pending` under each), the two sha256, and a report `status: wip`. Keep it `wip` until you finish. Edit each result into the file at once; no line `pending` is left at the end.\n- [ ] Blindness: the only documents are the two guides. Do not read `docs/product/cli.md`, any other file in `docs/`, nor `src/`, `tests/`, `benchmark/`, `journal/`, the history or the Markdown files under R. If you needed `--help`, log it in `## Method` with the question it answered: that is a finding on the guide.\n- [ ] Every fact about a LabVIEW file comes from a product command. No own parser, no pylabview, no byte search. Own scripts may list the files under R, run a command, log it, and select, join or compare its stdout.\n- [ ] `## Project` and `## Library` each start with 2-5 sentences for a programmer: what the subject holds, what it needs from outside the tree, and what is missing or doubtful.\n- [ ] Then the direct entries, one row each: name, type, stored path, resolved path under R or the outside place, state, locator (command and field), and a mark: `read`, `inferred` (say from what) or `not readable`. Entries that are no file (folders, build specifications, friends) are named with their kind.\n- [ ] Then all dependencies through other files: every file `in tree` by path, with one file that needs it. `LabVIEW` files may be grouped by folder or container with counts; every `missing` and `undecided` file is named. ALWAYS write the artifact `.session/artifacts/closure.json` with the full list for P and L (path, state, needed by). If L pulls in most of another library, the document gives counts and the files outside `Core/AFDebug/` grouped by folder.\n- [ ] Say what the project file itself lists as dependencies and whether that agrees with what the files name.\n- [ ] Say how a stored relative path is resolved for a project, a library, a class and a VI, and from which output you took the rule. Files with the same name in two folders are kept apart by path; name those that you met.\n- [ ] `## Moved files`, for M1 and M2: every file whose stored path to the moved file no longer leads to it, every path inside the moved file that no longer leads to its target, and files with the same name that LabVIEW might take instead (`inferred`, unverified). One row per file and stored path, with locator and mark. Search the whole tree, not only P and L.\n- [ ] Count the rows per section, state and mark.\n- [ ] Every call is logged (command, exit code, stdout bytes, sha256 of stdout, file). `## Calls and bytes` gives calls, stdout bytes and wall time per part, and the bytes of output you put in your context. The raw log goes to `.session/artifacts/calls.jsonl`.\n- [ ] `## Not readable` lists every statement a programmer would need and you could not make, and every place where the output or a guide misled you or cost needless calls.\n- [ ] `## Ranked gaps`: at most 6 gaps, ranked by the number of rows they block, with counts and row numbers; for each, whether the missing thing is a command, a join, a size, a decoding, a guide text or an outside source. No design and no further measurement.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -c \"import os,sys; f='docs/research/0336-project-dependency-trial.md'; t=open(f,encoding='utf-8').read(); L=[x.strip() for x in t.splitlines()]; m=[x for x in ['## Method', '## Project', '## Library', '## Moved files', '## Calls and bytes', '## Not readable', '## Ranked gaps'] if x not in L]+[x for x in ['8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a', '012d7216facfa8f4a8f25644961c70e25c23fc608fb9a1015a26a8c4e4b6486f'] if x not in t]; n=os.path.getsize(f); p='pending' in L; print(n, m, p); sys.exit(bool(m) or p or n not in range(1,24576+1))\"\n\n## Context\n- An independent reviewer derives the dependencies from the bytes, so an honest `undecided` is worth more than a guess, and a missed file counts.\n- The guides describe one VI and the users of a typedef, not projects. Which command answers which question here is part of the finding.\n- `fix-slice35` runs beside you and changes `find-typedef-users`; this task does not need that command.\n\n## Budget\nTurn cap: 120\n- Aim at 3M cache_read.\n- The two guides whole, once.\n- Follow the dependencies with one script, not with one tool call per file. Save outputs outside the repository or under `.session/`; print selections only.\n- Order: P complete, then L, then the moves.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+   "blocked_by": [],
+   "inputs": [],
+   "exports": [],
+   "limits": {
+    "max_turns": 120
+   },
+   "issue": 1585
+  },
+  {
+   "id": "review-trial-project",
+   "title": "Check the project dependency trial against the bytes",
+   "role": "reviewer",
+   "effort": "high",
+   "body": "## Goal\nCheck the project dependency trial `docs/research/0336-project-dependency-trial.md` (task `trial-project` of this graph, merged before this session) against the bytes. Report, do not fix.\nExpected gain: dependencies found, wrong and missed, and an order of gaps that can choose the next slice.\n\nThe root R is `$LABVIEW_ENVIRONMENT/actor-framework/`.\n- Project P: `Tooling/CI CD.lvproj`; sha256 `8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a`\n- Library L: `Core/AFDebug/AF Debug.lvlib`; sha256 `012d7216facfa8f4a8f25644961c70e25c23fc608fb9a1015a26a8c4e4b6486f`\n- Move M1: only `Tooling/deployment/VIP_Post-Install Custom Action.vi` moves to `Tooling/support/`\n- Move M2: only `Core/AFDebug/Protected Actor Handle/Protected Actor Handle.lvclass` moves to `Core/AFDebug/`; its member VIs stay\n\nA dependency is a file that the subject names, or that a needed file in the tree names, and so on until nothing new appears. Four states: `in tree` (the stored path leads to a file under R), `LabVIEW` (the path starts in a place of the LabVIEW installation such as `<vilib>`, `<resource>` or `<instrlib>`), `missing` (the path should be in the tree and is not there), `undecided` (say why).\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] Cold check first, before you open the trial file, its log or its `closure.json`: with an XML parser, the prepared pylabview (only if `$LABVIEW_ENVIRONMENT/pylabview-readiness.json` says `ready`) or your own parser, not with `lvagent`, derive the direct entries and all dependencies of P and of L with their states, and the stored references that M1 and M2 break. Save them as `.session/artifacts/cold.md` (and `cold.json` for the full list).\n- [ ] Say how you resolve a relative path for a project, a library, a class and a VI, with the bytes of one case each. Files with the same name in two folders are kept apart by path.\n- [ ] Pin main HEAD and the sha256 of the trial file, both guides, P, L and the two moved files.\n- [ ] For P, L, M1 and M2 report found, missed and wrong rows (counts and names), also a wrong state. For each missed one say: the product output holds it and the guide leads to it (agent), holds it but the guide does not lead to it (guide gap), or does not hold it (product gap). An output that contradicts the bytes is a product defect: give file, uid or offset, and expected value.\n- [ ] Give the other statements one verdict each: right, wrong, unsupported or not checkable, with counts, and the bytes for each wrong or unsupported one. Name an opening sentence that would mislead a programmer.\n- [ ] Rerun three calls of the log `.session/inputs/calls.jsonl` and compare exit code, size and hash.\n- [ ] Say if `## Ranked gaps` holds. If not, give your order with counts and row numbers. Say which part of the cost is following the files, with the figures. Propose no design.\n- [ ] ALWAYS write `.session/artifacts/project-carry.md`, also when there is nothing to carry (then the one line `none`): corrections of `docs/product/reading-guide.md` (limit 6144 bytes), `docs/product/impact-guide.md` (limit 3072) or `docs/product/cli.md`, each with file, old text and exact new text. If the project task needs more text than fits, give the full text of a file `docs/product/project-guide.md` (at most 3072 bytes) and one line in the reading guide that names it; run every command in it first. No fact about the corpus files in them.\n- [ ] No LabVIEW was run; pylabview is a second parser, not an oracle for LabVIEW's meaning, and how LabVIEW searches for a moved file is unverified. State these limits. Claim no product quality.\n- [ ] Write no repository file: findings in `.session/report.md`, evidence in `.session/artifacts/` (plain file names). Use `python3 -B`. The report ends with `VERDICT project-trial: CLEAR` (the ranked gaps can direct the next work) or `NOT-CLEAR`.\n\n## Verification\npython3 -B -c \"import os,sys; f='docs/research/0336-project-dependency-trial.md'; t=open(f,encoding='utf-8').read(); L=[x.strip() for x in t.splitlines()]; m=[x for x in ['## Method', '## Project', '## Library', '## Moved files', '## Calls and bytes', '## Not readable', '## Ranked gaps'] if x not in L]+[x for x in ['8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a', '012d7216facfa8f4a8f25644961c70e25c23fc608fb9a1015a26a8c4e4b6486f'] if x not in t]; n=os.path.getsize(f); p='pending' in L; print(n, m, p); sys.exit(bool(m) or p or n not in range(1,24576+1))\"\n\n## Context\n- The author is Sonnet and worked with product commands and the two guides only. You are the other model.\n- `fix-slice35` may change `docs/product/impact-guide.md` and `docs/product/cli.md` before you start: quote old texts from the files you see and pin them.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 100\n- Later reads, after `cold.md` is saved: the trial file, `.session/inputs/calls.jsonl`, `.session/inputs/closure.json`, the two guides, `docs/product/cli.md` by Grep.\n- pylabview modules are 130-400 KB: Grep them and read sections; loader `.session/role/references/pylabview_load.py`.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+   "blocked_by": [
+    "trial-project"
+   ],
+   "inputs": [
+    {
+     "from": "trial-project",
+     "name": "calls.jsonl"
+    },
+    {
+     "from": "trial-project",
+     "name": "closure.json"
+    }
+   ],
+   "exports": [],
+   "limits": {
+    "max_turns": 100
+   },
+   "model": "opus",
+   "issue": 1586
+  }
+ ],
+ "outcome": {
+  "sessions": [
+   {
+    "issue": 1586,
+    "role": "reviewer",
+    "provider": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "startup": {
+     "status": "ok",
+     "model": "claude-opus-5-6",
+     "tokens": 5848,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1586/859362609f4d64fc3ee1d094ce75c2ba510847c85e48437371dd1b7074e545c8.json"
+    ],
+    "status": "done",
+    "verification": null,
+    "check": null,
+    "verdict": null,
+    "improved": false,
+    "annotation": null,
+    "merged": false,
+    "branch": "task/1586",
+    "commit": "5b48b606",
+    "tokens": {
+     "in": 52,
+     "out": 54261,
+     "cache_read": 2048784,
+     "cache_write": 155108
+    },
+    "models": {
+     "claude-opus-5-6": {
+      "cache_read": 2048784,
+      "cache_write": 155108,
+      "in": 52,
+      "out": 54261
+     }
+    },
+    "turns": 64,
+    "cache_read_per_turn": 32012,
+    "peak_context": 164485,
+    "attempts": 0,
+    "agent_s": 433,
+    "gate_s": 0,
+    "total_s": 489,
+    "parked_s": 0,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-24T03:58:43Z",
+      "five_hour": {
+       "resets_at": "2026-12-24T05:10:00Z",
+       "used_pct": 56
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-29T19:00:00Z",
+       "used_pct": 40
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 5,
+    "stream": "stream-0336-1586"
+   },
+   {
+    "issue": 1585,
+    "role": "researcher",
+    "provider": "claude",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "startup": {
+     "status": "ok",
+     "model": "claude-sonnet-5-6",
+     "tokens": 6548,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1585/a386302480e94052732d16378a04723132381cadca61a16833ba3953477c37be.json"
+    ],
+    "status": "done",
+    "verification": null,
+    "check": "pass",
+    "verdict": "accepted",
+    "improved": true,
+    "annotation": null,
+    "merged": true,
+    "branch": "task/1585",
+    "commit": "0d4f3a3d",
+    "tokens": {
+     "in": 92,
+     "out": 68010,
+     "cache_read": 3403266,
+     "cache_write": 141570
+    },
+    "models": {
+     "claude-sonnet-5-6": {
+      "cache_read": 3403266,
+      "cache_write": 141570,
+      "in": 92,
+      "out": 68010
+     }
+    },
+    "turns": 61,
+    "cache_read_per_turn": 55791,
+    "peak_context": 141572,
+    "attempts": 0,
+    "agent_s": 490,
+    "gate_s": 0,
+    "total_s": 577,
+    "parked_s": 0,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-24T03:48:24Z",
+      "five_hour": {
+       "resets_at": "2026-12-24T05:10:00Z",
+       "used_pct": 48
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-29T19:00:00Z",
+       "used_pct": 39
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 4,
+    "stream": "stream-0336-1585"
+   },
+   {
+    "issue": 1584,
+    "role": "reviewer",
+    "provider": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "startup": {
+     "status": "ok",
+     "model": "claude-opus-5-6",
+     "tokens": 5769,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1584/321faee262027260060f18ec2b13c70fa620561e6b7bc9f932e2cffa92c6d6e1.json"
+    ],
+    "status": "done",
+    "verification": null,
+    "check": null,
+    "verdict": null,
+    "improved": false,
+    "annotation": null,
+    "merged": false,
+    "branch": "task/1584",
+    "commit": "29bfbe8b",
+    "tokens": {
+     "in": 3318,
+     "out": 72989,
+     "cache_read": 2717754,
+     "cache_write": 214011
+    },
+    "models": {
+     "claude-opus-5-6": {
+      "cache_read": 2717754,
+      "cache_write": 214011,
+      "in": 3318,
+      "out": 72989
+     }
+    },
+    "turns": 105,
+    "cache_read_per_turn": 25883,
+    "peak_context": 164097,
+    "attempts": 0,
+    "agent_s": 584,
+    "gate_s": 0,
+    "total_s": 641,
+    "parked_s": 0,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-24T04:21:45Z",
+      "five_hour": {
+       "resets_at": "2026-12-24T05:10:00Z",
+       "used_pct": 75
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-29T19:00:00Z",
+       "used_pct": 41
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 3,
+    "stream": "stream-0336-1584"
+   },
+   {
+    "issue": 1583,
+    "role": "researcher",
+    "provider": "claude",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "startup": {
+     "status": "ok",
+     "model": "claude-sonnet-5-6",
+     "tokens": 6327,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1583/ce1beac288a48c640d4688d14049bda6845ba4f8dc283a07b488e3d0b843cc27.json"
+    ],
+    "status": "done",
+    "verification": null,
+    "check": "pass",
+    "verdict": "accepted",
+    "improved": true,
+    "annotation": null,
+    "merged": true,
+    "branch": "task/1583",
+    "commit": "86b75184",
+    "tokens": {
+     "in": 68,
+     "out": 54275,
+     "cache_read": 2341188,
+     "cache_write": 98387
+    },
+    "models": {
+     "claude-sonnet-5-6": {
+      "cache_read": 2341188,
+      "cache_write": 98387,
+      "in": 68,
+      "out": 54275
+     }
+    },
+    "turns": 72,
+    "cache_read_per_turn": 32516,
+    "peak_context": 117799,
+    "attempts": 0,
+    "agent_s": 436,
+    "gate_s": 0,
+    "total_s": 522,
+    "parked_s": 0,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-24T04:09:20Z",
+      "five_hour": {
+       "resets_at": "2026-12-24T05:10:00Z",
+       "used_pct": 64
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-29T19:00:00Z",
+       "used_pct": 40
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 2,
+    "stream": "stream-0336-1583"
+   },
+   {
+    "issue": 1582,
+    "role": "reviewer",
+    "provider": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "high",
+    "startup": {
+     "status": "ok",
+     "model": "claude-opus-5-6",
+     "tokens": 5287,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1582/84c0d2a1f1b8c98493564b6a0c2c1a170b825a0b951559d49578d91b1979b008.json"
+    ],
+    "status": "done",
+    "verification": null,
+    "check": null,
+    "verdict": null,
+    "improved": false,
+    "annotation": null,
+    "merged": false,
+    "branch": "task/1582",
+    "commit": "023955c9",
+    "tokens": {
+     "in": 54,
+     "out": 37376,
+     "cache_read": 1817198,
+     "cache_write": 105378
+    },
+    "models": {
+     "claude-opus-5-6": {
+      "cache_read": 1817198,
+      "cache_write": 105378,
+      "in": 54,
+      "out": 37376
+     }
+    },
+    "turns": 66,
+    "cache_read_per_turn": 27533,
+    "peak_context": 114755,
+    "attempts": 0,
+    "agent_s": 2174,
+    "gate_s": 0,
+    "total_s": 2236,
+    "parked_s": 0,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-24T04:38:06Z",
+      "five_hour": {
+       "resets_at": "2026-12-24T05:10:00Z",
+       "used_pct": 77
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-29T19:00:00Z",
+       "used_pct": 41
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 15,
+    "stream": "stream-0336-1582"
+   },
+   {
+    "issue": 1581,
+    "role": "implementation",
+    "provider": "claude",
+    "model": "claude-sonnet-5-6",
+    "effort": "high",
+    "startup": {
+     "status": "ok",
+     "model": "claude-sonnet-5-6",
+     "tokens": 5239,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1581/7a1703c32ea52d221cffe1d4bce474022e38c3c517f211dba564bfd50abd7bee.json"
+    ],
+    "status": "done",
+    "verification": null,
+    "check": "pass",
+    "verdict": "accepted",
+    "improved": true,
+    "annotation": null,
+    "merged": true,
+    "branch": "task/1581",
+    "commit": "0d8ca134",
+    "tokens": {
+     "in": 46,
+     "out": 16530,
+     "cache_read": 1236115,
+     "cache_write": 58368
+    },
+    "models": {
+     "claude-sonnet-5-6": {
+      "cache_read": 1236115,
+      "cache_write": 58368,
+      "in": 46,
+      "out": 16530
+     }
+    },
+    "turns": 45,
+    "cache_read_per_turn": 27469,
+    "peak_context": 77780,
+    "attempts": 0,
+    "agent_s": 1060,
+    "gate_s": 0,
+    "total_s": 1171,
+    "parked_s": 0,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-24T03:58:00Z",
+      "five_hour": {
+       "resets_at": "2026-12-24T05:10:00Z",
+       "used_pct": 56
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-29T19:00:00Z",
+       "used_pct": 40
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 10,
+    "stream": "stream-0336-1581"
+   },
+   {
+    "issue": 1580,
+    "role": "orchestrator",
+    "provider": "claude",
+    "model": "claude-opus-5-6",
+    "effort": "medium",
+    "startup": {
+     "status": "ok",
+     "model": "claude-opus-5-6",
+     "tokens": 19306,
+     "limit": 100000
+    },
+    "report_snapshots": [
+     ".github/loop/data/session-reports/1580/22cb12bf21e59c10d4db7d69a58eb298d7fea2638b6a0c719c54a91d370ce762.json"
+    ],
+    "status": "done",
+    "verification": null,
+    "check": null,
+    "verdict": null,
+    "improved": false,
+    "annotation": null,
+    "merged": true,
+    "branch": "task/1580",
+    "commit": "5488c82e",
+    "tokens": {
+     "in": 20,
+     "out": 20608,
+     "cache_read": 657563,
+     "cache_write": 119865
+    },
+    "models": {
+     "claude-opus-5-6": {
+      "cache_read": 657563,
+      "cache_write": 119865,
+      "in": 20,
+      "out": 20608
+     }
+    },
+    "turns": 26,
+    "cache_read_per_turn": 25290,
+    "peak_context": 119867,
+    "attempts": 0,
+    "agent_s": 152,
+    "gate_s": 0,
+    "total_s": 212,
+    "parked_s": 0,
+    "limit_snapshots": [
+     {
+      "ended_at": "2026-12-24T03:37:30Z",
+      "five_hour": {
+       "resets_at": "2026-12-24T05:10:00Z",
+       "used_pct": 41
+      },
+      "measured": true,
+      "seven_day": {
+       "resets_at": "2026-12-29T19:00:00Z",
+       "used_pct": 38
+      }
+     }
+    ],
+    "runner": "Linux",
+    "artifacts": 0,
+    "stream": "stream-0336-1580"
+   }
+  ],
+  "shaper": {
+   "issue": 1580,
+   "role": "orchestrator",
+   "provider": "claude",
+   "model": "claude-opus-5-6",
+   "effort": "medium",
+   "startup": {
+    "status": "ok",
+    "model": "claude-opus-5-6",
+    "tokens": 19306,
+    "limit": 100000
+   },
+   "report_snapshots": [
+    ".github/loop/data/session-reports/1580/22cb12bf21e59c10d4db7d69a58eb298d7fea2638b6a0c719c54a91d370ce762.json"
+   ],
+   "status": "done",
+   "verification": null,
+   "check": null,
+   "verdict": null,
+   "improved": false,
+   "annotation": null,
+   "merged": true,
+   "branch": "task/1580",
+   "commit": "5488c82e",
+   "tokens": {
+    "in": 20,
+    "out": 20608,
+    "cache_read": 657563,
+    "cache_write": 119865
+   },
+   "models": {
+    "claude-opus-5-6": {
+     "cache_read": 657563,
+     "cache_write": 119865,
+     "in": 20,
+     "out": 20608
+    }
+   },
+   "turns": 26,
+   "cache_read_per_turn": 25290,
+   "peak_context": 119867,
+   "attempts": 0,
+   "agent_s": 152,
+   "gate_s": 0,
+   "total_s": 212,
+   "parked_s": 0,
+   "limit_snapshots": [
+    {
+     "ended_at": "2026-12-24T03:37:30Z",
+     "five_hour": {
+      "resets_at": "2026-12-24T05:10:00Z",
+      "used_pct": 41
+     },
+     "measured": true,
+     "seven_day": {
+      "resets_at": "2026-12-29T19:00:00Z",
+      "used_pct": 38
+     }
+    }
+   ],
+   "runner": "Linux",
+   "artifacts": 0,
+   "stream": "stream-0336-1580"
+  },
+  "verdict": {
+   "value": "accepted",
+   "issuer": "owner",
+   "evaluator_rev": "7b259468f34a90a8bb9d2007ab17a6000a1397da",
+   "improved": true
+  },
+  "tokens": {
+   "in": 3650,
+   "out": 324049,
+   "cache_read": 14221868,
+   "cache_write": 892687,
+   "by_model": {
+    "claude-opus-5-6": {
+     "in": 3444,
+     "out": 185234,
+     "cache_read": 7241299,
+     "cache_write": 594362
+    },
+    "claude-sonnet-5-6": {
+     "in": 206,
+     "out": 138815,
+     "cache_read": 6980569,
+     "cache_write": 298325
+    }
+   },
+   "cache_read_share": 0.941,
+   "cache_read_per_turn": 32396,
+   "limit_snapshot": {
+    "ended_at": "2026-12-24T04:38:06Z",
+    "five_hour": {
+     "resets_at": "2026-12-24T05:10:00Z",
+     "used_pct": 77
+    },
+    "measured": true,
+    "seven_day": {
+     "resets_at": "2026-12-29T19:00:00Z",
+     "used_pct": 41
+    }
+   }
+  },
+  "limit_hits": 0,
+  "wall_s": 4416,
+  "critical_path_s": 3407,
+  "width": 3,
+  "owner_requests": {
+   "opened": [
+    1579
+   ],
+   "open_at_close": [
+    1579,
+    1561,
+    1529,
+    1497,
+    1464,
+    1463,
+    1436
+   ]
+  }
+ },
+ "evaluator_verifications": []
+}
