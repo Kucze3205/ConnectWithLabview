@@ -87,6 +87,8 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 
 `read-class-private-data` on a `.lvclass`: private data fields, none inherited (`--limit` up to 200).
 
+`read-class-member-panes`: stored copies of member connector panes, maybe out of date.
+
 ## Cannot be read today
 
 - Primitive names; what a `<vilib>` callee or an XNode does.

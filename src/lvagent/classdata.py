@@ -219,20 +219,21 @@ def private_data(root, offset, limit):
     return out
 
 
-def read_class_private_data(command, path, expect_sha256, offset=0, limit=DEFAULT_LIMIT):
-    """Run `read-class-private-data` on the file `path`."""
-    result = new_class_result(command, path)
+def open_class(result, path, expect_sha256):
+    """The XML root of the `.lvclass` file `path`, after the path, size, family, hash and XML
+    checks: `(root, None)`, or `(None, (result, exit_code))` for a refusal."""
     try:
         st = os.lstat(path)
     except OSError as exc:
-        return xmlread._finish(result, "path-not-regular-file", f"cannot stat path: {exc}")
+        return None, xmlread._finish(result, "path-not-regular-file", f"cannot stat path: {exc}")
     if not stat.S_ISREG(st.st_mode):
-        return xmlread._finish(result, "path-not-regular-file",
-                               "path is not a regular file (symlinks and directories are refused)")
+        return None, xmlread._finish(
+            result, "path-not-regular-file",
+            "path is not a regular file (symlinks and directories are refused)")
     if st.st_size > MAX_SIZE:
         result["size"] = st.st_size
-        return xmlread._finish(result, "file-too-large",
-                               f"{st.st_size} bytes exceed the {MAX_SIZE} byte bound")
+        return None, xmlread._finish(result, "file-too-large",
+                                     f"{st.st_size} bytes exceed the {MAX_SIZE} byte bound")
     with open(path, "rb") as f:
         data = f.read()
     result["sha256"] = hashlib.sha256(data).hexdigest()
@@ -242,12 +243,18 @@ def read_class_private_data(command, path, expect_sha256, offset=0, limit=DEFAUL
     result["family"] = fam["family"]
     if fam["family"] != "lvclass":
         result["gap"] = fam["gap"]
-        return xmlread._finish(result, "unsupported-family",
-                               f"family {fam['family']!r} is not a .lvclass file")
+        return None, xmlread._finish(result, "unsupported-family",
+                                     f"family {fam['family']!r} is not a .lvclass file")
     if result["sha256"] != expect_sha256.lower():
-        return xmlread._finish(result, "original-hash",
-                               f"file sha256 {result['sha256']} != expected {expect_sha256}")
-    root, refused = xmlread.parse_xml_bytes(result, data)
+        return None, xmlread._finish(result, "original-hash",
+                                     f"file sha256 {result['sha256']} != expected {expect_sha256}")
+    return xmlread.parse_xml_bytes(result, data)
+
+
+def read_class_private_data(command, path, expect_sha256, offset=0, limit=DEFAULT_LIMIT):
+    """Run `read-class-private-data` on the file `path`."""
+    result = new_class_result(command, path)
+    root, refused = open_class(result, path, expect_sha256)
     if refused:
         return refused
     try:

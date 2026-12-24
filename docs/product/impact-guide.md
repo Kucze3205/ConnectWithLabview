@@ -1,6 +1,6 @@
 # Which files use a typedef
 
-Run from the repo root; no LabVIEW is run. ROOT is the folder to search, NAME the file name (`X.ctl`). The file name must be equal, not only end in NAME.
+Run from the repo root; no LabVIEW is run. ROOT is the folder to search, NAME the file name (`X.ctl`), matched whole.
 
 ## 1. Sweep
 
@@ -43,9 +43,10 @@ Then `find-declared-references NAME --manifest manifest.json --limit 1000`: owne
 
 ## 2. What the sweep does not name
 
-- A typedef that is only inside a terminal's type (cluster member, array element): page `read-type-list` and search `rows[].typedef.name`.
-- `UNDECIDED p`: a name could not be given, so the file is not cleared.
-- Not decoded: `NI.ClassItem.ConnectorPane` in a `.lvclass`; class fields behind refnum kinds other than 1, 8, 17, 18, 25, 32.
+- A typedef only inside a terminal's type (cluster member, array element): page `read-type-list`, search `rows[].typedef.name`.
+- `UNDECIDED p`: a name is missing; the file is not cleared.
+- `.lvclass` pane copies (may be old): `read-class-member-panes --limit 200`, search `rows[].typedefs`.
+- Not decoded: class fields behind refnum kinds other than 1, 8, 17, 18, 25, 32.
 
 ## 3. Places with no link
 

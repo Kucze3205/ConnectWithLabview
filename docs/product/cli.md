@@ -1090,6 +1090,38 @@ A field points back into the file by `locator` and `text_utf8_sha256`, the byte 
 
 Tests: `tests/test_read_class_private_data_cli.py` (built files never skip; the worked classes and the separate parse need `LABVIEW_ENVIRONMENT`).
 
+## Reading slice 36: connector-pane copies of a class
+
+Contract: `docs/research/0334-reading-slice36-measurements.md` (sha256 `8e8df939bbc7aa2c6cf92c7e93c11f759d32b649d9cbf8d90be6711099707598`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+A `.lvclass` file stores, on an `Item`, a copy of that member's connector pane in the property `NI.ClassItem.ConnectorPane` (for a `.ctl` member it can be the control's type). The copy can be older than the VI itself, so read the VI (`read-connector-pane`) to know its current pane.
+
+```
+PYTHONPATH=src python3 -B -m lvagent read-class-member-panes FILE --expect-sha256 HEX [--offset N] [--limit N]
+```
+
+The envelope is that of `read-class-private-data`, with `member_panes` in place of `private_data`. The file is opened for reading only.
+
+**Keys.** `member_panes`: `total, decoded, refused, offset, limit, returned, next_offset, rows`; `total`, `decoded` and `refused` count all values, not the page. Row: `locator, member, url, state, reason, text_length, text_utf8_sha256, decoded_length, variant_version, type_count, kind, top, slot_count, pattern, typedefs, terminals, truncated`. `state` is `decoded` or `refused`. `locator` is `/LVClass/Item[i]/Property[m]/text()`, one `Item[..]` per folder level, 1-based among siblings of the same tag. `member` and `url` are the `Item`'s `Name` and `URL` as stored (null when absent).
+
+- `kind` is `pane` (the top descriptor is a function, `0xF0`) or `type`; `top` is `flat_index, name, type_code`. A `type` row has `slot_count` and `pattern` null and `terminals` `[]`. `pattern` is the stored u16 (`(con_id - 4800) * 8` in the measured files).
+- `typedefs`: `flat_index, parts` of every `0xF1` descriptor of the list, in index order; `parts` are `length` and `text` (`text` null with `hex` when not ASCII), null when the layout does not fit.
+- `terminals` (connected slots only, slot order): `slot, flat_index, name, type_code, type_label, typedef, class_names, direction, flags`. `name` is `length` and `text`, `typedef` and `class_names` are lists of the same form; each is null when absent. `type_code` is the code inside a typedef. `direction` is `indicator` when bit `0x100` of `flags` (8 hex digits) is set, else `control`; no other bit is interpreted.
+
+**Order and caps.** Rows are in document order; a second property of the name on one item has its own row. `--offset` is 0 and `--limit` 20 by default, 200 at most. A row has at most 64 `typedefs` and 64 `terminals`; `truncated` is true when either was cut. File 16 MiB, property text 4 MiB characters.
+
+**Refusals.** Per row, the command still reads (`status` `read`, exit 0) and the row keeps `locator` to `text_utf8_sha256`, the rest null: `member-pane-not-bin`, `member-pane-too-large`, `member-pane-encoding`, `member-pane-layout` (header, length or tail), `member-pane-type-list` (malformed list, top count not 1, a slot index out of range), `member-pane-function-layout` (not consumed exactly, function flags `0x8000` or `0x0800`, a label on the function descriptor). A value that is cut or too long is refused, not read in part. The whole command is refused as `read-class-private-data` is for path, size, family, hash and XML. A file without the property has `total` 0.
+
+**Cost.** Stdout with an absolute path: `Ping Msg.lvclass` (3 rows) 11,505 bytes; `Message Scripter.lvclass` 44,079 bytes for the first 20 of 36 rows, 84,399 for all.
+
+**Corpus counts.** 209 values in 48 `.lvclass` files, 209 decoded.
+
+**Left out.** Comparison with the VI, default values, wiring requirement, function flags, thrall lists, enum items, refnum element types, cluster members of a terminal, resolving `url`; the property in other file families (not measured).
+
+**Not verified.** No LabVIEW was run: what LabVIEW does with the copy, when it updates it, the meaning of the fields, other save versions than 20.0.
+
+Tests: `tests/test_read_class_member_panes_cli.py` (built files never skip; the worked files and the separate parse need `LABVIEW_ENVIRONMENT`).
+
 ## Reading slice 33: VI settings
 
 Contract: `docs/research/0332-reading-slice33-measurements.md` (sha256 `8f370941fac26b16bb9d427652f57cf4784bef9ac20cdc8eece969b087a8130b`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code; independent review #1558 VERDICT CLEAR. No LabVIEW was run.
@@ -1149,7 +1181,7 @@ No new command, flag, refusal or exit code. Files are opened for reading only. A
 
 **Cost.** Stdout bytes before and after: `read-type-list` on `Send Last Ack.vi` 20,471 and 23,799; `read-class-private-data` on `Message Priority Queue.lvclass` 4,090 and 8,992; `read-connector-pane` on `Send Last Ack.vi` 6,302 and 6,437.
 
-**Left out.** The typedef flag; whether a typedef is strict; the control file itself; the connector-pane copy in a `.lvclass`; the referenced type of other refnum kinds.
+**Left out.** The typedef flag; whether a typedef is strict; the control file itself; the connector-pane copy in a `.lvclass` (read since slice 36); the referenced type of other refnum kinds.
 
 **Not verified.** No LabVIEW was run: that the stored qualified name is the file LabVIEW resolves, that the file exists, and what LabVIEW calls the followed refnum kinds.
 
