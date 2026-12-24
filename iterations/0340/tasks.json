@@ -1,0 +1,185 @@
+[
+ {
+  "id": "restore-slice39",
+  "role": "implementation",
+  "title": "Put the finished reader slice 39 back from its artifact",
+  "body": "## Goal\nPut the finished work of #1604 into the repository: reader slice 39 (`read-diagram-node`) and the carried texts of #1597 and #1599. All its files are in `.session/inputs/1604-slice39-files.tar.gz`. Copy and check; do not write the work again.\nExpected gain: `python3 -B -m lvagent read-diagram-node` exists on main, so its review and slice 40 can go on.\n\n## Acceptance\n- [ ] First action: a report `status: wip`. Then check that the sha256 of the archive is `3c14cfe40b948fdf8c06b55979c60076b6027be3a51e95fec580578695906172`.\n- [ ] Unpack it with Python `tarfile` (`filter='data'`) into a new empty directory outside the repository. List its files. Every path must be under `src/lvagent/`, `docs/product/` or `tests/`; a file outside them is not copied and is named in the report.\n- [ ] Before you copy: check that the repository versions of these files have not changed since commit `f081e6f7`, the base of #1604 (`git diff --stat f081e6f7 HEAD -- src docs/product tests`). If one has changed, merge the two by hand and say how.\n- [ ] Copy each file to its path, byte for byte. The report lists every path with its sha256 and says new or changed.\n- [ ] Compare the tree with the report of #1604 (`.session/exports/manifest.json` gives its path): `src/lvagent/heapnode.py` exists, the command is offered by the CLI, the `VINS` sentence is in `src/lvagent/typedefusers.py`, and the contract differences are in the code. Name each statement that does not hold.\n- [ ] Run the suite once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it. Report run, skip and failure counts of both. #1604 reported 1346 run, 0 skipped with it, and 1179 run, 105 skipped without it. Explain any difference.\n- [ ] If a check fails, correct only that failure and name the correction. No other edit.\n- [ ] Copy the report of #1604's `## Contract differences` and `## Unverified` into yours, in short form: its reviewer reads yours.\n- [ ] Last action before the final report: `slice39-files.tar.gz` with all changed files in `.session/artifacts/`.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -c \"import os,subprocess,sys; G={'reading-guide.md': 6144, 'impact-guide.md': 3072, 'project-guide.md': 3072}; n={f: os.path.getsize('docs/product/'+f) for f in G}; print('guide bytes:', n); sys.exit(0 if all(n[f] in range(1,G[f]+1) for f in G) and subprocess.call([sys.executable,'-B','-m','unittest','discover','-s','tests'])==0 else 1)\"\n\n## Context\n- The engine lost the commits of two finished sessions that a quota pause had interrupted; only their artifacts survived.\n- The contract is `docs/research/0338-reading-slice39-measurements.md`, sha256 `69b242c8e0816adcda851dc4cab39eec3376a9697e79196a9d45a4a64166f72b`; the acceptance of the reading method is #1086.\n- `benchmark/` and `tests/test_wp1_controls.py` belong to a task beside you: do not touch them.\n- The slice still needs its independent review, which is the next task.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 150\n- Aim: 1M cache_read. Read no product file whole; use hashes, Grep and the test runs.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+  "effort": "medium",
+  "blocked_by": [],
+  "inputs": [
+   {
+    "issue": 1604,
+    "name": "slice39-files.tar.gz"
+   }
+  ],
+  "limits": {
+   "max_turns": 150
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1604
+    ]
+   }
+  ],
+  "issue": 1612
+ },
+ {
+  "id": "review-slice39",
+  "role": "reviewer",
+  "title": "Review reader slice 39 and the corrected text of the slice 38 command",
+  "body": "## Goal\nIndependently review the merged commit of `restore-slice39` in this graph (the work of #1604, put back from its artifact): part B, the new command `read-diagram-node`, and part A, the carried edits. Report, do not fix.\nExpected gain: one VERDICT line for each part, so that the next typedef trial can use both commands and slice 40 carries your texts.\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] Before you open the merged code, C or the staged inputs: choose three nodes in two VIs under `$LABVIEW_ENVIRONMENT/actor-framework/`, one wired into a case structure, one inside a loop, one with a constant. With your own decoder of the heap bytes list the neighbours of each (class, label, constant value), the tunnels on the way and the chain of structure frames, and save the lists to `.session/artifacts/`. Do not take the files of the test values of C: `Is Actor Public Method.vi`, `TDM Registry.vi`, `Generate Custom Trace.vi`, `Actor Core.vi`.\n- [ ] Compare the command with your lists: expected, found, extra and missed neighbours, with the cause of each difference. Then do the corpus-wide cross-check with a script: for every wire that stays inside one frame, the ends of the command equal the stored signal.\n- [ ] Pin main HEAD, the commit, the sha256 of C = `docs/research/0338-reading-slice39-measurements.md` and of each changed file.\n- [ ] Each layout rule and each test value of C is right in the bytes; above all where a trace goes on and where it ends (C, Layout rule, rules 1 to 7). Where code and C differ, say which one the bytes support.\n- [ ] Keys, order, caps, refusals and omissions of the code follow C `## Choice`.\n- [ ] Own CLI probes on built files, saved: a wrong hash, a VI without a diagram, a uid of a terminal, `--at` out of range, a slot that does not exist, a wire that refers to itself, two nodes of one uid, more than 16 sinks, more than one page of terminals. None gives a traceback, an endless run or a silent omission.\n- [ ] The author reports one departure from C: the trace skips the wire between two flat sequence frames. Decide from the bytes if that is right.\n- [ ] Part A: every edit of the two staged carry files is closed in the tree or dropped for a good reason, and the texts of `find-typedef-copies` and `find-typedef-users` name embedded VIs (`VINS`). No wider review of those commands.\n- [ ] `docs/product/cli.md` (the changed parts) and the three guides (`reading-guide.md` at most 6144 bytes, `impact-guide.md` and `project-guide.md` at most 3072 each) state nothing that the code does not do. The changed guide commands run.\n- [ ] Run the suite once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it. Report run, skip and failure counts of both.\n- [ ] No LabVIEW was run; state that gap. Use `python3 -B`. Write no repository file: findings in `.session/report.md` (severity, file:line, exact replacement text), evidence in `.session/artifacts/` (plain file names).\n- [ ] Always write the artifact `slice39-carry.md`: for each finding, the file, the exact old text and the exact new text or code, or the one line `none`. Write it with the first finding and extend it.\n- [ ] The report ends with two lines: `VERDICT slice38-fix: CLEAR` or `NOT-CLEAR`, and `VERDICT slice39: CLEAR` or `NOT-CLEAR`.\n\n## Verification\npython3 -B -m unittest discover -s tests\n\n## Context\n- The reading method is owner-accepted (#1086); C is the contract of the slice and had no separate review. The author is Sonnet; you are the other model.\n- A neighbour that the command misses or invents without saying so is the most serious kind of finding here.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 120\n- Later reads, after your own lists are saved: C once, then `git log`, `git show --stat` of the commit, and changed files by section.\n- pylabview is a second parser and its names are not from NI: loader `.session/role/references/pylabview_load.py`, modules by Grep.\n- Aim: at most 4.5M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+  "effort": "high",
+  "blocked_by": [
+   "restore-slice39"
+  ],
+  "inputs": [
+   {
+    "issue": 1597,
+    "name": "slice38-carry.md"
+   },
+   {
+    "issue": 1599,
+    "name": "project2-carry.md"
+   }
+  ],
+  "limits": {
+   "max_turns": 120
+  },
+  "model": "opus",
+  "issue": 1613
+ },
+ {
+  "id": "impl-slice40",
+  "role": "implementation",
+  "title": "Implement reader slice 40: the stored paths that one file move breaks; apply the review texts of slice 39",
+  "body": "## Goal\nTwo steps in one session, in this order. A: apply the exact edits of `.session/inputs/slice39-carry.md` (review of `read-diagram-node`). B: implement reader slice 40, the read-only command `find-paths-broken-by-move ROOT OLD NEW`, from its contract C = `docs/research/0339-reading-slice40-measurements.md`.\nExpected gain: A: slice 39 counts as reviewed. B: the question took 33 calls for 20 rows in the second project trial; it takes one call for each move.\n\n## Acceptance\n- [ ] First action: a report `status: wip`. The report gives the sha256 of C as you read it (expected `aff35e2f4b0d727c7e2e73aad0e95a297ee1d455308d37b06a4a788b7e331305`) and cites the acceptance of the reading method (#1086). Do not change C.\n- [ ] A: each edit of the carry file is applied, or named in the report with the reason why not. If the file says `none`, say so. A finding on a wrong rule is corrected first, with a test that fails before the correction. A is complete, with its test files green, before B starts.\n- [ ] B: first write the tests from C `## Test values`, and one test that finds the broken paths of one built tree with a separate parse, not with the product's functions. Then write the code.\n- [ ] Rule, keys, order, caps, refusals and exit codes follow C `## Layout rule` and `## Choice`. Every place where the result is cut or a file is not read says so. Each refusal of C has a test, also those that C did not prototype.\n- [ ] Nothing is moved or written: a test proves that the tree is unchanged. No behaviour of `_Tree` in `src/lvagent/neededfiles.py` changes, and there is no second decoder of stored paths.\n- [ ] `url_after` is given only under the conditions of C, else null.\n- [ ] Outputs of the other commands stay byte-identical before and after B, `find-needed-files` above all. A new test checks its own command with `rs.offered_commands()`.\n- [ ] A rule of C that disagrees with the bytes is corrected in the code and named in the report under `## Contract differences` (write `none` if there is none). It is not a reason to stop.\n- [ ] Run the command for the four moves in C `## Coverage`. Report rows equal, missed and extra, run time and stdout size.\n- [ ] `docs/product/project-guide.md` changes as C `## Files` says. Limits: reading guide 6144 bytes, the other two 3072 each. Every changed guide command runs. No fact about the corpus files in a guide.\n- [ ] `docs/product/cli.md` gets the slice 40 section, and no older line there is false afterwards.\n- [ ] Only if `benchmark/writing/method.json` on your base already holds the task `WP3-project-item-add`: correct the line anchors of `method.json` cited in `src/lvagent/` and `docs/product/cli.md` (#1609 measured: 1066-1071 move by +661, 1074-1100 by +664, up to 890 unchanged; check each one). Else leave them and say so.\n- [ ] A test that needs the corpus skips as a whole class without `LABVIEW_ENVIRONMENT` (#1096); a test on built files never skips. Take no expected value from the output of the command under test.\n- [ ] Run the suite once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it. Report run, skip and failure counts of both. Account for the difference from the counts before your change.\n- [ ] Last action before the final report: a copy of all files you changed or added, as one `slice40-files.tar.gz` (made with Python `tarfile`), in `.session/artifacts/`.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -c \"import os,subprocess,sys; G={'reading-guide.md': 6144, 'impact-guide.md': 3072, 'project-guide.md': 3072}; n={f: os.path.getsize('docs/product/'+f) for f in G}; print('guide bytes:', n); sys.exit(0 if all(n[f] in range(1,G[f]+1) for f in G) and subprocess.call([sys.executable,'-B','-m','unittest','discover','-s','tests'])==0 else 1)\"\n\n## Context\n- C had no separate review: the chain is measure, implement, review. It was measured before slice 39 was merged: check its file:line references again.\n- Prototype of the author: `.session/inputs/1606-proto.py`. It has not the final keys and no refusals; C holds the rules.\n- The engine lost the commits of two finished sessions that a quota pause had interrupted; only their artifacts survived. So the archive of the last item matters.\n- `benchmark_ready` stays false and product quality stays unmeasured. Do not change `benchmark/` or `docs/research/`: other tasks work there.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 150\n- C once (17 KB) and the carry file.\n- `src/lvagent/neededfiles.py` and `typedefusers.py` by the sections that C `## Design facts` names; `tests/` and `docs/product/cli.md` (over 200 KB) by Grep and line ranges. Run one test file at a time while you debug, then both suites.\n- Aim: at most 8M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+  "effort": "high",
+  "blocked_by": [
+   "review-slice39"
+  ],
+  "inputs": [
+   {
+    "from": "review-slice39",
+    "name": "slice39-carry.md"
+   },
+   {
+    "issue": 1606,
+    "name": "proto.py"
+   }
+  ],
+  "limits": {
+   "max_turns": 150
+  },
+  "issue": 1614
+ },
+ {
+  "id": "review-slice40",
+  "role": "reviewer",
+  "title": "Review reader slice 40 and the carried corrections of slice 39",
+  "body": "## Goal\nIndependently review the merged commit of `impl-slice40` in this graph: part B, the new command `find-paths-broken-by-move`, and part A, the carried edits of slice 39. Report, do not fix.\nExpected gain: one VERDICT line for each part, so that a project trial can use the command.\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] Before you open the merged code, C or the staged input: choose two moves under `$LABVIEW_ENVIRONMENT/actor-framework/`, one of a VI that a library and other VIs name, one of a `.lvlib` or `.lvclass` with members. With your own reader of the stored paths list which of them stop leading, in both directions, and save the lists to `.session/artifacts/`. Do not take the four files moved in C: `Get Project Item from ID.vi`, `Abstract Message Rescripter.lvclass`, `VIP_Post-Install Custom Action.vi`, `Protected Actor Handle.lvclass`.\n- [ ] Compare the command with your lists: expected, found, extra and missed rows, with the cause of each difference. Then check the rule with a script on at least 30 other moves of the corpus.\n- [ ] Pin main HEAD, the commit, the sha256 of C = `docs/research/0339-reading-slice40-measurements.md` and of each changed file.\n- [ ] The layout rule and each test value of C are right in the bytes. Where code and C differ, say which one the bytes support.\n- [ ] Check `url_after`: resolved from the new places, each value given leads to the right file, and it is null where C says so.\n- [ ] Keys, order, caps, refusals and omissions of the code follow C `## Choice`.\n- [ ] Own CLI probes on built trees, saved: every refusal, a namesake at the new place, a case-only rename, a new folder that does not exist yet, a symlink, a file that does not decode, a path that was broken before, more than one page of rows. None gives a traceback, a changed tree or a silent omission.\n- [ ] Part A: every edit of the staged carry file is closed in the tree or dropped for a good reason. No wider review of `read-diagram-node`.\n- [ ] `docs/product/cli.md` (the changed parts) and the three guides (`reading-guide.md` at most 6144 bytes, the other two 3072 each) state nothing that the code does not do. The changed guide commands run.\n- [ ] Run the suite once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it. Report run, skip and failure counts of both.\n- [ ] Always write the artifact `slice40-carry.md`: for each finding, the file, the exact old text and the exact new text or code, or the one line `none`. Write it with the first finding and extend it.\n- [ ] Write no repository file: findings in `.session/report.md` (severity, file:line, exact replacement text), evidence in `.session/artifacts/` (plain file names). No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n- [ ] The report ends with two lines: `VERDICT slice39-fix: CLEAR` or `NOT-CLEAR`, and `VERDICT slice40: CLEAR` or `NOT-CLEAR`.\n\n## Verification\npython3 -B -m unittest discover -s tests\n\n## Context\n- The reading method is owner-accepted (#1086); C is the contract of the slice and had no separate review. The author is Sonnet; you are the other model.\n- A broken path that the command misses, or a wrong `url_after`, without a word about it is the most serious kind of finding here.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 120\n- Later reads, after your own lists are saved: C once, the carry file, then `git log`, `git show --stat` of the commit, and changed files by section.\n- pylabview is a second parser and its names are not from NI: loader `.session/role/references/pylabview_load.py`, modules by Grep.\n- Aim: at most 4.5M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+  "effort": "high",
+  "blocked_by": [
+   "impl-slice40"
+  ],
+  "inputs": [
+   {
+    "from": "review-slice39",
+    "name": "slice39-carry.md"
+   }
+  ],
+  "limits": {
+   "max_turns": 120
+  },
+  "model": "opus",
+  "issue": 1615
+ },
+ {
+  "id": "measure-slice41",
+  "role": "researcher",
+  "title": "Measure reader slice 41: the VIs embedded in other files and what they need",
+  "body": "## Goal\nMeasure one question for reader slice 41: how are the VIs stored inside a `VINS` block reached, and which files do they name that the host's own link records do not? Report, do not fix: change no product code.\nExpected gain: `docs/research/0340-reading-slice41-measurements.md`. It is also the contract: the implementation task of the next iteration builds from it. The second project trial missed 3 rows because of these VIs (review #1599), and `find-needed-files` can only say `embedded-vi` for their hosts.\n\n## Acceptance\n- [ ] First action: write `docs/research/0340-reading-slice41-measurements.md` with the headings `## Layout rule`, `## Coverage`, `## Choice`, `## Cost`, `## Test values`, `## Design facts`, `## Files` (`pending` under each) and a report `status: wip`. Then Edit each result in at once; no line `pending` is left at the end.\n- [ ] `## Layout rule`: the bytes of a `VINS` section, from the section header to the embedded file, for every host in the corpus; which sections hold a complete RSRC file and which do not; how an embedded VI is named; whether one can hold another. A section that does not fit the rule is listed with its bytes, not explained by a guess.\n- [ ] Say from which folder a relative path stored in an embedded VI starts, with the evidence in the bytes. If the corpus does not settle it, say so: such a path is then `undecided`.\n- [ ] `## Coverage`: every host file with its embedded VIs. With a prototype, the files that their link records name, compared with what `find-needed-files` gives for the host today: new, already known, undecided. Compare with the 3 missed rows: `<vilib>/express/express input/FileDialogBlock.llb/File Dialog Source.vi`, `<vilib>/express/express input/FileDialogConfig.llb/Configure File Dialog.vi` and `<helpdir>/glang.chm`. #1599 found names in the blocks `VITS` and `HLPP`: for each row say which block of the embedded VI holds it, and which rows stay open if only link records are read.\n- [ ] `## Choice`: how `find-needed-files` includes these names, and how its rows say that a name comes from an embedded VI (locator). Result keys, order, caps, depth, refusals, and what `complete` and `not_decoded` then mean. Say in one paragraph whether the other commands should open an embedded VI by an address in the host, and leave that out of the slice.\n- [ ] `## Cost`: run time and stdout size of the prototype for the hosts. No computed byte bounds.\n- [ ] `## Test values`: 4-6 cases: at least two corpus hosts with sha256 and expected names, checked by your own reading of the bytes and not only by the product's output; and small built files for a cut section, a section that is not an RSRC file and an embedded VI inside another.\n- [ ] `## Design facts`: functions to reuse or change by name and file:line, fixture builders in `tests/`, size constants, refusal reasons in force. `## Files`: modules, new test files, `docs/product/` sections, and which sentences on `VINS` become false. No census of tests that will break.\n- [ ] Last action before the final report: a copy of the document and the prototype script in `.session/artifacts/`.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -c \"import os,sys; f='docs/research/0340-reading-slice41-measurements.md'; t=open(f,encoding='utf-8').read(); L=[x.strip() for x in t.splitlines()]; m=[x for x in ['## Layout rule', '## Coverage', '## Choice', '## Cost', '## Test values', '## Design facts', '## Files'] if x not in L]+[x for x in [] if x not in t]; p='pending' in L; n=os.path.getsize(f); print(n, m, p); sys.exit(bool(m) or p or n not in range(1,20480+1))\"\n\n## Context\n- `src/lvagent/neededfiles.py` marks a host with `embedded-vi` today (Grep `VINS`). `docs/research/0337-reading-slice37-measurements.md` has 7 lines on `VINS`.\n- Implementation tasks beside you change `src/lvagent/cli.py`, `docs/product/` and `tests/`: name functions, and line numbers only as a help. Slice 40 (`find-paths-broken-by-move`) reuses `neededfiles._facts`: say in `## Design facts` what a change there does to it.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 120\n- Aim: 3M cache_read; document 12 KB, limit 20 KB.\n- Measure only what an acceptance item, a design choice or a test value needs; cost at the cap, not beyond. No extra sweeps: the review reproduces them. Raw output to `.session/artifacts/`.\n- `src/lvagent/neededfiles.py` by section; the slice 37 contract by Grep `VINS` with context lines; pylabview by Grep `VINS` with the loader `.session/role/references/pylabview_load.py` (a second parser, not from NI).\n- Do not read other earlier contracts.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+  "effort": "high",
+  "blocked_by": [],
+  "inputs": [],
+  "limits": {
+   "max_turns": 120
+  },
+  "issue": 1616
+ },
+ {
+  "id": "restore-project-edits",
+  "role": "benchmark",
+  "title": "Put the three project structure tasks into the writing method for the owner's acceptance, from saved files",
+  "body": "## Goal\nPut the finished work of #1609 into the repository. It applies the reviewed draft of three writing tasks (`WP3-project-item-add`, `WP4-project-item-remove`, `WP5-project-item-url`) to the writing method. All 13 files are staged in `.session/inputs/`. Copy and check; do not write the work again. The merge asks the owner once; that decision is the acceptance or refusal of the three tasks.\nExpected gain: after the owner accepts, product code for project items may start.\n\n## Acceptance\n- [ ] First action: a report `status: wip`. Then check the sha256 of each staged file against this list (staged name -> repository path):\n  - `1609-benchmark__preparation.json` -> `benchmark/preparation.json`, sha256 `1e5fcc3bd20dc39e43d6e701dd49d376ac038a94b22557baa057273516ba2f40`\n  - `1609-benchmark__protocol.md` -> `benchmark/protocol.md`, sha256 `99688aaa23059476f6893b05d274fa26d10d600744f0bcf77a31ac4bbb7104b2`\n  - `1609-benchmark__writing__README.md` -> `benchmark/writing/README.md`, sha256 `d95e41877e2a2890363d675ece338b500c64ad850f6c37f84eb2ab8df3158dab`\n  - `1609-benchmark__writing__baseline-addendum.json` -> `benchmark/writing/baseline-addendum.json`, sha256 `649b47aaca7a697490a5c117f3e4a047e8e0a3152ba398066878520adac10e33`\n  - `1609-benchmark__writing__current-pins.json` -> `benchmark/writing/current-pins.json`, sha256 `d56bd232e749bf13b4aca28edd9e631f5e65d5c03375fea3282671e4a22abbee`\n  - `1609-benchmark__writing__input-pins.json` -> `benchmark/writing/input-pins.json`, sha256 `304364a6af5a7d2bb92eace9de39d5834c14800e7c9fa673df1f289f9ed5b2a2`\n  - `1609-benchmark__writing__method.json` -> `benchmark/writing/method.json`, sha256 `fb07e917cd69464c189573d5d48c304ffa6fe8721bfb4d39293087b96607a687`\n  - `1609-benchmark__writing__project-structure-draft-0339.md` -> `benchmark/writing/project-structure-draft-0339.md`, sha256 `507a249492766d872ae975b04ad186ef9230d42a94db67ff5eeaf4f454c739c1`\n  - `1609-benchmark__writing__project_structure_check.py` -> `benchmark/writing/project_structure_check.py`, sha256 `751b373f19a695ff22423eff588e2a6b7cf6bcc0f7a0a644091efacb72d0475f`\n  - `1609-benchmark__writing__verification.json` -> `benchmark/writing/verification.json`, sha256 `fc64d67c04857c05270df6f8942fc79aba5125fa71ee2751742344e92d05eca5`\n  - `1609-benchmark__writing__verify_method.py` -> `benchmark/writing/verify_method.py`, sha256 `07736a156f0d887ec24e6071fd9084d141bbf6b4697d03ae942ae7bc624b455a`\n  - `1609-benchmark__writing__vi-edit-acceptance-draft-0324.md` -> `benchmark/writing/vi-edit-acceptance-draft-0324.md`, sha256 `dc027878d7eaa65605c80c996ea129df301d0c05bda86e70ddc37915992e2763`\n  - `1609-tests__test_wp1_controls.py` -> `tests/test_wp1_controls.py`, sha256 `d09d433f0b6f4c99ffcafdc905239335694c7fab6cb0a9503882c16edd294388`\n- [ ] Before you copy: check that the repository versions of these files have not changed since commit `0a1d3257`, on which #1609 was built (`git diff --stat 0a1d3257 HEAD -- benchmark tests/test_wp1_controls.py`). If one has changed, stop and report the difference.\n- [ ] Copy each file to its path, byte for byte; no edit unless a check fails, and then only for that failure.\n- [ ] `git diff` of `benchmark/protocol.md` shows that no line number moved and that the section on the reading method is unchanged.\n- [ ] These all exit 0: `python3 -I -B` with `benchmark/writing/verify_method.py`; with `benchmark/writing/build_addendum.py --check`; with `benchmark/scripts/` `lineage.py`, `sources.py`, `coverage.py`, `split_boundary.py` and `native_jobs.py`, each with `--check`.\n- [ ] The report starts with the seven sentences `For the owner` of #1609 (`.session/exports/manifest.json` gives the path of its report), after you check each one against the files. Then: what was copied, the checks, and the line anchor shift.\n- [ ] The report says that the corrections in `benchmark/writing/vi-edit-acceptance-draft-0324.md` are not reviewed and that this draft is not applied.\n- [ ] Last action before the final report: copies of the changed files in `.session/artifacts/`, under the staged names without `1609-`.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -c \"import json,hashlib,subprocess,sys; s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest(); L=lambda f:json.load(open(f)); m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v]; print('live pins: OK' if not m else 'stale: '+' '.join(m)); ids=[t['id'] for t in L('benchmark/writing/method.json')['tasks']]; w=[x for x in ['WP3-project-item-add','WP4-project-item-remove','WP5-project-item-url'] if x not in ids]; print('missing tasks:', w); p=sys.executable; C=[[p,'-I','-B','benchmark/writing/verify_method.py'],[p,'-B','benchmark/writing/project_structure_check.py','--controls'],[p,'-B','-m','unittest','discover','-s','tests']]; sys.exit(1 if m or w else max([abs(subprocess.call(c, stdout=subprocess.DEVNULL)) for c in C]))\"\n\n## Context\n- The engine lost the commits of two finished sessions that a quota pause had interrupted; only their artifacts survived.\n- The review #1608 found the three expected outputs equal to its own derivation and gave the texts that #1609 applied.\n- Write only under `benchmark/` and the one pin in `tests/test_wp1_controls.py`; a path outside your write list makes the engine refuse the whole merge. Tasks beside you change `src/`, `docs/product/` and other test files.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 120\n- Aim: 1M cache_read. Do not read `method.json` or the 0324 draft whole; use hashes, `git diff --stat` and the checks.\n- Do not run or re-pin the dated checkers `check_*_01NN.py`.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.\n",
+  "effort": "medium",
+  "blocked_by": [],
+  "inputs": [
+   {
+    "issue": 1609,
+    "name": "benchmark__preparation.json"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__protocol.md"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__README.md"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__baseline-addendum.json"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__current-pins.json"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__input-pins.json"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__method.json"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__project-structure-draft-0339.md"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__project_structure_check.py"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__verification.json"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__verify_method.py"
+   },
+   {
+    "issue": 1609,
+    "name": "benchmark__writing__vi-edit-acceptance-draft-0324.md"
+   },
+   {
+    "issue": 1609,
+    "name": "tests__test_wp1_controls.py"
+   }
+  ],
+  "limits": {
+   "max_turns": 120
+  },
+  "exports": [
+   {
+    "source": "reports",
+    "sessions": [
+     1609
+    ]
+   }
+  ],
+  "issue": 1617
+ }
+]
