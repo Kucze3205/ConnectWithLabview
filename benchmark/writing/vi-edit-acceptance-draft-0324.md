@@ -4,7 +4,7 @@ Task #1485, after review #1475 and draft `vi-edit-draft-0321.md`. Nothing here i
 
 ## Protocol text
 
-Each entry replaces `old` (one occurrence on that line of `benchmark/protocol.md`) with `new`. No line is added or removed, so existing `protocol.md:N` citations stay valid. `<SHA:path>` is the sha256 of that file, taken at apply time after all other edits. The edits widen the writing scope from six tasks to eight, add the pins, evidence and gaps, and state that no threshold, native result or `benchmark_ready` follows.
+Each entry replaces `old` (one occurrence on that line of `benchmark/protocol.md`) with `new`. No line is added or removed, so existing `protocol.md:N` citations stay valid. `<SHA:path>` is the sha256 of that file, taken at apply time after all other edits. The edits widen the writing scope from nine tasks to eleven, add the pins, evidence and gaps, and state that no threshold, native result or `benchmark_ready` follows.
 
 ```json protocol
 [
@@ -15,29 +15,32 @@ Each entry replaces `old` (one occurrence on that line of `benchmark/protocol.md
  "old": "returned REVISE and its finding 1 is open, owner-gated; R17",
  "new": "returned REVISE; its finding 1 is closed and findings 3-8 are carried; R17"},
 {"line": 136,
- "old": "now with six tasks: WC1, WM1, WM2, WB1, WP1 and `WP2-library-version-text`",
- "new": "now with eight tasks: WC1, WM1, WM2, WB1, WP1, `WM3-vi-i32-constant`, `WM4-vi-primitive-replace` and `WP2-library-version-text`"},
+ "old": "now with nine tasks: WC1, WM1, WM2, WB1, WP1, `WP2-library-version-text`",
+ "new": "now with eleven tasks: WC1, WM1, WM2, WB1, WP1, `WM3-vi-i32-constant`, `WM4-vi-primitive-replace`, `WP2-library-version-text`"},
 {"line": 136,
- "old": "text-only, native validity unexecuted).",
- "new": "text-only, native validity unexecuted). `WM3-vi-i32-constant` (one I32 block-diagram constant) and `WM4-vi-primitive-replace` (one Add-to-Subtract primitive) are offline edits of owner-authored `.vi` originals, native validity unexecuted; they were added after the reviews of the five-task method (#984, #995), and no whole-method review covers them."},
+ "old": "WP2 to WP5 are text-only, native validity unexecuted.",
+ "new": "WP2 to WP5 are text-only, native validity unexecuted. `WM3-vi-i32-constant` (one I32 block-diagram constant) and `WM4-vi-primitive-replace` (one Add-to-Subtract primitive) are offline edits of owner-authored `.vi` originals, native validity unexecuted; they were added after the reviews of the five-task method (#984, #995), and no whole-method review covers them."},
 {"line": 138,
- "old": "Pinned tree, as of the 0245 bundle (",
- "new": "Pinned tree, as of the VI-edit change 0324 (`benchmark/writing/vi-edit-acceptance-draft-0324.md`: WM3 and WM4 added; the changed tree was not independently reviewed). The tree before it was the 0245 bundle ("},
+ "old": "Pinned tree, as of the 0339 bundle (",
+ "new": "Pinned tree, as of the VI-edit change 0324 (`benchmark/writing/vi-edit-acceptance-draft-0324.md`: WM3 and WM4 added; the changed tree was not independently reviewed). The tree before it was the 0339 bundle ("},
 {"line": 139,
- "old": "`1b4b89f38e330c402e43e709e153763430d7572e656ad4464089bc996eef245d`",
+ "old": "`fb07e917cd69464c189573d5d48c304ffa6fe8721bfb4d39293087b96607a687`",
  "new": "`<SHA:benchmark/writing/method.json>`"},
 {"line": 140,
- "old": "`2479368523f659bd87934d78731ac81f6021e53224597856fb38c86f223c5133`",
+ "old": "`d95e41877e2a2890363d675ece338b500c64ad850f6c37f84eb2ab8df3158dab`",
  "new": "`<SHA:benchmark/writing/README.md>`"},
 {"line": 141,
- "old": "`be30433d65d8e1cf9d6098e5e4a8bcbc9cc87b4d99923d80aa6badf490ad106c`",
+ "old": "`649b47aaca7a697490a5c117f3e4a047e8e0a3152ba398066878520adac10e33`",
  "new": "`<SHA:benchmark/writing/baseline-addendum.json>`"},
 {"line": 144,
- "old": "`d2e545cce1a9d58166cfe018208f5c70cef2104bab91e07add56b0ecfd904dfe`",
+ "old": "`07736a156f0d887ec24e6071fd9084d141bbf6b4697d03ae942ae7bc624b455a`",
  "new": "`<SHA:benchmark/writing/verify_method.py>`"},
 {"line": 147,
  "old": "`27832a0e0fd42b8f8a3479f8dff3032b9c50830876710b11b4e518b2997f11e4`",
- "new": "`<SHA:benchmark/lineage.json>`. For WM3 and WM4: `benchmark/sources-vi-edit.json` sha256 `<SHA:benchmark/sources-vi-edit.json>` (it records the sha256 of the two originals, the two key-only references and the authoring records); `benchmark/writing/vi-edit-draft-0321.md` sha256 `<SHA:benchmark/writing/vi-edit-draft-0321.md>`; `benchmark/writing/vi-edit-key-0321.json` sha256 `<SHA:benchmark/writing/vi-edit-key-0321.json>`; `benchmark/writing/vi_edit_check.py` sha256 `<SHA:benchmark/writing/vi_edit_check.py>`; `benchmark/writing/vi_edit_controls.py` sha256 `<SHA:benchmark/writing/vi_edit_controls.py>`; `benchmark/writing/vi-edit-controls-0322.json` sha256 `<SHA:benchmark/writing/vi-edit-controls-0322.json>`; and the parser modules the checker imports (also product code; a change to one requires a new run of the controls, 0 differ, and a repin): `src/lvagent/rsrcread.py` sha256 `<SHA:src/lvagent/rsrcread.py>`; `src/lvagent/heapread.py` sha256 `<SHA:src/lvagent/heapread.py>`; `src/lvagent/heapwires.py` sha256 `<SHA:src/lvagent/heapwires.py>`; `src/lvagent/heapnames.py` sha256 `<SHA:src/lvagent/heapnames.py>`"},
+ "new": "`<SHA:benchmark/lineage.json>`"},
+{"line": 147,
+ "old": "`benchmark/writing/project_structure_check.py` sha256 `751b373f19a695ff22423eff588e2a6b7cf6bcc0f7a0a644091efacb72d0475f`",
+ "new": "`benchmark/writing/project_structure_check.py` sha256 `751b373f19a695ff22423eff588e2a6b7cf6bcc0f7a0a644091efacb72d0475f`. For WM3 and WM4: `benchmark/sources-vi-edit.json` sha256 `<SHA:benchmark/sources-vi-edit.json>` (it records the sha256 of the two originals, the two key-only references and the authoring records); `benchmark/writing/vi-edit-draft-0321.md` sha256 `<SHA:benchmark/writing/vi-edit-draft-0321.md>`; `benchmark/writing/vi-edit-key-0321.json` sha256 `<SHA:benchmark/writing/vi-edit-key-0321.json>`; `benchmark/writing/vi_edit_check.py` sha256 `<SHA:benchmark/writing/vi_edit_check.py>`; `benchmark/writing/vi_edit_controls.py` sha256 `<SHA:benchmark/writing/vi_edit_controls.py>`; `benchmark/writing/vi-edit-controls-0322.json` sha256 `<SHA:benchmark/writing/vi-edit-controls-0322.json>`; and the parser modules the checker imports (also product code; a change to one requires a new run of the controls, 0 differ, and a repin): `src/lvagent/rsrcread.py` sha256 `<SHA:src/lvagent/rsrcread.py>`; `src/lvagent/heapread.py` sha256 `<SHA:src/lvagent/heapread.py>`; `src/lvagent/heapwires.py` sha256 `<SHA:src/lvagent/heapwires.py>`; `src/lvagent/heapnames.py` sha256 `<SHA:src/lvagent/heapnames.py>`"},
 {"line": 149,
  "old": "#1032 finding 1 remains owner-gated)",
  "new": "this refresh closed #1032 finding 1)"},
@@ -45,17 +48,14 @@ Each entry replaces `old` (one occurrence on that line of `benchmark/protocol.md
  "old": "so their hashes differ from those reviewed at `ae878f6e`.",
  "new": "so their hashes differ from those reviewed at `ae878f6e`. The VI-edit change 0324 then changed `method.json` (two task entries, two matrix rows, two lineage-map entries, additional lineage groups, counts), `README.md`, `baseline-addendum.json` (rebuilt), `verify_method.py` (task inventory, additional lineage groups, one control) and `lineage.json` (`scripts/lineage.py` appends the nine owner fixtures in two groups from `benchmark/sources-vi-edit.json`); `build_addendum.py`, `controls.json` and `sources.json` are unchanged. `lineage.json` moves from the `frozen` to the `current` section of `current-pins.json`: the 0245 bundle had changed it while it was listed as frozen (#1085 finding 1)."},
 {"line": 151,
- "old": "N1 and F8 honoured in this change).",
- "new": "N1 and F8 honoured in this change). For WM3 and WM4: draft `vi-edit-draft-0321.md`, key `vi-edit-key-0321.json` (blind second derivation #1469), checker and controls (`vi-edit-controls-0322.json`, 87 results; reviews #1469 and #1475, whose H1 and H2 were applied afterwards), acceptance draft `vi-edit-acceptance-draft-0324.md`."},
+ "old": "(three outputs derived separately with equal bytes; CLEAR-WITH-TEXTS).",
+ "new": "(three outputs derived separately with equal bytes; CLEAR-WITH-TEXTS). For WM3 and WM4: draft `vi-edit-draft-0321.md`, key `vi-edit-key-0321.json` (blind second derivation #1469), checker and controls (`vi-edit-controls-0322.json`, 87 results; reviews #1469 and #1475, whose H1 and H2 were applied afterwards), acceptance draft `vi-edit-acceptance-draft-0324.md`."},
 {"line": 157,
- "old": "item add or remove and other versions).",
- "new": "item add or remove and other versions). WM3 and WM4 (offline only): no LabVIEW loaded or ran a task output; Run results, reported save version, re-save, kept ids after the primitive change and the unchanged `LVSR` hash fields are untested; the owner check of the logic edit is open (request #1463); parser locators only, so W2 is partly met; one author and no held-out case; originals, references and key are public. Fixture licence: <OWNER: licence for the fixtures in docs/research/poc/pair/fixtures/>."},
-{"line": 158,
- "old": "untested versions/families stay uncovered\", line 1113)",
- "new": "untested versions/families stay uncovered\")"},
+ "old": "but the addendum rechecks the original only when `LABVIEW_ENVIRONMENT` is set.",
+ "new": "but the addendum rechecks the original only when `LABVIEW_ENVIRONMENT` is set. WM3 and WM4 (offline only): no LabVIEW loaded or ran a task output; Run results, reported save version, re-save, kept ids after the primitive change and the unchanged `LVSR` hash fields are untested; the owner check of the logic edit is open (request #1463); parser locators only, so W2 is partly met; one author and no held-out case; originals, references and key are public. Fixture licence: <OWNER: licence for the fixtures in docs/research/poc/pair/fixtures/>."},
 {"line": 159,
- "old": "Lineage: `lineage.json` was refreshed in this change (see above).",
- "new": "Change 0324 adds lines to `method.json` after line 991, so anchors beyond it shift again. Lineage: `lineage.json` was refreshed by the 0245 bundle and regenerated by change 0324 (see above)."},
+ "old": "Lineage: `lineage.json` was refreshed in the 0245 change (see above) and is unchanged since.",
+ "new": "Change 0324 adds lines to `method.json` after line 1652, so anchors beyond it shift again. Lineage: `lineage.json` was refreshed by the 0245 bundle and regenerated by change 0324 (see above)."},
 {"line": 161,
  "old": "must still be frozen before any paired run.",
  "new": "must still be frozen before any paired run. Accepting WM3 and WM4 sets no quality threshold, accepts no native result (`pass-offline` is an offline verdict, not a writing pass) and leaves `benchmark_ready` false."},
@@ -235,16 +235,16 @@ Resulting records (from a run of this draft; counts: artifacts 829 to 838, linea
 {
 "replace": [
 ["this exception establishes no native/full-trial eligibility and waives none of their prerequisites.", "this exception establishes no native/full-trial eligibility and waives none of their prerequisites. WM3 and WM4 offline preparation may likewise use the parser locators (uid, tag, offset) of their pinned binary originals, under the same limits."],
-["WP1 and WP2 are eligible only for text preparation using their exact XML/byte locator;", "WP1 and WP2 are eligible only for text preparation using their exact XML/byte locator, and WM3 and WM4 only for offline preparation using their parser locators;"],
+["WP1 to WP5 are eligible only for text preparation using their exact XML/byte locator;", "WP1 to WP5 are eligible only for text preparation using their exact XML/byte locator; and WM3 and WM4 only for offline preparation using their parser locators;"],
 ["WB1 sources absent. Prepared inventory", "WB1 sources absent. WM3 and WM4 originals carry LVSR 26008000 (stored declaration only, benchmark/sources-vi-edit.json). Prepared inventory"],
-["\"rows\": 39, \"task_rows\": 6, \"task_product\": {\"tasks\": 6,", "\"rows\": 41, \"task_rows\": 8, \"task_product\": {\"tasks\": 8,"],
-["\"targets_per_task\": 1, \"product\": 6}", "\"targets_per_task\": 1, \"product\": 8}"],
-["\"covered_design_only\": 5,", "\"covered_design_only\": 7,"],
-["WB1 dependencies are absent and WP1 and WP2 dependency resolution is unexecuted.", "WB1 dependencies are absent and WP1, WP2, WM3 and WM4 dependency resolution is unexecuted."],
-["the WP1 and WP2 licence notices cover source text only.", "the WP1 and WP2 licence notices cover source text only; the WM3 and WM4 fixtures carry <OWNER: licence for the fixtures in docs/research/poc/pair/fixtures/>."],
-["WM1, WM2, WP1, WP2 and WM2 consumer versions are header declarations only;", "WM1, WM2, WM3, WM4, WP1, WP2 and WM2 consumer versions are header declarations only;"],
-["all six tasks lack", "all eight tasks lack"],
-["Only one lineage group (NI Actor Framework) is available; all four present originals share it, so no cross-lineage split or paired-lineage interval is possible.", "Four present originals share the NI Actor Framework group. The two owner-authored fixture groups share one author and one authoring record, so no independent evaluation lineage, cross-lineage split or paired-lineage interval is claimed."],
+["\"rows\": 42, \"task_rows\": 9, \"task_product\": {\"tasks\": 9,", "\"rows\": 44, \"task_rows\": 11, \"task_product\": {\"tasks\": 11,"],
+["\"targets_per_task\": 1, \"product\": 9}", "\"targets_per_task\": 1, \"product\": 11}"],
+["\"covered_design_only\": 8,", "\"covered_design_only\": 10,"],
+["WB1 dependencies are absent and WP1 to WP5 dependency resolution is unexecuted.", "WB1 dependencies are absent and WP1 to WP5, WM3 and WM4 dependency resolution is unexecuted."],
+["the WP1 to WP5 licence notices cover source text only.", "the WP1 to WP5 licence notices cover source text only; the WM3 and WM4 fixtures carry <OWNER: licence for the fixtures in docs/research/poc/pair/fixtures/>."],
+["WM1, WM2, WP1 to WP5 and WM2 consumer versions are header declarations only;", "WM1, WM2, WM3, WM4, WP1 to WP5 and WM2 consumer versions are header declarations only;"],
+["all nine tasks lack", "all eleven tasks lack"],
+["Only one lineage group (NI Actor Framework) is available; all five present originals share it, so no cross-lineage split or paired-lineage interval is possible.", "Five present originals share the NI Actor Framework group. The two owner-authored fixture groups share one author and one authoring record, so no independent evaluation lineage, cross-lineage split or paired-lineage interval is claimed."],
 ["separate evaluator-verifier approval.\"", "separate evaluator-verifier approval. WM3 and WM4 were added after review #984; no whole-method review covers them.\""]],
 "entries": [
 {
@@ -313,24 +313,25 @@ Resulting records (from a run of this draft; counts: artifacts 829 to 838, linea
 
 ```json readme
 {"replace": [
-["(WM1, WM2, WP1 and WP2 also carry a `header_declaration` or root `LVVersion` of `20008000`: a declaration only, never a native save version)", "(WM1, WM2, WP1 and WP2 also carry a `header_declaration` or root `LVVersion` of `20008000`, and WM3 and WM4 an `LVSR` word of `26008000`: a declaration only, never a native save version)"],
+["(WM1, WM2 and WP1 to WP5 also carry a `header_declaration` or root `LVVersion` of `20008000`: a declaration only, never a native save version)", "(WM1, WM2 and WP1 to WP5 also carry a `header_declaration` or root `LVVersion` of `20008000`, and WM3 and WM4 an `LVSR` word of `26008000`: a declaration only, never a native save version)"],
 ["Sixty-nine in-memory mutations", "Seventy in-memory mutations"],
 ["plus twenty-two coverage-record controls", "plus twenty-three coverage-record controls"],
 ["twelve reject a drifted `lineage_map`", "thirteen reject a drifted `lineage_map`"],
 ["a wrong group status, a dropped task entry)", "a wrong group status, a wrong additional-group status, a dropped task entry)"]],
-"append": "\n## VI-edit integration 0324 — public binary-edit preparation\n\nThe draft [vi-edit-draft-0321.md](vi-edit-draft-0321.md) and its [key](vi-edit-key-0321.json) (blind second derivation #1469) are integrated as tasks seven and eight, `WM3-vi-i32-constant` and `WM4-vi-primitive-replace`: an offline edit of one block-diagram constant and one primitive in two owner-authored `.vi` originals, checked by [vi_edit_check.py](vi_edit_check.py) with the wrong-answer controls of [vi_edit_controls.py](vi_edit_controls.py) (`python3 -B benchmark/writing/vi_edit_controls.py`, 87 results in [vi-edit-controls-0322.json](vi-edit-controls-0322.json)). The fixtures' source and lineage record is [sources-vi-edit.json](../sources-vi-edit.json), in the format of `sources.json`, which is unchanged. Development cases only: originals, references and key are public. Native load, Run, save version and re-save stay unexecuted or unverified; parser locators only partly meet W2; no whole-method review covers these two tasks.\n"}
+"append": "\n## VI-edit integration 0324 — public binary-edit preparation\n\nThe draft [vi-edit-draft-0321.md](vi-edit-draft-0321.md) and its [key](vi-edit-key-0321.json) (blind second derivation #1469) are integrated as tasks ten and eleven, `WM3-vi-i32-constant` and `WM4-vi-primitive-replace`: an offline edit of one block-diagram constant and one primitive in two owner-authored `.vi` originals, checked by [vi_edit_check.py](vi_edit_check.py) with the wrong-answer controls of [vi_edit_controls.py](vi_edit_controls.py) (`python3 -B benchmark/writing/vi_edit_controls.py`, 87 results in [vi-edit-controls-0322.json](vi-edit-controls-0322.json)). The fixtures' source and lineage record is [sources-vi-edit.json](../sources-vi-edit.json), in the format of `sources.json`, which is unchanged. Development cases only: originals, references and key are public. Native load, Run, save version and re-save stay unexecuted or unverified; parser locators only partly meet W2; no whole-method review covers these two tasks.\n"}
 ```
 
-`verify_method.py`: two more task ids, one more lineage group check, one more negative control (the `matrix-count-drift` value 40 stays wrong against 41).
+`verify_method.py`: two more task ids, one more lineage group check, one more negative control (the `matrix-count-drift` value 40 stays wrong against 44).
 
 ```diff verify
 --- a/benchmark/writing/verify_method.py
 +++ b/benchmark/writing/verify_method.py
-@@ -119,5 +119,6 @@
+@@ -119,6 +119,7 @@
      need([t["id"] for t in tasks] == ["WC1-create-vi", "WM1-diagram-not",
           "WM2-typedef-cluster", "WB1-source-rebuild", "WP1-project-build-text",
--         "WP2-library-version-text"], "task-inventory")
-+         "WP2-library-version-text", "WM3-vi-i32-constant",
+          "WP2-library-version-text", "WP3-project-item-add",
+-         "WP4-project-item-remove", "WP5-project-item-url"], "task-inventory")
++         "WP4-project-item-remove", "WP5-project-item-url", "WM3-vi-i32-constant",
 +         "WM4-vi-primitive-replace"], "task-inventory")
      all_ids = []
      for task in tasks:
@@ -385,7 +386,7 @@ In this order; a later file may hash an earlier one, never the reverse.
 | 5 | `tests/test_wp1_controls.py` | `PINS["benchmark/writing/method.json"]` |
 | 6 | `benchmark/protocol.md` | lines 139, 140, 141, 144, 147, 172, 174, 175 |
 | 7 | `benchmark/preparation.json` | entries for `protocol.md`, `method.json`, `README.md`, `verify_method.py`, `baseline-addendum.json`; new `milestones.tasks` entries for `vi-edit-draft-0321.md`, `vi-edit-key-0321.json`, `vi_edit_check.py`, `vi_edit_controls.py`, `vi-edit-controls-0322.json` |
-| 8 | `benchmark/writing/input-pins.json` | `protected_inputs_sha256` for `lineage.json`, `lineage.md`, `preparation-status.json`, `scripts/lineage.py`, `protocol.md`, `preparation.json` |
+| 8 | `benchmark/writing/input-pins.json` | `preparation_index_unique_pins` (79 to 85); `protected_inputs_sha256` for `lineage.json`, `lineage.md`, `preparation-status.json`, `scripts/lineage.py`, `protocol.md`, `preparation.json` |
 | 9 | `benchmark/writing/current-pins.json` | `current`: `method.json`, `README.md`, `verify_method.py`, `baseline-addendum.json`, `protocol.md`, `preparation.json`, `input-pins.json`, `lineage.json` moved from `frozen`, and new entries for the five VI-edit files and `src/lvagent/{rsrcread,heapread,heapwires,heapnames}.py`; new `frozen` entries: `sources-vi-edit.json`, the nine fixture `.vi`, `authoring.md`, `authoring-532.md`, `pins.json` |
 | 10 | `benchmark/writing/verification.json` | verifier record; nothing pins it |
 
@@ -579,6 +580,7 @@ for path, value in doc['protected_inputs_sha256'].items():
     if path in CHANGED:
         doc['protected_inputs_sha256'][path] = sha(path)
     assert doc['protected_inputs_sha256'][path] == sha(path), ('stale input pin', path)
+doc['preparation_index_unique_pins'] = len({e['path'] for rows in prep['milestones'].values() for e in rows})
 write(IN, sources.encoded(doc).decode())
 
 CUR = W + 'current-pins.json'
@@ -634,9 +636,9 @@ python3 -B benchmark/writing/vi_edit_controls.py
 python3 -B -m unittest discover -s tests
 ```
 
-Tried as written on a scratch clone with a test licence text (a review can do the same with any text): every check exited 0; 70 negative controls rejected, 87 checker controls with 0 differ, 1022 tests OK.
+Task #1609 corrected the `old` texts, counts, the `verify` diff and the line anchors of this draft to the tree with WP3 to WP5, then ran it as written on a scratch copy with a test licence text (a review can do the same with any text): every check exited 0; 70 negative controls rejected, 87 checker controls with 0 differ, 1313 tests OK. Those corrections are not reviewed.
 
-4. Follow-ups outside the apply task: the two `docs/research/0233-writing-product-spec.md` edits above; in `src/lvagent/{cli,family,xmltext,xmlread}.py` and `docs/product/cli.md`, add 458 to every `method.json` line anchor from 992 to 1102, including range ends and the bare `:1075` in `src/lvagent/cli.py:68` and `docs/product/cli.md:201`; no present anchor is higher (a role that may write those paths does it; no test detects a stale anchor).
+4. Follow-ups outside the apply task: the two `docs/research/0233-writing-product-spec.md` edits above; in `src/lvagent/{cli,family,xmltext,xmlread}.py` and `docs/product/cli.md`, whose `method.json` line anchors still use the numbering from before the 0339 change, add 1119 to every anchor from 1066 to 1071 and 1122 to every anchor from 1074 to 1100, including the bare `:1075` ones; anchors up to 890 do not move and no present anchor is above 1100 (a role that may write those paths does it; no test detects a stale anchor). An anchor already moved for 0339 (+661 from 1066 to 1071, +664 from 1074 to 1100) needs only 458 more.
 
 ## Owner blanks
 
