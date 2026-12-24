@@ -151,7 +151,7 @@ class T9AcceptedPins(unittest.TestCase):
 
     PINS = {
         "benchmark/writing/method.json":
-            "1b4b89f38e330c402e43e709e153763430d7572e656ad4464089bc996eef245d",
+            "fb07e917cd69464c189573d5d48c304ffa6fe8721bfb4d39293087b96607a687",
         "benchmark/writing/controls.json":
             "f477bcd1fbb836d0d9d65835cdccbdc53d499e4c675da6465618778229f7f82f",
         "benchmark/real-project-0107/original.lvproj": ORIGINAL_SHA256,

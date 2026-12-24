@@ -212,7 +212,10 @@ def main(argv):
     if len(argv) != 2 or argv[0] not in key['tasks']:
         print(__doc__.strip())
         return 2
-    result = check(key, original, argv[0], pathlib.Path(argv[1]).read_bytes())
+    try:
+        result = check(key, original, argv[0], pathlib.Path(argv[1]).read_bytes())
+    except RecursionError:
+        result = 'xml-depth'
     print(result)
     return 0 if result == 'pass' else 1
 

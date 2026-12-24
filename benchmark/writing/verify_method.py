@@ -118,7 +118,8 @@ def check_method(method):
     tasks = method["tasks"]
     need([t["id"] for t in tasks] == ["WC1-create-vi", "WM1-diagram-not",
          "WM2-typedef-cluster", "WB1-source-rebuild", "WP1-project-build-text",
-         "WP2-library-version-text"], "task-inventory")
+         "WP2-library-version-text", "WP3-project-item-add",
+         "WP4-project-item-remove", "WP5-project-item-url"], "task-inventory")
     all_ids = []
     for task in tasks:
         need(task["preconditions"] and task["request"] and task["expected_semantics"],

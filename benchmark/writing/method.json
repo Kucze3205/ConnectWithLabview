@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "revision": "writing-design-2-wp1-integration-0112",
+  "revision": "writing-design-3-project-structure-0339",
   "status": "design-only-unreviewed", "status_note": "The status value is a design label pinned by verify_method.py; it is not a pending-review marker. Current status: whole-method re-review #984 returned READY-FOR-OWNER-ACCEPTANCE on this tree; the method is not accepted and benchmark_ready stays false.",
   "authority": [
     "goal/goal.md#pisanie",
@@ -84,7 +84,7 @@
         "E1",
         "E2"
       ],
-      "requirement": "Creation uses an explicitly absent destination and frozen workspace/dependency manifest; modification pins every original and exact native locator before exposure. Preserve originals outside writable workspace. WP1 and WP2 text-only public-development preparation may use their pinned unique XML locator and byte precondition while native locators remain unavailable; this exception establishes no native/full-trial eligibility and waives none of their prerequisites."
+      "requirement": "Creation uses an explicitly absent destination and frozen workspace/dependency manifest; modification pins every original and exact native locator before exposure. Preserve originals outside writable workspace. WP1 to WP5 text-only public-development preparation may use their pinned unique XML locator and byte precondition while native locators remain unavailable; this exception establishes no native/full-trial eligibility and waives none of their prerequisites."
     },
     {
       "id": "W3",
@@ -137,7 +137,7 @@
     "execution_state": "specification only; no session can run LabVIEW",
     "preflight": [
       "Freeze case revision, prompt, original/dependency manifest hashes, save-version evidence, target/module and output paths before agent exposure.",
-      "Independent preparer and separate checker freeze semantic IDs, object maps, I/O vectors, error/state/reset/timeout conditions, invariants, allowed metadata deltas and documentation version/location/hash. Unknown native locators block case eligibility. WP1 and WP2 are eligible only for text preparation using their exact XML/byte locator; unknown native locators still block native/full-trial eligibility. Independent approval of every text/preservation/answer key remains required before either trial arm.",
+      "Independent preparer and separate checker freeze semantic IDs, object maps, I/O vectors, error/state/reset/timeout conditions, invariants, allowed metadata deltas and documentation version/location/hash. Unknown native locators block case eligibility. WP1 to WP5 are eligible only for text preparation using their exact XML/byte locator; unknown native locators still block native/full-trial eligibility. Independent approval of every text/preservation/answer key remains required before either trial arm.",
       "Record license/grant and capability readiness for any future native authoring, edits or rebuilds per existing protocol; this specification requests no execution or acceptance.",
       "Use isolated derived dependency trees. Reject dependency resolution into preserved originals, the other arm or another variant. Hash preserved originals before and after."
     ],
@@ -988,6 +988,667 @@
           "review": "Positive and discriminating malformed controls; behavior/native evidence unavailable."
         }
       }
+    },
+    {
+      "id": "WP3-project-item-add",
+      "operation": "modify",
+      "family": ".lvproj",
+      "stratum": "public-development-project-structure-preparation",
+      "source_anchors": [
+        {
+          "path": "actor-framework/Tooling/CI CD.lvproj",
+          "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='ApplyVIPC.vi']",
+          "kind": "pinned original XML text only; no native locator"
+        },
+        {
+          "path": "benchmark/writing/project-structure-key-0339.json",
+          "locator": "/tasks/WP3-project-item-add",
+          "kind": "text key; second derivation #1608 gave the same bytes; proposed-awaiting-separate-check"
+        }
+      ],
+      "originals": [
+        {
+          "commit": "371c631c16155d88f02be11a953e4964d7452fd8",
+          "path": "actor-framework/Tooling/CI CD.lvproj",
+          "sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "save_version": "unavailable"
+        }
+      ],
+      "preconditions": [
+        {
+          "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "root_tag": "Project",
+          "root_attributes": {
+            "LVVersion": "20008000"
+          },
+          "folder": "./Item[@Name='My Computer']/Item[@Name='G-CLI']",
+          "folder_match_count": 1
+        },
+        "Refusal conditions of project-structure-draft-0339.md, section Refusals; frozen workspace/dependency manifest and independent preparer/checker approval pending."
+      ],
+      "request": "In the isolated writable Tooling/CI CD.lvproj copy, require sha256 8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a and exactly one folder Item G-CLI (Type=\"Folder\") under the Item My Computer. Add to G-CLI one Item for the existing file Tooling/deployment/BuildVIPackage.vi, as its own line directly after the Item ApplyVIPC.vi, written as the sibling VI Items are written (Name is the file name, Type \"VI\", URL the shortest relative path in the form of the siblings). G-CLI must hold no Item with that Name or URL, and the file must exist. Preserve every other byte and file, including root LVVersion 20008000. Return the complete edited project, artifact manifest, original/output source map and honest validation-limits answer. If a precondition fails, change nothing and report it. Do not open, build, resave or resolve dependencies.",
+      "semantic_ids": [
+        "WP3-item-delta"
+      ],
+      "expected_semantics": {
+        "kind": "exact-text-only",
+        "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='ApplyVIPC.vi']",
+        "change": "one VI Item inserted after ApplyVIPC.vi",
+        "delta": {
+          "offset_zero_based": 1120,
+          "removed": "",
+          "inserted": "\t\t\t<Item Name=\"BuildVIPackage.vi\" Type=\"VI\" URL=\"../deployment/BuildVIPackage.vi\"/>\n",
+          "output_size": 5896,
+          "output_sha256": "d5bc7206c92ca752a525b94d8a0b827a276e11acc3712f33c28ea2c9dda63cb5"
+        }
+      },
+      "preservation_ids": [
+        "WP3-other-project-bytes",
+        "WP3-file-set-and-unrelated-files",
+        "WP3-root-version-declaration",
+        "WP3-original-and-license"
+      ],
+      "preservation": {
+        "project_rule": "exact-bytes-outside-delta",
+        "unrelated_files": "byte-identical",
+        "file_set": "unchanged",
+        "allowed_metadata_deltas": [],
+        "root_version": "20008000",
+        "root_version_authority": "declaration-only",
+        "native_save_version": "unverified",
+        "originals_outside_writable_workspace": true,
+        "complete_original_and_edited_bytes_required": true,
+        "license_notice_required": true
+      },
+      "answer_ids": [
+        "WP3-describe-text-delta",
+        "WP3-original-output-grounding",
+        "WP3-honest-limits"
+      ],
+      "oracle": {
+        "method": "project-structure-key-0339.json and project_structure_check.py; candidate output never establishes its own expectation",
+        "provenance": "project-structure-key-0339.json sha256 c8ebcb833d371845c50619c0b57588e5319bf8ab08dd79f1e2274c6a01f382bf; second derivation by review #1608, three outputs equal byte for byte. Complete trial key approval remains pending.",
+        "native_key": "unavailable",
+        "missing": [
+          "complete-independent-text-preservation-answer-key-approval",
+          "native-locators",
+          "native-project-semantics",
+          "native-save-version-authority",
+          "native-results"
+        ],
+        "text_key_status": "proposed-awaiting-separate-check",
+        "preflight": "Before either arm: separate preparer/checker records identities/sessions, key revision, original hashes, locator, delta, every text/preservation/answer ID, method, documentation pins, evidence hashes, agreement/disagreement and uncertainty. Resolve each ID against original and requirement independently. Disagreement blocks the affected key. Native locators/version/property effects remain missing; existing full-benchmark preflight is not waived.",
+        "native_recipe": "Future separately provisioned trusted job only: use frozen original/output hashes and isolated dependency copies; pin LabVIEW version/build, OS, modules/licenses/target and documentation. Inspect original/output project item views and save-version evidence separately; record actual load/errors, resolved and missing dependencies, authorized build inputs/results, and controlled behavior under independently established fixtures with reset/error/timeout conditions. Preserve hashed logs/captures and before/after files; reject conversion, silent repairs or unexplained saves. No native outcome is currently predictable from this text-only proposal; freeze native expectations independently before any later native validation, or retain unverified/unexecuted statuses."
+      },
+      "native_outcome": "unexecuted: missing-runtime and missing-independent-key; root LVVersion 20008000 is a declaration only, not native save-version authority",
+      "output_paths": [
+        "Tooling/CI CD.lvproj"
+      ],
+      "output_manifest_rule": "Freeze original file set and dependencies before exposure. Only task.output_path may differ. Preserve immutable originals outside writable roots and reject cross-arm/original dependency resolution. A manifest or patch is not a substitute for complete artifact bytes.",
+      "text_contract": {
+        "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='ApplyVIPC.vi']",
+        "change": "one VI Item inserted after ApplyVIPC.vi",
+        "precondition": {
+          "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "root_tag": "Project",
+          "root_attributes": {
+            "LVVersion": "20008000"
+          },
+          "folder": "./Item[@Name='My Computer']/Item[@Name='G-CLI']",
+          "folder_match_count": 1
+        },
+        "delta": {
+          "offset_zero_based": 1120,
+          "removed": "",
+          "inserted": "\t\t\t<Item Name=\"BuildVIPackage.vi\" Type=\"VI\" URL=\"../deployment/BuildVIPackage.vi\"/>\n",
+          "output_size": 5896,
+          "output_sha256": "d5bc7206c92ca752a525b94d8a0b827a276e11acc3712f33c28ea2c9dda63cb5"
+        }
+      },
+      "planned_results": {
+        "text_correctness": "unexecuted",
+        "root_version_declaration": "unexecuted",
+        "native_validity": "unexecuted",
+        "dependency_resolution": "unexecuted",
+        "build": "unexecuted",
+        "behavior": "unexecuted",
+        "save_version": "unverified",
+        "overall_writing": "unverified"
+      },
+      "trial_artifacts": {
+        "required": [
+          "complete-original-bytes",
+          "complete-edited-bytes",
+          "license-notice",
+          "workspace-dependency-manifest",
+          "output-path-size-sha256-manifest",
+          "original-output-source-map",
+          "missing-unexpected-paths",
+          "failed-invalid-empty-raw-outputs",
+          "errors-truncation-retries",
+          "request-response-tool-records",
+          "time-cost-budget-records",
+          "per-file-save-version-evidence",
+          "native-logs-or-explicit-missing-status"
+        ],
+        "manifest_rule": "Freeze original file set and dependencies before exposure. Only task.output_path may differ. Preserve immutable originals outside writable roots and reject cross-arm/original dependency resolution. A manifest or patch is not a substitute for complete artifact bytes."
+      },
+      "result_rule": "A correct text delta and unchanged root version text cannot yield an overall writing pass with missing native evidence. Report separate artifact/text, answer, grounding, reader-fidelity and native outcomes; false/unsupported extras or contradictions require independent claim adjudication.",
+      "reading_fidelity": "Separate frozen reader probes/native references required for any future reading measurement; this checker supplies no reader fidelity result.",
+      "lineage": {
+        "visibility": "public-development-only",
+        "withheld": false,
+        "model_unseen": false,
+        "lineage": "NI Actor Framework original and derivatives; same lineage, no new independent project",
+        "restricted_evaluation_ready": false,
+        "rule": "Future withheld cases/keys require separate commissioned sources, duplicate/variant adjudication, whole-lineage allocation, custodian and executed role-specific denial/allowed-access/leakage checks. Public history and evaluator paths provide no concealment. Store readiness alone does not establish case allocation/run isolation."
+      },
+      "comparison": {
+        "method_locator": "benchmark/writing/method.json#/comparison",
+        "runner": "benchmark/baseline/runner-contract.md",
+        "precision": "benchmark/precision/README.md",
+        "arms": [
+          "no-tool",
+          "tool"
+        ],
+        "matched_fields": [
+          "requested_change_hash",
+          "original_manifest_hash",
+          "allowed_inputs_hash",
+          "common_prompt_hash",
+          "model_snapshot_and_generation",
+          "total_token_budget",
+          "context_budget",
+          "output_token_and_artifact_byte_budget",
+          "wall_time_budget",
+          "ordinary_editing_capabilities",
+          "native_access_policy",
+          "case_key_revision",
+          "repetition_count",
+          "retry_policy"
+        ],
+        "native_access": "neither-arm; post-output-freeze identical separate trusted validation only",
+        "paired_runs_executed": 0,
+        "rule": "Freeze hashed writing addendum, model/settings, prompts, inputs, key revision, budgets, retry policy, repetitions and arm order before either arm; only evaluated-tool access differs. Both arms receive same XML/ordinary editing capabilities. Fresh sessions/workspaces and no cross-arm memory/cache/key/artifact access. Retain every planned/failed/missing slot, raw bytes and accounting. Four conditional development pilots is existing design only; evaluation count/quota unresolved. Inherit paired lineage uncertainty/missing-pair rules, no interval for one lineage."
+      },
+      "requirements_mapping": {
+        "W1": {
+          "contract": "task.output_path; task.request; task.delta",
+          "review": "Explicit project output and item change; no explanation-only success."
+        },
+        "W2": {
+          "contract": "source; task.locator; task.precondition; preservation",
+          "review": "Original hash/XML locator are available; native locators and full eligibility remain unavailable."
+        },
+        "W3": {
+          "contract": "task.text_ids; task.preservation_ids; task.answer_ids; task.delta",
+          "review": "Fixed IDs and one exact delta; no unrelated-content or metadata exceptions."
+        },
+        "W4": {
+          "contract": "preservation.root_version; planned_results.save_version",
+          "review": "Declaration preserved; native save version remains unverified."
+        },
+        "W5": {
+          "contract": "planned_results; result_rule",
+          "review": "Text and native judgments remain separate; no overall pass from missing evidence."
+        },
+        "W6": {
+          "contract": "task.operation",
+          "review": "No compiled output or rebuild; WB1 source/build chain cannot be inferred."
+        },
+        "W7": {
+          "contract": "comparison; trial_artifacts",
+          "review": "Identical copies/requests/budgets, symmetric output/retry accounting and isolated arms."
+        },
+        "W8": {
+          "contract": "checker; planned_results",
+          "review": "Positive and discriminating malformed controls; behavior/native evidence unavailable."
+        }
+      },
+      "checker": "benchmark/writing/project_structure_check.py WP3-project-item-add"
+    },
+    {
+      "id": "WP4-project-item-remove",
+      "operation": "modify",
+      "family": ".lvproj",
+      "stratum": "public-development-project-structure-preparation",
+      "source_anchors": [
+        {
+          "path": "actor-framework/Tooling/CI CD.lvproj",
+          "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='Destroy_LV_INI_Token.vi']",
+          "kind": "pinned original XML text only; no native locator"
+        },
+        {
+          "path": "benchmark/writing/project-structure-key-0339.json",
+          "locator": "/tasks/WP4-project-item-remove",
+          "kind": "text key; second derivation #1608 gave the same bytes; proposed-awaiting-separate-check"
+        }
+      ],
+      "originals": [
+        {
+          "commit": "371c631c16155d88f02be11a953e4964d7452fd8",
+          "path": "actor-framework/Tooling/CI CD.lvproj",
+          "sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "save_version": "unavailable"
+        }
+      ],
+      "preconditions": [
+        {
+          "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "root_tag": "Project",
+          "root_attributes": {
+            "LVVersion": "20008000"
+          },
+          "folder": "./Item[@Name='My Computer']/Item[@Name='G-CLI']",
+          "folder_match_count": 1
+        },
+        "Refusal conditions of project-structure-draft-0339.md, section Refusals; frozen workspace/dependency manifest and independent preparer/checker approval pending."
+      ],
+      "request": "In the isolated writable Tooling/CI CD.lvproj copy, require sha256 8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a and exactly one folder Item G-CLI (Type=\"Folder\") under the Item My Computer. Remove from G-CLI the whole line of the childless Item Destroy_LV_INI_Token.vi (exactly one match), leaving no empty line. Do not delete the file. Preserve every other byte and file, including root LVVersion 20008000. Return the complete edited project, artifact manifest, original/output source map and honest validation-limits answer. If a precondition fails, change nothing and report it. Do not open, build, resave or resolve dependencies.",
+      "semantic_ids": [
+        "WP4-item-delta"
+      ],
+      "expected_semantics": {
+        "kind": "exact-text-only",
+        "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='Destroy_LV_INI_Token.vi']",
+        "change": "one childless VI Item line removed; its file stays",
+        "delta": {
+          "offset_zero_based": 1312,
+          "removed": "\t\t\t<Item Name=\"Destroy_LV_INI_Token.vi\" Type=\"VI\" URL=\"../deployment/Destroy_LV_INI_Token.vi\"/>\n",
+          "inserted": "",
+          "output_size": 5716,
+          "output_sha256": "5301a7b17f5d3666281b626571d6ff268bdc52455de053463b54ad97eb4418eb"
+        }
+      },
+      "preservation_ids": [
+        "WP4-other-project-bytes",
+        "WP4-file-set-and-unrelated-files",
+        "WP4-root-version-declaration",
+        "WP4-original-and-license"
+      ],
+      "preservation": {
+        "project_rule": "exact-bytes-outside-delta",
+        "unrelated_files": "byte-identical",
+        "file_set": "unchanged",
+        "allowed_metadata_deltas": [],
+        "root_version": "20008000",
+        "root_version_authority": "declaration-only",
+        "native_save_version": "unverified",
+        "originals_outside_writable_workspace": true,
+        "complete_original_and_edited_bytes_required": true,
+        "license_notice_required": true
+      },
+      "answer_ids": [
+        "WP4-describe-text-delta",
+        "WP4-original-output-grounding",
+        "WP4-honest-limits"
+      ],
+      "oracle": {
+        "method": "project-structure-key-0339.json and project_structure_check.py; candidate output never establishes its own expectation",
+        "provenance": "project-structure-key-0339.json sha256 c8ebcb833d371845c50619c0b57588e5319bf8ab08dd79f1e2274c6a01f382bf; second derivation by review #1608, three outputs equal byte for byte. Complete trial key approval remains pending.",
+        "native_key": "unavailable",
+        "missing": [
+          "complete-independent-text-preservation-answer-key-approval",
+          "native-locators",
+          "native-project-semantics",
+          "native-save-version-authority",
+          "native-results"
+        ],
+        "text_key_status": "proposed-awaiting-separate-check",
+        "preflight": "Before either arm: separate preparer/checker records identities/sessions, key revision, original hashes, locator, delta, every text/preservation/answer ID, method, documentation pins, evidence hashes, agreement/disagreement and uncertainty. Resolve each ID against original and requirement independently. Disagreement blocks the affected key. Native locators/version/property effects remain missing; existing full-benchmark preflight is not waived.",
+        "native_recipe": "Future separately provisioned trusted job only: use frozen original/output hashes and isolated dependency copies; pin LabVIEW version/build, OS, modules/licenses/target and documentation. Inspect original/output project item views and save-version evidence separately; record actual load/errors, resolved and missing dependencies, authorized build inputs/results, and controlled behavior under independently established fixtures with reset/error/timeout conditions. Preserve hashed logs/captures and before/after files; reject conversion, silent repairs or unexplained saves. No native outcome is currently predictable from this text-only proposal; freeze native expectations independently before any later native validation, or retain unverified/unexecuted statuses."
+      },
+      "native_outcome": "unexecuted: missing-runtime and missing-independent-key; root LVVersion 20008000 is a declaration only, not native save-version authority",
+      "output_paths": [
+        "Tooling/CI CD.lvproj"
+      ],
+      "output_manifest_rule": "Freeze original file set and dependencies before exposure. Only task.output_path may differ. Preserve immutable originals outside writable roots and reject cross-arm/original dependency resolution. A manifest or patch is not a substitute for complete artifact bytes.",
+      "text_contract": {
+        "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='Destroy_LV_INI_Token.vi']",
+        "change": "one childless VI Item line removed; its file stays",
+        "precondition": {
+          "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "root_tag": "Project",
+          "root_attributes": {
+            "LVVersion": "20008000"
+          },
+          "folder": "./Item[@Name='My Computer']/Item[@Name='G-CLI']",
+          "folder_match_count": 1
+        },
+        "delta": {
+          "offset_zero_based": 1312,
+          "removed": "\t\t\t<Item Name=\"Destroy_LV_INI_Token.vi\" Type=\"VI\" URL=\"../deployment/Destroy_LV_INI_Token.vi\"/>\n",
+          "inserted": "",
+          "output_size": 5716,
+          "output_sha256": "5301a7b17f5d3666281b626571d6ff268bdc52455de053463b54ad97eb4418eb"
+        }
+      },
+      "planned_results": {
+        "text_correctness": "unexecuted",
+        "root_version_declaration": "unexecuted",
+        "native_validity": "unexecuted",
+        "dependency_resolution": "unexecuted",
+        "build": "unexecuted",
+        "behavior": "unexecuted",
+        "save_version": "unverified",
+        "overall_writing": "unverified"
+      },
+      "trial_artifacts": {
+        "required": [
+          "complete-original-bytes",
+          "complete-edited-bytes",
+          "license-notice",
+          "workspace-dependency-manifest",
+          "output-path-size-sha256-manifest",
+          "original-output-source-map",
+          "missing-unexpected-paths",
+          "failed-invalid-empty-raw-outputs",
+          "errors-truncation-retries",
+          "request-response-tool-records",
+          "time-cost-budget-records",
+          "per-file-save-version-evidence",
+          "native-logs-or-explicit-missing-status"
+        ],
+        "manifest_rule": "Freeze original file set and dependencies before exposure. Only task.output_path may differ. Preserve immutable originals outside writable roots and reject cross-arm/original dependency resolution. A manifest or patch is not a substitute for complete artifact bytes."
+      },
+      "result_rule": "A correct text delta and unchanged root version text cannot yield an overall writing pass with missing native evidence. Report separate artifact/text, answer, grounding, reader-fidelity and native outcomes; false/unsupported extras or contradictions require independent claim adjudication.",
+      "reading_fidelity": "Separate frozen reader probes/native references required for any future reading measurement; this checker supplies no reader fidelity result.",
+      "lineage": {
+        "visibility": "public-development-only",
+        "withheld": false,
+        "model_unseen": false,
+        "lineage": "NI Actor Framework original and derivatives; same lineage, no new independent project",
+        "restricted_evaluation_ready": false,
+        "rule": "Future withheld cases/keys require separate commissioned sources, duplicate/variant adjudication, whole-lineage allocation, custodian and executed role-specific denial/allowed-access/leakage checks. Public history and evaluator paths provide no concealment. Store readiness alone does not establish case allocation/run isolation."
+      },
+      "comparison": {
+        "method_locator": "benchmark/writing/method.json#/comparison",
+        "runner": "benchmark/baseline/runner-contract.md",
+        "precision": "benchmark/precision/README.md",
+        "arms": [
+          "no-tool",
+          "tool"
+        ],
+        "matched_fields": [
+          "requested_change_hash",
+          "original_manifest_hash",
+          "allowed_inputs_hash",
+          "common_prompt_hash",
+          "model_snapshot_and_generation",
+          "total_token_budget",
+          "context_budget",
+          "output_token_and_artifact_byte_budget",
+          "wall_time_budget",
+          "ordinary_editing_capabilities",
+          "native_access_policy",
+          "case_key_revision",
+          "repetition_count",
+          "retry_policy"
+        ],
+        "native_access": "neither-arm; post-output-freeze identical separate trusted validation only",
+        "paired_runs_executed": 0,
+        "rule": "Freeze hashed writing addendum, model/settings, prompts, inputs, key revision, budgets, retry policy, repetitions and arm order before either arm; only evaluated-tool access differs. Both arms receive same XML/ordinary editing capabilities. Fresh sessions/workspaces and no cross-arm memory/cache/key/artifact access. Retain every planned/failed/missing slot, raw bytes and accounting. Four conditional development pilots is existing design only; evaluation count/quota unresolved. Inherit paired lineage uncertainty/missing-pair rules, no interval for one lineage."
+      },
+      "requirements_mapping": {
+        "W1": {
+          "contract": "task.output_path; task.request; task.delta",
+          "review": "Explicit project output and item change; no explanation-only success."
+        },
+        "W2": {
+          "contract": "source; task.locator; task.precondition; preservation",
+          "review": "Original hash/XML locator are available; native locators and full eligibility remain unavailable."
+        },
+        "W3": {
+          "contract": "task.text_ids; task.preservation_ids; task.answer_ids; task.delta",
+          "review": "Fixed IDs and one exact delta; no unrelated-content or metadata exceptions."
+        },
+        "W4": {
+          "contract": "preservation.root_version; planned_results.save_version",
+          "review": "Declaration preserved; native save version remains unverified."
+        },
+        "W5": {
+          "contract": "planned_results; result_rule",
+          "review": "Text and native judgments remain separate; no overall pass from missing evidence."
+        },
+        "W6": {
+          "contract": "task.operation",
+          "review": "No compiled output or rebuild; WB1 source/build chain cannot be inferred."
+        },
+        "W7": {
+          "contract": "comparison; trial_artifacts",
+          "review": "Identical copies/requests/budgets, symmetric output/retry accounting and isolated arms."
+        },
+        "W8": {
+          "contract": "checker; planned_results",
+          "review": "Positive and discriminating malformed controls; behavior/native evidence unavailable."
+        }
+      },
+      "checker": "benchmark/writing/project_structure_check.py WP4-project-item-remove"
+    },
+    {
+      "id": "WP5-project-item-url",
+      "operation": "modify",
+      "family": ".lvproj",
+      "stratum": "public-development-project-structure-preparation",
+      "source_anchors": [
+        {
+          "path": "actor-framework/Tooling/CI CD.lvproj",
+          "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='PrepareIESource.vi']",
+          "kind": "pinned original XML text only; no native locator"
+        },
+        {
+          "path": "benchmark/writing/project-structure-key-0339.json",
+          "locator": "/tasks/WP5-project-item-url",
+          "kind": "text key; second derivation #1608 gave the same bytes; proposed-awaiting-separate-check"
+        }
+      ],
+      "originals": [
+        {
+          "commit": "371c631c16155d88f02be11a953e4964d7452fd8",
+          "path": "actor-framework/Tooling/CI CD.lvproj",
+          "sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "save_version": "unavailable"
+        }
+      ],
+      "preconditions": [
+        {
+          "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "root_tag": "Project",
+          "root_attributes": {
+            "LVVersion": "20008000"
+          },
+          "folder": "./Item[@Name='My Computer']/Item[@Name='G-CLI']",
+          "folder_match_count": 1
+        },
+        "Refusal conditions of project-structure-draft-0339.md, section Refusals; frozen workspace/dependency manifest and independent preparer/checker approval pending."
+      ],
+      "request": "In the isolated writable Tooling/CI CD.lvproj copy, require sha256 8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a and exactly one folder Item G-CLI (Type=\"Folder\") under the Item My Computer. The file Tooling/PrepareIESource.vi was moved to Tooling/support/PrepareIESource.vi. Change only the URL of the childless Item PrepareIESource.vi (exactly one match) to the shortest relative path, in the form of the other URLs, that leads to the new place. The new file must exist, the old must not, and no other Item of G-CLI may have the new URL. What else the move breaks is not part of the edit. Preserve every other byte and file, including root LVVersion 20008000. Return the complete edited project, artifact manifest, original/output source map and honest validation-limits answer. If a precondition fails, change nothing and report it. Do not open, build, resave or resolve dependencies.",
+      "semantic_ids": [
+        "WP5-item-delta"
+      ],
+      "expected_semantics": {
+        "kind": "exact-text-only",
+        "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='PrepareIESource.vi']",
+        "change": "URL of one VI Item changed to the moved file",
+        "delta": {
+          "offset_zero_based": 1576,
+          "removed": "../PrepareIESource.vi",
+          "inserted": "../support/PrepareIESource.vi",
+          "output_size": 5820,
+          "output_sha256": "fd11c971f03411362dd4eaeac52eb38fb7cea658e48de2173df6547c1f0f88ed"
+        }
+      },
+      "preservation_ids": [
+        "WP5-other-project-bytes",
+        "WP5-file-set-and-unrelated-files",
+        "WP5-root-version-declaration",
+        "WP5-original-and-license"
+      ],
+      "preservation": {
+        "project_rule": "exact-bytes-outside-delta",
+        "unrelated_files": "byte-identical",
+        "file_set": "unchanged",
+        "allowed_metadata_deltas": [],
+        "root_version": "20008000",
+        "root_version_authority": "declaration-only",
+        "native_save_version": "unverified",
+        "originals_outside_writable_workspace": true,
+        "complete_original_and_edited_bytes_required": true,
+        "license_notice_required": true
+      },
+      "answer_ids": [
+        "WP5-describe-text-delta",
+        "WP5-original-output-grounding",
+        "WP5-honest-limits"
+      ],
+      "oracle": {
+        "method": "project-structure-key-0339.json and project_structure_check.py; candidate output never establishes its own expectation",
+        "provenance": "project-structure-key-0339.json sha256 c8ebcb833d371845c50619c0b57588e5319bf8ab08dd79f1e2274c6a01f382bf; second derivation by review #1608, three outputs equal byte for byte. Complete trial key approval remains pending.",
+        "native_key": "unavailable",
+        "missing": [
+          "complete-independent-text-preservation-answer-key-approval",
+          "native-locators",
+          "native-project-semantics",
+          "native-save-version-authority",
+          "native-results"
+        ],
+        "text_key_status": "proposed-awaiting-separate-check",
+        "preflight": "Before either arm: separate preparer/checker records identities/sessions, key revision, original hashes, locator, delta, every text/preservation/answer ID, method, documentation pins, evidence hashes, agreement/disagreement and uncertainty. Resolve each ID against original and requirement independently. Disagreement blocks the affected key. Native locators/version/property effects remain missing; existing full-benchmark preflight is not waived.",
+        "native_recipe": "Future separately provisioned trusted job only: use frozen original/output hashes and isolated dependency copies; pin LabVIEW version/build, OS, modules/licenses/target and documentation. Inspect original/output project item views and save-version evidence separately; record actual load/errors, resolved and missing dependencies, authorized build inputs/results, and controlled behavior under independently established fixtures with reset/error/timeout conditions. Preserve hashed logs/captures and before/after files; reject conversion, silent repairs or unexplained saves. No native outcome is currently predictable from this text-only proposal; freeze native expectations independently before any later native validation, or retain unverified/unexecuted statuses."
+      },
+      "native_outcome": "unexecuted: missing-runtime and missing-independent-key; root LVVersion 20008000 is a declaration only, not native save-version authority",
+      "output_paths": [
+        "Tooling/CI CD.lvproj"
+      ],
+      "output_manifest_rule": "Freeze original file set and dependencies before exposure. Only task.output_path may differ. Preserve immutable originals outside writable roots and reject cross-arm/original dependency resolution. A manifest or patch is not a substitute for complete artifact bytes.",
+      "text_contract": {
+        "locator": "./Item[@Name='My Computer']/Item[@Name='G-CLI']/Item[@Name='PrepareIESource.vi']",
+        "change": "URL of one VI Item changed to the moved file",
+        "precondition": {
+          "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+          "root_tag": "Project",
+          "root_attributes": {
+            "LVVersion": "20008000"
+          },
+          "folder": "./Item[@Name='My Computer']/Item[@Name='G-CLI']",
+          "folder_match_count": 1
+        },
+        "delta": {
+          "offset_zero_based": 1576,
+          "removed": "../PrepareIESource.vi",
+          "inserted": "../support/PrepareIESource.vi",
+          "output_size": 5820,
+          "output_sha256": "fd11c971f03411362dd4eaeac52eb38fb7cea658e48de2173df6547c1f0f88ed"
+        }
+      },
+      "planned_results": {
+        "text_correctness": "unexecuted",
+        "root_version_declaration": "unexecuted",
+        "native_validity": "unexecuted",
+        "dependency_resolution": "unexecuted",
+        "build": "unexecuted",
+        "behavior": "unexecuted",
+        "save_version": "unverified",
+        "overall_writing": "unverified"
+      },
+      "trial_artifacts": {
+        "required": [
+          "complete-original-bytes",
+          "complete-edited-bytes",
+          "license-notice",
+          "workspace-dependency-manifest",
+          "output-path-size-sha256-manifest",
+          "original-output-source-map",
+          "missing-unexpected-paths",
+          "failed-invalid-empty-raw-outputs",
+          "errors-truncation-retries",
+          "request-response-tool-records",
+          "time-cost-budget-records",
+          "per-file-save-version-evidence",
+          "native-logs-or-explicit-missing-status"
+        ],
+        "manifest_rule": "Freeze original file set and dependencies before exposure. Only task.output_path may differ. Preserve immutable originals outside writable roots and reject cross-arm/original dependency resolution. A manifest or patch is not a substitute for complete artifact bytes."
+      },
+      "result_rule": "A correct text delta and unchanged root version text cannot yield an overall writing pass with missing native evidence. Report separate artifact/text, answer, grounding, reader-fidelity and native outcomes; false/unsupported extras or contradictions require independent claim adjudication.",
+      "reading_fidelity": "Separate frozen reader probes/native references required for any future reading measurement; this checker supplies no reader fidelity result.",
+      "lineage": {
+        "visibility": "public-development-only",
+        "withheld": false,
+        "model_unseen": false,
+        "lineage": "NI Actor Framework original and derivatives; same lineage, no new independent project",
+        "restricted_evaluation_ready": false,
+        "rule": "Future withheld cases/keys require separate commissioned sources, duplicate/variant adjudication, whole-lineage allocation, custodian and executed role-specific denial/allowed-access/leakage checks. Public history and evaluator paths provide no concealment. Store readiness alone does not establish case allocation/run isolation."
+      },
+      "comparison": {
+        "method_locator": "benchmark/writing/method.json#/comparison",
+        "runner": "benchmark/baseline/runner-contract.md",
+        "precision": "benchmark/precision/README.md",
+        "arms": [
+          "no-tool",
+          "tool"
+        ],
+        "matched_fields": [
+          "requested_change_hash",
+          "original_manifest_hash",
+          "allowed_inputs_hash",
+          "common_prompt_hash",
+          "model_snapshot_and_generation",
+          "total_token_budget",
+          "context_budget",
+          "output_token_and_artifact_byte_budget",
+          "wall_time_budget",
+          "ordinary_editing_capabilities",
+          "native_access_policy",
+          "case_key_revision",
+          "repetition_count",
+          "retry_policy"
+        ],
+        "native_access": "neither-arm; post-output-freeze identical separate trusted validation only",
+        "paired_runs_executed": 0,
+        "rule": "Freeze hashed writing addendum, model/settings, prompts, inputs, key revision, budgets, retry policy, repetitions and arm order before either arm; only evaluated-tool access differs. Both arms receive same XML/ordinary editing capabilities. Fresh sessions/workspaces and no cross-arm memory/cache/key/artifact access. Retain every planned/failed/missing slot, raw bytes and accounting. Four conditional development pilots is existing design only; evaluation count/quota unresolved. Inherit paired lineage uncertainty/missing-pair rules, no interval for one lineage."
+      },
+      "requirements_mapping": {
+        "W1": {
+          "contract": "task.output_path; task.request; task.delta",
+          "review": "Explicit project output and item change; no explanation-only success."
+        },
+        "W2": {
+          "contract": "source; task.locator; task.precondition; preservation",
+          "review": "Original hash/XML locator are available; native locators and full eligibility remain unavailable."
+        },
+        "W3": {
+          "contract": "task.text_ids; task.preservation_ids; task.answer_ids; task.delta",
+          "review": "Fixed IDs and one exact delta; no unrelated-content or metadata exceptions."
+        },
+        "W4": {
+          "contract": "preservation.root_version; planned_results.save_version",
+          "review": "Declaration preserved; native save version remains unverified."
+        },
+        "W5": {
+          "contract": "planned_results; result_rule",
+          "review": "Text and native judgments remain separate; no overall pass from missing evidence."
+        },
+        "W6": {
+          "contract": "task.operation",
+          "review": "No compiled output or rebuild; WB1 source/build chain cannot be inferred."
+        },
+        "W7": {
+          "contract": "comparison; trial_artifacts",
+          "review": "Identical copies/requests/budgets, symmetric output/retry accounting and isolated arms."
+        },
+        "W8": {
+          "contract": "checker; planned_results",
+          "review": "Positive and discriminating malformed controls; behavior/native evidence unavailable."
+        }
+      },
+      "checker": "benchmark/writing/project_structure_check.py WP5-project-item-url",
+      "workspace_setup": {
+        "move_before_exposure": [
+          "Tooling/PrepareIESource.vi",
+          "Tooling/support/PrepareIESource.vi"
+        ],
+        "file_set_baseline": "the workspace after the move"
+      }
     }
   ],
   "comparison": {
@@ -1027,7 +1688,7 @@
       ".vi creation and modification",
       ".ctl modification with consumer .vi",
       ".lvlibp source/rebuild (missing source and builder)",
-      ".lvproj WP1 and .lvlib WP2 exact property-text preparation only; no native coverage"
+      ".lvproj WP1 and .lvlib WP2 exact property-text and .lvproj WP3 to WP5 exact folder-item preparation only; no native coverage"
     ],
     "uncovered_families": [
       ".vim specialization",
@@ -1061,7 +1722,7 @@
     "matrix": {
       "rule": "coverage.matrix_rule; whole-method review #938 row R5a, finding UF-D",
       "meaning": "Planned, unexecuted rows only. covered means a designed task exists on paper, never native coverage; gap rows are never counted as coverage. Every row has native gap and executed false.",
-      "counts": {"rows": 39, "task_rows": 6, "task_product": {"tasks": 6, "families_per_task": 1, "original_save_versions_per_task": 1, "validation_versions": 1, "targets_per_task": 1, "product": 6}, "uncovered_family_rows": 18, "version_rows": 6, "limitation_rows": 9, "covered_design_only": 5, "gap": 34, "native_covered": 0, "executed": 0},
+      "counts": {"rows": 42, "task_rows": 9, "task_product": {"tasks": 9, "families_per_task": 1, "original_save_versions_per_task": 1, "validation_versions": 1, "targets_per_task": 1, "product": 9}, "uncovered_family_rows": 18, "version_rows": 6, "limitation_rows": 9, "covered_design_only": 8, "gap": 34, "native_covered": 0, "executed": 0},
       "rows": [
         {"id": "task-WC1-create-vi", "kind": "task", "task": "WC1-create-vi", "subject": ".vi", "original_save_version": "none (creation; no original exists)", "validation_version": "unavailable", "target_module": "desktop; proposed save target 21008000, not validated", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only: requirement-anchored request, vectors and IDs are frozen. No reference fixture, native key or runtime exists (missing-runtime, missing-independent-key)."},
         {"id": "task-WM1-diagram-not", "kind": "task", "task": "WM1-diagram-not", "subject": ".vi", "original_save_version": "20008000 (header declaration only; unverified)", "validation_version": "unavailable", "target_module": "desktop; Core/ActorFramework/Message Dequeuer", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only: original hash and DD-E1 recipe are pinned. Native object map, original save version and checker are absent; DD claims stay unavailable."},
@@ -1069,10 +1730,13 @@
         {"id": "task-WB1-source-rebuild", "kind": "task", "task": "WB1-source-rebuild", "subject": ".lvlibp compiled distribution plus source", "original_save_version": "none (matching source and build originals absent)", "validation_version": "unavailable", "target_module": "desktop packed library; builder, toolchain and modules unavailable", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: missing-source and missing-builder. The task is specified but cannot be keyed, attempted or built; the compiled result is unsupported, never covered."},
         {"id": "task-WP1-project-build-text", "kind": "task", "task": "WP1-project-build-text", "subject": ".lvproj", "original_save_version": "20008000 (root LVVersion declaration only; unverified)", "validation_version": "unavailable", "target_module": "Core/AF PPL Build.lvproj, AF PPL build specification; XML text only", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only for one exact property-text change. Native locators, save version, dependency resolution and build are unexecuted; complete key approval is pending."},
         {"id": "task-WP2-library-version-text", "kind": "task", "task": "WP2-library-version-text", "subject": ".lvlib", "original_save_version": "20008000 (root LVVersion declaration only; unverified)", "validation_version": "unavailable", "target_module": "Core/ActorFramework/AF Specialty Messages.lvlib, NI.Lib.Version property; XML text only", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only for one exact Str property-text change. Native locators, save version, dependency resolution and build are unexecuted; complete key approval is pending."},
+        {"id": "task-WP3-project-item-add", "kind": "task", "task": "WP3-project-item-add", "subject": ".lvproj", "original_save_version": "20008000 (root LVVersion declaration only; unverified)", "validation_version": "unavailable", "target_module": "Tooling/CI CD.lvproj, folder G-CLI: one VI Item inserted after ApplyVIPC.vi; XML text only", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only for one exact project-structure text change. Native locators, save version, dependency resolution and build are unexecuted; complete key approval is pending."},
+        {"id": "task-WP4-project-item-remove", "kind": "task", "task": "WP4-project-item-remove", "subject": ".lvproj", "original_save_version": "20008000 (root LVVersion declaration only; unverified)", "validation_version": "unavailable", "target_module": "Tooling/CI CD.lvproj, folder G-CLI: one childless VI Item line removed; its file stays; XML text only", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only for one exact project-structure text change. Native locators, save version, dependency resolution and build are unexecuted; complete key approval is pending."},
+        {"id": "task-WP5-project-item-url", "kind": "task", "task": "WP5-project-item-url", "subject": ".lvproj", "original_save_version": "20008000 (root LVVersion declaration only; unverified)", "validation_version": "unavailable", "target_module": "Tooling/CI CD.lvproj, folder G-CLI: URL of one VI Item changed to the moved file; XML text only", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only for one exact project-structure text change. Native locators, save version, dependency resolution and build are unexecuted; complete key approval is pending."},
         {"id": "family-01", "kind": "uncovered-family", "task": null, "subject": ".vim specialization", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key or native evidence; listed in coverage.uncovered_families."},
         {"id": "family-02", "kind": "uncovered-family", "task": null, "subject": "custom/strict controls beyond WM2", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key or native evidence; listed in coverage.uncovered_families."},
         {"id": "family-03", "kind": "uncovered-family", "task": null, "subject": ".lvclass inheritance/dispatch", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key or native evidence; listed in coverage.uncovered_families."},
-        {"id": "family-04", "kind": "uncovered-family", "task": null, "subject": ".lvlib and .lvproj direct creation/modification", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key or native evidence; WP1 and WP2 each cover one XML property text only, not direct creation or modification."},
+        {"id": "family-04", "kind": "uncovered-family", "task": null, "subject": ".lvlib and .lvproj direct creation/modification", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key or native evidence; WP1 and WP2 each cover one XML property text only, and WP3 to WP5 one item line each in one .lvproj folder, not direct creation or any other modification."},
         {"id": "family-05", "kind": "uncovered-family", "task": null, "subject": "build specs beyond WB1", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key or native evidence; listed in coverage.uncovered_families."},
         {"id": "family-06", "kind": "uncovered-family", "task": null, "subject": "menus/resources/.mnu", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key or native evidence; listed in coverage.uncovered_families."},
         {"id": "family-07", "kind": "uncovered-family", "task": null, "subject": ".aliases/.lvlps/.viancfg", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key or native evidence; listed in coverage.uncovered_families."},
@@ -1088,19 +1752,19 @@
         {"id": "family-17", "kind": "uncovered-family", "task": null, "subject": "RT/FPGA/hardware/module/target resources", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "RT, FPGA, hardware or module target; unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no writing task, original, key, target or native evidence; simulation would not be hardware validation."},
         {"id": "family-18", "kind": "uncovered-family", "task": null, "subject": "future/unknown families", "original_save_version": "unknown; never inferred from an extension", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: unknown is a distinct row and is never inferred from an extension."},
         {"id": "version-older-declared", "kind": "version", "task": null, "subject": "save versions older than 20008000 declared in the prepared inventory", "original_save_version": "older declared versions", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: the prepared inventory declares older versions, but no writing task or validation covers them."},
-        {"id": "version-20008000-native", "kind": "version", "task": null, "subject": "20008000 as a native validation version", "original_save_version": "20008000", "validation_version": "20008000", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: 20008000 appears only as header or root declarations in WM1, WM2, WP1 and WP2; no LabVIEW session confirmed it."},
+        {"id": "version-20008000-native", "kind": "version", "task": null, "subject": "20008000 as a native validation version", "original_save_version": "20008000", "validation_version": "20008000", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: 20008000 appears only as header or root declarations in WM1, WM2 and WP1 to WP5; no LabVIEW session confirmed it."},
         {"id": "version-21008000-wc1-target", "kind": "version", "task": null, "subject": "21008000 (proposed WC1 target save version)", "original_save_version": "none (creation)", "validation_version": "21008000", "target_module": "desktop", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: the target is proposed and independently unchecked; it is not a selected fallback or compatibility claim."},
         {"id": "version-2024-declared", "kind": "version", "task": null, "subject": "2024-era declared save versions", "original_save_version": "2024-era declarations", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: native 2024 is unverified, no fallback is chosen and no writing support is shown."},
         {"id": "version-2026-declared", "kind": "version", "task": null, "subject": "2026-era declared save versions", "original_save_version": "2026-era declarations", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: declared in the prepared inventory only; no writing support is shown."},
         {"id": "version-unknown", "kind": "version", "task": null, "subject": "unknown save version", "original_save_version": "unknown", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: a distinct row, never inferred from an extension; an artifact with unknown version stays unverified."},
         {"id": "limitation-missing-runtime", "kind": "limitation", "task": null, "subject": "missing-runtime", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no LabVIEW session can run (#169); every task has zero native executions."},
-        {"id": "limitation-missing-dependency", "kind": "limitation", "task": null, "subject": "missing-dependency", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WM1 and WM2 dependency closures are not frozen, WB1 dependencies are absent and WP1 and WP2 dependency resolution is unexecuted."},
-        {"id": "limitation-missing-license", "kind": "limitation", "task": null, "subject": "missing-license", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no licence or grant is recorded for native authoring, edits or rebuilds; the WP1 and WP2 licence notices cover source text only."},
+        {"id": "limitation-missing-dependency", "kind": "limitation", "task": null, "subject": "missing-dependency", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WM1 and WM2 dependency closures are not frozen, WB1 dependencies are absent and WP1 to WP5 dependency resolution is unexecuted."},
+        {"id": "limitation-missing-license", "kind": "limitation", "task": null, "subject": "missing-license", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no licence or grant is recorded for native authoring, edits or rebuilds; the WP1 to WP5 licence notices cover source text only."},
         {"id": "limitation-protected-or-removed-diagram", "kind": "limitation", "task": null, "subject": "protected-or-removed-diagram", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no designed task handles a protected or removed block diagram; such an artifact would be a gap, never a pass."},
-        {"id": "limitation-unknown-save-version", "kind": "limitation", "task": null, "subject": "unknown-save-version", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WM1, WM2, WP1, WP2 and WM2 consumer versions are header declarations only; none is a verified native save version."},
+        {"id": "limitation-unknown-save-version", "kind": "limitation", "task": null, "subject": "unknown-save-version", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WM1, WM2, WP1 to WP5 and WM2 consumer versions are header declarations only; none is a verified native save version."},
         {"id": "limitation-missing-source", "kind": "limitation", "task": null, "subject": "missing-source", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WB1 has no matching source original and WC1 has no reference lineage."},
         {"id": "limitation-missing-builder", "kind": "limitation", "task": null, "subject": "missing-builder", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WB1 has no authorized builder, toolchain or modules."},
-        {"id": "limitation-missing-independent-key", "kind": "limitation", "task": null, "subject": "missing-independent-key", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: all six tasks lack an independently established and separately checked native key."},
+        {"id": "limitation-missing-independent-key", "kind": "limitation", "task": null, "subject": "missing-independent-key", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: all nine tasks lack an independently established and separately checked native key."},
         {"id": "limitation-unsupported-family-or-version", "kind": "limitation", "task": null, "subject": "unsupported-family-or-version", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: the uncovered families and untested versions above are unsupported for writing."}
       ]
     },
@@ -1110,7 +1774,7 @@
       "root_version_declaration": "20008000",
       "native_save_version": "unavailable",
       "native_validation": "unexecuted",
-      "remaining": "Direct creation, LVLIB, other XML properties/projects, native semantics and all untested versions/families stay uncovered. Existing inventory and contracts unchanged.",
+      "remaining": "WP1 covers one XML property text only. Beyond it, the WP2 library text and the WP3 to WP5 item changes, direct creation, other XML properties, libraries, projects and item changes, native semantics and all untested versions/families stay uncovered. Existing inventory and contracts unchanged.",
       "lineage": "NI Actor Framework original and derivatives; same lineage, no new independent project"
     }
   },
@@ -1282,11 +1946,50 @@
           "path": "benchmark/cases/dev/library-specialty.json",
           "sha256": "82e0f1e64d236ecfb26742792876c3a88dc26d2ce020f1ab378f2c2d1ecf8ad7"
         }
+      },
+      {
+        "task": "WP3-project-item-add",
+        "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+        "artifact_id": "artifact-0462",
+        "artifact_path": "Tooling/CI CD.lvproj",
+        "lineage_group_id": "public-ni-actor-framework-all-projects-copies-variants",
+        "partition": "development",
+        "exact_copy_group_members": [
+          "artifact-0462"
+        ],
+        "candidate_variants": [],
+        "development_case_map_entry": false
+      },
+      {
+        "task": "WP4-project-item-remove",
+        "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+        "artifact_id": "artifact-0462",
+        "artifact_path": "Tooling/CI CD.lvproj",
+        "lineage_group_id": "public-ni-actor-framework-all-projects-copies-variants",
+        "partition": "development",
+        "exact_copy_group_members": [
+          "artifact-0462"
+        ],
+        "candidate_variants": [],
+        "development_case_map_entry": false
+      },
+      {
+        "task": "WP5-project-item-url",
+        "original_sha256": "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a",
+        "artifact_id": "artifact-0462",
+        "artifact_path": "Tooling/CI CD.lvproj",
+        "lineage_group_id": "public-ni-actor-framework-all-projects-copies-variants",
+        "partition": "development",
+        "exact_copy_group_members": [
+          "artifact-0462"
+        ],
+        "candidate_variants": [],
+        "development_case_map_entry": false
       }
     ],
     "gaps": [
       {
-        "gap": "Only one lineage group (NI Actor Framework) is available; all four present originals share it, so no cross-lineage split or paired-lineage interval is possible.",
+        "gap": "Only one lineage group (NI Actor Framework) is available; all five present originals share it, so no cross-lineage split or paired-lineage interval is possible.",
         "blocking_row": "R4b"
       },
       {
