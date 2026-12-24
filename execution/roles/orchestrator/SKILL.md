@@ -72,32 +72,32 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority (Policymaker #1560, from iteration 0334)
+## Current priority (Policymaker #1578, from iteration 0336)
 
-Reader slices 1-33, the held-out check, the difference trial and the typedef impact trial are closed. The typedef trial (review
-#1556) found 51 of 62 affected files, named 2 wrongly and missed 11. One sweep of the source tree took 1,769 of its 1,783 calls and
-54.25 of its 54.44 MB. The next slices close the gaps in the order of #1556, one question each:
+Reader slices 1-34 and 36, the held-out check, the difference trial and the typedef impact trial are closed. Slice 35
+(`find-typedef-users`) is merged, but its review #1576 is NOT-CLEAR: a qualified name can leave out uses without a warning (F1, F2).
 
-1. **Slice 34, the typedef name** (#1556, gap 1): the output does not show the typedef file name for cluster typedefs, cut type
-   descriptors and refnum fields (12 rows; it caused both wrong rows, because the type preview stops at 40 bytes, before the name).
-   Test values: rows P25-P31 and D3-D7 of the trial, checked against `iter-0333/1556-cold.md`.
-   Its implementation task also carries, by exact text:
-   - `iter-0333/1556-typedef-carry.md` (16 edits of the reading guide, limit 6,144 bytes) and `iter-0333/1556-impact-guide.md` (new
-     `docs/product/impact-guide.md`, limit 3,072 bytes). Slice 33 changed the guide after these texts were written: check them against it first.
-   - Findings 1-6 of review #1558.
-2. **Slice 35, the users of one typedef in a source tree** (gap 2; 17 rows, 9 of them need slice 34): one read-only command, one bounded
-   result with file and locator, and an explicit list of the files it could not read. State which kinds of use it does not see.
-3. **Slice 36, the connector-pane copies in `.lvclass` files** (gap 4): 11 missed files. No command decodes them.
-4. **Repeat the typedef task** with three other typedefs and a cold opus review. Compare found, wrong and missed files, calls and bytes with
-   0332. This shows if slices 34-36 helped; it is not a claim of product quality.
-5. Then the rest of the journal's thread 2 (`HIST`, `LIbd` flags, `CPC2`, `BDPW`, unwired output tunnels). Values that depend on a typedef
-   without a link (gap 3) stay a text in the impact guide.
+1. **Correct slice 35.** One `implementation` task applies `iter-0335/1576-slice35-carry.md` (15 edits; the suite passed with them on a
+   copy). The edits of F1 and F2 belong together. The same task ends a repeated cost: six test files each pin the whole tail of the
+   command list, so each new command edits all six (`tests/test_read_refs_cases.py:349` and five `test_*_cli.py`, #1572, #1575). Keep
+   the full list in one test; the others check only their own command. Then an opus review of the changed scope only: F1, F2 and the
+   test change.
+2. **Repeat the typedef task**: a blind trial and a cold opus review. Take three of `Validation Mode.ctl`, `This Actor.ctl`,
+   `Dequeue Priority.ctl`, `TDM Registration Mode.ctl` and `What To Make.ctl`: all five have users (#1578 checked). The other four `.ctl`
+   files of the tree are used up. Compare found, wrong and missed files, calls and bytes with 0332. This shows if slices 34-36 helped; it
+   is not a claim of product quality. It needs the correction of slice 35, but it can run beside its review.
+3. **A project dependency trial**, in the same way: a blind trial and a cold opus review. The goal names this task, and no trial has
+   tested it. For one `.lvproj` and one `.lvlib` of `actor-framework/`: which files it needs, which of them are in the tree, which come from
+   LabVIEW or are missing, and what breaks when one named file moves. The trial ranks the gaps by the rows that they block. It changes no
+   code, so it can run beside item 1 or 2.
+4. Then the gaps that the two trials rank first, one slice for each. Order `HIST`, `LIbd` flags, `CPC2`, `BDPW` and the other fields of the
+   journal's thread 2 only when a trial names a row that the field blocks.
 
 **Owner answers** (`owner_requests` in the loop state). Do not send a question again, and do not wait for one.
 - #1463 completed AND the fixture licence known (next section): order the apply task of thread 5 in the journal. #1463 not planned:
   a researcher task on the failure (an alternate asset exists).
-- #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. It goes before slice 34.
-- #1529 (second public corpus) and the engine change of #1560 are for the Policymaker: no task from them.
+- #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. It goes before item 4.
+- #1529 (second public corpus) and the engine changes of #1560 and #1578 are for the Policymaker: no task from them.
 
 No product code for binary-VI writing before the owner accepts the method. Array `0x40` and Variant `0x53` constants blocked no row
 of any trial: do not order them.
@@ -172,6 +172,8 @@ product quality stays unmeasured. Closed slices are listed in the journal; do no
   `.session/role/references/pylabview_load.py`: name it in `## Budget`. If it says `unavailable`, the task reports `blocked`.
 - **Carried findings.** Fold small carried findings from the journal into the next implementation task that already
   changes the file. They never get a task of their own.
+  Leave out each edit whose text or code the slice will replace, and name it as dropped. `impl-slice35` got 34 edits from two reviews;
+  it applied 11 of them to a guide script that its new command then replaced (#1575: 7.15M, the whole slice 12.5M).
 - **Shared files.** Product slices change `src/lvagent/cli.py`, `docs/product/cli.md` and `tests/`. Never run two
   implementation tasks in parallel; chain them with `blocked_by`. A review writes nothing, so it can run beside the next
   implementation. A `partial` task is not merged: resume it before the next slice.

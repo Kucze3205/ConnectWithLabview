@@ -70,6 +70,8 @@ So:
    its findings (severity, file:line, replacement text), the items done, the items left and `## What next`.
 2. A restart empties `.session/`, artifacts and scripts included. Only the text of your report survives,
    so no finding may exist only in an artifact.
+   Keep scratch data small: one file over 256 MiB, or more than 2 GiB in all, makes the engine refuse everything the
+   session wrote, the report included (#1565). Delete such files under `.session/` before the final report.
 3. If the issue you read at the start already holds a report of this same task, you are the restart: continue
    from it. Do not repeat finished items.
 4. The turn cap and the time limit do not restart a session: a `wip` report there ends `crashed` and the work is

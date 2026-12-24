@@ -46,5 +46,9 @@
   "suggestion-f0184aec6030b34c6304adaca39c3196e17dd141d11b65b56405c6e6e2dbaa4e": {
     "status": "handled",
     "reason": "Policymaker #1560 found the cause and reproduced it in a test: on a resume or a fix round that changes files, 'Prepare the checks' replaces the commit the session started from, and 'Take in results' cannot read it on its new checkout. An engine-change request carries the fix and the test. Until it is merged, the researcher, implementation and benchmark skills tell a restarted session to copy its finished files to .session/artifacts/, and the orchestrator skill tells the shaper to recover from artifacts and streams. A standing rule for every author session was not adopted: a first run does not have this loss."
+  },
+  "suggestion-ce9528052b333fc18bad6ab9da024a971c0caf18bb8c4bb945b302ef6e2ac522": {
+    "status": "handled",
+    "reason": "Policymaker #1578 put the rule in the researcher, implementation, benchmark and reviewer skills (delete scratch files over 256 MiB, or over 2 GiB in all, before the final report). An engine-change request makes the pack step leave out one oversized file under .session/, so that a forgotten file no longer costs the report; its new test fails without the fix and passes with it."
   }
 }

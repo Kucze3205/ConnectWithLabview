@@ -1,7 +1,7 @@
 # Policy working memory
 
-Updated by Policymaker #1560 (iteration 0334). Earlier texts are in git: #1528 at `git show
-e3763d56:policy/working-memory.md`, #1505 at `git show
+Updated by Policymaker #1578 (iteration 0336). Earlier texts are in git: #1560 at `git show
+3ef69ebc:policy/working-memory.md`, #1528 at `git show e3763d56:policy/working-memory.md`, #1505 at `git show
 78f94a9b:policy/working-memory.md`, #1496 at `git show ca492c12:policy/working-memory.md`, #1480 at `git show
 4889c663:policy/working-memory.md`, #1449 at `git show 0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
 `git show 5a81b22c:policy/working-memory.md`. Read them only for a reconsidered decision or a contradiction.
@@ -14,31 +14,30 @@ e3763d56:policy/working-memory.md`, #1505 at `git show
   26.1.1f1 32-bit, fetched with `gh`. #1343 candidates A and B also load and run. Not tested: saving, other value types,
   other VIs, `normal` mode. #1436 still shows `pending`: treat it as passed.
 
-## Current: Policymaker #1560, iteration 0334 (trigger: one suggestion, #1553), pass 1
+## Current: Policymaker #1578, iteration 0336 (trigger: every 3 iterations), pass 1
 
-- Considers records 0330-0333 and reports #1529-#1558. No orders. One `engine-change` request sent (one diff, two defects).
-- DEFECT 1, reproduced in a test (`crashed` before the patch, `done` and merged after it): a resume or a fix round that changes files is lost.
-  The session starts from its own earlier commit C1 on `task/N`. "Prepare the checks" replaces C1 and force-pushes. "Take in results" is a
-  new checkout without C1, so `read-tree` fails and `fetch_candidate` keeps nothing. Engine tests share one repository between the
-  two jobs, so they do not see it. In history: #1546 and #1547 lost, #1096 lost after a fix round. #1344 was kept (not checked why).
-  Patch: fetch the baseline by its id. The local test proves this for a git server; GitHub itself was not tested.
-- DEFECT 2, shown in code and by a stub: `stream_filter.end_session` runs `pkill -TERM -f "claude -p"` on the whole machine, and
-  `test_stream.py` reaches it. A session that runs the engine tests stops itself with exit 143 and no result event. This fits Policymaker
-  #1552 (exit 143, 0 tokens, 17 min, no limit) and maybe #1134; their streams were NOT read. The patch limits it to its own pipeline.
-- With the patch, 42 of 45 engine test modules pass. `test_owner_provider`, `test_policy_check` and `test_policy_inputs` fail in the same way
-  without it: not caused by the patch (the first two read the real model list in the clone; the third fails on import, not examined).
-- Interim, until the PR is merged: author skills copy finished files to artifacts on a restart; the orchestrator recovers from artifacts and
-  streams. After the merge, delete the interim text in the three author skills and in the Policymaker skill.
-- Checks of #1528: held-out 224 files, no wrong value, one defect fixed (#1531-#1534). Slices 31, 32: 11.0M, 11.6M; slice 33 about 5.4M without
-  the lost #1547; all CLEAR. Difference trial and typedef trial done; the author's order of gaps was wrong in both, the reviewer's order is used.
-- Trigger "measure > 4M" fired for #1540 (4.80M, 95 turns). No new rule: #1532 used 2.49M with the same rules, and the whole slice stayed below 12M.
-  Act if the measure task of slice 34 is again above 4M: then take the cost prototype at the caps out of the measure task.
-- Direction: slices 34-36 follow #1556's gaps, then the typedef task again with other typedefs, as a before/after comparison.
+- Considers records 0334, 0335 and reports #1562-#1576. No orders. One `engine-change` request sent (oversized scratch file).
+- 0334: slice 34 merged; its finished review #1565 (2.81M) was lost: `.session/new.pkl` of 310 MB is over the engine cap of 256 MiB per file, so
+  the whole tree was refused, and #1567, #1568 did not start. #1571 took the review back from the stream (2.67M). Rule added to
+  the four worker skills; the engine patch leaves such a file out in `pack`. The 2 GiB total stays a refusal (never seen).
+  After the merge of the patch the rule in the skills can go.
+- 0335: six of six tasks done, 20.06M. Slices 34 and 36 CLEAR. Slice 35 NOT-CLEAR (#1576): right for the three trial typedefs, but
+  a qualified name can leave out uses silently (F1, F2); 15 tested edits are ready.
+- Cost: slice 36 6.94M (2.47 + 2.64 + 1.83). Slice 35 12.5M (3.18 + 7.15 + 2.17), above the 12M limit. Likely cause, from the report of
+  #1575 (its stream was NOT read): 34 carried edits of two reviews in one session, 11 of them on a guide script that the new command
+  replaced, and six tests that pin the command list. Acted: the shaper drops such edits, and the list goes into one test. No audit:
+  STOP RULE, the reports show the cause well enough.
+- Direction: correct slice 35 -> typedef task again (five unused typedefs with users, checked here with `find-typedef-users`) -> a
+  project dependency trial, the one task that the goal names and no trial has tested -> then only gaps that a trial ranks. Reason: fields
+  such as `HIST` or `CPC2` blocked 3 rows in one trial (0331) and none in the typedef trial.
+- Engine change #1561 (lost files on a resume; `pkill` on the whole machine) is still open at 0336: the interim text in the three author
+  skills, in the orchestrator skill and in the Policymaker skill stays. After the merge, delete it. No new loss of that kind in 0334-0335.
 - Open owner questions: #1529 (completed -> add the named repositories to `policy/prepare.sh` as optional sources: check the licence file,
   `unavailable` on failure, first run records the commit, then pin it; read-only, outside git; not planned -> stay with one family and say
-  so in claims), #1463, #1464, #1497. #1436 is passed in fact.
-- No audit: STOP RULE, no new question. Quota after 0333: 7-day 30% (resets 2026-12-29), 5-hour 40%.
-- Checks at the next trigger: engine change merged or refused; any new "could not read" loss; slice 34 cost; owner answers.
+  so in claims), #1463, #1464, #1497. #1436 is passed in fact. The unused typedefs are nearly gone, so #1529 now also limits new trials.
+- Quota after 0335: 7-day 38% (resets 2026-12-29), 5-hour 32%.
+- Checks at the next trigger: verdict of the slice 35 correction; typedef trial against 0332 (51 of 62 found, 2 wrong, 1,783 calls, 54.4 MB);
+  first project dependency result; #1561 and the new engine change; owner answers.
 
 ## Lessons of #986-#1425 that still matter
 
