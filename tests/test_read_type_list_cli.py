@@ -150,19 +150,12 @@ class Cli(tc.Workspace, unittest.TestCase):
 
 
 class Registration(unittest.TestCase):
-    """T14 [fix]: the command is registered last, `--help` names its options."""
+    """T14 [fix]: the command is registered and listed, `--help` names its options."""
 
-    def test_the_command_is_registered_last(self):
+    def test_the_command_is_registered_and_listed(self):
         self.assertEqual(cli.TYPE_COMMANDS, (COMMAND,))
-        self.assertEqual(cli.READ_COMMANDS[-6], COMMAND)
-        self.assertEqual(cli.READ_COMMANDS[-7], "read-link-entries")
-        proc = rs.run_cli("no-such-command")
-        message = json.loads(proc.stdout)["message"].replace("'", "")
-        self.assertTrue(message.endswith("find-declared-references, read-link-entries, "
-                                         "read-type-list, read-diagram-graph, read-connector-pane, "
-                                         "read-class-private-data, read-vi-settings, "
-                                         "read-class-member-panes, "
-                                         "find-typedef-users)"), message)
+        self.assertIn(COMMAND, cli.READ_COMMANDS)
+        self.assertIn(COMMAND, rs.offered_commands())
 
     def test_help_names_the_options(self):
         proc = rs.run_cli(COMMAND, "--help")

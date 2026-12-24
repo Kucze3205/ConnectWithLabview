@@ -1092,7 +1092,7 @@ Tests: `tests/test_read_class_private_data_cli.py` (built files never skip; the 
 
 ## Reading slice 36: connector-pane copies of a class
 
-Contract: `docs/research/0334-reading-slice36-measurements.md` (sha256 `8e8df939bbc7aa2c6cf92c7e93c11f759d32b649d9cbf8d90be6711099707598`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+Contract: `docs/research/0334-reading-slice36-measurements.md` (sha256 `8e8df939bbc7aa2c6cf92c7e93c11f759d32b649d9cbf8d90be6711099707598`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code; independent review #1573 VERDICT CLEAR. No LabVIEW was run.
 
 A `.lvclass` file stores, on an `Item`, a copy of that member's connector pane in the property `NI.ClassItem.ConnectorPane` (for a `.ctl` member it can be the control's type). The copy can be older than the VI itself, so read the VI (`read-connector-pane`) to know its current pane.
 
@@ -1195,14 +1195,14 @@ Contract: `docs/research/0335-reading-slice35-measurements.md` (sha256 `56496bc9
 PYTHONPATH=src python3 -B -m lvagent find-typedef-users FOLDER --typedef NAME [--offset N] [--limit N]
 ```
 
-`NAME` is a qualified name (`A.lvlib:B.lvclass:C.ctl`) or a file name (`C.ctl`, every owner): 1 to 16 non-empty parts joined by `:`, compared per part without case. No manifest and no `--expect-sha256`: each file is opened once, for reading only, and hashed and decoded from the same bytes.
+`NAME` is a qualified name (`A.lvlib:B.lvclass:C.ctl`) or a file name (`C.ctl`, every owner): 1 to 16 non-empty parts joined by `:`, compared per part; only the ASCII letters are compared without case. No manifest and no `--expect-sha256`: each file is opened once, for reading only, and hashed and decoded from the same bytes.
 
 **Envelope.** That of `find-declared-references`, with `typedef_users` in place of `references`: `typedef, files_read, bytes_read, skipped {symlinks, hidden_folders}, names_total, names, definitions_total, definitions, total_files, offset, limit, returned, next_offset, rows, undecided {total, returned, rows}`.
 
 - `rows`: `path` (relative to `FOLDER`, `/`), `sha256`, `names`, `uses_total`, `uses`; ordered by the bytes of `path`.
 - `names` (top level): `{name, files, definitions}` over the user rows of all pages. A row's names come from type lists, stored copies and member entries, not from links. A member entry is named `library file:leaf` (`.lvproj`: `leaf`), so a name with fewer parts than asked can be listed beside the full one.
-- `definitions`: `{path, sha256, names}` of each `.ctl` or `.ctt` whose file name is the asked one, of any owner. It is a user row only when it also holds a matching typedef of another name.
-- `undecided.rows`: `{path, reason}`: the file (or folder) was not fully read. It can also be a user row. One bad file never stops the search.
+- `definitions`: `{path, sha256, names}` of each `.ctl` or `.ctt` whose file name is the asked one, of any owner. It is a user row only when it has a use and one of its own `names` does not match `NAME`; for a file name alone every name matches, so read `definitions[].names`.
+- `undecided.rows`: `{path, reason}`: the file (or folder) was not fully read, or a name in it could not be decided. It can also be a user row. One bad file never stops the search.
 
 **Uses.** `kind` and `at`, in this order, then by `at`. `at` is what the named command takes, with the row's `sha256` as `--expect-sha256`.
 
@@ -1218,14 +1218,14 @@ PYTHONPATH=src python3 -B -m lvagent find-typedef-users FOLDER --typedef NAME [-
 
 `match` is `is` (the typedef) or `holds` (a type that contains it through clusters, arrays or refnums of kind 1, 8, 17, 18, 25 or 32; function, variant, set and map types are not followed).
 
-- `member`: the last part of `URL` (without one, `Name`) is the file name. For a name of two or more parts the library file's name must equal the part before it, so a `.lvproj` counts for a file name only. Earlier parts are not compared.
+- `member`: the last part of `URL` (without one, `Name`) is the file name. For a name of two or more parts the library file's name must equal the part before it, so a `.lvproj` counts for a file name only, and is undecided (`partial-name`) for a longer name. Earlier parts are not compared.
 - `link`: a short stored name (a suffix of the asked one) counts when the file's type list has a matching typedef; with no typedef of that file name it is `link-name` undecided, as is a path ending in the file name with no readable name.
 
 **Caps.** `--offset` 0; `--limit` 100 by default, 200 at most; each page searches the folder again. Lists: 32 `names`, 32 `definitions`, 32 `uses` per row, 200 `undecided` rows, each with its total. The whole run is refused over 2,000 LabVIEW files (`too-many-files`), 128 MiB (`total-too-large`), 100,000 directory entries (`too-many-entries`) or 32 folder levels (`folder-too-deep`). A file over 16 MiB is undecided (`file-too-large`).
 
 **Walk.** `FOLDER` is a directory, not a symlink. Files with the extension `.vi .vim .vit .ctl .ctt .lvclass .lvlib .lvproj`, any case. Symlinks are not followed, and folders whose name starts with `.` are skipped; both are counted in `skipped`.
 
-**Undecided reasons.** `unreadable`, `file-too-large`, the `rsrc-*` and type list block reasons, `type-list-malformed`, `typedef-layout`, `linkinfo-*`, `link-name`, `pane:<reason>`, `diagram:<reason>`, the XML reasons of the reading commands, `member-pane-*`, `private-data-*`, and `internal` (an unexpected failure on that file). A file without a pane or diagram heap is not undecided for that.
+**Undecided reasons.** `unreadable`, `file-too-large`, the `rsrc-*` and type list block reasons, `type-list-malformed`, `typedef-layout`, `partial-name` (a stored typedef name is `NAME` with fewer or more owner parts, or a `.lvproj`, which stores no owner, has an entry of the file name: the owner cannot be told, ask for the file name alone to list it), `linkinfo-*`, `link-name`, `pane:<reason>`, `diagram:<reason>`, the XML reasons of the reading commands, `member-pane-*`, `private-data-*`, and `internal` (an unexpected failure on that file). A file without a pane or diagram heap is not undecided for that.
 
 **Exit codes.** 0 `read` (also with undecided files or no user), 1 `usage`, `path-not-directory`, `internal`, 2 the four caps.
 

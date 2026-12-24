@@ -407,6 +407,20 @@ class Uses(Tree):
             {"kind": "class-data", "at": "/LVClass/Property[1]/text()"}])
         self.assertEqual(self.undecided(found), [("D.lvclass", "private-data-encoding")])
 
+    def test_a_name_with_fewer_or_more_owner_parts_is_undecided(self):
+        short, long = typedef(b"T.ctl"), typedef(b"A.lvlib", b"C.lvclass", b"T.ctl")
+        self.put("short.vi", vi(vctp(short)))
+        self.put("long.vi", vi(vctp(long)))
+        self.put("D.lvclass", lvclass(prop(encode(container(vi(vctp(short)))))))
+        self.put("M.lvclass", lvclass(item("A.vi", cprop(encode(pane([long]))), "../A.vi")))
+        self.put("P.lvproj", b'<Project LVVersion="20008000"><Item Name="T.ctl" URL="T.ctl"/></Project>')
+        found = self.find("C.lvclass:T.ctl")
+        self.assertEqual(self.paths(found), [])
+        self.assertEqual(self.undecided(found), [(name, "partial-name") for name in (
+            "D.lvclass", "M.lvclass", "P.lvproj", "long.vi", "short.vi")])
+        bare = self.find("T.ctl")
+        self.assertEqual((len(bare["rows"]), bare["undecided"]["total"]), (5, 0))
+
     def test_members(self):
         self.put("P.lvproj", b'<Project LVVersion="20008000"><Item Name="My Computer">'
                              b'<Item Name="T.ctl" URL="../x/T.ctl"/><Item Name="t.ctl"/>'

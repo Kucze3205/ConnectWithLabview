@@ -319,6 +319,13 @@ OMITTED_KEYS = ["whitespace_text", "tail_text", "unaddressable_attribute",
 READ_COMMANDS = ["read-xml-values", "read-xml-inventory", "read-xml-outline",
                  "read-xml-member-values", "read-xml-member-inventory",
                  "read-xml-member-outline"]
+def offered_commands():
+    """The commands that the unknown-command message offers."""
+    # argparse quotes the choices from Python 3.12 or 3.14 on, not before: compare unquoted
+    message = json.loads(run_cli("no-such-command").stdout)["message"].replace("'", "")
+    return message.partition("(choose from ")[2].rstrip(")").split(", ")
+
+
 # The ten development XML artifacts in the order of the spec's measurement table:
 # `(case name, member?)`; the first eight are files, the last two zip members.
 OUTLINE_ARTIFACTS = [("project-ppl", False), ("project-debug-ppl", False),

@@ -79,6 +79,11 @@ class _Asked:
         return self.is_file(parts) and (
             len(self.parts) == 1 or [refindex.fold(part) for part in parts] == self.parts)
 
+    def is_partial(self, parts):
+        """Whether one name is the other without its first parts: the owner cannot be told."""
+        short, full = sorted((self.parts, [refindex.fold(part) for part in parts]), key=len)
+        return 0 < len(short) < len(full) and full[-len(short):] == short
+
     def shortens(self, parts):
         return (len(parts) < len(self.parts)
                 and [refindex.fold(part) for part in parts] == self.parts[-len(parts):])
@@ -310,6 +315,8 @@ def _binary(raw, asked, definition, found):
             matched.append(index)
             first.setdefault(refindex.fold(":".join(parts)), index)
             found.name(parts)
+        elif asked.is_partial(parts):
+            found.reasons.add("partial-name")
     for index in first.values():
         found.use("type-list", index)
     _guarded(found, "", _links, raw, blocks, asked, names, found)
@@ -327,10 +334,13 @@ def _class_data(root, asked, found):
         return
     position, _property_text, _blob, inner = stored
     _, blocks = rsrcread.parse(inner)
-    matched = [parts for _index, parts in _typedefs(inner, blocks, found)[1]
-               if asked.matches(parts)]
-    for parts in matched:
-        found.name(parts)
+    matched = []
+    for _index, parts in _typedefs(inner, blocks, found)[1]:
+        if asked.matches(parts):
+            matched.append(parts)
+            found.name(parts)
+        elif asked.is_partial(parts):
+            found.reasons.add("partial-name")
     if matched:
         found.use("class-data", f"/{root.tag}/Property[{position}]/text()")
 
@@ -348,6 +358,8 @@ def _member_panes(root, asked, found):
             parts = _parts(typedef["parts"])
             if asked.matches(parts):
                 matched.append(parts)
+            elif asked.is_partial(parts):
+                found.reasons.add("partial-name")
         for parts in matched:
             found.name(parts)
         if matched:
@@ -357,10 +369,14 @@ def _member_panes(root, asked, found):
 def _members(root, filename, asked, found):
     owner = refindex.fold(filename)
     library = not owner.endswith(".lvproj")
-    if len(asked.parts) > 1 and not (library and owner == asked.parts[-2]):
+    qualified = len(asked.parts) > 1
+    if qualified and library and owner != asked.parts[-2]:
         return
     for locator, rules, _type, name, url in refindex.scan_xml(root, asked.file, True):
         if ("name" if url is None else "url-basename") not in rules:
+            continue
+        if qualified and not library:
+            found.reasons.add("partial-name")
             continue
         leaf = name if url is None else url.rsplit("/", 1)[-1]
         found.name([filename, leaf] if library else [leaf])

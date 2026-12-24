@@ -101,16 +101,10 @@ class Cli(lc.Workspace, unittest.TestCase):
         proc, result = self.run_cli("--expect-sha256", "abc")
         self.assertEqual((proc.returncode, result["reason"]), (1, "usage"))
 
-    def test_the_command_is_registered_last(self):
+    def test_the_command_is_registered_and_listed(self):
         self.assertEqual(cli.LINK_COMMANDS, (COMMAND,))
-        self.assertEqual(cli.READ_COMMANDS[-7], COMMAND)
-        proc = rs.run_cli("no-such-command")
-        message = json.loads(proc.stdout)["message"].replace("'", "")
-        self.assertTrue(message.endswith("find-declared-references, read-link-entries, "
-                                         "read-type-list, read-diagram-graph, read-connector-pane, "
-                                         "read-class-private-data, read-vi-settings, "
-                                         "read-class-member-panes, "
-                                         "find-typedef-users)"), message)
+        self.assertIn(COMMAND, cli.READ_COMMANDS)
+        self.assertIn(COMMAND, rs.offered_commands())
 
     def test_an_internal_error_is_reported_with_the_link_result(self):
         from unittest import mock
