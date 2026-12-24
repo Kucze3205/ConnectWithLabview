@@ -348,7 +348,8 @@ class RepositoryFixtures(rf.RefsWorkspace, unittest.TestCase):
             "read-xml-member-inventory, read-xml-outline, read-xml-member-outline, "
             "read-rsrc-inventory, read-rsrc-member-inventory, read-rsrc-compare, "
             "read-heap-tree, compare-heap-tree, read-heap-refs, read-heap-wires, read-heap-values, "
-            "find-declared-references, read-link-entries, read-type-list, read-diagram-graph, read-connector-pane, "
+            "find-declared-references, read-link-entries, read-type-list, read-diagram-graph, "
+            "read-diagram-node, read-connector-pane, "
             "read-class-private-data, read-vi-settings, read-class-member-panes, "
             "find-typedef-users, find-needed-files, find-typedef-copies)"))
 

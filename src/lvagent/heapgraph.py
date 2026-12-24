@@ -311,18 +311,29 @@ def _item_names(d):
             "item_names_truncated": count > ITEM_NAME_LIMIT}
 
 
+def _ranges(node):
+    """The range elements of a case structure, from the first range array that has any."""
+    arrays = (node.kid(name) for name in _RANGE_ARRAYS)
+    return next((array.items for array in arrays if array is not None and array.items), [])
+
+
+def _range_fields(element):
+    """`[frame, start, end, start_type, end_type]` of a range element, as stored."""
+    return [_int(element.kid(name), 8)
+            if element is not None and element.cls == "SL__SelectorRange" else None
+            for name in _RANGE_FIELDS]
+
+
 def _case_values(node):
     """The row key `case_values`, None unless `node` is a case structure with a range array."""
     arrays = [node.kid(name) for name in _RANGE_ARRAYS]
     if node.cls != "SL__select" or all(array is None for array in arrays):
         return None
-    ranges = next((array.items for array in arrays if array is not None and array.items), [])
+    ranges = _ranges(node)
     listed = node.kid(_STRING_ARRAY)
     strings = [] if listed is None else listed.items
     return {"range_count": len(ranges),
-            "ranges": [[_int(element.kid(name), 8)
-                        if element is not None and element.cls == "SL__SelectorRange" else None
-                        for name in _RANGE_FIELDS] for element in ranges[:CASE_RANGE_LIMIT]],
+            "ranges": [_range_fields(element) for element in ranges[:CASE_RANGE_LIMIT]],
             "ranges_truncated": len(ranges) > CASE_RANGE_LIMIT,
             "string_count": len(strings),
             "strings": [_label_keys(body, "text") for body in strings[:CASE_STRING_LIMIT]],
@@ -394,6 +405,19 @@ def _chain(node):
     return "/".join(reversed(parts)), truncated, frame_of
 
 
+def _label_leaf(node, fp_defs):
+    """The OF__text entry of the label of a node, or None."""
+    if node.cls == "SL__fPTerm":
+        d = fp_defs.get(_uid_of(node.kid("OF__dco")))
+        ddo = None if d is None else d.kid("OF__ddo")
+        parts = None if ddo is None else ddo.kid("OF__partsList")
+        label = None if parts is None else parts.kid("name label")
+    else:
+        label = node if node.cls == "SL__label" else node.kid("OF__label")
+    rec = None if label is None else label.kid("OF__textRec")
+    return None if rec is None else rec.kid("OF__text")
+
+
 def _row(ordinal, node, fp_defs, case_values):
     chain, truncated, frame_of = _chain(node)
     frame_count, frames = _frames(node)
@@ -402,15 +426,9 @@ def _row(ordinal, node, fp_defs, case_values):
         default = _int(node.kid("OF__SelectDefaultCase"))
     elif node.cls == "SL__commentNode":
         default = _int(node.kid("OF__defaultDiag"))
-    if node.cls == "SL__fPTerm":
-        d = fp_defs.get(_uid_of(node.kid("OF__dco")))
-        ddo = None if d is None else d.kid("OF__ddo")
-        parts = None if ddo is None else ddo.kid("OF__partsList")
-        label = _text(None if parts is None else parts.kid("name label"), "label")
-        selector = _text(None, "selector_text")
-    else:
-        label = _text(node if node.cls == "SL__label" else node.kid("OF__label"), "label")
-        selector = _text(node.kid("OF__selString"), "selector_text")
+    label = _stored(_label_leaf(node, fp_defs), "label")
+    selector = _text(None if node.cls == "SL__fPTerm" else node.kid("OF__selString"),
+                     "selector_text")
     return {"node": ordinal, "index": node.index, "offset": node.offset, "uid": node.uid,
             "class_name": node.cls or None, "diagram": node.diag, "chain": chain,
             "chain_truncated": truncated, "frame_of": frame_of, "frame_count": frame_count,
@@ -452,9 +470,34 @@ def _comments(nodes, offset, limit, start):
             "next_offset": following if following < len(found) else None, "entries": entries}
 
 
-def graph(raw, heap, offset, limit, texts=False, text_offset=0):
-    """The `diagram_graph` object of a successful read; raises `rsrcread.Refusal`. With `texts`
-    it holds the VI description and the diagram comments instead of the node listing."""
+def _const_request(leaf, typeid):
+    """The `attach_types` request of the OF__ConstValue entry `leaf`."""
+    body = leaf.body
+    request = {"kind": "const", "state": "decoded",
+               "_body": bytes(body) if body is not None
+               and len(body) <= heapvalues.CLUSTER_KEEP else None}
+    if typeid is not None:
+        request["_td"] = typeid
+    return request
+
+
+def _const_object(request):
+    """The `const` object of a request that `attach_types` has answered."""
+    found = request["type"]
+    if found is None:
+        const = {"value": None, "reason": "type-unresolved"}
+    else:
+        const = {"value": found["reading"], "reason": found["reading_reason"]}
+        if "typedef" in found:
+            const["typedef"] = found["typedef"]
+    if len(json.dumps(const, separators=(",", ":"))) > CONST_JSON_LIMIT:
+        const = {"value": None, "reason": "reading-too-long"}
+    return const
+
+
+def _heaps(raw, heap):
+    """`(blocks, {name: (block, declared size, collected)})` of `heap` and FPHb; raises
+    `rsrcread.Refusal`."""
     _, blocks = rsrcread.parse(raw)
     read = {}
     for name in (heap, "FPHb"):
@@ -465,19 +508,13 @@ def graph(raw, heap, offset, limit, texts=False, text_offset=0):
         except heapread.Stop as stop:
             where = f" (entry_offset {stop.offset})" if stop.offset is not None else ""
             raise rsrcread.Refusal(stop.reason, f"{name}: {stop.text}{where}")
-    block, declared, (defs, cands, terminals, signals, framing) = read[heap]
-    fp_block, _, (fp_defs, *_rest) = read["FPHb"]
+    return blocks, read
 
+
+def _wire_index(cands, terminals, signals):
+    """`(nodes, owners, uses, counts)`: the nodes in row order with their `terms`, the owner and
+    slot of each terminal uid, the first signal of each, and the three counts of the summary."""
     nodes = sorted((e for e in cands if _is_node(e)), key=_order)
-    selected = {k: block[k] for k in ("type", "id", "offset", "length")}
-    compression = {"algorithm": "zlib", "declared_size": declared,
-                   "compressed_length": block["length"] - 4}
-    if texts:
-        return {"selected": heap, "block": selected, "compression": compression,
-                "text_offset": text_offset, "text_limit": TEXT_WINDOW,
-                "page_text_limit": PAGE_TEXT_LIMIT,
-                "vi_description": _description(raw, blocks, text_offset),
-                "comments": _comments(nodes, offset, limit, text_offset)}
     for node in nodes:
         node.terms = []
     owners = {}  # terminal uid -> (owner or None, slot)
@@ -501,6 +538,28 @@ def graph(raw, heap, offset, limit, texts=False, text_offset=0):
             uses.setdefault(uid, (ordinal, refs, position))
             if uid not in owners:
                 unresolved += 1
+    return nodes, owners, uses, {"unowned_terminals": unowned, "unresolved_refs": unresolved,
+                                 "duplicate_term_uids": duplicates}
+
+
+def graph(raw, heap, offset, limit, texts=False, text_offset=0):
+    """The `diagram_graph` object of a successful read; raises `rsrcread.Refusal`. With `texts`
+    it holds the VI description and the diagram comments instead of the node listing."""
+    blocks, read = _heaps(raw, heap)
+    block, declared, (defs, cands, terminals, signals, framing) = read[heap]
+    fp_block, _, (fp_defs, *_rest) = read["FPHb"]
+
+    selected = {k: block[k] for k in ("type", "id", "offset", "length")}
+    compression = {"algorithm": "zlib", "declared_size": declared,
+                   "compressed_length": block["length"] - 4}
+    if texts:
+        nodes = sorted((e for e in cands if _is_node(e)), key=_order)
+        return {"selected": heap, "block": selected, "compression": compression,
+                "text_offset": text_offset, "text_limit": TEXT_WINDOW,
+                "page_text_limit": PAGE_TEXT_LIMIT,
+                "vi_description": _description(raw, blocks, text_offset),
+                "comments": _comments(nodes, offset, limit, text_offset)}
+    nodes, owners, uses, counts = _wire_index(cands, terminals, signals)
 
     def peer(uid):
         owner, slot = owners.get(uid, (None, None))
@@ -562,13 +621,7 @@ def graph(raw, heap, offset, limit, texts=False, text_offset=0):
                                     "value": {"typeid": typeid}, "_label": True}))
             leaf = _constant_leaf(node, term)
             if leaf is not None:
-                body = leaf.body
-                request = {"kind": "const", "state": "decoded",
-                           "_body": bytes(body) if body is not None
-                           and len(body) <= heapvalues.CLUSTER_KEEP else None}
-                if typeid is not None:
-                    request["_td"] = typeid
-                constants.append((out, request))
+                constants.append((out, _const_request(leaf, typeid)))
         rows.append(row)
 
     types = heapvalues.attach_types(raw, blocks, [r for _, r in typed + constants])
@@ -582,16 +635,7 @@ def graph(raw, heap, offset, limit, texts=False, text_offset=0):
             else:
                 out.update(_label_keys(request["label"]))
     for out, request in constants:
-        found = request["type"]
-        if found is None:
-            const = {"value": None, "reason": "type-unresolved"}
-        else:
-            const = {"value": found["reading"], "reason": found["reading_reason"]}
-            if "typedef" in found:
-                const["typedef"] = found["typedef"]
-        if len(json.dumps(const, separators=(",", ":"))) > CONST_JSON_LIMIT:
-            const = {"value": None, "reason": "reading-too-long"}
-        out["const"] = const
+        out["const"] = _const_object(request)
 
     total = len(nodes)
     following = offset + len(rows)
@@ -606,9 +650,7 @@ def graph(raw, heap, offset, limit, texts=False, text_offset=0):
                   "source_sha256": heapnames.SOURCE_SHA256, "note": heapwires.NAMES_NOTE},
         "types": types,
         "rule": dict(RULE),
-        "summary": {"nodes": total, "terminals": len(owners), "signals": len(signals),
-                    "unowned_terminals": unowned, "unresolved_refs": unresolved,
-                    "duplicate_term_uids": duplicates},
+        "summary": {"nodes": total, "terminals": len(owners), "signals": len(signals), **counts},
         "nodes": {"total_nodes": total, "offset": offset, "limit": limit, "returned": len(rows),
                   "next_offset": following if following < total else None,
                   "terminal_limit": TERMINAL_LIMIT, "peer_limit": PEER_LIMIT,
@@ -633,16 +675,31 @@ def read_diagram_graph(command, path, heap, expect_sha256, offset=0, limit=DEFAU
                        texts=False, text_offset=0):
     """Run `read-diagram-graph` on the file `path`; see the check order of the spec."""
     result = new_graph_result(command, path)
+    data, refused = _open_checked(result, path, expect_sha256)
+    if data is None:
+        return refused
+    try:
+        result["diagram_graph"] = graph(data, heap, offset, limit, texts, text_offset)
+    except rsrcread.Refusal as refusal:
+        return xmlread._finish(result, refusal.reason, refusal.message)
+    result["status"] = "read"
+    result["message"] = "diagram graph listed as computed; see limits"
+    return result, EXIT_OK
+
+
+def _open_checked(result, path, expect_sha256):
+    """`(data, None)` of a readable file with the expected hash, else `(None, refusal)`; fills
+    `sha256`, `size`, `family` and `gap` of `result`."""
     try:
         st = os.lstat(path)
     except OSError as exc:
-        return xmlread._finish(result, "path-not-regular-file", f"cannot stat path: {exc}")
+        return None, xmlread._finish(result, "path-not-regular-file", f"cannot stat path: {exc}")
     if not stat.S_ISREG(st.st_mode):
-        return xmlread._finish(result, "path-not-regular-file",
+        return None, xmlread._finish(result, "path-not-regular-file",
                                "path is not a regular file (symlinks and directories are refused)")
     if st.st_size > heapread.MAX_SIZE:
         result["size"] = st.st_size
-        return xmlread._finish(result, "file-too-large",
+        return None, xmlread._finish(result, "file-too-large",
                                f"{st.st_size} bytes exceed the {heapread.MAX_SIZE} byte bound")
     with open(path, "rb") as f:
         data = f.read()
@@ -653,15 +710,9 @@ def read_diagram_graph(command, path, heap, expect_sha256, offset=0, limit=DEFAU
     result["family"] = fam["family"]
     if not fam["supported"]:
         result["gap"] = fam["gap"]
-        return xmlread._finish(result, "unsupported-family",
+        return None, xmlread._finish(result, "unsupported-family",
                                f"family {fam['family']!r} is not readable as an RSRC VI")
     if result["sha256"] != expect_sha256.lower():
-        return xmlread._finish(result, "original-hash",
+        return None, xmlread._finish(result, "original-hash",
                                f"file sha256 {result['sha256']} != expected {expect_sha256}")
-    try:
-        result["diagram_graph"] = graph(data, heap, offset, limit, texts, text_offset)
-    except rsrcread.Refusal as refusal:
-        return xmlread._finish(result, refusal.reason, refusal.message)
-    result["status"] = "read"
-    result["message"] = "diagram graph listed as computed; see limits"
-    return result, EXIT_OK
+    return data, None

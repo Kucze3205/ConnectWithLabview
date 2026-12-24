@@ -1,6 +1,6 @@
 # Describe one VI
 
-Run from the repo root. No LabVIEW is run: only stored bytes are read. Redirect output to a file; print filtered parts. Sizes are for one 23 KB VI.
+Run from the repo root; only stored bytes are read, no LabVIEW. Redirect output to a file; print filtered parts. Sizes: one 23 KB VI.
 
 Typedef use, copies: `docs/product/impact-guide.md`. Projects, moves: `docs/product/project-guide.md`.
 
@@ -10,7 +10,7 @@ Typedef use, copies: `docs/product/impact-guide.md`. Projects, moves: `docs/prod
 python3 -B -c "import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" FILE
 ```
 
-Every command is `PYTHONPATH=src python3 -B -m lvagent CMD FILE --expect-sha256 HEX ...`. Continue with `--offset N` until `next_offset` is null (`--limit` up to 1000).
+Every command is `PYTHONPATH=src python3 -B -m lvagent CMD FILE --expect-sha256 HEX ...`. Page with `--offset N` until `next_offset` is null (`--limit` up to 1000).
 
 ## 1. Call order
 
@@ -27,7 +27,7 @@ Every command is `PYTHONPATH=src python3 -B -m lvagent CMD FILE --expect-sha256 
 
 1a: `diagram_graph.vi_description` and `comments.entries[]` hold the `text`. If `text_truncated`, add `--text-offset 4096`, then 8192.
 2: `connector_pane.slots.rows`: `slot, label, type, direction`.
-4: `link_entries.entries.rows[].paths[].components`. Block `LIbd`, ident `IUVI`: the `iUse` calls (not `dynIUse`); `LIvi` rows need not be calls. Relative path: the first leading `""` is the VI's folder, each further one its parent. For a callee in the repo, match `slot` in its `read-connector-pane` to the node's `slot`.
+4: `link_entries.entries.rows[].paths[].components`. Block `LIbd`, ident `IUVI`: the `iUse` calls (not `dynIUse`); `LIvi` rows need not be calls. Relative path: the first leading `""` is the VI's folder, each further one its parent. Callee in the repo: match `slot` of its `read-connector-pane` to the node's.
 5: in `heap_values.values.rows` the last `enclosing[].uid` is the node uid; `value.int` is the number.
 
 ## 2. Read the graph (call 3)
@@ -50,11 +50,12 @@ for n in g['nodes']['nodes']:
 print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for k in ('named_types', 'refnum_classes')])
 ```
 
-- `peers`: `[node uid, slot]`, the wiring; `[]`: unwired. `source`/`sink`: stored order.
+- `peers`: wired `[node uid, slot]`; `[]`: unwired. `source`/`sink`: stored order.
 - `chain` is `structure uid.frame position`; `frames` lists a structure's diagrams. `selector_text`: shown frame only.
-- `iUse` is a SubVI call (label: file name), `prim` a primitive, `fPTerm` a front panel terminal, `sRN` the inside of a structure or holds constants.
+- `iUse`: SubVI call (label: file name); `prim`: primitive; `fPTerm`: panel terminal; `sRN`: inside a structure, or holds constants.
 - A wire crosses a structure border where a `dco` is on the structure node (outside) and an `sRN` (inside).
 - `pair`: the partner's `dco` (e.g. shift register).
+- One node, wires traced across borders: `read-diagram-node --uid U`.
 - By `flat_index`: `named_types` has enum items, class names, `typedef` (last part: file name), `refnum_classes` a control refnum's class (names not from LabVIEW) or `class_code`.
 
 ## 3. Cases and tunnels
@@ -78,7 +79,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 
 ## Compare two versions
 
-`CMD LEFT RIGHT --expect-left-sha256 HEX --expect-right-sha256 HEX`: first `read-rsrc-compare` (which blocks differ), then `compare-heap-tree --heap BDHb` and `--heap FPHb` (which entries differ).
+`CMD LEFT RIGHT --expect-left-sha256 HEX --expect-right-sha256 HEX`: first `read-rsrc-compare` (blocks that differ), then `compare-heap-tree --heap BDHb` and `--heap FPHb` (entries).
 
 - Equal heaps can still differ in types: compare terminals by `named_types`; `flat_index` moves.
 - `LVSR` differs: run `read-vi-settings` on each; compare `settings`, then `words` and `numbers` (no names).
@@ -87,7 +88,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 
 `read-class-private-data` on a `.lvclass`: private data fields, none inherited (`--limit` up to 200).
 
-`read-class-member-panes`: stored copies of member connector panes, maybe out of date (`--limit` up to 200).
+`read-class-member-panes`: stored copies of member connector panes, maybe stale (`--limit` up to 200).
 
 ## Cannot be read today
 

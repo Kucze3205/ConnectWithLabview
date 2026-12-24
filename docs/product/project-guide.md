@@ -1,6 +1,6 @@
 # What a project, library or class needs, and what a moved file breaks
 
-Run from the repo root; no LabVIEW is run. HEX: section 0 of `docs/product/reading-guide.md`. Continue with `--offset` until `next_offset` is null.
+Run from the repo root; no LabVIEW is run. HEX: section 0 of `docs/product/reading-guide.md`. Page with `--offset` until `next_offset` is null.
 
 ## 1. What a file needs
 
@@ -8,8 +8,8 @@ Run from the repo root; no LabVIEW is run. HEX: section 0 of `docs/product/readi
 PYTHONPATH=src python3 -B -m lvagent find-needed-files ROOT SUBJECT > needed.json
 ```
 
-- SUBJECT: a path under ROOT to a `.lvproj`, `.lvlib`, `.lvclass`, VI or typedef. Files are followed through files.
-- `needed_files.rows[]`: `state` `missing`, `undecided` (see `reason`), `in tree` or `LabVIEW` (the installation, not checked); `distance` 1 is direct; `needed_by` shows where.
+- SUBJECT: path under ROOT to a `.lvproj`, `.lvlib`, `.lvclass`, VI or typedef. `--limit` up to 200.
+- `needed_files.rows[]`: `state` `missing`, `undecided` (see `reason`), `in tree` or `LabVIEW` (the installation, not checked); `distance` 1 is direct; `needed_by`: first namer; `needed_by_total`: how many (1 at `distance` 1: only SUBJECT).
 - Before "all" or "none missing", read `complete`, `not_decoded`, `not_read`, `undecided`.
 
 ## 2. Paths a file stores, and where they lead
@@ -24,8 +24,8 @@ PYTHONPATH=src python3 -B -m lvagent read-link-entries FILE --expect-sha256 HEX 
 
 A path starts at the storing FILE, not its folder: the first `..` (link: first `""`) gives its folder, each further one a parent.
 
-- First part `<vilib>`, `<userlib>`, `<resource>`...: a place of the LabVIEW installation.
-- `X.lvclass/X.ctl`, or a `Class Private Data` item without `..`: inside the class file. The class is the file needed; the `.ctl` is not missing.
+- First part `<vilib>`, `<resource>`...: the LabVIEW installation.
+- `X.lvclass/X.ctl`, or a `Class Private Data` item without `..`: in the class file, not missing.
 - Link with no leading `""`: inside the VI itself (an embedded instance VI, block `VINS`), not a missing file. What that instance names is not read.
 - First part a drive letter (`C`): the disk of whoever saved it. Undecided; look for the same tail in the tree.
 
@@ -49,6 +49,6 @@ PYTHONPATH=src python3 -B -m lvagent find-declared-references 'NAME.vi' --manife
 
 ## 4. Not read
 
-- Paths in a class's encoded private data; they can break in a move.
-- Path constants (`const` in `read-diagram-graph`): files or folders used at run time, no link.
+- Paths in a class's private data (if any: `not_decoded`, `private-data-paths`); a move can break them.
+- Path constants (`const` in `read-diagram-graph`): run-time files or folders, no link.
 - Packages, menus, scripts, `.lvlibp`, `.llb`. How LabVIEW searches for a moved file.

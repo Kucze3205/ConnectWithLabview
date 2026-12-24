@@ -14,7 +14,7 @@ import stat
 import sys
 import tempfile
 
-from lvagent import (classdata, classpanes, family, heapcompare, heapgraph, heappane, heaprefs, heapread, heapvalues,
+from lvagent import (classdata, classpanes, family, heapcompare, heapgraph, heapnode, heappane, heaprefs, heapread, heapvalues,
                      heapwires, linkinfo, neededfiles, refindex, rsrccompare, rsrcread, typedefcopies, typedefusers, typelist,
                      visettings,
                      xmlmember, xmloutline, xmlread, xmltext)
@@ -37,6 +37,7 @@ HEAP_VALUES_COMMANDS = ("read-heap-values",)
 LINK_COMMANDS = ("read-link-entries",)
 TYPE_COMMANDS = ("read-type-list",)
 GRAPH_COMMANDS = ("read-diagram-graph",)
+NODE_COMMANDS = ("read-diagram-node",)
 PANE_COMMANDS = ("read-connector-pane",)
 CLASS_DATA_COMMANDS = ("read-class-private-data",)
 MEMBER_PANE_COMMANDS = ("read-class-member-panes",)
@@ -44,7 +45,7 @@ SETTINGS_COMMANDS = ("read-vi-settings",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
                  + RSRC_COMMANDS + INDEX_COMMANDS + TYPEDEF_USER_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
                  + HEAP_REFS_COMMANDS + HEAP_WIRES_COMMANDS + HEAP_VALUES_COMMANDS
-                 + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + PANE_COMMANDS
+                 + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + NODE_COMMANDS + PANE_COMMANDS
                  + CLASS_DATA_COMMANDS + SETTINGS_COMMANDS
                  + MEMBER_PANE_COMMANDS + NEEDED_FILE_COMMANDS + TYPEDEF_COPY_COMMANDS)
 
@@ -607,6 +608,25 @@ def build_parser():
     p.add_argument("--text-offset", type=_paging_arg(0), default=None,
                    help=f"with --texts: first byte of each text to return (default 0; "
                         f"{heapgraph.TEXT_WINDOW} bytes per call)")
+    p = sub.add_parser("read-diagram-node",
+                       help="show one block diagram node of a binary .vi/.vim/.ctl file with the "
+                            "ends of its wires, across structure borders, a byte rule, not "
+                            "LabVIEW's meaning")
+    p.add_argument("file", help=".vi, .vim or .ctl path (opened read-only)")
+    p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                   help="sha256 the file must have")
+    which = p.add_mutually_exclusive_group(required=True)
+    which.add_argument("--uid", type=_paging_arg(0), default=None, help="node uid")
+    which.add_argument("--at", type=_paging_arg(0), default=None,
+                       help="node ordinal: the --offset of read-diagram-graph")
+    p.add_argument("--slot", type=_paging_arg(0), default=None,
+                   help="one terminal (default: every wired or constant one)")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first terminal row to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, heapnode.MAX_LIMIT),
+                   default=heapnode.DEFAULT_LIMIT,
+                   help=f"terminal rows per page, 1 to {heapnode.MAX_LIMIT} (default "
+                        f"{heapnode.DEFAULT_LIMIT})")
     p = sub.add_parser("read-connector-pane",
                        help="list the connected connector pane slots of a binary .vi/.vim/.ctl "
                             "file with label, type and direction, a byte rule, not LabVIEW's "
@@ -719,6 +739,8 @@ def _new_read_result(command, path=None, **kinds):
         return typelist.new_type_result(command, path)
     if command in GRAPH_COMMANDS:
         return heapgraph.new_graph_result(command, path)
+    if command in NODE_COMMANDS:
+        return heapnode.new_node_result(command, path)
     if command in PANE_COMMANDS:
         return heappane.new_pane_result(command, path)
     if command in CLASS_DATA_COMMANDS:
@@ -796,6 +818,10 @@ def main(argv=None):
                 result, code = heapgraph.read_diagram_graph(
                     args.command, args.file, args.heap, args.expect_sha256, args.offset,
                     args.limit, args.texts, args.text_offset or 0)
+            elif args.command in NODE_COMMANDS:
+                result, code = heapnode.read_diagram_node(
+                    args.command, args.file, args.expect_sha256, args.uid, args.at, args.slot,
+                    args.offset, args.limit)
             elif args.command in PANE_COMMANDS:
                 result, code = heappane.read_connector_pane(
                     args.command, args.file, args.expect_sha256, args.offset, args.limit)

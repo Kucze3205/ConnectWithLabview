@@ -18,7 +18,7 @@ PYTHONPATH=src python3 -B -m lvagent find-typedef-users ROOT --typedef 'NAME' > 
 
 The commands below also need the file and `--expect-sha256 SHA` (`sha256` of the row or definition).
 
-- Node class and label, `dco_class`, constant values: `read-diagram-graph --heap BDHb --offset AT --limit 1` (`at` of the use).
+- Node, neighbours, constants: `read-diagram-node FILE --expect-sha256 SHA --uid U --slot S` (panel terminal: no `--slot`).
 - Private data field names: `read-class-private-data`. A class with a plain copy of a cluster is not in the result.
 - Field names of a cluster `.ctl`, or of a plain cluster on a VI's panel: `read-heap-values --heap FPHb --tag OF__text --limit 1000` (`enclosing` nests them; the order is not stated). Enum items: `named_types` of a file that uses it.
 - File of a `member`: `read-xml-values --locator AT`. Stored scope: `NI.LibItem.Scope` of the item or a folder above it, `read-xml-outline`.
@@ -30,7 +30,7 @@ The commands below also need the file and `--expect-sha256 SHA` (`sha256` of the
 
 - Unlinked items or field names (needs the `.ctl`):
   `PYTHONPATH=src python3 -B -m lvagent find-typedef-copies ROOT --definition FILE.ctl --expect-sha256 SHA >copies.json`
-  `typedef_copies.rows`: candidates, not proof; see `match`. Check: `read-type-list --offset FLAT_INDEX --limit 1` (class data: `read-class-private-data`). Read `undecided`.
-- Still by hand: constants that count the items (follow the value past number conversions; one `read-diagram-graph` per file). Not listed: `unplaced` (wire types: a VI reached only by subVI terminals is missing), ring items, one shared name, a class-private `.ctl`.
+  `typedef_copies.rows`: candidates, not proof; one per type: the file may reuse it. Check: `read-type-list --offset FLAT_INDEX --limit 1` (class data: `read-class-private-data`). Read `undecided`.
+- By hand: constants that count the items (follow the value past conversions; `read-diagram-graph` per file). Not listed: `unplaced` (subVI terminals, types in instances), embedded VIs, ring items, one shared name, class-private `.ctl`.
 - `SL__caseSel` is a case selector (`SL__selTun` a tunnel): compare `case_values` with the items; `default_frame` -1 is no default.
 - LabVIEW's change here is unknown.

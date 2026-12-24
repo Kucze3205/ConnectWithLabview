@@ -323,6 +323,14 @@ class Walk(Tree):
                           typedefusers.MAX_DEPTH, typedefusers.MAX_FILE),
                          (2000, 128 << 20, 100000, 32, 16 << 20))
 
+    def test_the_texts_say_that_embedded_vis_are_not_read(self):
+        limits = self.run_cli(str(self.root), "--typedef", "T.ctl")["limits"]
+        self.assertIn("VIs embedded in a file (VINS blocks) are not read", limits)
+        product = pathlib.Path(__file__).resolve().parents[1] / "docs" / "product" / "cli.md"
+        section = product.read_text("utf-8").split("## Reading slice 35: users of a typedef")[1]
+        self.assertIn("VIs embedded in a file (`VINS` blocks) are not read",
+                      section.split("\n## ")[0])
+
     def test_folder_must_be_a_directory(self):
         os.symlink(self.root, self.root.parent / "alias")
         self.put("a.vi", VA)

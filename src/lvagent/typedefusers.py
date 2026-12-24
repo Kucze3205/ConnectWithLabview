@@ -31,8 +31,8 @@ LIMITS = (
     "of a .lvclass, .lvlib or .lvproj file. Not seen: values that depend on the typedef without a "
     "link (a plain enum or cluster copy, a number such as a queue size), names in string constants "
     "or scripts, members of archives (.llb, .lvlibp, .zip), other file types (such as .xctl) and "
-    "files outside the folder. Which file on disk a name loads is not resolved. A stored copy can "
-    "be older than its VI.")
+    "files outside the folder. VIs embedded in a file (VINS blocks) are not read. Which file on "
+    "disk a name loads is not resolved. A stored copy can be older than its VI.")
 
 
 class _Refused(Exception):

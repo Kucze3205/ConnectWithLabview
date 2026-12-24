@@ -1231,7 +1231,7 @@ PYTHONPATH=src python3 -B -m lvagent find-typedef-users FOLDER --typedef NAME [-
 
 **Cost** on the 480 files of `actor-framework/` (7,873,984 bytes, none undecided), in one run each: `Message Priority.ctl` (full name) 43 files, 38,821 bytes of stdout, 0.6 s; `Registration Mode.ctl` 12 files, 15,934 bytes, 0.5 s; `DVR Contents.ctl` 7 files, 19,311 bytes, 0.5 s.
 
-**Left out.** Values that depend on the typedef without a link, names in string constants, front panel objects off the pane (only `type-list`), archive members, other file types, node classes and constant values (read them at `at`), which file a stored name loads. Old heaps (`BDHc`, `BDHP`) are not read. Only the first 64 terminals of a diagram node are seen, so a larger node can lose a `constant` or `terminal` use (the file is still listed by `type-list`). Names outside ASCII are read as UTF-8, else Windows-1252; the stored encoding is not measured.
+**Left out.** Values that depend on the typedef without a link, names in string constants, front panel objects off the pane (only `type-list`), archive members, other file types; VIs embedded in a file (`VINS` blocks) are not read; node classes and constant values (read them at `at`), which file a stored name loads. Old heaps (`BDHc`, `BDHP`) are not read. Only the first 64 terminals of a diagram node are seen, so a larger node can lose a `constant` or `terminal` use (the file is still listed by `type-list`). Names outside ASCII are read as UTF-8, else Windows-1252; the stored encoding is not measured.
 
 **Not verified.** No LabVIEW was run: that LabVIEW recompiles or breaks exactly these files after a typedef change, how it compares names, what an empty path component means, which copy of a `<vilib>` path it loads, and other save versions than those of this corpus.
 
@@ -1274,17 +1274,17 @@ Tests: `tests/test_find_needed_files_cli.py` (built files, with a separate test-
 
 Contract: `docs/research/0337-reading-slice38-measurements.md` (sha256 `b77511efcd18cada63c9fe3aa2516d80c129822f8eed358ac5dd311bf263e228`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
 
-**Definition.** `FILE` is a regular RSRC file inside or outside `FOLDER` (suffix not checked). Its TypeDef descriptors whose last name part equals the file name (ASCII case ignored) are the roots. A compared level is every enum or cluster of their content, at any depth, with 2 or more stored names; equal kind and names count once. The same file on disk is not searched.
+**Definition.** `FILE` is a regular RSRC file inside or outside `FOLDER` (suffix not checked). Its TypeDef descriptors whose last name part equals the file name (ASCII case ignored) are the roots. A compared level is every enum or cluster of their content, at any depth, with 2 or more different stored names; equal kind and names count once. A TypeDef of `FILE` that cannot be read refuses the run. The same file on disk is not searched.
 
 **Search.** Folder walk and file kinds as `find-typedef-users`. Every enum or cluster of a type list that is not a TypeDef is compared with the levels of its kind, names as exact bytes. A place is such a descriptor that an `OF__typeDesc` of a panel control (`SL__fPDCO`) or diagram constant (`SL__bDConstDCO`), or of an object in one, names, with no `SL__typeDef` object at or above it; in class private data, on the heaps of the inner resource. `FPHb` and `BDHb` are read only for a file with a matching descriptor or a cluster with an unnamed element.
 
-**Output.** The `find-typedef-users` envelope with `typedef_copies` in place of `typedef_users`: `definition` (`path`, `sha256`, `name`), `compared_total`, `compared` (`kind`, `level` = depth, `count` of items or elements, `names`), `files_read`, `bytes_read`, `skipped`, `matches` (rows per `match`, over all pages), `unplaced` (matching descriptors that are no place), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `uncompared` (places that are clusters with unnamed elements: `path`, `place`, `flat_index`, `fields` = elements), `undecided` (`path`, `reason`).
+**Output.** The `find-typedef-users` envelope with `typedef_copies` in place of `typedef_users`: `definition` (`path`, `sha256`, `name`), `compared_total`, `compared` (`kind`, `level` = depth, `count` of items or elements, `names`), `files_read`, `bytes_read`, `skipped`, `matches` (rows per `match`, over all pages), `unplaced` (matching descriptors that are no place, see Not found), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `uncompared` (places that are clusters with unnamed elements: `path`, `place`, `flat_index`, `fields` = elements), `undecided` (`path`, `reason`).
 
-Row: `path`, `sha256`, `place` (`type-list` or `class-data`), `match`, `level`, `shared` (distinct names in common), `of` (distinct names of the level), `count`, `types_differ` (shared names with another type code), `names` (the first 32; null if unnamed), `label`, `flat_index`, `heap`, `heap_entry` (the object, `FPHb` first; both null for class data). One row per place: most shared names, then the order of `match`, then the upper level. Rows are ordered by `match`, `level`, path bytes, `flat_index`.
+Row: `path`, `sha256`, `place` (`type-list` or `class-data`), `match`, `level`, `shared` (distinct names in common), `of` (distinct names of the level), `count`, `types_differ` (shared names with another type code), `names` (the first 32; null if unnamed), `label`, `flat_index`, `heap`, `heap_entry` (the object, `FPHb` first; both null for class data). One row per place, that is per stored type: `heap_entry` is its first object, and other controls and constants of the file that share the type are not named. The level is the one with most shared names, then the order of `match`, then the upper level. Rows are ordered by `match`, `level`, path bytes, `flat_index`.
 
 | match | the place has |
 |---|---|
-| `same` | all names of the level, in order, no more |
+| `same` | all names of the level, in order, no more; `count` can be lower than that of the level, if the level has unnamed elements |
 | `reordered` | the same names in another order |
 | `holds` | all names of the level and more names or elements |
 | `part` | only names of the level, not all (2 or more) |
@@ -1298,10 +1298,45 @@ Row: `path`, `sha256`, `place` (`type-list` or `class-data`), `match`, `level`, 
 
 **Exit codes.** 0 `read` (also with no rows); 1 `usage`, `path-not-directory`, `path-not-regular-file`; 2 refused: `original-hash`, `file-too-large`, `definition-not-typedef`, `definition-nothing-to-compare` (no level), a reason of reading `FILE`, or a folder cap; 3 `unsupported-family` (`FILE` does not start as RSRC).
 
-**Not found** (also in `limits`): a numeric constant that counts the items; wire types (subVI terminals), counted in `unplaced` and not listed, so a VI reached only so is missing; ring items (only in `OF__buf`); a place with one shared name; a `.ctl` private to a `.lvclass` cannot be `FILE`; names in strings, archives and files outside `FOLDER`. A common inner cluster (an error cluster, say) would match every like one (inference, not measured).
+**Not found** (also in `limits`): further controls and constants of a file that share the type of a row; what `unplaced` counts and does not list: wire types (subVI terminals), so a VI reached only so is missing, types inside an instance of `FILE` or of another typedef, types of class data that no object uses, and types of an object whose TypeID does not resolve; a numeric constant that counts the items; VIs embedded in a file (`VINS` blocks), not read and not counted; ring items (only in `OF__buf`); a place with one shared name; a `.ctl` private to a `.lvclass` cannot be `FILE`; names in strings, archives (`.llb`, `.lvlibp`, `.zip`), other file types (such as `.xctl`) and files outside `FOLDER`. A common inner cluster (an error cluster, say) would match every like one (inference, not measured).
 
 **Cost** on `actor-framework/`, 480 files, 7,873,984 bytes, one run each: `This Actor.ctl` 9 rows, 10,228 bytes of stdout, 1.2 s; `Validation Mode.ctl` no row, 2,734 bytes, 1.1 s.
 
 **Not verified.** No LabVIEW was run: that it treats these places as copies, and what follows a change of the typedef.
 
 Tests: `tests/test_find_typedef_copies_cli.py` (arguments, refusals, paging, key order) and `tests/test_find_typedef_copies_cases.py` (built trees of the contract with a separate test-side parse, never skip; corpus values, skip as a class without `LABVIEW_ENVIRONMENT`).
+
+## Reading slice 39: one diagram node
+
+`read-diagram-node FILE --expect-sha256 HEX (--uid U | --at N) [--slot S] [--offset K] [--limit N]` shows one block diagram node of a `.vi`, `.vim` or `.ctl` file and, for its terminals, where their wires come from and go to, across structure borders. The file is opened for reading only.
+
+Contract: `docs/research/0338-reading-slice39-measurements.md` (sha256 `69b242c8e0816adcda851dc4cab39eec3376a9697e79196a9d45a4a64166f72b`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+**Arguments.** Exactly one of `--uid` (node uid) and `--at` (node ordinal: `at` of a `find-typedef-users` use, `--offset` of `read-diagram-graph`). `--slot` selects one terminal; without it, every terminal that is wired, holds a constant or has a wired terminal in its border group, in slot order. `--limit` 1 to 64, default 16. An `sRN` holds several constants and borders: pass `--slot`.
+
+**Output.** The `read-diagram-graph` envelope with its own `limits`, then `diagram_node`: `block`, `save_versions`, `node`, `terminals_total`, `offset`, `limit`, `returned`, `next_offset`, `end_limit`, `depth_limit`, `rows`.
+
+- `node`: `uid`, `at`, `class_name`, label keys, `node_name`, `method_name`, `xnode_name`, `frame_of`, `chain`, `chain_truncated`, `case_values`, `default_frame`, `terminal_count`, `unwired` (terminals not listed without `--slot`).
+- `chain`, outermost first: `uid`, `class_name`, label keys, `frame`, `frame_count`. A case structure with values adds `default`, `ranges` (`[start, end, start_type, end_type]` of this frame), `strings`, `selector_type`; a disable structure (`commentNode`) adds `default`.
+- `rows`: `slot`, `uid`, `dco`, `dco_class`, `role`, `type`, label keys, `const`, `item_name_count`, `item_names`, `item_names_truncated`, then for `from` and `to`: `*_total`, `*_truncated`, `*_depth_cut` and the list of ends.
+- An end: `uid`, `at`, `slot`, `class_name`, label and name keys, `chain` (a string, as in graph rows), `dco`, `dco_class`, `type`, `terminal_label` (with `_hex`, `_bytes`, `_truncated`), `const`, `stop`, `via`; on a case structure with values also `case_values`, `default_frame`.
+
+| `stop` | the end is |
+|---|---|
+| `node` | a function, subVI, panel terminal or other node; the trace does not cross it |
+| `constant` | a terminal that holds a constant |
+| `selector`, `timeout`, `count` | a structure that consumes the value (case selector, event timeout, loop count); the trace also goes on inside where it is wired |
+| `boundary` | a structure border with nothing wired on the other side |
+| `unresolved` | a wire reference that no node owns (`uid` null) |
+
+**Trace.** A border is a terminal whose `dco` class is `selTun`, `caseSel`, `lpTun`, `lpTunConditionDCO`, `lMax`, `lSR`, `rSR`, `seqTun`, `flatSeqTun`, `commentTun`, `decomposeRecomposeTunnel`, `eventDynDCO`, `eventTimeOut` or one of the three feedback node classes. Its group is the terminals with the same `dco`, joined with the paired `dco` of shift registers, flat sequence tunnels and feedback nodes. Backwards, a wire is followed to its source and on from the group's sinks; forwards, to every sink and on from the group's sources. It never steps from one frame's inner side to another's, and the wire between two flat sequence frames is not taken for the far side of either border. Each crossing adds one `via` item (`dco`, `dco_class`, `structure_uid`, `tunnel`), in order from the queried terminal. A visited terminal is not entered again, so loops of wires end.
+
+**Caps.** 16 ends per row and direction (`*_total` counts all; the rest needs `read-diagram-graph`); 64 crossings per path (`*_depth_cut`); 32 chain items, the innermost (`chain_truncated`); 64 ranges and strings per chain item (`ranges_truncated`, `strings_truncated`, only when cut); a page ends before a row that would pass 64 listed constants (`next_offset`); labels, names and constants as in `read-diagram-graph`.
+
+**Exit codes.** Those of `read-diagram-graph`, in its order, and two new refusals with exit 2: `node-not-found` (no node with this uid, or `--at` out of range; a terminal or diagram uid is not a node) and `slot-not-found` (no such slot; any `--slot` on a panel terminal). Success is `read`, exit 0. Of duplicate node uids the first in node order is taken.
+
+**Cost** on `actor-framework/`, one run: the 19 questions of the typedef impact trial that name a node, one call each, 4,654 / 5,706 / 6,829 bytes of stdout (smallest, median, largest, envelope included), 0.09 s median per call. Over all 7,224 nodes of 415 files, the largest `diagram_node` at `--limit 64` was 75,190 bytes of compact JSON.
+
+**Not verified.** No LabVIEW was run: that an end gives or gets the value, what runs in a disabled frame, loop outputs at zero iterations, what auto-indexing means and what a new enum item does to a selector without default.
+
+Tests: `tests/test_read_diagram_node_cli.py` (built diagrams, refusals, a separate test-side parse, never skip) and `tests/test_read_diagram_node_corpus.py` (contract values C1 to C5, skip as a class without `LABVIEW_ENVIRONMENT`).

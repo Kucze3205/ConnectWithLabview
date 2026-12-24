@@ -125,7 +125,8 @@ class Result(Tree):
                          ("type-list", None, 0, "FPHb"))
         text = result["message"] + " " + result["limits"]
         for part in ("candidate", "not proof", "numeric constant", "unplaced", "OF__buf",
-                     "one shared name", "private to a .lvclass", "No LabVIEW"):
+                     "one shared name", "private to a .lvclass", "No LabVIEW",
+                     "share the type are not named", "another typedef", "VINS"):
             self.assertIn(part, text)
 
     def test_definition_outside_the_folder_and_itself_not_searched(self):
@@ -247,6 +248,11 @@ class Refusals(Tree):
         self.refused(self.put("U.ctl", built(SAME)), "definition-not-typedef")
         self.refused(self.put("E.ctl", built(vctp(typedef(b"E.ctl", enum(b"only"))))),
                      "definition-nothing-to-compare")
+        self.refused(self.put("D.ctl", built(vctp(typedef(b"D.ctl", enum(b"A", b"A"))))),
+                     "definition-nothing-to-compare")
+        cut = tl.desc(0xF1, 0, struct.pack(">II", 0, 1) + b"\x05R.ctl" + b"\0")
+        self.refused(self.put("R.ctl", built(vctp(typedef(b"R.ctl", enum(b"A", b"B")), cut))),
+                     "typedef-layout")
         with mock.patch.object(typedefcopies.typedefusers, "MAX_FILE", 8):
             self.refused(self.definition, "file-too-large")
 

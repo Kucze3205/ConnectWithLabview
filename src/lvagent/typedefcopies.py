@@ -22,11 +22,16 @@ PAGE_NAME_BYTES = heapvalues.NAMED_PAGE_BYTES
 LIMITS = (
     "No LabVIEW was run. A row is a candidate with equal names, not proof that the place belongs "
     "to the typedef. A place is a stored enum or cluster type, not a typedef, of a panel control, "
-    "a diagram constant or class private data. Not found: a numeric constant that counts the "
-    "items; wire types (subVI terminals), which are counted in unplaced and not listed, so a VI "
-    "reached only so is missing; ring items (only in OF__buf), which are not compared; a place "
-    "with one shared name; a .ctl private to a .lvclass cannot be FILE; names in strings, "
-    "archives and files outside FOLDER. A common inner cluster (an error cluster, say) would "
+    "a diagram constant or class private data. A row is one stored type and shows its first "
+    "object: other controls and constants of the same file that share the type are not named. "
+    "unplaced counts matching types that are no place, not listed: wire types (subVI terminals), "
+    "so a VI reached only so is missing; types inside an instance of FILE or of another typedef; "
+    "types of class data that no object uses; types of an object whose TypeID does not resolve. "
+    "Not found: a numeric constant that counts the items; VIs embedded in a file (VINS blocks), "
+    "which are not read and not counted; ring items (only in OF__buf), which are not compared; a "
+    "place with one shared name; a .ctl private to a .lvclass cannot be FILE; names in strings, "
+    "archives (.llb, .lvlibp, .zip), other file types (such as .xctl) and files outside FOLDER. "
+    "A common inner cluster (an error cluster, say) would "
     "match every like one. What LabVIEW does, also after a change of the typedef, is unverified.")
 
 _Refused = typedefusers._Refused
@@ -93,7 +98,7 @@ def _levels(parsed, roots):
         if shape is not None:
             level = _Level(shape[0], depth, shape[1], shape[2])
             key = level.kind, tuple(level.names)
-            if len(level.stored) >= 2 and key not in keys:
+            if len(level.wanted) >= 2 and key not in keys:
                 keys.add(key)
                 levels.append(level)
         children = described["children"] or ()
@@ -271,9 +276,9 @@ def _definition(path, data):
         parsed, typedefs = typedefusers._typedefs(data, blocks, found)
         roots = [index for index, parts in typedefs
                  if parts and refindex.fold(parts[-1]) == refindex.fold(name)]
+        if found.reasons:
+            raise _Refused(min(found.reasons), "a TypeDef of FILE cannot be read")
         if not roots:
-            if found.reasons:
-                raise _Refused(min(found.reasons), "a TypeDef of FILE cannot be read")
             raise _Refused("definition-not-typedef",
                            f"the type list of FILE has no TypeDef named {name!r}")
         levels = _levels(parsed, roots)
@@ -283,7 +288,7 @@ def _definition(path, data):
         raise _Refused("type-list-malformed", str(exc))
     if not levels:
         raise _Refused("definition-nothing-to-compare",
-                       "FILE has no enum or cluster with 2 or more stored names")
+                       "FILE has no enum or cluster with 2 or more different stored names")
     return levels
 
 
