@@ -47,7 +47,7 @@ NOTES = [
     "size is the stored descriptor size and includes its header",
     "flags and the payload are not decoded, except the typedef object of a TypeDef (0xF1) payload",
     "typedef is null with typedef_reason typedef-layout (the payload does not fit) or name-budget "
-    "(over 16384 stored name bytes in the rows of the page); both are null for another type code",
+    "(over 1024 name parts or 16384 name bytes on the page); both are null for another type code",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "top_refs is the number of top-level list entries that name the descriptor",
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "

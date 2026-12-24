@@ -131,7 +131,8 @@ class CommandLine(unittest.TestCase):
                                          "read-link-entries, read-type-list, "
                                          "read-diagram-graph, read-connector-pane, "
                                          "read-class-private-data, read-vi-settings, "
-                                         "read-class-member-panes)"), message)
+                                         "read-class-member-panes, "
+                                         "find-typedef-users)"), message)
 
     def test_t14_the_command_is_a_read_command_and_not_a_compare(self):
         self.assertIn(hs.REFS_COMMAND, cli.READ_COMMANDS)

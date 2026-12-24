@@ -161,7 +161,8 @@ class Registration(unittest.TestCase):
         self.assertTrue(message.endswith("find-declared-references, read-link-entries, "
                                          "read-type-list, read-diagram-graph, read-connector-pane, "
                                          "read-class-private-data, read-vi-settings, "
-                                         "read-class-member-panes)"), message)
+                                         "read-class-member-panes, "
+                                         "find-typedef-users)"), message)
 
     def test_help_names_the_options(self):
         proc = rs.run_cli(COMMAND, "--help")

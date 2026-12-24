@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 from lvagent import (classdata, classpanes, family, heapcompare, heapgraph, heappane, heaprefs, heapread, heapvalues,
-                     heapwires, linkinfo, refindex, rsrccompare, rsrcread, typelist, visettings,
+                     heapwires, linkinfo, refindex, rsrccompare, rsrcread, typedefusers, typelist, visettings,
                      xmlmember, xmloutline, xmlread, xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
@@ -25,6 +25,7 @@ OUTLINE_COMMANDS = ("read-xml-outline", "read-xml-member-outline")
 COMPARE_COMMANDS = ("read-rsrc-compare",)
 RSRC_COMMANDS = ("read-rsrc-inventory", "read-rsrc-member-inventory") + COMPARE_COMMANDS
 INDEX_COMMANDS = ("find-declared-references",)
+TYPEDEF_USER_COMMANDS = ("find-typedef-users",)
 HEAP_COMMANDS = ("read-heap-tree",)
 HEAP_COMPARE_COMMANDS = ("compare-heap-tree",)
 HEAP_REFS_COMMANDS = ("read-heap-refs",)
@@ -38,7 +39,7 @@ CLASS_DATA_COMMANDS = ("read-class-private-data",)
 MEMBER_PANE_COMMANDS = ("read-class-member-panes",)
 SETTINGS_COMMANDS = ("read-vi-settings",)
 READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") + MEMBER_COMMANDS
-                 + RSRC_COMMANDS + INDEX_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
+                 + RSRC_COMMANDS + INDEX_COMMANDS + TYPEDEF_USER_COMMANDS + HEAP_COMMANDS + HEAP_COMPARE_COMMANDS
                  + HEAP_REFS_COMMANDS + HEAP_WIRES_COMMANDS + HEAP_VALUES_COMMANDS
                  + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + PANE_COMMANDS
                  + CLASS_DATA_COMMANDS + SETTINGS_COMMANDS
@@ -298,6 +299,14 @@ def _name_arg(value):
         raise argparse.ArgumentTypeError(f"expected 1 to {refindex.NAME_MAX} characters")
     if any(ord(c) < 0x20 or ord(c) == 0x7F or c in "/\\" for c in value):
         raise argparse.ArgumentTypeError("expected no slash, backslash or control character")
+    return value
+
+
+def _typedef_arg(value):
+    parts = value.split(":")
+    if not (len(parts) <= typedefusers.MAX_PARTS and all(parts)):
+        raise argparse.ArgumentTypeError(
+            f"expected 1 to {typedefusers.MAX_PARTS} non-empty parts joined by ':'")
     return value
 
 
@@ -639,6 +648,18 @@ def build_parser():
                    default=classpanes.DEFAULT_LIMIT,
                    help=f"rows per page, 1 to {classpanes.MAX_LIMIT} (default "
                         f"{classpanes.DEFAULT_LIMIT})")
+    p = sub.add_parser("find-typedef-users",
+                       help="list the files of a folder that use one typedef (stored names, not "
+                            "resolved dependencies)")
+    p.add_argument("folder", metavar="FOLDER", help="directory to search (opened read-only)")
+    p.add_argument("--typedef", required=True, metavar="NAME", type=_typedef_arg,
+                   help="qualified name A.lvlib:B.lvclass:C.ctl, or C.ctl for every owner")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first file row to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, typedefusers.MAX_LIMIT),
+                   default=typedefusers.DEFAULT_LIMIT,
+                   help=f"file rows per page, 1 to {typedefusers.MAX_LIMIT} (default "
+                        f"{typedefusers.DEFAULT_LIMIT})")
     return parser
 
 
@@ -656,6 +677,8 @@ def _new_read_result(command, path=None, **kinds):
         return heapvalues.new_values_result(command, path)
     if command in INDEX_COMMANDS:
         return refindex.new_index_result(command, path)
+    if command in TYPEDEF_USER_COMMANDS:
+        return typedefusers.new_users_result(command, path)
     if command in LINK_COMMANDS:
         return linkinfo.new_link_result(command, path)
     if command in TYPE_COMMANDS:
@@ -702,6 +725,9 @@ def main(argv=None):
                 result, code = refindex.find_declared_references(
                     args.command, args.name, args.manifest, args.ignore_case, args.offset,
                     args.limit)
+            elif args.command in TYPEDEF_USER_COMMANDS:
+                result, code = typedefusers.find_typedef_users(
+                    args.command, args.folder, args.typedef, args.offset, args.limit)
             elif args.command in HEAP_COMMANDS:
                 result, code = heapread.read_heap_tree(
                     args.command, args.file, args.heap, args.expect_sha256, args.offset,
@@ -779,7 +805,8 @@ def main(argv=None):
         except Exception as exc:  # report, never a traceback in place of JSON
             result, code = xmlread._finish(
                 _new_read_result(args.command, getattr(args, "file", None)
-                                 or getattr(args, "manifest", None), member=member,
+                                 or getattr(args, "manifest", None)
+                                 or getattr(args, "folder", None), member=member,
                                  outline=args.command in OUTLINE_COMMANDS,
                                  rsrc=args.command in RSRC_COMMANDS,
                                  heap=args.command in HEAP_COMMANDS),

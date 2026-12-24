@@ -32,8 +32,9 @@ RULE = {
             "--types does",
     "direction": "bit 0 of OF__objFlags: set is indicator, clear is control",
     "named_types": "per flat_index of the page the stored item names of an enum or name parts of a class "
-                   "refnum, and the name parts of every TypeDef (typedef_reason says why one is missing); a byte rule, not LabVIEW's "
-                   "meaning; no class, library or file is claimed to exist",
+                   "refnum, and the name parts of every TypeDef (typedef_reason says why one is "
+                   "missing); a byte rule, not LabVIEW's meaning; no class, library or file is claimed "
+                   "to exist",
 }
 
 

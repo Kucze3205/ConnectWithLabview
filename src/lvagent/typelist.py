@@ -46,7 +46,7 @@ NOTES = [
     "size is the stored descriptor size and includes its header",
     "flags and the payload are not decoded, except the typedef object of a TypeDef (0xF1) payload",
     "typedef is null with typedef_reason typedef-layout (the payload does not fit) or name-budget "
-    "(over 16384 stored name bytes in the rows of the page); both are null for another type code",
+    "(over 1024 name parts or 16384 name bytes on the page); both are null for another type code",
     "type_label is pylabview's TD_FULL_TYPE name for type_code, null if it has none",
     "top_refs is the number of top-level list entries that name the descriptor",
     "typeid rule: top_index = index_shift + typeid - 1 counted from 1, flat index = entry "
@@ -312,9 +312,9 @@ def _block(block):
 
 
 def _add_typedefs(parsed, rows):
-    """Set `typedef` and `typedef_reason` on `rows`, in order, under one name-byte budget."""
+    """Set `typedef` and `typedef_reason` on `rows`, in order, under one budget of name parts and bytes."""
     from lvagent import heapvalues  # heapvalues imports this module
-    left = heapvalues.NAMED_PAGE_BYTES
+    names_left, bytes_left = heapvalues.NAMED_PAGE_NAMES, heapvalues.NAMED_PAGE_BYTES
     for row in rows:
         typedef = reason = None
         if row["type_code"] == TYPEDEF:
@@ -322,10 +322,11 @@ def _add_typedefs(parsed, rows):
             typedef, _inner, reason = heapvalues._typedef(payload)
             if typedef is not None:
                 size = sum(part["length"] for part in typedef["name"])
-                if size > left:
+                if len(typedef["name"]) > names_left or size > bytes_left:
                     typedef, reason = None, "name-budget"
                 else:
-                    left -= size
+                    names_left -= len(typedef["name"])
+                    bytes_left -= size
         row["typedef"], row["typedef_reason"] = typedef, reason
 
 

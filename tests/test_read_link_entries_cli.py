@@ -109,7 +109,8 @@ class Cli(lc.Workspace, unittest.TestCase):
         self.assertTrue(message.endswith("find-declared-references, read-link-entries, "
                                          "read-type-list, read-diagram-graph, read-connector-pane, "
                                          "read-class-private-data, read-vi-settings, "
-                                         "read-class-member-panes)"), message)
+                                         "read-class-member-panes, "
+                                         "find-typedef-users)"), message)
 
     def test_an_internal_error_is_reported_with_the_link_result(self):
         from unittest import mock

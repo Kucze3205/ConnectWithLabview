@@ -98,6 +98,11 @@ class TypeListRows(tl.Workspace, unittest.TestCase):
         rows = self.page(descs, offset=16)["descriptors"]["rows"]
         self.assertEqual(rows[0]["typedef"]["name"], [ti(p) for p in BIG])
 
+    def test_page_budget_of_name_parts(self):
+        rows = self.page([td([b""] * 16)] * 65 + [td([])])["descriptors"]["rows"]
+        self.assertEqual([self.pair(r)[1] for r in rows], [None] * 64 + ["name-budget", None])
+        self.assertEqual(rows[63]["typedef"]["name"], [ti(b"")] * 16)
+
     def test_typeid_descriptor_has_its_own_budget(self):
         found = self.page([td(BIG)] * 17, typeid=17)
         self.assertEqual(found["descriptors"]["rows"][16]["typedef_reason"], "name-budget")
@@ -127,6 +132,10 @@ class NamedRows(tdc.Typedefs):
             (4, "typedef", [ti(b"R.ctl")], None, 0, [], False))])
         for row in table["rows"]:
             self.assertEqual(list(row), NAMED_ROW)
+
+    def test_a_typedef_without_name_parts_keeps_its_row(self):
+        self.assertEqual(self.table([tdc.typedef([], tail=inner_cluster())])["rows"],
+                         [dict(zip(NAMED_ROW, (0, "typedef", [], None, 0, [], False)))])
 
     def test_name_budget(self):
         big = tdc.typedef(BIG, tail=inner_cluster())

@@ -144,7 +144,8 @@ class CommandLine(unittest.TestCase):
                                          "find-declared-references, read-link-entries, "
                                          "read-type-list, read-diagram-graph, read-connector-pane, "
                                          "read-class-private-data, read-vi-settings, "
-                                         "read-class-member-panes)"), message)
+                                         "read-class-member-panes, "
+                                         "find-typedef-users)"), message)
 
     def test_t15_the_command_is_a_read_command_and_not_a_rsrc_compare(self):
         from lvagent import cli

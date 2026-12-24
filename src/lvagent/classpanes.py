@@ -109,8 +109,9 @@ def _terminal(parsed, slot, index, word):
             "direction": "indicator" if word & OUTPUT_BIT else "control", "flags": f"{word:08x}"}
 
 
-def _decode(row, text):
-    """Fill the decoded keys of `row` from the property text; raises `rsrcread.Refusal`."""
+def _decode(row, text, cap):
+    """Fill the decoded keys of `row` from the property text, `cap` entries of each list (None:
+    all); raises `rsrcread.Refusal`."""
     blob = classdata.decode(text)
     inner = classdata.inner_file(blob)
     try:
@@ -141,14 +142,14 @@ def _decode(row, text):
                  "type_code": _descriptor(parsed, top)[0]},
             slot_count=len(slots) if code == FUNCTION else None, pattern=pattern,
             typedefs=[{"flat_index": i, "parts": _descriptor(parsed, i)[1]}
-                      for i in typedefs[:MAX_LIST]],
-            terminals=[_terminal(parsed, *entry) for entry in connected[:MAX_LIST]],
-            truncated=max(len(typedefs), len(connected)) > MAX_LIST)
+                      for i in typedefs[:cap]],
+            terminals=[_terminal(parsed, *entry) for entry in connected[:cap]],
+            truncated=cap is not None and max(len(typedefs), len(connected)) > cap)
     except typelist.Malformed as exc:
         raise rsrcread.Refusal("member-pane-type-list", str(exc))
 
 
-def _row(locator, item, node):
+def _row(locator, item, node, cap=MAX_LIST):
     text = node.text or ""
     row = dict.fromkeys(ROW_KEYS)
     row.update(locator=locator, member=item.get("Name"), url=item.get("URL"), state="refused",
@@ -160,11 +161,16 @@ def _row(locator, item, node):
         row["reason"] = "member-pane-too-large"
     else:
         try:
-            _decode(row, text)
+            _decode(row, text, cap)
             row["state"] = "decoded"
         except rsrcread.Refusal as refusal:
             row["reason"] = REASONS.get(refusal.reason, refusal.reason)
     return row
+
+
+def all_rows(root):
+    """Every row of the XML `root`, its lists not cut."""
+    return (_row(*member, cap=None) for member in _members(root))
 
 
 def member_panes(root, offset, limit):

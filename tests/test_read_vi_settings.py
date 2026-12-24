@@ -206,6 +206,10 @@ class BuiltPayloads(Run, unittest.TestCase):
         self.run_path(link, code=1, reason="path-not-regular-file")
         self.run_path(self.write("big.vi", bytes(16 * 1024 * 1024 + 1)), code=2, reason="file-too-large")
 
+    def test_a_version_digit_above_nine_is_refused(self):
+        # 1a would count as 1 * 10 + 10 = 20, a major version with a measured layout
+        self.built([("LVSR", 0, b"\x1a\x00\x80\x00" + payload()[4:])], code=2, reason="vi-settings-layout")
+
     def test_documented_invocation(self):
         path = self.write("x.vi", rsrc.build([("LVSR", 0, payload())]))
         code, result = rs.run_json(COMMAND, str(path), "--expect-sha256", rs.sha256_file(path))

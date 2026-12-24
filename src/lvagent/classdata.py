@@ -189,14 +189,13 @@ def _control(inner, offset, limit):
     }
 
 
-def private_data(root, offset, limit):
-    """The `private_data` object of the XML `root`; raises `rsrcread.Refusal`."""
-    out = dict.fromkeys(KEYS)
+def stored_control(root):
+    """`(position, text, blob, control file)` of the property under the XML `root`, None without
+    one; raises `rsrcread.Refusal`."""
     found = [(n, node) for n, node in enumerate(root.findall("Property"), 1)
              if node.get("Name") == PROPERTY]
-    out["present"] = bool(found)
     if not found:
-        return out
+        return None
     if len(found) > 1:
         raise rsrcread.Refusal("private-data-ambiguous", f"{len(found)} {PROPERTY} properties")
     n, node = found[0]
@@ -207,7 +206,17 @@ def private_data(root, offset, limit):
         raise rsrcread.Refusal("private-data-too-large",
                                f"{len(text)} characters exceed the {MAX_TEXT} character bound")
     blob = decode(text)
-    inner = inner_file(blob)
+    return n, text, blob, inner_file(blob)
+
+
+def private_data(root, offset, limit):
+    """The `private_data` object of the XML `root`; raises `rsrcread.Refusal`."""
+    out = dict.fromkeys(KEYS)
+    found = stored_control(root)
+    out["present"] = found is not None
+    if found is None:
+        return out
+    n, text, blob, inner = found
     out.update(
         locator=f"/{root.tag}/Property[{n}]/text()",
         text_length=len(text),
