@@ -1236,3 +1236,34 @@ PYTHONPATH=src python3 -B -m lvagent find-typedef-users FOLDER --typedef NAME [-
 **Not verified.** No LabVIEW was run: that LabVIEW recompiles or breaks exactly these files after a typedef change, how it compares names, what an empty path component means, which copy of a `<vilib>` path it loads, and other save versions than those of this corpus.
 
 Tests: `tests/test_find_typedef_users_cli.py` (built files, with a separate test-side parse; never skip) and `tests/test_find_typedef_users_cases.py` (the contract's corpus values; skips as a class without `LABVIEW_ENVIRONMENT`).
+
+## Reading slice 37: which files a subject needs
+
+`python3 -B -m lvagent find-needed-files ROOT SUBJECT [--offset N] [--limit N]` lists the files that `SUBJECT` needs, directly and through other files. `SUBJECT` is a `/`-separated path under `ROOT` ending `.lvproj .lvlib .lvclass .vi .vim .vit .ctl .ctt` (any case). Files are opened for reading only.
+
+Contract: `docs/research/0337-reading-slice37-measurements.md` (sha256 `8a2d16e2f5d6a13544cc19aadcd161dc7ab93721a79b3edcacdfc6f0b0eaa81a`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+**What is followed.** Item `URL`s, the parent class and `NI.Lib.ContainingLibPath` of `.lvproj`, `.lvlib` and `.lvclass` files; every path of every link record (`LIvi`, `LIfp`, `LIbd`) of VI and control files. A path starts at the storing file: each leading up step removes one part, the first one the file name. `Friended …` items and `Build` items are not followed.
+
+**Output.** The `find-typedef-users` envelope with `needed_files` in place of `typedef_users`: `subject`, `complete`, `files_read`, `bytes_read`, `counts` (`total` and `direct` per state), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `not_decoded`, `not_read` (200 rows each at most, with `total`) and `not_followed` (`friends`, `build_specifications`, `links_without_path`; occurrences).
+
+Row: `path`, `state`, `reason`, `distance` (1 is direct), `sha256`, `needed_by`, `needed_by_total` (distinct needing files), `stored` (the path as stored), `case_differs` (a reference found the file only by ignoring ASCII case). `needed_by` is the first needing file, its `sha256` and the command that shows the reference: `read-link-entries` with `offset`, or `read-xml-values` with `locator`. The walk is breadth first, each level in path byte order. Rows are ordered by state, `distance`, path bytes. The subject is never a row, and a file that names itself is not counted.
+
+| state | meaning |
+|---|---|
+| `missing` | the path leads to a place under `ROOT` with no file |
+| `undecided` | with `reason`: `outside the root` (not looked at), `absolute path of the saving computer`, `no leading parent step`, `symbolic link` (never followed), `unreadable folder`, `a folder, not a file`, `not a regular file`, `inside an archive`, `several names differ only in case`, `not a path` |
+| `in tree` | a regular file under `ROOT`; a path into a `.lvclass`, `.lvlib` or VI file names that file |
+| `LabVIEW` | a `<vilib>`, `<userlib>`, ... path; the installation is not looked at. Rows that differ only in case are one row |
+
+**Not fully read.** `complete` is false when a file is in `not_read` (a needed file that cannot be read or parsed, with the reason; its references are not used, the run goes on) or in `not_decoded`: `embedded-vi` (a `VINS` block), `private-data-paths` (the class private data control stores paths), `private-data-unread` (that control cannot be decoded), `link-path-unparsed`, `link-without-path`, `folder-url`, `type-not-read` (`.xctl .xnode .lvlibp .llb`). `undecided` and `missing` rows do not change `complete`.
+
+**Caps.** `--limit` 1 to 200, default 100; each page walks again, with no snapshot across files. The whole run is refused over 2,000 files read (`too-many-files`), 128 MiB (`total-too-large`), 100,000 directory entries (`too-many-entries`) or 10,000 rows (`too-many-rows`). A needed file over 16 MiB is in `not_read` (`file-too-large`). Only folders on a stored path are listed, hidden ones included.
+
+**Exit codes.** 0 `read` (also with `missing`, `undecided` or `not_read`); 1 `usage` (`SUBJECT` absolute or with `..`, bad paging), `path-not-directory`, `path-not-regular-file` (absent or through a symlink); 2 the subject is `unreadable`, `file-too-large` or not parseable (that reason, or `internal`), or a run cap; 3 `unsupported-family`.
+
+**Cost** on `actor-framework/`, one run each with a warm cache: a project of 14 files read, 66 rows, 41,448 bytes of stdout, 0.1 s; a library of 131 files read, 142 rows, 69,232 and 30,988 bytes on two pages, 0.1 s a page.
+
+**Not verified.** No LabVIEW was run: that it resolves paths this way, that Windows loads a file whose name differs only in case, that `<…>` files exist in an installation, that `Dependencies` items are current, what `H2CC` and `V2CC` entries are, and whether private data or `VINS` paths are loaded.
+
+Tests: `tests/test_find_needed_files_cli.py` (built files, with a separate test-side parse; never skip) and `tests/test_find_needed_files_cases.py` (the contract's corpus values; skips as a class without `LABVIEW_ENVIRONMENT`).

@@ -2,7 +2,7 @@
 
 Run from the repo root. No LabVIEW is run: only stored bytes are read. Redirect output to a file; print filtered parts. Sizes are for one 23 KB VI.
 
-Users of a typedef: `find-typedef-users` (`docs/product/impact-guide.md`).
+Typedef users: `docs/product/impact-guide.md`. Projects, moves: `docs/product/project-guide.md`.
 
 ## 0. Hash
 
