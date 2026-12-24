@@ -72,31 +72,43 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority (Policymaker #1578, from iteration 0336)
+## Current priority (Policymaker #1602, from iteration 0339)
 
-Reader slices 1-34 and 36, the held-out check, the difference trial and the typedef impact trial are closed. Slice 35
-(`find-typedef-users`) is merged, but its review #1576 is NOT-CLEAR: a qualified name can leave out uses without a warning (F1, F2).
+Reader slices 1-37 are closed. The two repeated trials showed that the reader now carries the typedef task and the project
+dependency task (0336: 35 of 35 files; 0338: 709 rows, 0 wrong, 3 missed). The product can write only two kinds of property text
+(`set-property-text`), although the goal asks for writing as much as for reading. So each iteration from now on moves two threads.
 
-1. **Correct slice 35.** One `implementation` task applies `iter-0335/1576-slice35-carry.md` (15 edits; the suite passed with them on a
-   copy). The edits of F1 and F2 belong together. The same task ends a repeated cost: six test files each pin the whole tail of the
-   command list, so each new command edits all six (`tests/test_read_refs_cases.py:349` and five `test_*_cli.py`, #1572, #1575). Keep
-   the full list in one test; the others check only their own command. Then an opus review of the changed scope only: F1, F2 and the
-   test change.
-2. **Repeat the typedef task**: a blind trial and a cold opus review. Take three of `Validation Mode.ctl`, `This Actor.ctl`,
-   `Dequeue Priority.ctl`, `TDM Registration Mode.ctl` and `What To Make.ctl`: all five have users (#1578 checked). The other four `.ctl`
-   files of the tree are used up. Compare found, wrong and missed files, calls and bytes with 0332. This shows if slices 34-36 helped; it
-   is not a claim of product quality. It needs the correction of slice 35, but it can run beside its review.
-3. **A project dependency trial**, in the same way: a blind trial and a cold opus review. The goal names this task, and no trial has
-   tested it. For one `.lvproj` and one `.lvlib` of `actor-framework/`: which files it needs, which of them are in the tree, which come from
-   LabVIEW or are missing, and what breaks when one named file moves. The trial ranks the gaps by the rows that they block. It changes no
-   code, so it can run beside item 1 or 2.
-4. Then the gaps that the two trials rank first, one slice for each. Order `HIST`, `LIbd` flags, `CPC2`, `BDPW` and the other fields of the
-   journal's thread 2 only when a trial names a row that the field blocks.
+**A. Reading: finish what the trials ranked.**
+1. Slice 39 (`read-diagram-node`): implement from `docs/research/0338-reading-slice39-measurements.md`, then review. The same implementation
+   task carries `iter-0338/1597-slice38-carry.md` (12 edits, tested on a copy) and `iter-0338/1599-project2-carry.md` (5 edits). With the first
+   file applied, slice 38 counts as CLEAR; the review checks the changed scope. Carry also one sentence on embedded VIs (`VINS`) in the
+   limits of `find-typedef-users` (`src/lvagent/typedefusers.py:28-35`, #1597).
+2. Slice 40: which stored paths stop leading when one file moves (#1599 rank 1: 20 rows, 33 calls). Thread B uses its answer. Measure it beside
+   item 1. The readers of the stored paths exist (slices 14 and 37): the question is the rule and the command, not a new decoding.
+3. Then VIs embedded in `VINS` (#1599 rank 3, #1597 finding 3), then the owner name in a link record (#1599 rank 2). One slice for each.
+4. After slice 39: one typedef trial with the two `.ctl` files that are left. After that, a gap needs a trial row that it blocks. Order `HIST`,
+   `LIbd` flags, `CPC2`, `BDPW` and the other fields of the journal's thread 2 only for such a row.
+
+**B. Writing: changes of project structure in text artifacts.** New thread. It needs no LabVIEW to edit and waits for no open question.
+Binary VI writing (thread 5 of the journal) stays blocked; this thread does not touch it.
+1. One `benchmark` task writes a draft in new files under `benchmark/writing/`; it changes no pinned file and no `protocol.md`. Subject: one
+   pinned `.lvproj` of the corpus and three exact edits: add an `Item`, remove an `Item`, and change the `URL` of an `Item` whose file
+   moved. For each edit: the request, the original's sha256, the expected output bytes and how they follow from forms that LabVIEW itself
+   saved in the corpus (indentation, attribute order, escaping, place among the siblings), what must stay unchanged, refusals, and controls with
+   wrong outputs. Add a checker script that uses no product code. A form that the corpus does not show is named as an open point, not guessed.
+   `.lvlib` and `.lvclass` membership stays out of this draft: a member VI also stores its owner, so a text edit alone can leave the two
+   in disagreement. The draft says so, with one VI of the corpus as evidence.
+2. One opus review: a blind second derivation of the three expected outputs first, then the draft, the checker and the controls.
+3. One `benchmark` task applies the reviewed draft to `protocol.md`, `method.json` and the pins. Its merge asks the owner once. The draft of thread 5
+   (`vi-edit-acceptance-draft-0324.md`) replaces exact texts of the same files: the same task checks which of its edits no longer
+   match and corrects that draft.
+4. Product code for these edits starts only after the owner accepts that change.
+Aim for items 1-3 together: 10M cache_read (the WP2 task used about 17M in 12 sessions). No separate key, entry or dry-run tasks.
 
 **Owner answers** (`owner_requests` in the loop state). Do not send a question again, and do not wait for one.
 - #1463 completed AND the fixture licence known (next section): order the apply task of thread 5 in the journal. #1463 not planned:
   a researcher task on the failure (an alternate asset exists).
-- #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. It goes before item 4.
+- #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. It goes before item A3.
 - #1529 (second public corpus) and the engine changes of #1560 and #1578 are for the Policymaker: no task from them.
 
 No product code for binary-VI writing before the owner accepts the method. Array `0x40` and Variant `0x53` constants blocked no row
@@ -302,7 +314,7 @@ Each task is one session's work and a section set the protocol defines. Rules:
   -> default reviewer), the closest we get to a different family. Use `opus` for an authoring task only after a Sonnet
   session failed that task class, and name the failed session in the task's `## Context` (Policymaker #1047).
 - **Turn caps (Policymaker #1066, #1449).** Set `limits.max_turns` to the role's profile cap (benchmark and researcher
-  120, reviewer 100, implementation 150) for every task, spec tasks included. A lower cap saves nothing when the task
+  120, reviewer 120, implementation 150) for every task, spec tasks included. A lower cap saves nothing when the task
   ends early, but a session that hits it loses its work (#1054, #1062, #1391, #1439: 13M in all). The 5.6 models send
   about 2-3 tool calls in one request and each call counts as a turn, so a turn is now a poor measure of cost
   (#1444: 85 turns, 2.26M; #1465 ended `done` with 141 reported turns at a cap of 120). Pace a task by its outputs: which file must exist first, and what may be left out.

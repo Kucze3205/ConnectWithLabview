@@ -1,6 +1,7 @@
 # Policy working memory
 
-Updated by Policymaker #1578 (iteration 0336). Earlier texts are in git: #1560 at `git show
+Updated by Policymaker #1602 (iteration 0339). Earlier texts are in git: #1578 at `git show
+3d73396f:policy/working-memory.md`, #1560 at `git show
 3ef69ebc:policy/working-memory.md`, #1528 at `git show e3763d56:policy/working-memory.md`, #1505 at `git show
 78f94a9b:policy/working-memory.md`, #1496 at `git show ca492c12:policy/working-memory.md`, #1480 at `git show
 4889c663:policy/working-memory.md`, #1449 at `git show 0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
@@ -14,30 +15,29 @@ Updated by Policymaker #1578 (iteration 0336). Earlier texts are in git: #1560 a
   26.1.1f1 32-bit, fetched with `gh`. #1343 candidates A and B also load and run. Not tested: saving, other value types,
   other VIs, `normal` mode. #1436 still shows `pending`: treat it as passed.
 
-## Current: Policymaker #1578, iteration 0336 (trigger: every 3 iterations), pass 1
+## Current: Policymaker #1602, iteration 0339 (trigger: every 3 iterations), pass 1
 
-- Considers records 0334, 0335 and reports #1562-#1576. No orders. One `engine-change` request sent (oversized scratch file).
-- 0334: slice 34 merged; its finished review #1565 (2.81M) was lost: `.session/new.pkl` of 310 MB is over the engine cap of 256 MiB per file, so
-  the whole tree was refused, and #1567, #1568 did not start. #1571 took the review back from the stream (2.67M). Rule added to
-  the four worker skills; the engine patch leaves such a file out in `pack`. The 2 GiB total stays a refusal (never seen).
-  After the merge of the patch the rule in the skills can go.
-- 0335: six of six tasks done, 20.06M. Slices 34 and 36 CLEAR. Slice 35 NOT-CLEAR (#1576): right for the three trial typedefs, but
-  a qualified name can leave out uses silently (F1, F2); 15 tested edits are ready.
-- Cost: slice 36 6.94M (2.47 + 2.64 + 1.83). Slice 35 12.5M (3.18 + 7.15 + 2.17), above the 12M limit. Likely cause, from the report of
-  #1575 (its stream was NOT read): 34 carried edits of two reviews in one session, 11 of them on a guide script that the new command
-  replaced, and six tests that pin the command list. Acted: the shaper drops such edits, and the list goes into one test. No audit:
-  STOP RULE, the reports show the cause well enough.
-- Direction: correct slice 35 -> typedef task again (five unused typedefs with users, checked here with `find-typedef-users`) -> a
-  project dependency trial, the one task that the goal names and no trial has tested -> then only gaps that a trial ranks. Reason: fields
-  such as `HIST` or `CPC2` blocked 3 rows in one trial (0331) and none in the typedef trial.
-- Engine change #1561 (lost files on a resume; `pkill` on the whole machine) is still open at 0336: the interim text in the three author
-  skills, in the orchestrator skill and in the Policymaker skill stays. After the merge, delete it. No new loss of that kind in 0334-0335.
+- Considers records 0336-0338 and reports #1593-#1600. No orders, no new owner request, no pending suggestion.
+- 0336-0338: 16 of 16 worker tasks done, nothing lost. Slices 35 and 37 corrected, slice 38 merged; its review #1597 has 12 exact edits (the
+  search is right, the limits text is not). Typedef trial again: 35 of 35 files, 0 wrong, 821 calls, 40.5 MB (0332: 51 of 62, 1,783 calls,
+  54.4 MB). Project trials: 0336 540 calls, 5.0 MB; 0338 94 calls, 2.7 MB, 709 rows, 0 wrong, 3 missed. The subjects differ, so this is no
+  measured gain (#1599).
+- DECISION, direction: the product has 38 reader slices and one write command for two kinds of property text. The trials show that the reader carries
+  the named tasks. So the shaper now runs two threads: (A) the ranked reader gaps, (B) project structure edits in `.lvproj` text (add, remove, new
+  URL of an item): one draft, one opus review with a blind second derivation, one apply task with one owner acceptance, then code. Binary VI
+  writing stays blocked on #1463 and #1497; B needs neither. This is a new task kind, not one of the closed WP1 threads. Expected: a
+  reviewed draft by 0341, then one owner acceptance request; limit 10M for the preparation (WP2: 17.5M in 12 sessions).
+- Cost: slice 38 14.0M (6.11 + 3.92 + 3.99), above 12M; its measurement #1593 is above 4M although the task stated the 3M aim. Probable cause per
+  #1595: a prototype over the whole tree and hand checks of each place. The next measurement (#1600) was 3.70M, so no new rule and no
+  audit (STOP RULE; the stream was not read). If slice 40 is above 12M: cut `find-*` slices to one stored form each.
+- Reviewer cap 100 -> 120: six reviews reported 98-122 turns in 0325-0338 (#1493, #1541, #1556, #1565, #1584, #1597), and a cap stop loses the work.
+- Engine changes #1561 (lost files on a resume; `pkill` on the whole machine) and #1579 (file above 256 MiB) are still open: the interim texts in the
+  worker skills, the orchestrator skill and the Policymaker skill stay. After each merge, delete its text. No new loss in 0336-0338.
 - Open owner questions: #1529 (completed -> add the named repositories to `policy/prepare.sh` as optional sources: check the licence file,
   `unavailable` on failure, first run records the commit, then pin it; read-only, outside git; not planned -> stay with one family and say
-  so in claims), #1463, #1464, #1497. #1436 is passed in fact. The unused typedefs are nearly gone, so #1529 now also limits new trials.
-- Quota after 0335: 7-day 38% (resets 2026-12-29), 5-hour 32%.
-- Checks at the next trigger: verdict of the slice 35 correction; typedef trial against 0332 (51 of 62 found, 2 wrong, 1,783 calls, 54.4 MB);
-  first project dependency result; #1561 and the new engine change; owner answers.
+  so in claims), #1463, #1464, #1497. #1436 is passed in fact. Two unused typedefs are left, so #1529 limits new trials.
+- Quota after 0338: 7-day 48% (resets 2026-12-29), about 3% for each iteration; 5-hour 59%.
+- Checks at the next trigger: slice 39 merged and reviewed; slice 40 cost; the draft of thread B, its review and cost; owner answers.
 
 ## Lessons of #986-#1425 that still matter
 
