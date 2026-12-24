@@ -1,0 +1,8 @@
+[
+  {
+    "kind": "role-change",
+    "what": "In the implementation, benchmark and researcher skills, make this the last action before every final report: copy all changed files to .session/artifacts/ (one tar.gz, or path names with __ for /). In the orchestrator skill, add a restore task pattern: check sha256, check that the base is unchanged, copy, run the checks. Tell the owner again that engine request #1561 is the real correction.",
+    "why": "The defect of #1561 occurred two times in iteration 0339. The epilogue kept no commit of two finished sessions after a quota pause. Only their artifacts made a cheap restore possible, and today that copy depends on the text of each task.",
+    "evidence": "Reports #1604 and #1609 end with: The epilogue could not read the agent's repository, so nothing was kept. The two sessions used 4.98M cache_read, and #1605 (blocked_by #1604) did not start. Iteration 0340 restores both from their artifacts."
+  }
+]
