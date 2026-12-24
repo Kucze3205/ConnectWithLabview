@@ -350,7 +350,7 @@ class RepositoryFixtures(rf.RefsWorkspace, unittest.TestCase):
             "read-heap-tree, compare-heap-tree, read-heap-refs, read-heap-wires, read-heap-values, "
             "find-declared-references, read-link-entries, read-type-list, read-diagram-graph, read-connector-pane, "
             "read-class-private-data, read-vi-settings, read-class-member-panes, "
-            "find-typedef-users, find-needed-files)"))
+            "find-typedef-users, find-needed-files, find-typedef-copies)"))
 
 
 if __name__ == "__main__":

@@ -92,8 +92,8 @@ def _entries(raw, blocks, facts):
         if block["type"] not in linkinfo.BLOCKS:
             continue
         payload = raw[block["offset"]:block["offset"] + block["length"]]
-        _ident, _count, entries, unparsed, _other = linkinfo.decode_block(payload, major)
-        if unparsed:
+        _ident, _count, entries, unparsed, other = linkinfo.decode_block(payload, major)
+        if unparsed or other:  # `other`: PTH1 and PTH2 paths, counted and not decoded
             facts.kinds.add("link-path-unparsed")
         yield from entries
 
@@ -121,9 +121,13 @@ def _private_data(root, facts):
             return
         inner = stored[3]
         _, blocks = rsrcread.parse(inner)
+        if any(block["type"] == "VINS" for block in blocks):
+            facts.kinds.add("embedded-vi")
         for *_, paths in _entries(inner, blocks, facts):
             if any(any(parts) for _, _, parts in paths):
                 facts.kinds.add("private-data-paths")
+            elif all(parts != [""] for _, _, parts in paths):  # [""] is the class file itself
+                facts.kinds.add("link-without-path")
     except rsrcread.Refusal:
         facts.kinds.add("private-data-unread")
 
@@ -153,6 +157,9 @@ def _xml(data, filename, facts):
         elif (depth == 1 and node.tag == "Property" and node.text
               and node.get("Name") == "NI.Lib.ContainingLibPath"):
             facts.refs.append(_url(node.text, functools.partial(_at_locator, chain, "/text()")))
+        elif (depth == 1 and node.tag == "Property" and node.text
+              and node.get("Name") == "NI.LVClass.ParentClassLinkInfo"):
+            facts.kinds.add("parent-class-link")
         counts, children = {}, []
         for child in node:
             counts[child.tag] = counts.get(child.tag, 0) + 1

@@ -1245,7 +1245,7 @@ Contract: `docs/research/0337-reading-slice37-measurements.md` (sha256 `8a2d16e2
 
 **What is followed.** Item `URL`s, the parent class and `NI.Lib.ContainingLibPath` of `.lvproj`, `.lvlib` and `.lvclass` files; every path of every link record (`LIvi`, `LIfp`, `LIbd`) of VI and control files. A path starts at the storing file: each leading up step removes one part, the first one the file name. `Friended …` items and `Build` items are not followed.
 
-**Output.** The `find-typedef-users` envelope with `needed_files` in place of `typedef_users`: `subject`, `complete`, `files_read`, `bytes_read`, `counts` (`total` and `direct` per state), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `not_decoded`, `not_read` (200 rows each at most, with `total`) and `not_followed` (`friends`, `build_specifications`, `links_without_path`; occurrences).
+**Output.** The `find-typedef-users` envelope with `needed_files` in place of `typedef_users`: `subject`, `complete`, `files_read`, `bytes_read`, `counts` (`total` and `direct` per state), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `not_decoded`, `not_read` (200 rows each at most, with `total`) and `not_followed` (`friends`, `build_specifications`, `links_without_path`; occurrences; `build_specifications` counts the `Build` containers of the projects, also an empty one, not the specifications in them).
 
 Row: `path`, `state`, `reason`, `distance` (1 is direct), `sha256`, `needed_by`, `needed_by_total` (distinct needing files), `stored` (the path as stored), `case_differs` (a reference found the file only by ignoring ASCII case). `needed_by` is the first needing file, its `sha256` and the command that shows the reference: `read-link-entries` with `offset`, or `read-xml-values` with `locator`. The walk is breadth first, each level in path byte order. Rows are ordered by state, `distance`, path bytes. The subject is never a row, and a file that names itself is not counted.
 
@@ -1256,7 +1256,7 @@ Row: `path`, `state`, `reason`, `distance` (1 is direct), `sha256`, `needed_by`,
 | `in tree` | a regular file under `ROOT`; a path into a `.lvclass`, `.lvlib` or VI file names that file |
 | `LabVIEW` | a `<vilib>`, `<userlib>`, ... path; the installation is not looked at. Rows that differ only in case are one row |
 
-**Not fully read.** `complete` is false when a file is in `not_read` (a needed file that cannot be read or parsed, with the reason; its references are not used, the run goes on) or in `not_decoded`: `embedded-vi` (a `VINS` block), `private-data-paths` (the class private data control stores paths), `private-data-unread` (that control cannot be decoded), `link-path-unparsed`, `link-without-path`, `folder-url`, `type-not-read` (`.xctl .xnode .lvlibp .llb`). `undecided` and `missing` rows do not change `complete`.
+**Not fully read.** `complete` is false when a file is in `not_read` (a needed file that cannot be read or parsed, with the reason; its references are not used, the run goes on) or in `not_decoded`: `embedded-vi` (a `VINS` block, also in a class private data control), `private-data-paths` (the class private data control stores paths), `private-data-unread` (that control cannot be decoded), `parent-class-link` (the property `NI.LVClass.ParentClassLinkInfo`, a parent class in a binary form), `link-path-unparsed` (a path that does not decode, or one of the form `PTH1` or `PTH2`), `link-without-path`, `folder-url`, `type-not-read` (`.xctl .xnode .lvlibp .llb`). `undecided` and `missing` rows do not change `complete`.
 
 **Caps.** `--limit` 1 to 200, default 100; each page walks again, with no snapshot across files. The whole run is refused over 2,000 files read (`too-many-files`), 128 MiB (`total-too-large`), 100,000 directory entries (`too-many-entries`) or 10,000 rows (`too-many-rows`). A needed file over 16 MiB is in `not_read` (`file-too-large`). Only folders on a stored path are listed, hidden ones included.
 
@@ -1267,3 +1267,41 @@ Row: `path`, `state`, `reason`, `distance` (1 is direct), `sha256`, `needed_by`,
 **Not verified.** No LabVIEW was run: that it resolves paths this way, that Windows loads a file whose name differs only in case, that `<…>` files exist in an installation, that `Dependencies` items are current, what `H2CC` and `V2CC` entries are, and whether private data or `VINS` paths are loaded.
 
 Tests: `tests/test_find_needed_files_cli.py` (built files, with a separate test-side parse; never skip) and `tests/test_find_needed_files_cases.py` (the contract's corpus values; skips as a class without `LABVIEW_ENVIRONMENT`).
+
+## Reading slice 38: copies of a typedef without a link
+
+`find-typedef-copies FOLDER --definition FILE --expect-sha256 HEX [--offset N] [--limit N]` lists the places under `FOLDER` that hold the enum items or cluster field names of the typedef `FILE` without a link to it. A row is a candidate with equal names, not proof that the place belongs to the typedef. Every file is opened for reading only.
+
+Contract: `docs/research/0337-reading-slice38-measurements.md` (sha256 `b77511efcd18cada63c9fe3aa2516d80c129822f8eed358ac5dd311bf263e228`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+**Definition.** `FILE` is a regular RSRC file inside or outside `FOLDER` (suffix not checked). Its TypeDef descriptors whose last name part equals the file name (ASCII case ignored) are the roots. A compared level is every enum or cluster of their content, at any depth, with 2 or more stored names; equal kind and names count once. The same file on disk is not searched.
+
+**Search.** Folder walk and file kinds as `find-typedef-users`. Every enum or cluster of a type list that is not a TypeDef is compared with the levels of its kind, names as exact bytes. A place is such a descriptor that an `OF__typeDesc` of a panel control (`SL__fPDCO`) or diagram constant (`SL__bDConstDCO`), or of an object in one, names, with no `SL__typeDef` object at or above it; in class private data, on the heaps of the inner resource. `FPHb` and `BDHb` are read only for a file with a matching descriptor or a cluster with an unnamed element.
+
+**Output.** The `find-typedef-users` envelope with `typedef_copies` in place of `typedef_users`: `definition` (`path`, `sha256`, `name`), `compared_total`, `compared` (`kind`, `level` = depth, `count` of items or elements, `names`), `files_read`, `bytes_read`, `skipped`, `matches` (rows per `match`, over all pages), `unplaced` (matching descriptors that are no place), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `uncompared` (places that are clusters with unnamed elements: `path`, `place`, `flat_index`, `fields` = elements), `undecided` (`path`, `reason`).
+
+Row: `path`, `sha256`, `place` (`type-list` or `class-data`), `match`, `level`, `shared` (distinct names in common), `of` (distinct names of the level), `count`, `types_differ` (shared names with another type code), `names` (the first 32; null if unnamed), `label`, `flat_index`, `heap`, `heap_entry` (the object, `FPHb` first; both null for class data). One row per place: most shared names, then the order of `match`, then the upper level. Rows are ordered by `match`, `level`, path bytes, `flat_index`.
+
+| match | the place has |
+|---|---|
+| `same` | all names of the level, in order, no more |
+| `reordered` | the same names in another order |
+| `holds` | all names of the level and more names or elements |
+| `part` | only names of the level, not all (2 or more) |
+| `shares` | some names of the level and others (2 or more shared) |
+
+**Check a row** (each with `--expect-sha256` of the row): `read-type-list FILE --offset FLAT --limit 1` and `read-heap-tree FILE --heap HEAP --offset HEAP_ENTRY --limit 1`. Class data: `read-class-private-data FILE` (its field rows carry `flat_index`; the flattened root is no field row).
+
+**Caps.** `--limit` 1 to 200, default 100; a page also ends before the row that would take its name bytes past 16,384. 32 names per row, 32 `compared` entries, 200 rows in `uncompared` and `undecided`. Refused over 2,000 files, 128 MiB together, 100,000 directory entries or folder depth 32. Each run searches again.
+
+**Omissions.** `undecided`: a file that is not read or not fully read (`unreadable`, `file-too-large`, `type-list-malformed`, `typedef-layout`, heap and container reasons, `heap-block-missing` for a matching file with neither heap, private data reasons, `internal`); the search goes on, and a place found in a heap that does decode stays a row. A file with a failed heap adds nothing to `unplaced`.
+
+**Exit codes.** 0 `read` (also with no rows); 1 `usage`, `path-not-directory`, `path-not-regular-file`; 2 refused: `original-hash`, `file-too-large`, `definition-not-typedef`, `definition-nothing-to-compare` (no level), a reason of reading `FILE`, or a folder cap; 3 `unsupported-family` (`FILE` does not start as RSRC).
+
+**Not found** (also in `limits`): a numeric constant that counts the items; wire types (subVI terminals), counted in `unplaced` and not listed, so a VI reached only so is missing; ring items (only in `OF__buf`); a place with one shared name; a `.ctl` private to a `.lvclass` cannot be `FILE`; names in strings, archives and files outside `FOLDER`. A common inner cluster (an error cluster, say) would match every like one (inference, not measured).
+
+**Cost** on `actor-framework/`, 480 files, 7,873,984 bytes, one run each: `This Actor.ctl` 9 rows, 10,228 bytes of stdout, 1.2 s; `Validation Mode.ctl` no row, 2,734 bytes, 1.1 s.
+
+**Not verified.** No LabVIEW was run: that it treats these places as copies, and what follows a change of the typedef.
+
+Tests: `tests/test_find_typedef_copies_cli.py` (arguments, refusals, paging, key order) and `tests/test_find_typedef_copies_cases.py` (built trees of the contract with a separate test-side parse, never skip; corpus values, skip as a class without `LABVIEW_ENVIRONMENT`).

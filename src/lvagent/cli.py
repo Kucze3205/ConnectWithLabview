@@ -15,7 +15,8 @@ import sys
 import tempfile
 
 from lvagent import (classdata, classpanes, family, heapcompare, heapgraph, heappane, heaprefs, heapread, heapvalues,
-                     heapwires, linkinfo, neededfiles, refindex, rsrccompare, rsrcread, typedefusers, typelist, visettings,
+                     heapwires, linkinfo, neededfiles, refindex, rsrccompare, rsrcread, typedefcopies, typedefusers, typelist,
+                     visettings,
                      xmlmember, xmloutline, xmlread, xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
@@ -27,6 +28,7 @@ RSRC_COMMANDS = ("read-rsrc-inventory", "read-rsrc-member-inventory") + COMPARE_
 INDEX_COMMANDS = ("find-declared-references",)
 TYPEDEF_USER_COMMANDS = ("find-typedef-users",)
 NEEDED_FILE_COMMANDS = ("find-needed-files",)
+TYPEDEF_COPY_COMMANDS = ("find-typedef-copies",)
 HEAP_COMMANDS = ("read-heap-tree",)
 HEAP_COMPARE_COMMANDS = ("compare-heap-tree",)
 HEAP_REFS_COMMANDS = ("read-heap-refs",)
@@ -44,7 +46,7 @@ READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") +
                  + HEAP_REFS_COMMANDS + HEAP_WIRES_COMMANDS + HEAP_VALUES_COMMANDS
                  + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + PANE_COMMANDS
                  + CLASS_DATA_COMMANDS + SETTINGS_COMMANDS
-                 + MEMBER_PANE_COMMANDS + NEEDED_FILE_COMMANDS)
+                 + MEMBER_PANE_COMMANDS + NEEDED_FILE_COMMANDS + TYPEDEF_COPY_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -674,6 +676,20 @@ def build_parser():
                    default=neededfiles.DEFAULT_LIMIT,
                    help=f"rows per page, 1 to {neededfiles.MAX_LIMIT} (default "
                         f"{neededfiles.DEFAULT_LIMIT})")
+    p = sub.add_parser("find-typedef-copies",
+                       help="list the places that hold a typedef's items or fields without a link "
+                            "(candidates by equal names, not proof)")
+    p.add_argument("folder", metavar="FOLDER", help="directory to search (opened read-only)")
+    p.add_argument("--definition", required=True, metavar="FILE",
+                   help="the typedef file, inside or outside FOLDER")
+    p.add_argument("--expect-sha256", required=True, metavar="HEX", type=_sha256_arg,
+                   help="sha256 FILE must have")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first row to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, typedefcopies.MAX_LIMIT),
+                   default=typedefcopies.DEFAULT_LIMIT,
+                   help=f"rows per page, 1 to {typedefcopies.MAX_LIMIT} (default "
+                        f"{typedefcopies.DEFAULT_LIMIT})")
     return parser
 
 
@@ -695,6 +711,8 @@ def _new_read_result(command, path=None, **kinds):
         return typedefusers.new_users_result(command, path)
     if command in NEEDED_FILE_COMMANDS:
         return neededfiles.new_needed_result(command, path)
+    if command in TYPEDEF_COPY_COMMANDS:
+        return typedefcopies.new_copies_result(command, path)
     if command in LINK_COMMANDS:
         return linkinfo.new_link_result(command, path)
     if command in TYPE_COMMANDS:
@@ -747,6 +765,10 @@ def main(argv=None):
             elif args.command in NEEDED_FILE_COMMANDS:
                 result, code = neededfiles.find_needed_files(
                     args.command, args.root, args.subject, args.offset, args.limit)
+            elif args.command in TYPEDEF_COPY_COMMANDS:
+                result, code = typedefcopies.find_typedef_copies(
+                    args.command, args.folder, args.definition, args.expect_sha256, args.offset,
+                    args.limit)
             elif args.command in HEAP_COMMANDS:
                 result, code = heapread.read_heap_tree(
                     args.command, args.file, args.heap, args.expect_sha256, args.offset,

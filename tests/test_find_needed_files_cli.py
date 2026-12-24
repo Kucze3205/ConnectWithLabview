@@ -253,6 +253,27 @@ class Rules(Built):
         subject = self.needed("v.vi")
         self.assertEqual(subject["not_decoded"]["rows"], [{"path": "v.vi", "kinds": ["embedded-vi"]}])
 
+    def test_references_in_forms_that_are_not_decoded(self):
+        other = (b"\x00\x02TDCC" + u32(1) + b"PTH2" + u32(12) + b"unc " + b"\x00\x01\x00\x04a.vi"
+                 + link([b"", b"o.lvlib"])[10:])
+        self.write("o.lvlib", document("", "Library"))
+        self.write("m.vi", rsrc.build([links(other)]))
+        self.write("k.lvclass", document(
+            '<Property Name="NI.LVClass.ParentClassLinkInfo" Type="Bin">x</Property>\n', "LVClass"))
+        for name, inner in (("p", [links(other)]), ("q", [links(link(None))]),
+                            ("r", [links(link([b""])), ("VINS", 0, b"x")])):
+            self.write(f"{name}.lvclass", document(
+                prop(encode(container(rsrc.build(inner)))) + "\n", "LVClass"))
+        for subject, kinds in (("m.vi", ["link-path-unparsed"]),
+                               ("k.lvclass", ["parent-class-link"]),
+                               ("p.lvclass", ["link-path-unparsed", "private-data-paths"]),
+                               ("q.lvclass", ["link-without-path"]),
+                               ("r.lvclass", ["embedded-vi"])):
+            with self.subTest(subject):
+                needed = self.needed(subject)
+                self.assertEqual(needed["not_decoded"]["rows"], [{"path": subject, "kinds": kinds}])
+                self.assertIs(needed["complete"], False)
+
     def test_case_names_and_libraries_of_the_installation(self):
         self.write("s.lvproj", items("../x.vi", "/<vilib>/b.vi", "/<VILIB>/B.vi", "../a.vi",
                                      "../A.vi"))

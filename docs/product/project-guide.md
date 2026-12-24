@@ -10,7 +10,7 @@ PYTHONPATH=src python3 -B -m lvagent find-needed-files ROOT SUBJECT > needed.jso
 
 - SUBJECT: a path under ROOT to a `.lvproj`, `.lvlib`, `.lvclass`, VI or typedef. Files are followed through files.
 - `needed_files.rows[]`: `state` `missing`, `undecided` (see `reason`), `in tree` or `LabVIEW` (the installation, not checked); `distance` 1 is direct; `needed_by` shows where.
-- Before "all" or "none missing", read `complete`, `not_decoded`, `not_read`.
+- Before "all" or "none missing", read `complete`, `not_decoded`, `not_read`, `undecided`.
 
 ## 2. Paths a file stores, and where they lead
 
