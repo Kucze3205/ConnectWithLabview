@@ -9,7 +9,7 @@ PYTHONPATH=src python3 -B -m lvagent find-needed-files ROOT SUBJECT > needed.jso
 ```
 
 - SUBJECT: path under ROOT to a `.lvproj`, `.lvlib`, `.lvclass`, VI or typedef. `--limit` up to 200.
-- `needed_files.rows[]`: `state` `missing`, `undecided` (see `reason`), `in tree` or `LabVIEW` (the installation, not checked); `distance` 1 is direct; `needed_by`: first namer; `needed_by_total`: how many (1 at `distance` 1: only SUBJECT).
+- `needed_files.rows[]`: `state` `missing`, `undecided` (see `reason`), `in tree` or `LabVIEW` (the installation, not checked); `distance` 1 is direct; `needed_by`: first namer; `needed_by_total`: count (if 1 at `distance` 1, only SUBJECT).
 - Before "all" or "none missing", read `complete`, `not_decoded`, `not_read`, `undecided`.
 
 ## 2. Paths a file stores, and where they lead
@@ -29,26 +29,21 @@ A path starts at the storing FILE, not its folder: the first `..` (link: first `
 - Link with no leading `""`: inside the VI itself (an embedded instance VI, block `VINS`), not a missing file. What that instance names is not read.
 - First part a drive letter (`C`): the disk of whoever saved it. Undecided; look for the same tail in the tree.
 
-## 3. Who names a file (before a move)
-
-```python
-# manifest.py ROOT > man.json
-import hashlib, json, pathlib, sys
-K = '.vi .vim .ctl .lvproj .lvlib .lvclass'.split()
-print(json.dumps({'files': [{'path': str(p), 'sha256': hashlib.sha256(p.read_bytes()).hexdigest()}
-      for p in sorted(pathlib.Path(sys.argv[1]).rglob('*')) if p.is_file() and p.suffix in K]}))
-```
+## 3. What a move breaks
 
 ```sh
-PYTHONPATH=src python3 -B -m lvagent find-declared-references 'NAME.vi' --manifest man.json --limit 1000 > refs.json
+PYTHONPATH=src python3 -B -m lvagent find-paths-broken-by-move ROOT OLD NEW
 ```
 
-- NAME is a file name, so files of one name are mixed. For each of `references.files[]` read its paths (section 2) and keep those that lead to the moved file.
-- Not searched: `NI.Lib.ContainingLibPath`. For a moved library, read its member classes and libraries.
-- Paths inside the moved file change too: resolve each from the new place.
+- OLD: one file under ROOT; NEW: its new, free path. Nothing is moved or written. One call per moved file; `--limit` up to 200.
+- `broken_paths.rows[]`: `direction` `to_moved` (`file` names OLD) or `inside` (stored in OLD); `stored`, `locators` (command and place), `before`, `after` (`state` `missing`, `in tree`: another file, or `undecided`).
+- `url_after`: the new URL or library path value (not tried in LabVIEW); null: a link record, or unsettled characters.
+- Members of a moved library or class do not move with it.
+- Before "breaks nothing", read `complete`, `not_decoded`, `not_read`, `unresolved`, `already_broken`, `case_only`, `skipped`.
 
 ## 4. Not read
 
 - Paths in a class's private data (if any: `not_decoded`, `private-data-paths`); a move can break them.
 - Path constants (`const` in `read-diagram-graph`): run-time files or folders, no link.
+- Build specification paths: not compared.
 - Packages, menus, scripts, `.lvlibp`, `.llb`. How LabVIEW searches for a moved file.

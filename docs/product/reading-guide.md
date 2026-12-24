@@ -55,7 +55,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 - `iUse`: SubVI call (label: file name); `prim`: primitive; `fPTerm`: panel terminal; `sRN`: inside a structure, or holds constants.
 - A wire crosses a structure border where a `dco` is on the structure node (outside) and an `sRN` (inside).
 - `pair`: the partner's `dco` (e.g. shift register).
-- One node, wires traced across borders: `read-diagram-node --uid U`.
+- One node, wires traced across borders: `read-diagram-node --uid U` (`--limit` up to 64).
 - By `flat_index`: `named_types` has enum items, class names, `typedef` (last part: file name), `refnum_classes` a control refnum's class (names not from LabVIEW) or `class_code`.
 
 ## 3. Cases and tunnels
@@ -86,9 +86,9 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 
 ## Data of a class
 
-`read-class-private-data` on a `.lvclass`: private data fields, none inherited (`--limit` up to 200).
+`read-class-private-data` on a `.lvclass`: own private data fields (`--limit` up to 200).
 
-`read-class-member-panes`: stored copies of member connector panes, maybe stale (`--limit` up to 200).
+`read-class-member-panes`: stored member connector panes, maybe stale (`--limit` up to 200).
 
 ## Cannot be read today
 

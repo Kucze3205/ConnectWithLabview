@@ -1323,20 +1323,52 @@ Contract: `docs/research/0338-reading-slice39-measurements.md` (sha256 `69b242c8
 
 | `stop` | the end is |
 |---|---|
-| `node` | a function, subVI, panel terminal or other node; the trace does not cross it |
+| `node` | a function, subVI, panel terminal or other node; the trace does not cross it. Also a border of another class: `xTunnel` (XNode), `lCnt` and `lTst` (loop), `decompose*` other than the tunnel named below |
 | `constant` | a terminal that holds a constant |
 | `selector`, `timeout`, `count` | a structure that consumes the value (case selector, event timeout, loop count); the trace also goes on inside where it is wired |
 | `boundary` | a structure border with nothing wired on the other side |
 | `unresolved` | a wire reference that no node owns (`uid` null) |
 
-**Trace.** A border is a terminal whose `dco` class is `selTun`, `caseSel`, `lpTun`, `lpTunConditionDCO`, `lMax`, `lSR`, `rSR`, `seqTun`, `flatSeqTun`, `commentTun`, `decomposeRecomposeTunnel`, `eventDynDCO`, `eventTimeOut` or one of the three feedback node classes. Its group is the terminals with the same `dco`, joined with the paired `dco` of shift registers, flat sequence tunnels and feedback nodes. Backwards, a wire is followed to its source and on from the group's sinks; forwards, to every sink and on from the group's sources. It never steps from one frame's inner side to another's, and the wire between two flat sequence frames is not taken for the far side of either border. Each crossing adds one `via` item (`dco`, `dco_class`, `structure_uid`, `tunnel`), in order from the queried terminal. A visited terminal is not entered again, so loops of wires end.
+**Trace.** A border is a terminal whose `dco` class is `selTun`, `caseSel`, `lpTun`, `lpTunConditionDCO`, `lMax`, `lSR`, `rSR`, `seqTun`, `flatSeqTun`, `commentTun`, `decomposeRecomposeTunnel`, `eventDynDCO`, `eventTimeOut` or one of the three feedback node classes. Its group is the terminals with the same `dco`, joined with the paired `dco` of shift registers and feedback nodes. Two flat sequence frames are joined by the stored wire between their borders, not by the pair that the contract also names. Backwards, a wire is followed to its source and on from the group's sinks; forwards, to every sink and on from the group's sources. It never steps from one frame's inner side to another's. A frame that leaves a tunnel unwired is not named: `from` lists only the frames that feed an output tunnel, `to` only those that read an input tunnel. Each crossing adds one `via` item (`dco`, `dco_class`, `structure_uid`, `tunnel`), in order from the queried terminal. A visited terminal is not entered again, so loops of wires end.
 
 **Caps.** 16 ends per row and direction (`*_total` counts all; the rest needs `read-diagram-graph`); 64 crossings per path (`*_depth_cut`); 32 chain items, the innermost (`chain_truncated`); 64 ranges and strings per chain item (`ranges_truncated`, `strings_truncated`, only when cut); a page ends before a row that would pass 64 listed constants (`next_offset`); labels, names and constants as in `read-diagram-graph`.
 
-**Exit codes.** Those of `read-diagram-graph`, in its order, and two new refusals with exit 2: `node-not-found` (no node with this uid, or `--at` out of range; a terminal or diagram uid is not a node) and `slot-not-found` (no such slot; any `--slot` on a panel terminal). Success is `read`, exit 0. Of duplicate node uids the first in node order is taken.
+**Exit codes.** Those of `read-diagram-graph`, in its order, and two new refusals with exit 2: `node-not-found` (no node with this uid, or `--at` out of range; a terminal or diagram uid is not a node) and `slot-not-found` (no such slot; any `--slot` on a panel terminal). Success is `read`, exit 0. Of duplicate node uids the first in node order is taken. Of duplicate terminal uids only the first entry is seen, and a terminal in two wires is traced along the first; the result does not say so (`actor-framework/` has none of the three; `summary.duplicate_term_uids` of `read-diagram-graph` counts the second).
 
 **Cost** on `actor-framework/`, one run: the 19 questions of the typedef impact trial that name a node, one call each, 4,654 / 5,706 / 6,829 bytes of stdout (smallest, median, largest, envelope included), 0.09 s median per call. Over all 7,224 nodes of 415 files, the largest `diagram_node` at `--limit 64` was 75,190 bytes of compact JSON.
 
 **Not verified.** No LabVIEW was run: that an end gives or gets the value, what runs in a disabled frame, loop outputs at zero iterations, what auto-indexing means and what a new enum item does to a selector without default.
 
 Tests: `tests/test_read_diagram_node_cli.py` (built diagrams, refusals, a separate test-side parse, never skip) and `tests/test_read_diagram_node_corpus.py` (contract values C1 to C5, skip as a class without `LABVIEW_ENVIRONMENT`).
+
+## Reading slice 40: stored paths that one file move breaks
+
+`python3 -B -m lvagent find-paths-broken-by-move ROOT OLD NEW [--offset N] [--limit N]` lists the stored relative paths that lead to a file under `ROOT` now and would not lead to it if `OLD` moved to `NEW`. `OLD` and `NEW` are `/`-separated paths under `ROOT`; `OLD` is one regular file, `NEW` must be free. Members of a moved library or class stay. Files are opened for reading only; nothing is moved or written.
+
+Contract: `docs/research/0339-reading-slice40-measurements.md` (sha256 `aff35e2f4b0d727c7e2e73aad0e95a297ee1d455308d37b06a4a788b7e331305`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
+
+**Rule.** The paths are those that `find-needed-files` reads: item `URL`s, `NI.Lib.ContainingLibPath` and link records, decoded and resolved the same way. For each relative path stored in a file that leads to a file now: if the storing file is `OLD`, or the path leads to `OLD`, it is resolved again in a tree held in memory, without `OLD` and with `NEW` (from `NEW` when the storing file is `OLD`). It is a row unless it then leads to the same file, `OLD` counting as `NEW`. A path that reaches it only by letter case is no row and is counted in `case_only`. A path that led nowhere is never a row. Installation paths (`<vilib>`, ...) are never rows.
+
+**Output.** The `find-needed-files` envelope with `broken_paths` in place of `needed_files` (null on refusal): `moved` (`from`, `to`, `sha256`; null when `OLD` has no LabVIEW suffix, and then there are no `inside` rows), `complete` (no `not_decoded` and no `not_read`), `files_read`, `bytes_read`, `counts` (`to_moved`, `inside`; all rows, not the page), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `not_decoded` (`path`, `kinds`), `not_read` (`path`, `reason`), `already_broken` (distinct stored paths of `OLD` that led nowhere), `case_only`, `unresolved` (count per reason over all files read), `not_followed` (`friends`, `build_specifications`, `links_without_path`), `skipped` (`symlinks`, `hidden_folders`). `not_decoded`, `not_read` and `already_broken` each have `total`, `returned` and at most 200 `rows`.
+
+Row, one per storing file and stored path: `direction` (`to_moved`: another file's path to `OLD`; `inside`: a path of `OLD`), `file` (as it is now), `sha256` (of `file`), `stored`, `locators` (`read-link-entries` with `offset`, or `read-xml-values` with `locator`; the first 32) and `locators_total`, `before` (the file it led to), `after` (`state`, `reason`, `path`), `url_after`. Order: `to_moved` before `inside`, then `file`, then `stored`, by path bytes.
+
+| `after.state` | meaning |
+|---|---|
+| `missing` | `path` is the place with no file that it would lead to |
+| `in tree` | `path` is another file that it would lead to |
+| `undecided` | `reason` is set as in `find-needed-files`, `path` is null |
+
+**`url_after`.** For `read-xml-values` rows, the attribute or property value that would lead from the new place to the file: one `..` for each part of the storing path below the common folders, then the rest of the target, then what went on into a container file. Unescaped, like `stored`. Null for link rows, and when the value would hold a character other than ASCII letters, digits, space, `. - _ ( ) & /`. The command edits nothing; that LabVIEW accepts a hand-edited value is not verified.
+
+**Not searched.** Paths in class private data, embedded VIs, `VITS` tags, names without a path, absolute paths, build specifications, friends, path constants and files of other kinds (`.xctl .xnode .lvlibp .llb` contents, `.mnu`, `.ini`, scripts).
+
+**Caps.** `--limit` 1 to 200, default 100; each page reads every file again, with no snapshot across files. Every `.lvproj .lvlib .lvclass .vi .vim .vit .ctl .ctt` file under `ROOT` is read; symlinks and folders that start with `.` are not entered and are counted. Refused over 2,000 such files (`too-many-files`), 128 MiB (`total-too-large`), 100,000 directory entries (`too-many-entries`), 32 folder levels (`folder-too-deep`) or 10,000 rows (`too-many-rows`). A file over 16 MiB is in `not_read`.
+
+**Refusals, in this order.** `usage` (exit 1: `OLD` or `NEW` absolute, empty, with an empty part or a part that starts with `.`, `..` included; `NEW` equal to `OLD`; bad paging), `path-not-directory` (1), `path-not-regular-file` (1: `OLD` absent or through a symlink), `unsupported-family` (3: `OLD` ends `.xctl .xnode .lvlibp .llb`), `destination-not-free` (1: `NEW` exists, a parent is not a real folder or cannot be listed, or a part matches an existing name only by case; `OLD`'s own name in its own folder is excepted, so a case-only rename is accepted), then exit 2: a run cap, or the reason why `OLD` cannot be read (`unreadable`, `file-too-large`, the parse reason, or `internal`). Success is `read`, exit 0, also with no rows.
+
+**Cost** on `actor-framework/` (480 files, 7,873,984 bytes), one run each of four moves: 6, 14, 1 and 24 rows, 10,321, 18,576, 6,582 and 25,020 bytes of stdout, 0.23 s a process.
+
+**Not verified.** No LabVIEW was run: what LabVIEW does with a path that no longer leads to its file, how it searches for a moved file, how the saving system treats letter case, whether it accepts `url_after`, and the base folder of the paths in class private data.
+
+Tests: `tests/test_find_broken_paths_cli.py` (built trees, refusals, a separate test-side parse against a really moved copy; never skip) and `tests/test_find_broken_paths_cases.py` (the contract's corpus values; skips as a class without `LABVIEW_ENVIRONMENT`).

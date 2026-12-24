@@ -14,7 +14,7 @@ import stat
 import sys
 import tempfile
 
-from lvagent import (classdata, classpanes, family, heapcompare, heapgraph, heapnode, heappane, heaprefs, heapread, heapvalues,
+from lvagent import (brokenpaths, classdata, classpanes, family, heapcompare, heapgraph, heapnode, heappane, heaprefs, heapread, heapvalues,
                      heapwires, linkinfo, neededfiles, refindex, rsrccompare, rsrcread, typedefcopies, typedefusers, typelist,
                      visettings,
                      xmlmember, xmloutline, xmlread, xmltext)
@@ -28,6 +28,7 @@ RSRC_COMMANDS = ("read-rsrc-inventory", "read-rsrc-member-inventory") + COMPARE_
 INDEX_COMMANDS = ("find-declared-references",)
 TYPEDEF_USER_COMMANDS = ("find-typedef-users",)
 NEEDED_FILE_COMMANDS = ("find-needed-files",)
+BROKEN_PATH_COMMANDS = ("find-paths-broken-by-move",)
 TYPEDEF_COPY_COMMANDS = ("find-typedef-copies",)
 HEAP_COMMANDS = ("read-heap-tree",)
 HEAP_COMPARE_COMMANDS = ("compare-heap-tree",)
@@ -47,7 +48,8 @@ READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") +
                  + HEAP_REFS_COMMANDS + HEAP_WIRES_COMMANDS + HEAP_VALUES_COMMANDS
                  + LINK_COMMANDS + TYPE_COMMANDS + GRAPH_COMMANDS + NODE_COMMANDS + PANE_COMMANDS
                  + CLASS_DATA_COMMANDS + SETTINGS_COMMANDS
-                 + MEMBER_PANE_COMMANDS + NEEDED_FILE_COMMANDS + TYPEDEF_COPY_COMMANDS)
+                 + MEMBER_PANE_COMMANDS + NEEDED_FILE_COMMANDS + TYPEDEF_COPY_COMMANDS
+                 + BROKEN_PATH_COMMANDS)
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -696,6 +698,18 @@ def build_parser():
                    default=neededfiles.DEFAULT_LIMIT,
                    help=f"rows per page, 1 to {neededfiles.MAX_LIMIT} (default "
                         f"{neededfiles.DEFAULT_LIMIT})")
+    p = sub.add_parser("find-paths-broken-by-move",
+                       help="list the stored paths that would stop leading to their file if one "
+                            "file moved (nothing is moved)")
+    p.add_argument("root", metavar="ROOT", help="directory of the tree (opened read-only)")
+    p.add_argument("old", metavar="OLD", help="the file to move, a path under ROOT")
+    p.add_argument("new", metavar="NEW", help="its new path under ROOT (must be free)")
+    p.add_argument("--offset", type=_paging_arg(0), default=0,
+                   help="index of the first row to return (default 0)")
+    p.add_argument("--limit", type=_paging_arg(1, brokenpaths.MAX_LIMIT),
+                   default=brokenpaths.DEFAULT_LIMIT,
+                   help=f"rows per page, 1 to {brokenpaths.MAX_LIMIT} (default "
+                        f"{brokenpaths.DEFAULT_LIMIT})")
     p = sub.add_parser("find-typedef-copies",
                        help="list the places that hold a typedef's items or fields without a link "
                             "(candidates by equal names, not proof)")
@@ -731,6 +745,8 @@ def _new_read_result(command, path=None, **kinds):
         return typedefusers.new_users_result(command, path)
     if command in NEEDED_FILE_COMMANDS:
         return neededfiles.new_needed_result(command, path)
+    if command in BROKEN_PATH_COMMANDS:
+        return brokenpaths.new_broken_result(command, path)
     if command in TYPEDEF_COPY_COMMANDS:
         return typedefcopies.new_copies_result(command, path)
     if command in LINK_COMMANDS:
@@ -787,6 +803,9 @@ def main(argv=None):
             elif args.command in NEEDED_FILE_COMMANDS:
                 result, code = neededfiles.find_needed_files(
                     args.command, args.root, args.subject, args.offset, args.limit)
+            elif args.command in BROKEN_PATH_COMMANDS:
+                result, code = brokenpaths.find_paths_broken_by_move(
+                    args.command, args.root, args.old, args.new, args.offset, args.limit)
             elif args.command in TYPEDEF_COPY_COMMANDS:
                 result, code = typedefcopies.find_typedef_copies(
                     args.command, args.folder, args.definition, args.expect_sha256, args.offset,

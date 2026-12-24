@@ -287,6 +287,27 @@ class Stops(Workspace):
         up = self.row(flat(wired=12), 100)["from"]    # frame 1 reads, frame 0 is empty
         self.assertEqual([(e["uid"], e["slot"], e["stop"]) for e in up], [(51, 0, "boundary")])
 
+    def test_flat_sequence_frames_are_joined_by_the_wire_between_them(self):
+        mate = next(tag for tag, name in heapnames.FIELD_TAGS.items() if name == "OF__mate")
+        side = lambda uid, pair: obj(203, uid, obj(203, pair, tag=mate), tag=48)
+
+        def flat(nets):  # frame 0: node 100 and border 30; frame 1: node 101 and border 31
+            frames = []
+            for k, (outer, own, other) in enumerate(((11, 30, 31), (12, 31, 30))):
+                inner = [node(SRN, 21 + 20 * k, term(22 + 20 * k, side(own, other))),
+                         node(IUSE, 100 + k, term(200 + k))]
+                frames.append(obj(289, 51 + k, lst(268, term(outer, side(own, other))),
+                                  lst(63, diagram(20 + 20 * k, inner, nets[k]))))
+            return raw_of(top([obj(202, 50, lst(230, *frames))], s=[signal(80, 11, 12)]))
+
+        feeds, reads = [signal(81, 200, 22)], [signal(82, 42, 201)]
+        end = self.row(flat((feeds, reads)), 100)["to"]
+        self.assertEqual([(e["uid"], [v["dco"] for v in e["via"]]) for e in end], [(101, [30, 31])])
+        end = self.row(flat((feeds, reads)), 101)["from"]
+        self.assertEqual([(e["uid"], [v["dco"] for v in e["via"]]) for e in end], [(100, [31, 30])])
+        row = self.row(flat((feeds, ())), 41)  # frame 1 does not read: its border feeds nothing
+        self.assertEqual((row["role"], [e["uid"] for e in row["from"]], row["to"]), (None, [100], []))
+
     def test_an_unwired_tunnel_type_and_depth_cut(self):
         deep = 70
         inner = diagram(2000, [node(SRN, 3000, term(4000, dco(LPTUN, 5000 + deep - 1))),

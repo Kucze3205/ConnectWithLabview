@@ -14,15 +14,15 @@ LIMITS = (
     "No LabVIEW was run. The ends are a trace of stored wires and structure borders, not LabVIEW's "
     "data flow: locals, globals, property nodes and references are not followed, a function or "
     "subVI is not crossed, a primitive is not named and event frames are not decoded. Through a "
-    "shift register or a tunnel of a structure an end may, not must, give the value. No execution "
-    "order or behaviour is claimed.")
+    "shift register or a tunnel of a structure an end may, not must, give the value. A frame that "
+    "leaves a tunnel unwired is not named. No execution order or behaviour is claimed.")
 
 _BOUNDARY = frozenset("SL__" + name for name in (
     "selTun", "caseSel", "lpTun", "lpTunConditionDCO", "lMax", "lSR", "rSR", "seqTun",
     "flatSeqTun", "commentTun", "decomposeRecomposeTunnel", "eventDynDCO", "eventTimeOut",
     "leftFeedback", "initFeedback", "rightFeedback"))
 _PAIRED = frozenset("SL__" + name for name in (
-    "lSR", "rSR", "flatSeqTun", "leftFeedback", "initFeedback", "rightFeedback"))
+    "lSR", "rSR", "leftFeedback", "initFeedback", "rightFeedback"))
 _CONSUMED = {"SL__caseSel": "selector", "SL__eventTimeOut": "timeout", "SL__lMax": "count"}
 _WANTED_ROLE = {"from": "sink", "to": "source"}  # the group members that a crossing goes on from
 _END_KEYS = ("uid", "at", "slot", "class_name")
@@ -99,16 +99,12 @@ class _Index:
         """The group members of `uid` that a crossing goes on from; never a sibling frame."""
         node = self.owners[uid][0]
         dco = self.dcos[uid][0]
-        wire = self.uses[uid][0] if uid in self.uses else None
         found = []
         for other in self.groups.get(self.group_of.get(uid), ()):
             if other == uid or self.role(other) != _WANTED_ROLE[direction]:
                 continue
             owner = self.owners[other][0]
             if node.cls == "SL__sRN" and owner.cls == "SL__sRN" and self.dcos[other][0] == dco:
-                continue
-            # The wire between two flat sequence frames joins the paired terminals themselves.
-            if node.cls == owner.cls == "SL__sequenceFrame" and self.uses[other][0] == wire:
                 continue
             found.append(other)
         return found
