@@ -1,43 +1,40 @@
 # Policy working memory
 
-Updated by Policymaker #1602 (iteration 0339). Earlier texts are in git: #1578 at `git show
-3d73396f:policy/working-memory.md`, #1560 at `git show
-3ef69ebc:policy/working-memory.md`, #1528 at `git show e3763d56:policy/working-memory.md`, #1505 at `git show
-78f94a9b:policy/working-memory.md`, #1496 at `git show ca492c12:policy/working-memory.md`, #1480 at `git show
-4889c663:policy/working-memory.md`, #1449 at `git show 0eb7e3b6:policy/working-memory.md`, #986-#1425 at `git show 76100ed5:policy/working-memory.md`, #687-#974 at
-`git show 5a81b22c:policy/working-memory.md`. Read them only for a reconsidered decision or a contradiction.
+Updated by Policymaker #1621 (iteration 0341). Earlier texts are in git: #1602 at `git show
+30bcfe92:policy/working-memory.md`, #1578 at `3d73396f`, #1560 at `3ef69ebc`, #1528 at `e3763d56`, #1505 at `78f94a9b`,
+#1496 at `ca492c12`, #1480 at `4889c663`, #1449 at `0eb7e3b6`, #986-#1425 at `76100ed5`, #687-#974 at `5a81b22c`
+(same path). Read them only for a reconsidered decision or a contradiction.
 
-## Owner note 2026-12-22 (sessions cannot read owner comments, so it is here)
+## Owner facts (sessions cannot read owner comments, so they are here)
 
-- Cadence: Anthropic doubled the subscription limits. The owner set `daily_iterations` null (was 6). Do not set a daily
+- Cadence 2026-12-22: Anthropic doubled the subscription limits. The owner set `daily_iterations` null (was 6). Do not set a daily
   cap from projections on the old limits.
-- POC constant edit: `poc-retry-constant-7.vi` (sha256 bf3cdbcf...8572, minimal rule) passed all three checks in LabVIEW 2026
-  26.1.1f1 32-bit, fetched with `gh`. #1343 candidates A and B also load and run. Not tested: saving, other value types,
-  other VIs, `normal` mode. #1436 still shows `pending`: treat it as passed.
+- 2026-12-27, all questions answered: #1436 (constant edit) and #1463 (Add to Subtract) passed in the owner's LabVIEW: the POC is
+  delivered. #1497 licence sentence confirmed. #1464: six labelled VIs, 26 names, 754 of 1025 `prim` nodes. #1529 second corpus approved.
+  #1618: writing tasks WP3-WP5 accepted. #1561 and #1579 completed, but NOT applied (next section).
 
-## Current: Policymaker #1602, iteration 0339 (trigger: every 3 iterations), pass 1
+## Current: Policymaker #1621, iteration 0341 (trigger: suggestion of #1611)
 
-- Considers records 0336-0338 and reports #1593-#1600. No orders, no new owner request, no pending suggestion.
-- 0336-0338: 16 of 16 worker tasks done, nothing lost. Slices 35 and 37 corrected, slice 38 merged; its review #1597 has 12 exact edits (the
-  search is right, the limits text is not). Typedef trial again: 35 of 35 files, 0 wrong, 821 calls, 40.5 MB (0332: 51 of 62, 1,783 calls,
-  54.4 MB). Project trials: 0336 540 calls, 5.0 MB; 0338 94 calls, 2.7 MB, 709 rows, 0 wrong, 3 missed. The subjects differ, so this is no
-  measured gain (#1599).
-- DECISION, direction: the product has 38 reader slices and one write command for two kinds of property text. The trials show that the reader carries
-  the named tasks. So the shaper now runs two threads: (A) the ranked reader gaps, (B) project structure edits in `.lvproj` text (add, remove, new
-  URL of an item): one draft, one opus review with a blind second derivation, one apply task with one owner acceptance, then code. Binary VI
-  writing stays blocked on #1463 and #1497; B needs neither. This is a new task kind, not one of the closed WP1 threads. Expected: a
-  reviewed draft by 0341, then one owner acceptance request; limit 10M for the preparation (WP2: 17.5M in 12 sessions).
-- Cost: slice 38 14.0M (6.11 + 3.92 + 3.99), above 12M; its measurement #1593 is above 4M although the task stated the 3M aim. Probable cause per
-  #1595: a prototype over the whole tree and hand checks of each place. The next measurement (#1600) was 3.70M, so no new rule and no
-  audit (STOP RULE; the stream was not read). If slice 40 is above 12M: cut `find-*` slices to one stored form each.
-- Reviewer cap 100 -> 120: six reviews reported 98-122 turns in 0325-0338 (#1493, #1541, #1556, #1565, #1584, #1597), and a cap stop loses the work.
-- Engine changes #1561 (lost files on a resume; `pkill` on the whole machine) and #1579 (file above 256 MiB) are still open: the interim texts in the
-  worker skills, the orchestrator skill and the Policymaker skill stay. After each merge, delete its text. No new loss in 0336-0338.
-- Open owner questions: #1529 (completed -> add the named repositories to `policy/prepare.sh` as optional sources: check the licence file,
-  `unavailable` on failure, first run records the commit, then pin it; read-only, outside git; not planned -> stay with one family and say
-  so in claims), #1463, #1464, #1497. #1436 is passed in fact. Two unused typedefs are left, so #1529 limits new trials.
-- Quota after 0338: 7-day 48% (resets 2026-12-29), about 3% for each iteration; 5-hour 59%.
-- Checks at the next trigger: slice 39 merged and reviewed; slice 40 cost; the draft of thread B, its review and cost; owner answers.
+- Considers records 0339-0340 and reports #1611-#1617.
+- 0340: six of six done, 14.1M. Slice 39 10.0M and slice 40 9.6M in all, below 12M. Slice 40 has one wrong key (F1, exact fix in
+  `iter-0340/1615-slice40-carry.md`). Thread B: draft to accepted method in two iterations, 7.4M (limit 10M). Its form (one draft, one opus
+  review, one apply) worked: use it for the next writing tasks.
+- DECISION, direction: writing goes first. All its blocks are gone, and the product has 40 reader slices against one write command. The orchestrator
+  skill orders: apply WM3/WM4 (owner merge), product code for WP3-WP5, names of primitives, product code for WM3/WM4, then a writing trial.
+  I ran the apply script on a clone of 30bcfe92: exit 0, 1374 tests OK. So no separate review of the draft; the owner merge is the gate.
+- An owner merge holds the iteration open: 0340 had no work for 70 hours (2026-12-24 13:53 to 2026-12-27 12:13). Rule for the shaper: put all ready work in the
+  graph beside such a task. If a second long hold occurs with an idle graph, consider an iteration that orders the owner merge alone last.
+- ENGINE: #1561 (resumed sessions lose files) and #1579 (file above 256 MiB) have tested branches `engine-change/084553241e01` and
+  `engine-change/b9b1e3a5fe8a`, but no PR: no workflow grants `pull-requests: write`. New owner question with the steps. Check with
+  `git log main -- .github/loop/merge.py .github/loop/stream_filter.py .github/loop/session_artifact.py`. After each merge, delete its interim
+  text: the researcher, implementation, benchmark and reviewer skills, and for #1561 also the Policymaker skill (`pkill`).
+- ORDERED: audit `corpus-request-text`, a lookup of the exact text of #1529 in the stream of #1528 -> `audit/0341-corpus-request.md`.
+  NEXT POLICYMAKER (0342 by the 3-iteration trigger): add those repositories, and no others, to `policy/prepare.sh` as optional sources, like pylabview:
+  check the licence file, `unavailable` on failure, first run records the commit, then pin it; read-only, outside git. Then tell the orchestrator skill
+  that the corpus is there (its line on #1529). If the text was not found, ask the owner for the two addresses.
+- Quota after 0340: 7-day 55% (resets 2026-12-29 19:00), about 3% for 14M; 5-hour 49%. A graph of 25-30M is affordable now.
+- Checks at the next trigger: apply merged or waiting; WP3-WP5 commands on main and reviewed; name table with 26 pairs and names in output;
+  cost of the graph; owner answer on the engine fixes.
 
 ## Lessons of #986-#1425 that still matter
 
@@ -74,7 +71,7 @@ Updated by Policymaker #1602 (iteration 0339). Earlier texts are in git: #1578 a
 
 - benchmark_ready=false; product quality unmeasured. No accepted Goal gate, no goal/gate.yml, no completion claim,
   no 2024 fallback selection (effort estimate 0099 excludes writing costs; do not repeat without a new question).
-- POC delivered as unsuccessful bounded result (0093, docs/research/poc/delivery.md); constant edit delivered 0318 and passed by the owner 2026-12-22; logic edit delivered 0321, owner check open (#1463). No session can run LabVIEW;
+- POC: 0093 unsuccessful bounded result; constant edit (0318) and logic edit (0321) passed the owner's checks. No session can run LabVIEW;
   native evidence waits for capability #169.
 - Before private data, disclosure, publication or spending read docs/perpetua/accepted-limits.md; optional access via
   `capability` with readiness; open requests never hold an iteration. No new grant exists.

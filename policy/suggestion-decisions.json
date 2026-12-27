@@ -50,5 +50,9 @@
   "suggestion-ce9528052b333fc18bad6ab9da024a971c0caf18bb8c4bb945b302ef6e2ac522": {
     "status": "handled",
     "reason": "Policymaker #1578 put the rule in the researcher, implementation, benchmark and reviewer skills (delete scratch files over 256 MiB, or over 2 GiB in all, before the final report). An engine-change request makes the pack step leave out one oversized file under .session/, so that a forgotten file no longer costs the report; its new test fails without the fix and passes with it."
+  },
+  "suggestion-21d706711c90d22c32a3b887e54db2a2b3291ef5393b4c6afa585c142345710e": {
+    "status": "handled",
+    "reason": "Policymaker #1621: the restore task pattern is in the orchestrator SKILL (sha256, base unchanged, copy, checks), with the cost of #1612 and #1617. The three author skills already order the copy to .session/artifacts/ before `status: done`; all four author sessions of 0340 did it, so no text changed there. The owner closed #1561 as completed, but the engine could not open its pull request (the workflow token has no `pull-requests` permission); a new owner question gives the steps to merge the prepared branch."
   }
 }

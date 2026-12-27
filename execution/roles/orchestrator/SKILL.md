@@ -72,68 +72,62 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority (Policymaker #1602, from iteration 0339)
+## Current priority (Policymaker #1621, from iteration 0341)
 
-Reader slices 1-37 are closed. The two repeated trials showed that the reader now carries the typedef task and the project
-dependency task (0336: 35 of 35 files; 0338: 709 rows, 0 wrong, 3 missed). The product can write only two kinds of property text
-(`set-property-text`), although the goal asks for writing as much as for reading. So each iteration from now on moves two threads.
+The owner answered every open question on 2026-12-27:
+- #1436, #1463: both offline-edited VIs (constant; Add to Subtract) passed the owner's checks in LabVIEW. The proof of concept is delivered.
+- #1497: the licence sentence for the nine fixture VIs is confirmed (text below). #1618: the writing tasks WP3-WP5 are accepted.
+- #1464: six VIs with function labels are in `docs/research/poc/primitives/` (read `note.md`: 26 pairs, 754 of 1025 `prim` nodes; not the 17 files asked for).
+- #1529: a second corpus is approved. A policy audit finds the exact addresses; the Policymaker then adds it to the
+  preparation. Order nothing from it until your loop state or this section says that it is there.
 
-**A. Reading: finish what the trials ranked.**
-1. Slice 39 (`read-diagram-node`): implement from `docs/research/0338-reading-slice39-measurements.md`, then review. The same implementation
-   task carries `iter-0338/1597-slice38-carry.md` (12 edits, tested on a copy) and `iter-0338/1599-project2-carry.md` (5 edits). With the first
-   file applied, slice 38 counts as CLEAR; the review checks the changed scope. Carry also one sentence on embedded VIs (`VINS`) in the
-   limits of `find-typedef-users` (`src/lvagent/typedefusers.py:28-35`, #1597).
-2. Slice 40: which stored paths stop leading when one file moves (#1599 rank 1: 20 rows, 33 calls). Thread B uses its answer. Measure it beside
-   item 1. The readers of the stored paths exist (slices 14 and 37): the question is the rule and the command, not a new decoding.
-3. Then VIs embedded in `VINS` (#1599 rank 3, #1597 finding 3), then the owner name in a link record (#1599 rank 2). One slice for each.
-4. After slice 39: one typedef trial with the two `.ctl` files that are left. After that, a gap needs a trial row that it blocks. Order `HIST`,
-   `LIbd` flags, `CPC2`, `BDPW` and the other fields of the journal's thread 2 only for such a row.
+Reading has 40 slices, writing has one command. Writing is no longer blocked, so it goes first.
 
-**B. Writing: changes of project structure in text artifacts.** New thread. It needs no LabVIEW to edit and waits for no open question.
-Binary VI writing (thread 5 of the journal) stays blocked; this thread does not touch it.
-1. One `benchmark` task writes a draft in new files under `benchmark/writing/`; it changes no pinned file and no `protocol.md`. Subject: one
-   pinned `.lvproj` of the corpus and three exact edits: add an `Item`, remove an `Item`, and change the `URL` of an `Item` whose file
-   moved. For each edit: the request, the original's sha256, the expected output bytes and how they follow from forms that LabVIEW itself
-   saved in the corpus (indentation, attribute order, escaping, place among the siblings), what must stay unchanged, refusals, and controls with
-   wrong outputs. Add a checker script that uses no product code. A form that the corpus does not show is named as an open point, not guessed.
-   `.lvlib` and `.lvclass` membership stays out of this draft: a member VI also stores its owner, so a text edit alone can leave the two
-   in disagreement. The draft says so, with one VI of the corpus as evidence.
-2. One opus review: a blind second derivation of the three expected outputs first, then the draft, the checker and the controls.
-3. One `benchmark` task applies the reviewed draft to `protocol.md`, `method.json` and the pins. Its merge asks the owner once. The draft of thread 5
-   (`vi-edit-acceptance-draft-0324.md`) replaces exact texts of the same files: the same task checks which of its edits no longer
-   match and corrects that draft.
-4. Product code for these edits starts only after the owner accepts that change.
-Aim for items 1-3 together: 10M cache_read (the WP2 task used about 17M in 12 sessions). No separate key, entry or dry-run tasks.
+**Order for 0341, in one graph.** Tasks 1, 2 and 4 start at once; 2, 3, 5, 6, 7, 8 are one chain because they share `cli.py`.
+1. `apply-vi-edit` (benchmark): applies `benchmark/writing/vi-edit-acceptance-draft-0324.md` with the licence text below. First it corrects the two
+   places in that draft that call the owner check #1463 open (lines 55 and 652: it passed on 2026-12-27), and compares the draft with its
+   version in `1c099ee7` (after review #1486): only line numbers, hashes, task counts and texts about WP3-WP5 may differ. Policymaker #1621 ran the script on a clone of `30bcfe92`: exit 0, `applied`,
+   1374 tests OK (about 9 minutes with the corpus). Its merge asks the owner once.
+2. `impl-project-edits` (implementation): first `iter-0340/1615-slice40-carry.md` (F1 is a wrong statement of `find-paths-broken-by-move`), then the
+   product command or commands for WP3 add, WP4 remove and WP5 new URL of an `Item`. The contract is the three entries of `method.json` and
+   `benchmark/writing/project-structure-draft-0339.md` (edits, preserved bytes, refusals); no measure task. The tests compare with the stored expected
+   files; the checker `project_structure_check.py` stays in `benchmark/`.
+3. `review-project-edits` (reviewer, opus): the three outputs, the refusals, F1-F3 of slice 40.
+4. `primitive-names` (researcher): `docs/research/0341-primitive-names.md` is the name table from the six VIs and the contract for showing names in the
+   existing diagram commands. A pair without a label stays a number: no name from memory, from pylabview or from the web.
+5. `impl-names` (`blocked_by` 3 and 4), 6. `review-names`. Task 5 adds a new module for the table and leaves `rsrcread`, `heapread`, `heapwires` and `heapnames`
+   unchanged: task 1 pins these four files.
+7. `impl-vi-edits` (`blocked_by` 1 and 6): product commands for WM3 (I32 constant) and WM4 (Add to Subtract). The contract is `vi-edit-draft-0321.md` and the
+   `method.json` entries. `docs/research/poc/retry/edit_constant.py` and `docs/research/poc/logic/edit_primitive.py` show the byte rules; the product gets its own code with tests first.
+8. `review-vi-edits` (opus). If the graph gets too large for your budget, leave 7 and 8 for 0342 and say so.
 
-**Owner answers** (`owner_requests` in the loop state). Do not send a question again, and do not wait for one.
-- #1463 completed AND the fixture licence known (next section): order the apply task of thread 5 in the journal. #1463 not planned:
-  a researcher task on the failure (an alternate asset exists).
-- #1464 answered with files in `docs/research/poc/primitives/`: a researcher task makes the name table. It goes before item A3.
-- #1529 (second public corpus) and the engine changes of #1560 and #1578 are for the Policymaker: no task from them.
+**Line anchors.** `src/lvagent/` and `docs/product/cli.md` cite `method.json` by line, and each accepted change moves the lines. In task 2 replace each
+such anchor by the task ID and the key name. Do not shift the numbers.
 
-No product code for binary-VI writing before the owner accepts the method. Array `0x40` and Variant `0x53` constants blocked no row
-of any trial: do not order them.
+**After that, in this order.**
+1. A writing trial: a cold session gets one WP and one WM request in plain words, uses only product commands, and the two checkers judge the
+   files. Record calls and bytes read, as in the reading trials.
+2. `VITS` and `HLPP` paths in `find-needed-files` (#1616: they close the 3 missed rows), measured, then implemented together with slice 41 (`VINS`,
+   `docs/research/0340-reading-slice41-measurements.md`): both change the same command.
+3. Reading trials wait for the second corpus: the two `.ctl` files that are left give little evidence. After that, a gap needs a trial row that it blocks.
+   Order `HIST`, `LIbd` flags, `CPC2`, `BDPW`, the owner name in a link record and the other fields of the journal's thread 2 only for such a row.
+   Array `0x40` and Variant `0x53` constants blocked no row: do not order them.
 
-## Fixture licence for the VI-edit acceptance (Policymaker #1496)
+**An owner merge holds the iteration open.** In 0340 all sessions ended on 2026-12-24 at 13:53 and the iteration closed on 2026-12-27, when the owner
+accepted #1618: 70 hours without work. So a graph with such a task also contains the other ready work, and work that needs the
+acceptance is `blocked_by` that task in the same graph: it starts when the owner accepts.
 
-The apply script of `benchmark/writing/vi-edit-acceptance-draft-0324.md` needs one licence line that only the owner can
-give. Policymaker #1496 sent the question "Confirm one licence sentence for your nine fixture VIs". Take the text from the first
-case that holds:
+**Limits of the owner's answers.** They show that two VIs load and calculate correctly in the owner's LabVIEW. They are not a quality
+threshold, a native run of a benchmark task or an acceptance of product code.
 
-1. The file `docs/research/poc/pair/fixtures-licence.txt` exists on `main`: the owner wrote it. Its one line is the text.
-2. The question is completed: the text is exactly the line below. #1496 ran the apply script with it on a scratch clone (exit
-   0, `applied`).
-   `permission of the owner and author (Kucze3205): these files may be used, changed and published as evaluation inputs and outputs of the ConnectWithLabview project; no other licence is granted`
-3. The question is open: hold the apply task. It is not planned and there is no file: there is no licence, so the fixtures cannot be
-   evaluation inputs. Do not apply the draft; record it in the journal and suggest the next step to the Policymaker.
-
-No session writes that file or changes the text. The apply task gets the text in its `## Context`, runs the script in a
-`mktemp -d` directory as the draft says (a clone under `.session/` fails with `session read denied`), and its merge asks the
-owner once.
+**Licence text for task 1**, one line, exactly:
+`permission of the owner and author (Kucze3205): these files may be used, changed and published as evaluation inputs and outputs of the ConnectWithLabview project; no other licence is granted`
+Put it in the task's `## Context`. No session changes it. The task runs the script first on a clone in a temporary directory outside the
+repository (a clone under `.session/` fails with `session read denied`), then on the tree.
 
 ## Product slices on the accepted methods
 
-The owner accepted the writing method (#998; WP2 added by #1086) and the reading method design (#1086,
+The owner accepted the writing method (#998; WP2 added by #1086, WP3-WP5 by #1618) and the reading method design (#1086,
 `benchmark/protocol.md` `## Reading method: owner acceptance`). The acceptance accepts no reader, tool or run result:
 each product slice needs its own written contract, offline tests and an independent review. `benchmark_ready` stays false;
 product quality stays unmeasured. Closed slices are listed in the journal; do not reopen them.
@@ -200,7 +194,7 @@ product quality stays unmeasured. Closed slices are listed in the journal; do no
 
 Delivered three times: 0093 without success (`docs/research/poc/delivery.md`); 0318 as an offline constant edit that passed the
 owner check (`docs/research/poc/retry/delivery.md`); 0321 as an offline logic edit, Add to Subtract, reviewed CLEAR
-(`docs/research/poc/logic/`), whose owner check is question #1463. Order no further POC work unless that check fails.
+(`docs/research/poc/logic/`), which passed the owner check #1463 on 2026-12-27. Order no further POC work.
 
 - An owner check of a VI names the asset, its release, its sha256 and each check. It says "Fetch the file with `gh`: a
   browser download marks it as untrusted and LabVIEW then shows a broken arrow", and "Close as completed only if all checks
@@ -324,6 +318,9 @@ Each task is one session's work and a section set the protocol defines. Rules:
   (`{"issue": N, "name": X}`) and name what they already hold, so the session does not redo it.
   This also holds when the report says "nothing was kept": the artifacts still exist, and the session stream holds each
   written file (`exports` with `source: streams`; #1553 brought back two documents this way). Do not order the work from zero.
+  A finished session that lost its commit gets a restore task: same role, effort `medium`, the artifacts as `inputs`; it checks each
+  sha256, checks that the target files did not change since the lost session's base, copies, edits nothing, and runs the checks of the lost
+  task. #1612 and #1617 did this for 0.39M and 0.51M against 2.31M and 2.67M for the work. The task that waited is then `blocked_by` the restore.
 - **Results.** Text and code go to git. Big and binary outputs go to `.session/artifacts/` and a later task lists them
   under `inputs`.
 - A task that needs something beyond the accepted limits is not forbidden: the engine asks the owner and the task waits.
