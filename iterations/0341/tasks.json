@@ -1,0 +1,20 @@
+[
+ {
+  "id": "order-1621-corpus-request-text",
+  "title": "Find the exact text of the approved corpus question #1529 in the session stream",
+  "role": "audit",
+  "effort": "low",
+  "body": "## Goal\nFind the exact text of the owner question #1529, \"Approve the download of two more public LabVIEW projects as test data\". The owner approved it on 2026-12-27. Policymaker session #1528 wrote it, but no committed file holds the addresses. Expected gain: the Policymaker of iteration 0342 adds exactly the approved repositories to `policy/prepare.sh`, and the loop gets a second public corpus for unseen trials (today every reading rule and trial comes from one project). It reads your file to do so. Report, do not fix.\n\n## Acceptance\n- [ ] `audit/0341-corpus-request.md` exists with the headings `## Request text`, `## Repositories`, `## Evidence`.\n- [ ] `## Request text` quotes `title`, `what`, `why`, `unblocks` of that request word for word, from the last version of `.session/requests.json` that session #1528 wrote (a Write, an Edit or a script in a Bash call).\n- [ ] `## Repositories` has one line for each repository: address, licence and every condition as the request states them; a value the request does not state is `not stated`.\n- [ ] `## Evidence` names the stream file and the tool call. If the stream is not available or does not hold the text, the file says so; no repository name comes from memory or from a guess.\n- [ ] `audit/latest.md` is unchanged. Nothing is downloaded.\n\n## Verification\n`python3 -c \"t=open('audit/0341-corpus-request.md',encoding='utf-8').read(); assert all(h in t.splitlines() for h in ('## Request text','## Repositories','## Evidence')); print('headings OK')\"`\n\n## Context\n- `.session/exports/manifest.json`: says if the stream of #1528 was staged; the raw stream is under `.session/streams/`\n- `.github/loop/request-state/1529.json`: the state of the request (approved)\n- This is a lookup, not a cost audit: no measures and no proposals. One short file is the whole result.\n\n## Budget\n- Turn cap: 40\n- Search the stream with a small `python3` script for `more public LabVIEW projects`; print only the matching tool input. Do not read the whole stream.\n",
+  "blocked_by": [],
+  "exports": [
+   {
+    "source": "streams",
+    "sessions": [
+     1528
+    ]
+   }
+  ],
+  "pass": 1,
+  "issue": 1624
+ }
+]
