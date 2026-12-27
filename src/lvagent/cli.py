@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 from lvagent import (brokenpaths, classdata, classpanes, family, heapcompare, heapgraph, heapnode, heappane, heaprefs, heapread, heapvalues,
-                     heapwires, linkinfo, neededfiles, projectitems, refindex,rsrccompare, rsrcread, typedefcopies, typedefusers, typelist,
+                     heapwires, linkinfo, neededfiles, projectitems, refindex, rsrccompare, rsrcread, typedefcopies, typedefusers, typelist,
                      visettings,
                      xmlmember, xmloutline, xmlread, xmltext)
 
@@ -77,7 +77,7 @@ WP2_COVERAGE = (
     "WP2-library-version-text text_contract); "
     "design only, text key proposed-awaiting-separate-check, native outcomes are a gap.")
 NO_COVERAGE = (
-    "no accepted check: .lvproj modification beyond WP1's one property is an uncovered gap "
+    "no accepted check: a .lvproj property change other than WP1's one is an uncovered gap "
     "(benchmark/writing/method.json matrix row family-04 reason); this result is the tool's self-check only.")
 NO_COVERAGE_LVLIB = (
     "no accepted check: .lvlib NI.Lib.Version text other than WP2's 1.0.0.0\u21921.1.0.0 on the "
@@ -159,7 +159,7 @@ def _finish(result, reason, message):
 def _write_atomic(path, data, mode):
     """Write `data` to a temp file beside `path`, then os.replace; no temp file survives."""
     fd, tmp = tempfile.mkstemp(prefix=".lvagent-", suffix=".tmp",
-                               dir=os.path.dirname(os.path.abspath(path)))
+                               dir=os.path.realpath(os.path.dirname(path)))
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(data)

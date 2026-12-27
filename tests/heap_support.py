@@ -6,10 +6,12 @@ replaced block payload, a second framing parser written with `struct`, and the u
 `docs/research/poc/verify_poc.py`). Expected values never come from `src/`.
 """
 import ast
+import functools
 import hashlib
 import io
 import json
 import pathlib
+import re
 import struct
 import types
 import warnings
@@ -1129,7 +1131,9 @@ GRAPH_COMMAND = "read-diagram-graph"
 GRAPH_LIMITS = (
     "No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser's reading of "
     "heap entries under the listed rules, checked on one family of files. A node is not given a "
-    "primitive or callee name, a slot is not a verified connector index, and source and sink come "
+    "callee name, function.name is looked up from two stored numbers in a table made from labels "
+    "of one LabVIEW version (not read from this file, not checked in LabVIEW), a slot is not a "
+    "verified connector index, and source and sink come "
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
     "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
     "the terminal's VCTP type descriptor, the stored name of a type, which for a subVI terminal "
@@ -1208,6 +1212,14 @@ def _graph_tree(h):
     return entries, defs
 
 
+@functools.lru_cache(maxsize=None)
+def _contract_names():
+    """`## Name table` of the contract 0341, read from its text."""
+    path = pathlib.Path(__file__).resolve().parents[1] / "docs/research/0341-primitive-names.md"
+    rows = re.findall(r'^\| (\d+) \| (\d+|null) \| `"(.*)"` \|', path.read_text("utf-8"), re.M)
+    return {(int(r), None if i == "null" else int(i)): name for r, i, name in rows}
+
+
 def second_graph(bd, fp):
     """The second method for slice 24: `(summary, rows)` of the decompressed heaps `bd` and `fp`
     by the spec's collection rules and tag and class numbers, without `heapread` or `heapgraph`.
@@ -1230,6 +1242,14 @@ def second_graph(bd, fp):
         if n is None or not 1 <= len(n["body"]) <= 4:
             return None
         return int.from_bytes(n["body"], "big", signed=True)
+
+    def function(n):
+        if n["cls"] != 47:
+            return None
+        res, index = child(n, 203), child(n, 202)
+        pair = number(res), number(index)
+        name = None if index is not None and pair[1] is None else _contract_names().get(pair)
+        return {"primResID": pair[0], "primIndex": pair[1], "name": name}
 
     def text(n, key):
         leaf = child(child(n, 270), 3)
@@ -1445,8 +1465,8 @@ def second_graph(bd, fp):
             selector = text(child(n, 227), "selector_text")
         rows.append({
             "node": ordinal, "index": n["index"], "offset": n["offset"], "uid": n["uid"],
-            "class_name": heapnames.class_name(n["tag"], n["cls"]), "diagram": diagram(n),
-            **chain(n), **frames(n), "shown_frame": number(child(n, 46)),
+            "class_name": heapnames.class_name(n["tag"], n["cls"]), "function": function(n),
+            "diagram": diagram(n), **chain(n),**frames(n), "shown_frame": number(child(n, 46)),
             "default_frame": default, "case_values": case_values(n), **label, **selector, **names(n),
             "terminal_count": len(n["terms"]), "terminals_truncated": len(n["terms"]) > 64,
             "terminals": [terminal(t, slot) for t, slot in n["terms"][:64]]})

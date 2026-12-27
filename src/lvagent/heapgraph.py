@@ -10,8 +10,8 @@ import json
 import os
 import stat
 
-from lvagent import (family, heapnames, heapread, heapvalues, heapwires, rsrcread, typelist,
-                     xmlread)
+from lvagent import (family, heapnames, heapread, heapvalues, heapwires, primnames, rsrcread,
+                     typelist, xmlread)
 
 EXIT_OK = xmlread.EXIT_OK
 DEFAULT_LIMIT = heapread.DEFAULT_LIMIT
@@ -39,7 +39,9 @@ PAGE_CASE_VALUE_LIMIT = 512  # listed case ranges plus listed case strings
 LIMITS = (
     "No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser's reading of "
     "heap entries under the listed rules, checked on one family of files. A node is not given a "
-    "primitive or callee name, a slot is not a verified connector index, and source and sink come "
+    "callee name, function.name is looked up from two stored numbers in a table made from labels "
+    "of one LabVIEW version (not read from this file, not checked in LabVIEW), a slot is not a "
+    "verified connector index, and source and sink come "
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
     "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
     "the terminal's VCTP type descriptor, the stored name of a type, which for a subVI terminal "
@@ -88,7 +90,7 @@ _WANTED = _LISTS | frozenset((
     "OF__mate", "OF__typeDesc", "OF__dIdx", "OF__SelectDefaultCase", "OF__defaultDiag",
     "OF__ConstValue", "OF__ddo", "OF__partsList", "OF__partID", "OF__innerLpTunDCO",
     "OF__nodeName", "OF__methName", "OF__displayName", "OF__StateData", "OF__PropItemName",
-    "OF__TunnelType", "OF__IsConditional", *_RANGE_FIELDS))
+    "OF__TunnelType", "OF__IsConditional", "OF__primResID", "OF__primIndex", *_RANGE_FIELDS))
 
 
 class _Entry:
@@ -233,6 +235,17 @@ def _int(e, widest=4):
     if e is None or e.body is None or not 1 <= len(e.body) <= widest:
         return None
     return int.from_bytes(e.body, "big", signed=True)
+
+
+def _function(node):
+    """The `function` value of a node: null unless it is an `SL__prim`."""
+    if node is None or node.cls != "SL__prim":
+        return None
+    index = node.kid("OF__primIndex")
+    pair = _int(node.kid("OF__primResID")), _int(index)
+    # an unreadable primIndex is not the absent one of the (1113, None) row
+    name = None if index is not None and pair[1] is None else primnames.NAMES.get(pair)
+    return {"primResID": pair[0], "primIndex": pair[1], "name": name}
 
 
 def _text(e, key):
@@ -430,7 +443,8 @@ def _row(ordinal, node, fp_defs, case_values):
     selector = _text(None if node.cls == "SL__fPTerm" else node.kid("OF__selString"),
                      "selector_text")
     return {"node": ordinal, "index": node.index, "offset": node.offset, "uid": node.uid,
-            "class_name": node.cls or None, "diagram": node.diag, "chain": chain,
+            "class_name": node.cls or None, "function": _function(node), "diagram": node.diag,
+            "chain": chain,
             "chain_truncated": truncated, "frame_of": frame_of, "frame_count": frame_count,
             "frames": frames, "shown_frame": _int(node.kid("OF__dIdx")),
             "default_frame": default, "case_values": case_values, **label, **selector, **_names(node),
@@ -650,6 +664,7 @@ def graph(raw, heap, offset, limit, texts=False, text_offset=0):
                   "source_sha256": heapnames.SOURCE_SHA256, "note": heapwires.NAMES_NOTE},
         "types": types,
         "rule": dict(RULE),
+        "function_names": dict(primnames.FUNCTION_NAMES),
         "summary": {"nodes": total, "terminals": len(owners), "signals": len(signals), **counts},
         "nodes": {"total_nodes": total, "offset": offset, "limit": limit, "returned": len(rows),
                   "next_offset": following if following < total else None,

@@ -3,7 +3,7 @@
 Contract: docs/research/0338-reading-slice39-measurements.md. Nodes, terminals, signals, types,
 constants and labels are decoded by `heapgraph`; this module only joins them.
 """
-from lvagent import heapgraph, heapvalues, rsrcread, typelist, xmlread
+from lvagent import heapgraph, heapvalues, primnames, rsrcread, typelist, xmlread
 
 EXIT_OK = xmlread.EXIT_OK
 DEFAULT_LIMIT, MAX_LIMIT = 16, 64
@@ -13,7 +13,8 @@ DEPTH_LIMIT = 64
 LIMITS = (
     "No LabVIEW was run. The ends are a trace of stored wires and structure borders, not LabVIEW's "
     "data flow: locals, globals, property nodes and references are not followed, a function or "
-    "subVI is not crossed, a primitive is not named and event frames are not decoded. Through a "
+    "subVI is not crossed, a function is named only by function.name, from a table made from "
+    "labels of one LabVIEW version and not checked in LabVIEW, and event frames are not decoded. Through a "
     "shift register or a tunnel of a structure an end may, not must, give the value. A frame that "
     "leaves a tunnel unwired is not named. No execution order or behaviour is claimed.")
 
@@ -25,7 +26,7 @@ _PAIRED = frozenset("SL__" + name for name in (
     "lSR", "rSR", "leftFeedback", "initFeedback", "rightFeedback"))
 _CONSUMED = {"SL__caseSel": "selector", "SL__eventTimeOut": "timeout", "SL__lMax": "count"}
 _WANTED_ROLE = {"from": "sink", "to": "source"}  # the group members that a crossing goes on from
-_END_KEYS = ("uid", "at", "slot", "class_name")
+_END_KEYS = ("uid", "at", "slot", "class_name", "function")
 _NAMES = (("node_name", "OF__nodeName"), ("method_name", "OF__methName"),
           ("xnode_name", "OF__displayName"))
 
@@ -276,7 +277,7 @@ def _head(index, typing, node, listable):
     elif node.cls == "SL__commentNode":
         default = heapgraph._int(node.kid("OF__defaultDiag"))
     return {"uid": node.uid, "at": index.at[node.index], "class_name": node.cls or None,
-            **_label(index, node), **_names(node), "frame_of": heapgraph._chain(node)[2],
+            "function": heapgraph._function(node), **_label(index, node),**_names(node), "frame_of": heapgraph._chain(node)[2],
             "chain": items[::-1], "chain_truncated": truncated,
             "case_values": heapgraph._case_values(node), "default_frame": default,
             "terminal_count": len(node.terms), "unwired": len(node.terms) - listable}
@@ -292,7 +293,8 @@ def _end(index, typing, uid, stop, via):
     dco, d = index.dcos[uid]
     chain, truncated, _ = heapgraph._chain(node)
     end = {"uid": node.uid, "at": index.at[node.index], "slot": slot,
-           "class_name": node.cls or None, **_label(index, node), **_names(node), "chain": chain}
+           "class_name": node.cls or None, "function": heapgraph._function(node),
+           **_label(index, node), **_names(node), "chain": chain}
     if truncated:
         end["chain_truncated"] = True
     end.update({"dco": dco, "dco_class": None if d is None else d.cls or None, "type": None,
@@ -365,6 +367,7 @@ def node_object(raw, uid, at, slot, offset, limit):
     return {
         "block": {k: index.block[k] for k in ("type", "id", "offset", "length")},
         "save_versions": rsrcread.save_versions(raw, index.blocks),
+        "function_names": dict(primnames.FUNCTION_NAMES),
         "node": head,
         "terminals_total": len(selected), "offset": offset, "limit": limit,
         "returned": len(rows), "next_offset": following if following < len(selected) else None,

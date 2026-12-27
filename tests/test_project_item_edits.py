@@ -305,6 +305,21 @@ class Forms(Workspace):
         self.build(REMOVE, replaced(b'Name="G-CLI" Type="Folder"', b'Name="G-CLI" Type="X"'))
         self.assert_refused(REMOVE, "folder-form")
 
+    def test_folder_with_a_url_or_below_dependencies(self):
+        for old, new in ((b'Name="G-CLI" Type="Folder"', b'Name="G-CLI" Type="Folder" URL="../deployment"'),
+                         (b'Name="My Computer" Type="My Computer"', b'Name="My Computer" Type="Dependencies"')):
+            for command in (ADD, REMOVE, URL):
+                self.build(command, replaced(old, new))
+                self.assert_refused(command, "folder-form")
+
+    def test_project_path_through_a_symlink_and_dotdot(self):
+        self.build(ADD)  # Tooling holds the VI; other/ holds only the project
+        (self.tmp / "other/sub").mkdir(parents=True)
+        (self.tmp / "other/CI CD.lvproj").write_bytes(ORIGINAL)
+        os.symlink(self.tmp / "other/sub", self.tooling / "link")
+        self.project = f"{self.tooling}/link/../CI CD.lvproj"
+        self.assert_refused(ADD, "target-missing", sha=ORIGINAL_SHA)
+
     def test_file_form(self):
         for data in (ORIGINAL.replace(b"\n", b"\r\n"), ORIGINAL[3:], ORIGINAL[:-1],
                      replaced(b"version='1.0'", b'version="1.0"')):

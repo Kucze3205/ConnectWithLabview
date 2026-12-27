@@ -83,12 +83,16 @@ def _new_url(item_path):
 
 def _folder(root, parts):
     node = root
-    for name in parts:
+    for i, name in enumerate(parts):
         found = [c for c in node if c.tag == "Item" and c.get("Name") == name]
         if len(found) != 1:
             _refuse("folder-count", f"Item {name!r} on the folder path matched {len(found)} "
                                     "times, expected 1")
         node = found[0]
+        want = "Folder" if i else "My Computer"
+        if node.attrib != {"Name": name, "Type": want}:
+            _refuse("folder-form", f"Item {name!r} on the folder path does not have exactly the "
+                                   f"attributes Name and Type {want!r}")
     return node
 
 
@@ -176,7 +180,7 @@ def plan(command, path, data, folder, item=None, item_path=None, after=None):
     items = [c for c in parent if c.tag == "Item"]
     rows = _rows(parent)
     depth = len(parts) + 1
-    base = os.path.dirname(os.path.abspath(path))
+    base = os.path.realpath(os.path.dirname(path))  # abspath would take `link/..` as text
 
     if command == ADD:
         anchor = _one(items, after, "anchor-count")
