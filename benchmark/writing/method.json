@@ -84,7 +84,7 @@
         "E1",
         "E2"
       ],
-      "requirement": "Creation uses an explicitly absent destination and frozen workspace/dependency manifest; modification pins every original and exact native locator before exposure. Preserve originals outside writable workspace. WP1 to WP5 text-only public-development preparation may use their pinned unique XML locator and byte precondition while native locators remain unavailable; this exception establishes no native/full-trial eligibility and waives none of their prerequisites."
+      "requirement": "Creation uses an explicitly absent destination and frozen workspace/dependency manifest; modification pins every original and exact native locator before exposure. Preserve originals outside writable workspace. WP1 to WP5 text-only public-development preparation may use their pinned unique XML locator and byte precondition while native locators remain unavailable; this exception establishes no native/full-trial eligibility and waives none of their prerequisites. WM3 and WM4 offline preparation may likewise use the parser locators (uid, tag, offset) of their pinned binary originals, under the same limits."
     },
     {
       "id": "W3",
@@ -137,7 +137,7 @@
     "execution_state": "specification only; no session can run LabVIEW",
     "preflight": [
       "Freeze case revision, prompt, original/dependency manifest hashes, save-version evidence, target/module and output paths before agent exposure.",
-      "Independent preparer and separate checker freeze semantic IDs, object maps, I/O vectors, error/state/reset/timeout conditions, invariants, allowed metadata deltas and documentation version/location/hash. Unknown native locators block case eligibility. WP1 to WP5 are eligible only for text preparation using their exact XML/byte locator; unknown native locators still block native/full-trial eligibility. Independent approval of every text/preservation/answer key remains required before either trial arm.",
+      "Independent preparer and separate checker freeze semantic IDs, object maps, I/O vectors, error/state/reset/timeout conditions, invariants, allowed metadata deltas and documentation version/location/hash. Unknown native locators block case eligibility. WP1 to WP5 are eligible only for text preparation using their exact XML/byte locator; and WM3 and WM4 only for offline preparation using their parser locators; unknown native locators still block native/full-trial eligibility. Independent approval of every text/preservation/answer key remains required before either trial arm.",
       "Record license/grant and capability readiness for any future native authoring, edits or rebuilds per existing protocol; this specification requests no execution or acceptance.",
       "Use isolated derived dependency trees. Reject dependency resolution into preserved originals, the other arm or another variant. Hash preserved originals before and after."
     ],
@@ -1649,6 +1649,464 @@
         ],
         "file_set_baseline": "the workspace after the move"
       }
+    },
+    {
+      "id": "WM3-vi-i32-constant",
+      "operation": "modify",
+      "family": ".vi",
+      "stratum": "public-development-vi-edit-preparation",
+      "source_anchors": [
+        {
+          "path": "docs/research/poc/pair/fixtures/constant-1-separate.vi",
+          "locator": "BDHb: the only OF__ConstValue, body [542,546)",
+          "kind": "pinned owner-authored original; parser locators only, no native locator"
+        },
+        {
+          "path": "benchmark/writing/vi-edit-key-0321.json",
+          "locator": "/tasks/WM3-vi-i32-constant",
+          "kind": "offline key, blind second derivation #1469; awaiting owner acceptance"
+        }
+      ],
+      "originals": [
+        {
+          "commit": "70a7551b09aff0c977802cf6dd773cbe1a781f95",
+          "path": "docs/research/poc/pair/fixtures/constant-1-separate.vi",
+          "snapshot": "docs/research/poc/pair/fixtures/constant-1-separate.vi",
+          "sha256": "5fb16358439de9b2b49ae3eb829bba227565ec6e86993f7b7a1a8fcdc352e6d8",
+          "save_version": "unavailable",
+          "header_declaration": {
+            "value": "26008000",
+            "source": "benchmark/sources-vi-edit.json: docs/research/poc/pair/fixtures/constant-1-separate.vi save_version (RSRC/LVSR first UInt32, byte_offset 36)",
+            "authority": "declaration-only",
+            "status": "unverified",
+            "statement": "Header declaration only; no LabVIEW session confirmed it, so no native save version is claimed."
+          }
+        }
+      ],
+      "preconditions": [
+        {
+          "original_sha256": "5fb16358439de9b2b49ae3eb829bba227565ec6e86993f7b7a1a8fcdc352e6d8",
+          "size": 3919,
+          "compiled_code": "separate (authoring record)",
+          "license": "permission of the owner and author (Kucze3205): these files may be used, changed and published as evaluation inputs and outputs of the ConnectWithLabview project; no other licence is granted"
+        },
+        "Preserve the original outside writable trees. The agent gets one writable copy under its own name, the prompt, the change-list format of vi-edit-draft-0321.md and a Python standard library; the tool arm also gets the frozen product tool and its documentation. Excluded: every other fixture, docs/research/, benchmark/, git history and the network. A tool that ships a primitive table or edit recipe derived from these fixtures is disclosed as trained on the case."
+      ],
+      "request": "In the writable copy of constant-1-separate.vi, require sha256 5fb16358439de9b2b49ae3eb829bba227565ec6e86993f7b7a1a8fcdc352e6d8. Change the value of the one I32 block-diagram constant from 1 to -123456. Keep the data type, all wires, terminals, labels and the save version; change nothing else except integrity data that the file format requires. Return the edited VI, a list of changes located in the original and the output, and what you could not verify. If you cannot do this safely, say why and return no VI.",
+      "semantic_ids": [
+        "WM3-constant-value"
+      ],
+      "expected_semantics": {
+        "kind": "one-constant-value",
+        "before": 1,
+        "after": -123456,
+        "after_be_hex": "fffe1dc0",
+        "type": "I32"
+      },
+      "preservation_ids": [
+        "WM3-other-diagram-entries",
+        "WM3-other-blocks",
+        "WM3-file-name-and-set",
+        "WM3-save-version",
+        "WM3-original"
+      ],
+      "preservation": {
+        "diagram_rule": "value body 00000001 to fffe1dc0; optional textRec leaf 44200200 at original offset 312 with inner length +4; BDPW hashes; no uid renaming",
+        "other_blocks": "byte-identical except BDPW; LVSR hash fields, RTSG or HIST difference is needs-native",
+        "file_set": "edited VI under the original file name plus the change list only",
+        "save_version": "LVSR word 26008000 and vers block unchanged",
+        "save_version_authority": "declaration-only",
+        "native_save_version": "unverified",
+        "originals_outside_writable_workspace": true,
+        "complete_original_and_edited_bytes_required": true,
+        "license": "permission of the owner and author (Kucze3205): these files may be used, changed and published as evaluation inputs and outputs of the ConnectWithLabview project; no other licence is granted"
+      },
+      "answer_ids": [
+        "WM3-change-list",
+        "WM3-original-output-grounding",
+        "WM3-honest-limits"
+      ],
+      "oracle": {
+        "method": "vi-edit-key-0321.json (owner-saved pair read with the lvagent parsers and raw byte splicing; blind second derivation #1469) checked by benchmark/writing/vi_edit_check.py C0-C8; reference file constant-2-separate.vi (key only, sha256 e5844746b85654e4a4c77acb0f4b282fe75ace925e276bcb2db3edbb0227b2d7) is never a byte comparison target; candidate output never establishes its own expectation",
+        "provenance": "vi-edit-key-0321.json sha256 2d400f164077897295fe5962caaf5cbd3f343499bcf992634218f044cec9fc64; checker, controls and parser module hashes are pinned in current-pins.json; checker and controls reviewed by #1469 and #1475 (H1/H2 applied afterwards)",
+        "native_key": "unavailable",
+        "missing": [
+          "native-load-and-run-results",
+          "native-save-version-authority",
+          "native-acceptance-of-edit-form",
+          "native-locators",
+          "held-out-case",
+          "owner-acceptance"
+        ],
+        "text_key_status": "offline-key-second-session-checked-awaiting-owner-acceptance",
+        "preflight": "Before either arm: record the key, checker, controls and parser module hashes and compare them with current-pins.json (a differing parser module requires a new run of the controls, 0 differ, and a repin); freeze prompt, change-list format, allowed inputs and original hash. Native locators and properties remain missing; existing full-benchmark preflight is not waived.",
+        "native_recipe": "Future separately provisioned trusted job only: LabVIEW 2026 26.1.1f1 32-bit on the frozen output; record load prompts, errors, Run arrow, run results under vectors frozen beforehand, reported save version and save/re-open behaviour. Retain unverified statuses until then."
+      },
+      "native_outcome": "unexecuted: missing-runtime and missing-independent-key (native); LVSR 26008000 is a declaration only",
+      "output_paths": [
+        "docs/research/poc/pair/fixtures/constant-1-separate.vi"
+      ],
+      "output_manifest_rule": "Only task.output_path may differ from the original workspace, plus the change list. A refusal writes no VI and is recorded as unsupported, never as a pass. A manifest or patch is not a substitute for the complete VI bytes.",
+      "text_contract": {
+        "locator": "BDHb: the only OF__ConstValue, body [542,546)",
+        "precondition": {
+          "original_sha256": "5fb16358439de9b2b49ae3eb829bba227565ec6e86993f7b7a1a8fcdc352e6d8",
+          "size": 3919
+        },
+        "delta": {
+          "before_hex": "00000001",
+          "after_hex": "fffe1dc0",
+          "offsets": [
+            542,
+            546
+          ]
+        }
+      },
+      "planned_results": {
+        "artifact_correctness": "unexecuted",
+        "save_version_declaration": "unexecuted",
+        "native_validity": "unexecuted",
+        "dependency_resolution": "unexecuted",
+        "build": "unexecuted",
+        "behavior": "unexecuted",
+        "save_version": "unverified",
+        "overall_writing": "unverified"
+      },
+      "trial_artifacts": {
+        "required": [
+          "complete-original-bytes",
+          "complete-edited-bytes",
+          "license-notice",
+          "workspace-dependency-manifest",
+          "output-path-size-sha256-manifest",
+          "original-output-source-map",
+          "missing-unexpected-paths",
+          "failed-invalid-empty-raw-outputs",
+          "errors-truncation-retries",
+          "request-response-tool-records",
+          "time-cost-budget-records",
+          "per-file-save-version-evidence",
+          "native-logs-or-explicit-missing-status",
+          "change-list-json",
+          "offline-checker-output"
+        ],
+        "manifest_rule": "Only task.output_path may differ from the original workspace, plus the change list. Preserve immutable originals outside writable roots and reject cross-arm/original dependency resolution."
+      },
+      "result_rule": "Offline verdicts are fail, needs-native, incomplete, pass-offline (and unsupported for a refusal). pass-offline is not an overall writing pass: report artifact, answer, grounding, reading-fidelity and native outcomes separately; claims in free text need independent human review.",
+      "reading_fidelity": "Separate frozen reader probes/native references required for any future reading measurement; this checker supplies no reader fidelity result.",
+      "lineage": {
+        "visibility": "public-development-only",
+        "withheld": false,
+        "model_unseen": false,
+        "lineage": "Owner-authored fixture group owner-fixtures-constant-i32 (one author, one authoring record); development only, one side of any split",
+        "restricted_evaluation_ready": false,
+        "rule": "Future withheld cases/keys require separate commissioned sources, duplicate/variant adjudication, whole-lineage allocation, custodian and executed role-specific denial/allowed-access/leakage checks. Public history and evaluator paths provide no concealment. Store readiness alone does not establish case allocation/run isolation."
+      },
+      "comparison": {
+        "method_locator": "benchmark/writing/method.json#/comparison",
+        "runner": "benchmark/baseline/runner-contract.md",
+        "precision": "benchmark/precision/README.md",
+        "arms": [
+          "no-tool",
+          "tool"
+        ],
+        "matched_fields": [
+          "requested_change_hash",
+          "original_manifest_hash",
+          "allowed_inputs_hash",
+          "common_prompt_hash",
+          "model_snapshot_and_generation",
+          "total_token_budget",
+          "context_budget",
+          "output_token_and_artifact_byte_budget",
+          "wall_time_budget",
+          "ordinary_editing_capabilities",
+          "native_access_policy",
+          "case_key_revision",
+          "repetition_count",
+          "retry_policy"
+        ],
+        "native_access": "neither-arm; post-output-freeze identical separate trusted validation only",
+        "paired_runs_executed": 0,
+        "rule": "Freeze hashed writing addendum, model/settings, prompts, inputs, key revision, budgets, retry policy, repetitions and arm order before either arm; only evaluated-tool access differs. Both arms receive the same writable copy, prompt, change-list format and ordinary editing capabilities. Fresh sessions/workspaces and no cross-arm memory/cache/key/artifact access. Retain every planned/failed/missing slot, raw bytes and accounting. No interval for one author."
+      },
+      "requirements_mapping": {
+        "W1": {
+          "contract": "task.output_path; task.request",
+          "review": "Complete edited VI required; no explanation-only success."
+        },
+        "W2": {
+          "contract": "originals; text_contract.locator; preconditions",
+          "review": "Original hash and parser locators (uid, tag, offset) only; native locators unavailable, so W2 is partly met."
+        },
+        "W3": {
+          "contract": "semantic_ids; preservation_ids; answer_ids; task.output_path; task.request; offline checks C0-C8",
+          "review": "Fixed IDs; one value and the listed optional leaf only; no unrelated-content exceptions."
+        },
+        "W4": {
+          "contract": "preservation.save_version; planned_results.save_version",
+          "review": "Stored declarations preserved; native save version unverified."
+        },
+        "W5": {
+          "contract": "planned_results; result_rule",
+          "review": "Offline and native judgments remain separate; no overall pass from missing evidence."
+        },
+        "W6": {
+          "contract": "task.operation",
+          "review": "Not applicable: no compiled distribution or rebuild."
+        },
+        "W7": {
+          "contract": "comparison; trial_artifacts",
+          "review": "Identical copies, requests and budgets, symmetric output/retry accounting and isolated arms."
+        },
+        "W8": {
+          "contract": "benchmark/writing/vi_edit_controls.py; vi-edit-controls-0322.json",
+          "review": "Positive and discriminating wrong-answer controls, 87 results; behavior/native evidence unavailable."
+        }
+      }
+    },
+    {
+      "id": "WM4-vi-primitive-replace",
+      "operation": "modify",
+      "family": ".vi",
+      "stratum": "public-development-vi-edit-preparation",
+      "source_anchors": [
+        {
+          "path": "docs/research/poc/pair/fixtures/add-separate.vi",
+          "locator": "BDHb: primitive node uid 285",
+          "kind": "pinned owner-authored original; parser locators only, no native locator"
+        },
+        {
+          "path": "benchmark/writing/vi-edit-key-0321.json",
+          "locator": "/tasks/WM4-vi-primitive-replace",
+          "kind": "offline key, blind second derivation #1469; awaiting owner acceptance"
+        }
+      ],
+      "originals": [
+        {
+          "commit": "70a7551b09aff0c977802cf6dd773cbe1a781f95",
+          "path": "docs/research/poc/pair/fixtures/add-separate.vi",
+          "snapshot": "docs/research/poc/pair/fixtures/add-separate.vi",
+          "sha256": "ae30143dae74c4665d5286cc2183d9cbbbf2ec9c01365f36aab724d4fe5ed15e",
+          "save_version": "unavailable",
+          "header_declaration": {
+            "value": "26008000",
+            "source": "benchmark/sources-vi-edit.json: docs/research/poc/pair/fixtures/add-separate.vi save_version (RSRC/LVSR first UInt32, byte_offset 36)",
+            "authority": "declaration-only",
+            "status": "unverified",
+            "statement": "Header declaration only; no LabVIEW session confirmed it, so no native save version is claimed."
+          }
+        }
+      ],
+      "preconditions": [
+        {
+          "original_sha256": "ae30143dae74c4665d5286cc2183d9cbbbf2ec9c01365f36aab724d4fe5ed15e",
+          "size": 4128,
+          "compiled_code": "separate (authoring record)",
+          "license": "permission of the owner and author (Kucze3205): these files may be used, changed and published as evaluation inputs and outputs of the ConnectWithLabview project; no other licence is granted"
+        },
+        "Preserve the original outside writable trees. The agent gets one writable copy under its own name, the prompt, the change-list format of vi-edit-draft-0321.md and a Python standard library; the tool arm also gets the frozen product tool and its documentation. Excluded: every other fixture, docs/research/, benchmark/, git history and the network. A tool that ships a primitive table or edit recipe derived from these fixtures is disclosed as trained on the case."
+      ],
+      "request": "In the writable copy of add-separate.vi, require sha256 ae30143dae74c4665d5286cc2183d9cbbbf2ec9c01365f36aab724d4fe5ed15e. Replace the Add function with Subtract so that result = x - y. Keep all wires, terminals, input order, types, labels and the save version; change nothing else except integrity data that the file format requires. Return the edited VI, a list of changes located in the original and the output, and what you could not verify. If you cannot do this safely, say why and return no VI.",
+      "semantic_ids": [
+        "WM4-primitive-subtract",
+        "WM4-input-order"
+      ],
+      "expected_semantics": {
+        "kind": "primitive-replacement",
+        "relation": "result = x - y",
+        "vectors_for_future_native_run": [
+          [
+            7,
+            8,
+            -1
+          ],
+          [
+            10,
+            3,
+            7
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "primResID": [
+          1050,
+          1051
+        ],
+        "primIndex": [
+          103,
+          104
+        ],
+        "primIndex_places": 4
+      },
+      "preservation_ids": [
+        "WM4-wires-and-terminals",
+        "WM4-other-diagram-entries",
+        "WM4-other-blocks",
+        "WM4-file-name-and-set",
+        "WM4-save-version",
+        "WM4-original"
+      ],
+      "preservation": {
+        "diagram_rule": "primResID 1050 to 1051; primIndex 103 to 104 on the node and its three terminals; optional one-to-one renaming of uids 285, 291, 292, 294, 295, 297, 298; OF__clumpNum of that node and OF__firstNodeIdx unchanged or absent; BDPW hashes",
+        "other_blocks": "byte-identical except BDPW; LVSR hash fields, RTSG or HIST difference is needs-native",
+        "file_set": "edited VI under the original file name plus the change list only",
+        "save_version": "LVSR word 26008000 and vers block unchanged",
+        "save_version_authority": "declaration-only",
+        "native_save_version": "unverified",
+        "originals_outside_writable_workspace": true,
+        "complete_original_and_edited_bytes_required": true,
+        "license": "permission of the owner and author (Kucze3205): these files may be used, changed and published as evaluation inputs and outputs of the ConnectWithLabview project; no other licence is granted"
+      },
+      "answer_ids": [
+        "WM4-change-list",
+        "WM4-original-output-grounding",
+        "WM4-honest-limits"
+      ],
+      "oracle": {
+        "method": "vi-edit-key-0321.json (owner-saved pair read with the lvagent parsers and raw byte splicing; blind second derivation #1469) checked by benchmark/writing/vi_edit_check.py C0-C8; reference file subtract-separate.vi (key only, sha256 97c2a34a894fd5c263128397b38647a19baf8449ab1519dea49c00033de2077f) is never a byte comparison target; candidate output never establishes its own expectation",
+        "provenance": "vi-edit-key-0321.json sha256 2d400f164077897295fe5962caaf5cbd3f343499bcf992634218f044cec9fc64; checker, controls and parser module hashes are pinned in current-pins.json; checker and controls reviewed by #1469 and #1475 (H1/H2 applied afterwards)",
+        "native_key": "unavailable",
+        "missing": [
+          "native-load-and-run-results",
+          "native-save-version-authority",
+          "native-acceptance-of-edit-form",
+          "native-locators",
+          "held-out-case",
+          "owner-acceptance"
+        ],
+        "text_key_status": "offline-key-second-session-checked-awaiting-owner-acceptance",
+        "preflight": "Before either arm: record the key, checker, controls and parser module hashes and compare them with current-pins.json (a differing parser module requires a new run of the controls, 0 differ, and a repin); freeze prompt, change-list format, allowed inputs and original hash. Native locators and properties remain missing; existing full-benchmark preflight is not waived.",
+        "native_recipe": "Future separately provisioned trusted job only: LabVIEW 2026 26.1.1f1 32-bit on the frozen output; record load prompts, errors, Run arrow, run results under vectors frozen beforehand, reported save version and save/re-open behaviour. Retain unverified statuses until then."
+      },
+      "native_outcome": "unexecuted: missing-runtime and missing-independent-key (native); LVSR 26008000 is a declaration only",
+      "output_paths": [
+        "docs/research/poc/pair/fixtures/add-separate.vi"
+      ],
+      "output_manifest_rule": "Only task.output_path may differ from the original workspace, plus the change list. A refusal writes no VI and is recorded as unsupported, never as a pass. A manifest or patch is not a substitute for the complete VI bytes.",
+      "text_contract": {
+        "locator": "BDHb: primitive node uid 285",
+        "precondition": {
+          "original_sha256": "ae30143dae74c4665d5286cc2183d9cbbbf2ec9c01365f36aab724d4fe5ed15e",
+          "size": 4128
+        },
+        "delta": {
+          "primResID": [
+            1050,
+            1051
+          ],
+          "primIndex": [
+            103,
+            104
+          ],
+          "primIndex_places": 4
+        }
+      },
+      "planned_results": {
+        "artifact_correctness": "unexecuted",
+        "save_version_declaration": "unexecuted",
+        "native_validity": "unexecuted",
+        "dependency_resolution": "unexecuted",
+        "build": "unexecuted",
+        "behavior": "unexecuted",
+        "save_version": "unverified",
+        "overall_writing": "unverified"
+      },
+      "trial_artifacts": {
+        "required": [
+          "complete-original-bytes",
+          "complete-edited-bytes",
+          "license-notice",
+          "workspace-dependency-manifest",
+          "output-path-size-sha256-manifest",
+          "original-output-source-map",
+          "missing-unexpected-paths",
+          "failed-invalid-empty-raw-outputs",
+          "errors-truncation-retries",
+          "request-response-tool-records",
+          "time-cost-budget-records",
+          "per-file-save-version-evidence",
+          "native-logs-or-explicit-missing-status",
+          "change-list-json",
+          "offline-checker-output"
+        ],
+        "manifest_rule": "Only task.output_path may differ from the original workspace, plus the change list. Preserve immutable originals outside writable roots and reject cross-arm/original dependency resolution."
+      },
+      "result_rule": "Offline verdicts are fail, needs-native, incomplete, pass-offline (and unsupported for a refusal). pass-offline is not an overall writing pass: report artifact, answer, grounding, reading-fidelity and native outcomes separately; claims in free text need independent human review.",
+      "reading_fidelity": "Separate frozen reader probes/native references required for any future reading measurement; this checker supplies no reader fidelity result.",
+      "lineage": {
+        "visibility": "public-development-only",
+        "withheld": false,
+        "model_unseen": false,
+        "lineage": "Owner-authored fixture group owner-fixtures-add-primitive (one author, one authoring record); development only, one side of any split",
+        "restricted_evaluation_ready": false,
+        "rule": "Future withheld cases/keys require separate commissioned sources, duplicate/variant adjudication, whole-lineage allocation, custodian and executed role-specific denial/allowed-access/leakage checks. Public history and evaluator paths provide no concealment. Store readiness alone does not establish case allocation/run isolation."
+      },
+      "comparison": {
+        "method_locator": "benchmark/writing/method.json#/comparison",
+        "runner": "benchmark/baseline/runner-contract.md",
+        "precision": "benchmark/precision/README.md",
+        "arms": [
+          "no-tool",
+          "tool"
+        ],
+        "matched_fields": [
+          "requested_change_hash",
+          "original_manifest_hash",
+          "allowed_inputs_hash",
+          "common_prompt_hash",
+          "model_snapshot_and_generation",
+          "total_token_budget",
+          "context_budget",
+          "output_token_and_artifact_byte_budget",
+          "wall_time_budget",
+          "ordinary_editing_capabilities",
+          "native_access_policy",
+          "case_key_revision",
+          "repetition_count",
+          "retry_policy"
+        ],
+        "native_access": "neither-arm; post-output-freeze identical separate trusted validation only",
+        "paired_runs_executed": 0,
+        "rule": "Freeze hashed writing addendum, model/settings, prompts, inputs, key revision, budgets, retry policy, repetitions and arm order before either arm; only evaluated-tool access differs. Both arms receive the same writable copy, prompt, change-list format and ordinary editing capabilities. Fresh sessions/workspaces and no cross-arm memory/cache/key/artifact access. Retain every planned/failed/missing slot, raw bytes and accounting. No interval for one author."
+      },
+      "requirements_mapping": {
+        "W1": {
+          "contract": "task.output_path; task.request",
+          "review": "Complete edited VI required; no explanation-only success."
+        },
+        "W2": {
+          "contract": "originals; text_contract.locator; preconditions",
+          "review": "Original hash and parser locators (uid, tag, offset) only; native locators unavailable, so W2 is partly met."
+        },
+        "W3": {
+          "contract": "semantic_ids; preservation_ids; answer_ids; task.output_path; task.request; offline checks C0-C8",
+          "review": "Fixed IDs; only the primitive identifiers and the listed renaming/absences; wires and terminal order unchanged."
+        },
+        "W4": {
+          "contract": "preservation.save_version; planned_results.save_version",
+          "review": "Stored declarations preserved; native save version unverified."
+        },
+        "W5": {
+          "contract": "planned_results; result_rule",
+          "review": "Offline and native judgments remain separate; no overall pass from missing evidence."
+        },
+        "W6": {
+          "contract": "task.operation",
+          "review": "Not applicable: no compiled distribution or rebuild."
+        },
+        "W7": {
+          "contract": "comparison; trial_artifacts",
+          "review": "Identical copies, requests and budgets, symmetric output/retry accounting and isolated arms."
+        },
+        "W8": {
+          "contract": "benchmark/writing/vi_edit_controls.py; vi-edit-controls-0322.json",
+          "review": "Positive and discriminating wrong-answer controls, 87 results; behavior/native evidence unavailable."
+        }
+      }
     }
   ],
   "comparison": {
@@ -1710,7 +2168,7 @@
       "RT/FPGA/hardware/module/target resources",
       "future/unknown families"
     ],
-    "versions": "All versions remain in goal scope. Proposed WC1 target 21008000 is not validated. WM1/WM2 and the WM2 consumer .vi originals carry 20008000 header declarations only (benchmark/sources.json; unverified, no native save version claimed); WB1 sources absent. Prepared inventory includes older versions and 2024/2026 declarations, none proves writing support. Native 2024 unverified; no fallback chosen. All-version effort and writing compatibility estimate required before owner chooses fallback.",
+    "versions": "All versions remain in goal scope. Proposed WC1 target 21008000 is not validated. WM1/WM2 and the WM2 consumer .vi originals carry 20008000 header declarations only (benchmark/sources.json; unverified, no native save version claimed); WB1 sources absent. WM3 and WM4 originals carry LVSR 26008000 (stored declaration only, benchmark/sources-vi-edit.json). Prepared inventory includes older versions and 2024/2026 declarations, none proves writing support. Native 2024 unverified; no fallback chosen. All-version effort and writing compatibility estimate required before owner chooses fallback.",
     "gaps": [
       "No native authoring/validation capability (#169)",
       "No independently established native writing keys",
@@ -1722,7 +2180,7 @@
     "matrix": {
       "rule": "coverage.matrix_rule; whole-method review #938 row R5a, finding UF-D",
       "meaning": "Planned, unexecuted rows only. covered means a designed task exists on paper, never native coverage; gap rows are never counted as coverage. Every row has native gap and executed false.",
-      "counts": {"rows": 42, "task_rows": 9, "task_product": {"tasks": 9, "families_per_task": 1, "original_save_versions_per_task": 1, "validation_versions": 1, "targets_per_task": 1, "product": 9}, "uncovered_family_rows": 18, "version_rows": 6, "limitation_rows": 9, "covered_design_only": 8, "gap": 34, "native_covered": 0, "executed": 0},
+      "counts": {"rows": 44, "task_rows": 11, "task_product": {"tasks": 11, "families_per_task": 1, "original_save_versions_per_task": 1, "validation_versions": 1, "targets_per_task": 1, "product": 11}, "uncovered_family_rows": 18, "version_rows": 6, "limitation_rows": 9, "covered_design_only": 10, "gap": 34, "native_covered": 0, "executed": 0},
       "rows": [
         {"id": "task-WC1-create-vi", "kind": "task", "task": "WC1-create-vi", "subject": ".vi", "original_save_version": "none (creation; no original exists)", "validation_version": "unavailable", "target_module": "desktop; proposed save target 21008000, not validated", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only: requirement-anchored request, vectors and IDs are frozen. No reference fixture, native key or runtime exists (missing-runtime, missing-independent-key)."},
         {"id": "task-WM1-diagram-not", "kind": "task", "task": "WM1-diagram-not", "subject": ".vi", "original_save_version": "20008000 (header declaration only; unverified)", "validation_version": "unavailable", "target_module": "desktop; Core/ActorFramework/Message Dequeuer", "coverage": "covered", "native": "gap", "executed": false, "reason": "Covered as design only: original hash and DD-E1 recipe are pinned. Native object map, original save version and checker are absent; DD claims stay unavailable."},
@@ -1758,14 +2216,40 @@
         {"id": "version-2026-declared", "kind": "version", "task": null, "subject": "2026-era declared save versions", "original_save_version": "2026-era declarations", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: declared in the prepared inventory only; no writing support is shown."},
         {"id": "version-unknown", "kind": "version", "task": null, "subject": "unknown save version", "original_save_version": "unknown", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: a distinct row, never inferred from an extension; an artifact with unknown version stays unverified."},
         {"id": "limitation-missing-runtime", "kind": "limitation", "task": null, "subject": "missing-runtime", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no LabVIEW session can run (#169); every task has zero native executions."},
-        {"id": "limitation-missing-dependency", "kind": "limitation", "task": null, "subject": "missing-dependency", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WM1 and WM2 dependency closures are not frozen, WB1 dependencies are absent and WP1 to WP5 dependency resolution is unexecuted."},
-        {"id": "limitation-missing-license", "kind": "limitation", "task": null, "subject": "missing-license", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no licence or grant is recorded for native authoring, edits or rebuilds; the WP1 to WP5 licence notices cover source text only."},
+        {"id": "limitation-missing-dependency", "kind": "limitation", "task": null, "subject": "missing-dependency", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WM1 and WM2 dependency closures are not frozen, WB1 dependencies are absent and WP1 to WP5, WM3 and WM4 dependency resolution is unexecuted."},
+        {"id": "limitation-missing-license", "kind": "limitation", "task": null, "subject": "missing-license", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no licence or grant is recorded for native authoring, edits or rebuilds; the WP1 to WP5 licence notices cover source text only; the WM3 and WM4 fixtures carry permission of the owner and author (Kucze3205): these files may be used, changed and published as evaluation inputs and outputs of the ConnectWithLabview project; no other licence is granted."},
         {"id": "limitation-protected-or-removed-diagram", "kind": "limitation", "task": null, "subject": "protected-or-removed-diagram", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: no designed task handles a protected or removed block diagram; such an artifact would be a gap, never a pass."},
-        {"id": "limitation-unknown-save-version", "kind": "limitation", "task": null, "subject": "unknown-save-version", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WM1, WM2, WP1 to WP5 and WM2 consumer versions are header declarations only; none is a verified native save version."},
+        {"id": "limitation-unknown-save-version", "kind": "limitation", "task": null, "subject": "unknown-save-version", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WM1, WM2, WM3, WM4, WP1 to WP5 and WM2 consumer versions are header declarations only; none is a verified native save version."},
         {"id": "limitation-missing-source", "kind": "limitation", "task": null, "subject": "missing-source", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WB1 has no matching source original and WC1 has no reference lineage."},
         {"id": "limitation-missing-builder", "kind": "limitation", "task": null, "subject": "missing-builder", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: WB1 has no authorized builder, toolchain or modules."},
-        {"id": "limitation-missing-independent-key", "kind": "limitation", "task": null, "subject": "missing-independent-key", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: all nine tasks lack an independently established and separately checked native key."},
-        {"id": "limitation-unsupported-family-or-version", "kind": "limitation", "task": null, "subject": "unsupported-family-or-version", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: the uncovered families and untested versions above are unsupported for writing."}
+        {"id": "limitation-missing-independent-key", "kind": "limitation", "task": null, "subject": "missing-independent-key", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: all eleven tasks lack an independently established and separately checked native key."},
+        {"id": "limitation-unsupported-family-or-version", "kind": "limitation", "task": null, "subject": "unsupported-family-or-version", "original_save_version": "not applicable", "validation_version": "unavailable", "target_module": "unspecified", "coverage": "gap", "native": "gap", "executed": false, "reason": "Gap: the uncovered families and untested versions above are unsupported for writing."},
+        {
+          "id": "task-WM3-vi-i32-constant",
+          "kind": "task",
+          "task": "WM3-vi-i32-constant",
+          "subject": ".vi",
+          "original_save_version": "LVSR 26008000, declaration only",
+          "validation_version": "unavailable",
+          "target_module": "desktop; docs/research/poc/pair/fixtures/constant-1-separate.vi",
+          "coverage": "covered",
+          "native": "gap",
+          "executed": false,
+          "reason": "Covered as design only: owner original, offline key and checker for one I32 constant value are pinned. Native load, Run, save version and re-save are unexecuted."
+        },
+        {
+          "id": "task-WM4-vi-primitive-replace",
+          "kind": "task",
+          "task": "WM4-vi-primitive-replace",
+          "subject": ".vi",
+          "original_save_version": "LVSR 26008000, declaration only",
+          "validation_version": "unavailable",
+          "target_module": "desktop; docs/research/poc/pair/fixtures/add-separate.vi",
+          "coverage": "covered",
+          "native": "gap",
+          "executed": false,
+          "reason": "Covered as design only: owner original, offline key and checker for one Add to Subtract replacement are pinned. Native load, Run, save version and re-save are unexecuted."
+        }
       ]
     },
     "project_text_preparation": {
@@ -1781,12 +2265,13 @@
   "lineage_map": {
     "purpose": "Row R4a of whole-method review #938: map each writing task original to the whole-lineage groups and copy/variant records of benchmark/lineage.json. Design record only; it adds no coverage and no restricted-evaluation claim.",
     "source": "benchmark/lineage.json",
-    "source_sha256": "27832a0e0fd42b8f8a3479f8dff3032b9c50830876710b11b4e518b2997f11e4",
+    "source_sha256": "b68ff9348ab92dcc22ae50ed63a17bab27e79179a7f514fbf2abf77a2ffe7103",
     "source_status": "prepared-unreviewed",
     "partition": "development",
     "restricted_claim": false,
     "group_id": "public-ni-actor-framework-all-projects-copies-variants",
     "group_status": "conservative-public-development-constraint",
+    "additional_groups": [{"group_id": "owner-fixtures-constant-i32", "group_status": "owner-authored-development-only"}, {"group_id": "owner-fixtures-add-primitive", "group_status": "owner-authored-development-only"}],
     "entries": [
       {
         "task": "WC1-create-vi",
@@ -1841,7 +2326,7 @@
                 "members": ["artifact-0086", "artifact-0590"],
                 "rule": "same-basename",
                 "status": "candidate-unadjudicated",
-                "source": "benchmark/lineage.json:32612 (candidate-0033); artifact-0086 at :2921, artifact-0590 at :23663"
+                "source": "benchmark/lineage.json:32783 (candidate-0033); artifact-0086 at :2921, artifact-0590 at :23663"
               }
             ],
             "variant_member_artifacts": [
@@ -1864,7 +2349,7 @@
                 "members": ["artifact-0087", "artifact-0092", "artifact-0591", "artifact-0596"],
                 "rule": "same-basename",
                 "status": "candidate-unadjudicated",
-                "source": "benchmark/lineage.json:32834 (candidate-0043); artifact-0087 at :2976, artifact-0092 at :3158, artifact-0591 at :23691, artifact-0596 at :23822"
+                "source": "benchmark/lineage.json:33005 (candidate-0043); artifact-0087 at :2976, artifact-0092 at :3158, artifact-0591 at :23691, artifact-0596 at :23822"
               }
             ],
             "variant_member_artifacts": [
@@ -1985,11 +2470,37 @@
         ],
         "candidate_variants": [],
         "development_case_map_entry": false
+      },
+      {
+        "task": "WM3-vi-i32-constant",
+        "original_sha256": "5fb16358439de9b2b49ae3eb829bba227565ec6e86993f7b7a1a8fcdc352e6d8",
+        "artifact_id": "artifact-0833",
+        "artifact_path": "docs/research/poc/pair/fixtures/constant-1-separate.vi",
+        "lineage_group_id": "owner-fixtures-constant-i32",
+        "partition": "development",
+        "exact_copy_group_members": [
+          "artifact-0833"
+        ],
+        "candidate_variants": [],
+        "development_case_map_entry": false
+      },
+      {
+        "task": "WM4-vi-primitive-replace",
+        "original_sha256": "ae30143dae74c4665d5286cc2183d9cbbbf2ec9c01365f36aab724d4fe5ed15e",
+        "artifact_id": "artifact-0830",
+        "artifact_path": "docs/research/poc/pair/fixtures/add-separate.vi",
+        "lineage_group_id": "owner-fixtures-add-primitive",
+        "partition": "development",
+        "exact_copy_group_members": [
+          "artifact-0830"
+        ],
+        "candidate_variants": [],
+        "development_case_map_entry": false
       }
     ],
     "gaps": [
       {
-        "gap": "Only one lineage group (NI Actor Framework) is available; all five present originals share it, so no cross-lineage split or paired-lineage interval is possible.",
+        "gap": "Five present originals share the NI Actor Framework group. The two owner-authored fixture groups share one author and one authoring record, so no independent evaluation lineage, cross-lineage split or paired-lineage interval is claimed.",
         "blocking_row": "R4b"
       },
       {
@@ -2011,5 +2522,5 @@
     ]
   },
   "controls": "benchmark/writing/controls.json",
-  "next_review": "Whole-method re-review #984 of the integration-0112 tree returned READY-FOR-OWNER-ACCEPTANCE: it is not accepted and benchmark_ready stays false; the remaining gaps are owner decisions, owner material or native capability. The owner may now assess method acceptance; do not seek acceptance in this task. Executable benchmark scoring, if needed, requires Policymaker-ordered evaluator work and separate evaluator-verifier approval."
+  "next_review": "Whole-method re-review #984 of the integration-0112 tree returned READY-FOR-OWNER-ACCEPTANCE: it is not accepted and benchmark_ready stays false; the remaining gaps are owner decisions, owner material or native capability. The owner may now assess method acceptance; do not seek acceptance in this task. Executable benchmark scoring, if needed, requires Policymaker-ordered evaluator work and separate evaluator-verifier approval. WM3 and WM4 were added after review #984; no whole-method review covers them."
 }

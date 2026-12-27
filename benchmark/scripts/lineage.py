@@ -36,9 +36,8 @@ REVIEW = (
     ' #291/#437 (codex gpt-6.1-sol) and #384 (Policymaker script), so cross-family independence holds for the'
     ' GPT-family edits of #291/#437 only. The following hold: exact original and archive-member hashing,'
     ' fail-closed pin and source checks, and unadjudicated candidate labelling.'
-    ' #1032 finding 1 is open and owner-gated: lineage.py --check fails on current inputs because the owner-pinned'
-    ' lineage.json predates dev-case edits (#881/#897/#905); its refresh is bundled into the later protocol.md'
-    ' acceptance change. Finding 2 is fixed by #1036: lineage.py writes this record into the limitation and the'
+    ' #1032 finding 1 is closed: the refresh applied by #1079 made lineage.py --check pass; neither that refresh nor'
+    ' the later owner-fixture extension was reviewed by #1032. Finding 2 is fixed by #1036: lineage.py writes this record into the limitation and the'
     ' lineage.md summary, so regeneration keeps it (text-only edit; lineage.py and lineage.md are past the reviewed bytes).'
     ' Findings 3-8 are carried: candidates are name-only over the coverage.json denominator and miss renamed-and-edited'
     ' and case-only variants (3, case-only documented in lineage.md); development lineage groups are not checked for'
@@ -103,6 +102,39 @@ def git_head(directory):
     return result.stdout.decode('ascii').strip()
 
 
+FIXTURES = 'benchmark/sources-vi-edit.json'
+
+
+def owner_fixtures(data, start):
+    """Fixtures kept in this repository; ids follow the public inventory so its ids never move."""
+    manifest = json.loads(data)
+    items = []
+    for repository in manifest['repositories']:
+        for artifact in sorted(repository['artifacts'], key=lambda a: a['path']):
+            original = read_regular(ROOT, artifact['path'])
+            require(sha(original) == artifact['sha256'] and len(original) == artifact['size'],
+                    'Fixture mismatch: ' + artifact['path'])
+            version = artifact['save_version']
+            items.append({
+                'id': 'artifact-%04d' % (start + len(items)), 'repository': repository['name'],
+                'path': artifact['path'], 'archive': None, 'member_index': None,
+                'sha256': artifact['sha256'], 'size': artifact['size'], 'family': '.vi RSRC LVIN',
+                'save_versions': [{'field': 'LVSR', 'byte_offset': version['byte_offset'],
+                                   'raw_hex': version['raw_hex'], 'decoded': version['decoded']}],
+                'declared_qualified_names': []})
+    by_path = {item['path']: item for item in items}
+    require(sorted(p for paths in manifest['lineage_groups'].values() for p in paths) == sorted(by_path)
+            and len(by_path) == len(items), 'Fixtures are not partitioned into lineage groups')
+    groups = {}
+    for name, paths in sorted(manifest['lineage_groups'].items()):
+        groups[name] = {'members': [by_path[p]['id'] for p in sorted(paths)],
+                        'repositories': sorted({by_path[p]['repository'] for p in paths}),
+                        'status': 'owner-authored-development-only',
+                        'method': 'One authoring source and its Save As derivatives; one author and one '
+                                  'authoring record, so no independence between these groups is claimed.'}
+    return items, groups
+
+
 def pinned_inputs():
     preparation = json.loads(read_regular(ROOT, 'benchmark/preparation.json'))
     pins = defaultdict(set)
@@ -110,7 +142,7 @@ def pinned_inputs():
         for entry in entries:
             pins[entry['path']].add(entry['sha256'])
     paths = ['benchmark/sources.json', 'benchmark/coverage.json',
-             'benchmark/preparation-status.json']
+             'benchmark/preparation-status.json', FIXTURES]
     paths += sorted(str(p.relative_to(ROOT)) for p in
                     (ROOT / 'benchmark/cases/dev').glob('*.json'))
     require(len(paths) > 3, 'No development cases')
@@ -378,13 +410,22 @@ def build():
     require(environment.is_absolute() and environment.is_dir(), 'Invalid LABVIEW_ENVIRONMENT')
     artifacts, payloads, repositories = inventory(environment, sources, coverage)
     declarations, name_gaps = declared_names(artifacts, payloads)
+    candidates, pair_count = group_candidates(artifacts)
+    fixtures, fixture_groups = owner_fixtures(contents[FIXTURES], len(artifacts))
+    public_ids = {a['id'] for a in artifacts}
+    require(not {PurePosixPath(a['path']).name for a in fixtures} &
+            {PurePosixPath(a['path']).name for a in artifacts}, 'Fixture basename matches a public artifact')
     hashes = defaultdict(list)
-    for artifact in artifacts:
+    for artifact in artifacts + fixtures:
         hashes[artifact['sha256']].append(artifact['id'])
     exact = [{'sha256': digest, 'members': members} for digest, members in sorted(hashes.items())]
-    candidates, pair_count = group_candidates(artifacts)
+    require(all(set(g['members']) <= public_ids or public_ids.isdisjoint(g['members']) for g in exact),
+            'Fixture bytes equal a public artifact')
     cases = {p: d for p, d in contents.items() if p.startswith('benchmark/cases/dev/')}
-    groups, case_records = lineage_map(artifacts, exact, candidates, cases, repositories)
+    groups, case_records = lineage_map(artifacts, [g for g in exact if set(g['members']) <= public_ids],
+                                       candidates, cases, repositories)
+    groups.update(fixture_groups)
+    artifacts = artifacts + fixtures
     duplicate = [g for g in exact if len(g['members']) > 1]
     counts = {'repositories': len(repositories), 'artifacts': len(artifacts),
               'originals': sum(a['archive'] is None for a in artifacts),
@@ -425,10 +466,8 @@ def build():
                 'This summary contains no case keys. Hash inequality does not establish independence.\n\n'
                 + split_text(status['milestones']['split']) + ' '
                 'Method review #1032 (claude-opus-5-5, Claude family; cross-family only to the GPT-family edits #291/#437) '
-                'returned VERDICT REVISE. Finding 1 is open and owner-gated: `--check` below fails on current inputs because '
-                'the owner-accepted lineage.json pins development-case bytes from before #881/#897/#905. Findings 3-8 are open. '
-                'The lineage.json `status` and `remaining_uncertainty` text predates #1032 and changes only with the '
-                'owner-gated lineage.json refresh. '
+                'returned VERDICT REVISE. Finding 1 is closed by the refresh that #1079 applied. Findings 3-8 are open. '
+                'The lineage.json `status` and `remaining_uncertainty` text predates #1032. '
                 'Missing: restricted store, custodian, private/new cases, native structural comparison and tested isolation. '
                 'A method re-review after these findings and owner acceptance are still required; no readiness or product claim.\n\n'
                 'Known detection limits (#1032 finding 3): only artifacts in the pinned coverage.json denominator are inventoried, '

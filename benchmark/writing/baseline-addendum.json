@@ -12,7 +12,7 @@
   },
   "method": {
     "path": "benchmark/writing/method.json",
-    "sha256": "fb07e917cd69464c189573d5d48c304ffa6fe8721bfb4d39293087b96607a687",
+    "sha256": "5c1f1cd68c52d440647ae1834e043d54f6dcc62a160827873ab0272bc2e30359",
     "revision": "writing-design-3-project-structure-0339"
   },
   "arms": {
@@ -462,6 +462,102 @@
         "reason": "A separate preparer/checker freezes workspace and dependency manifests before exposure (method.json#/common/preflight); no workspace or dependency tree exists."
       },
       "native_outcome": "unexecuted: missing-runtime and missing-independent-key; root LVVersion 20008000 is a declaration only, not native save-version authority"
+    },
+    {
+      "id": "WM3-vi-i32-constant",
+      "operation": "modify",
+      "method_locator": "/tasks/9",
+      "request": {
+        "locator": "/tasks/9/request",
+        "sha256": "6100baa8a22fabc1c4ef6afa47b88ac9892cd6688d174bd27e275d8beb899629"
+      },
+      "expected_semantics": {
+        "locator": "/tasks/9/expected_semantics",
+        "sha256": "f6c8019aef2c90f75532ff49efce90ebefd54f996b4396b67afd43d0d85671d1"
+      },
+      "semantic_ids": [
+        "WM3-constant-value"
+      ],
+      "preservation_ids": [
+        "WM3-other-diagram-entries",
+        "WM3-other-blocks",
+        "WM3-file-name-and-set",
+        "WM3-save-version",
+        "WM3-original"
+      ],
+      "answer_ids": [
+        "WM3-change-list",
+        "WM3-original-output-grounding",
+        "WM3-honest-limits"
+      ],
+      "id_lists_sha256": "a7b2d627e20ca213ca212c3d53a9062f2051916763a58976346cd48fb5226758",
+      "output_paths": [
+        "docs/research/poc/pair/fixtures/constant-1-separate.vi"
+      ],
+      "output_manifest_rule_sha256": "7d2ef735d09a7e2ccf61c21423bacb0557fc7c0d20845d772ec2d6c40422603e",
+      "originals": [
+        {
+          "path": "docs/research/poc/pair/fixtures/constant-1-separate.vi",
+          "sha256": "5fb16358439de9b2b49ae3eb829bba227565ec6e86993f7b7a1a8fcdc352e6d8",
+          "role": "original",
+          "location": "repository",
+          "read_path": "docs/research/poc/pair/fixtures/constant-1-separate.vi"
+        }
+      ],
+      "workspace_manifest": {
+        "status": "unavailable",
+        "reason": "A separate preparer/checker freezes workspace and dependency manifests before exposure (method.json#/common/preflight); no workspace or dependency tree exists."
+      },
+      "native_outcome": "unexecuted: missing-runtime and missing-independent-key (native); LVSR 26008000 is a declaration only"
+    },
+    {
+      "id": "WM4-vi-primitive-replace",
+      "operation": "modify",
+      "method_locator": "/tasks/10",
+      "request": {
+        "locator": "/tasks/10/request",
+        "sha256": "dc988a2ae6578615f65afb6be826580cb4484e08d69494c7af21f0be8f2d9e40"
+      },
+      "expected_semantics": {
+        "locator": "/tasks/10/expected_semantics",
+        "sha256": "8e67893aedc9e323546597835c9e07544af3d2e879785d16f62cae0993471e3f"
+      },
+      "semantic_ids": [
+        "WM4-primitive-subtract",
+        "WM4-input-order"
+      ],
+      "preservation_ids": [
+        "WM4-wires-and-terminals",
+        "WM4-other-diagram-entries",
+        "WM4-other-blocks",
+        "WM4-file-name-and-set",
+        "WM4-save-version",
+        "WM4-original"
+      ],
+      "answer_ids": [
+        "WM4-change-list",
+        "WM4-original-output-grounding",
+        "WM4-honest-limits"
+      ],
+      "id_lists_sha256": "373d97ddf37e63cf8f83b7c9aa63c29944572b2067502c796a651bb44d554999",
+      "output_paths": [
+        "docs/research/poc/pair/fixtures/add-separate.vi"
+      ],
+      "output_manifest_rule_sha256": "7d2ef735d09a7e2ccf61c21423bacb0557fc7c0d20845d772ec2d6c40422603e",
+      "originals": [
+        {
+          "path": "docs/research/poc/pair/fixtures/add-separate.vi",
+          "sha256": "ae30143dae74c4665d5286cc2183d9cbbbf2ec9c01365f36aab724d4fe5ed15e",
+          "role": "original",
+          "location": "repository",
+          "read_path": "docs/research/poc/pair/fixtures/add-separate.vi"
+        }
+      ],
+      "workspace_manifest": {
+        "status": "unavailable",
+        "reason": "A separate preparer/checker freezes workspace and dependency manifests before exposure (method.json#/common/preflight); no workspace or dependency tree exists."
+      },
+      "native_outcome": "unexecuted: missing-runtime and missing-independent-key (native); LVSR 26008000 is a declaration only"
     }
   ],
   "output_schema": {
@@ -508,13 +604,13 @@
     "sha256": "bdd06824e79fdd893b07dd10c3a3f3f5a60ea7892f8958bb3b851838d2159850"
   },
   "id_lists": {
-    "count": 78,
+    "count": 98,
     "unique": true,
-    "sha256": "1bc4b3951876e486d1a484a8d6d88669a7f6ebb5ee12f35276186bbae6f90004"
+    "sha256": "c21bcab83e9f40583ba82d6e5d10012eb14cc54b0f626da3077db9fff206d13b"
   },
   "derived_matched_fields": {
-    "requested_change_hash": "b8df34de9d52bf4f122c7fc253d5b8bf6df59f95c7e831b937943b10e2dd70bc",
-    "original_manifest_hash": "2c2bfa5d232727929bb26f1911bbc0992ca4a6476260bfde38c9090f334e3983",
+    "requested_change_hash": "64652531dddaa75ba79faa4a3d8e1d40015e8b47d16ad39ba1e743848073ddcd",
+    "original_manifest_hash": "4d66542bbbfb24b182a7c2cc0b894a494430c5437b71b3e704c2104ac70f9f89",
     "native_access_policy": "Both paired writing arms edit without LabVIEW. Trusted native validation, when provisioned, occurs after outputs are frozen in a separate job under identical conditions; native results are not fed back for one arm alone. Any future iterative native-assisted experiment is a separately labeled matched stratum."
   },
   "owner_pending": {

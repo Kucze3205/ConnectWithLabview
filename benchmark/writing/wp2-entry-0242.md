@@ -88,7 +88,7 @@ Cascade in the order of `docs/research/0240-acceptance-bundle-plan.md:29-36`: `p
 
 ### 9. `tests/test_wp1_controls.py` pin (review #1068 F1; apply after items 1 to 4)
 
-`tests/test_wp1_controls.py:153-154` pins `benchmark/writing/method.json` to `47f1c183a7b5cb1c034507c58d74b06f82bb110674aff975eba6837895dcf13e` (class `T9AcceptedPins`). Replace that 64-hex value by the sha256 of `method.json` after edits 1a-1n (derive it in the dry run with `sha256sum`; the #1068 value `c2beae3f` was measured without 1h-1n and is no longer final). The `controls.json` pin at `:155-156` stays. Add this file to the cascade (item 8) next to the pin maps. Checks after the whole Apply, from the repository root: `python3 -B -m unittest discover -s tests -t .` must pass (HEAD: 56 tests OK; without item 9 the applied tree fails `T9AcceptedPins`, 1 of 56), then `python3 -I -B benchmark/writing/verify_method.py`. The next dry run must run both.
+`tests/test_wp1_controls.py:153-154` pins `benchmark/writing/method.json` to `47f1c183a7b5cb1c034507c58d74b06f82bb110674aff975eba6837895dcf13e` (class `T9AcceptedPins`). Replace that 64-hex value by the sha256 of `method.json` after edits 1a-1n (derive it in the dry run with `sha256sum`; the #1068 value `c2beae3f` was measured without 1h-1n and is no longer final). The `controls.json` pin at `:155-156` stays. Add this file to the cascade (item 8) next to the pin maps. Checks after the whole Apply, from the repository root: `python3 -B -m unittest discover -s tests` must pass (HEAD: 56 tests OK; without item 9 the applied tree fails `T9AcceptedPins`, 1 of 56), then `python3 -I -B benchmark/writing/verify_method.py`. The next dry run must run both.
 
 ### 10. Follow-up for an `implementation` task (not an Apply item; review #1068 F4)
 
@@ -109,7 +109,7 @@ Issue #1072, review #1068 (HEAD `ee779dd7`). Only this file and `wp2-entry-0242.
 
 | Finding | Status | Where / reason |
 |---|---|---|
-| F1 | CORRECTED | Apply item 9 re-pins `tests/test_wp1_controls.py:153-154`; unit-suite command `python3 -B -m unittest discover -s tests -t .` added to the checks |
+| F1 | CORRECTED | Apply item 9 re-pins `tests/test_wp1_controls.py:153-154`; unit-suite command `python3 -B -m unittest discover -s tests` added to the checks |
 | F2 | CORRECTED | Apply items 1h (`method.json:87`) and 1i (`:140`) extend the exception to WP2, same table form as 4a/4b |
 | F3 | CORRECTED | Items 1j (`:794`), 1k (`:854`), 1l (`:860`), 1n (`:863`) add WP2; 1m (`:861`) conditional on the WP2 licence notice; `:862` names no family, no edit |
 | F4 | CORRECTED as follow-up | Item 10 lists anchors for an `implementation` task, not Apply items (product files are outside the bundle) |

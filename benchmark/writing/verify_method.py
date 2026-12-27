@@ -119,7 +119,8 @@ def check_method(method):
     need([t["id"] for t in tasks] == ["WC1-create-vi", "WM1-diagram-not",
          "WM2-typedef-cluster", "WB1-source-rebuild", "WP1-project-build-text",
          "WP2-library-version-text", "WP3-project-item-add",
-         "WP4-project-item-remove", "WP5-project-item-url"], "task-inventory")
+         "WP4-project-item-remove", "WP5-project-item-url", "WM3-vi-i32-constant",
+         "WM4-vi-primitive-replace"], "task-inventory")
     all_ids = []
     for task in tasks:
         need(task["preconditions"] and task["request"] and task["expected_semantics"],
@@ -734,9 +735,11 @@ def check_lineage_map(method, lineage, lineage_sha256):
     need(lmap['source_status'] == lineage['status'], 'lineage-map-source-status')
     need(lmap['partition'] == 'development' and lmap['restricted_claim'] is False,
          'lineage-map-claim')
-    group = lineage['lineage_groups'].get(lmap['group_id'])
-    need(group is not None and lmap['group_status'] == group['status'], 'lineage-map-group')
-    members = set(group['members'])
+    members = {}
+    for named in [lmap] + lmap['additional_groups']:
+        group = lineage['lineage_groups'].get(named['group_id'])
+        need(group is not None and named['group_status'] == group['status'], 'lineage-map-group')
+        members[named['group_id']] = set(group['members'])
     artifacts = {a['id']: a for a in lineage['artifacts']}
     candidates = {c['id']: c for c in lineage['candidate_variants']}
     exact = {g['sha256']: g['members'] for g in lineage['exact_copy_groups']}
@@ -751,8 +754,7 @@ def check_lineage_map(method, lineage, lineage_sha256):
         artifact = artifacts.get(row['artifact_id'])
         need(artifact is not None and artifact['sha256'] == sha256, 'lineage-map-artifact')
         need(artifact['path'] == row['artifact_path'], 'lineage-map-path')
-        need(row['lineage_group_id'] == lmap['group_id'] and row['artifact_id'] in members,
-             'lineage-map-group')
+        need(row['artifact_id'] in members.get(row['lineage_group_id'], ()), 'lineage-map-group')
 
     def check_candidates(rows, artifact_id, complete):
         for row in rows:
@@ -916,6 +918,9 @@ def check_coverage_controls(method, lineage, lineage_sha256):
                                  'artifact-0092 at :3158, artifact-0591 at :23691, artifact-0596 at :23822'}])),
         ('lineage-map-group-status-wrong', 'lineage-map-group',
          lineage_case([{'path': ['lineage_map', 'group_status'], 'value': 'adjudicated-independent'}])),
+        ('lineage-map-additional-group-status-wrong', 'lineage-map-group',
+         lineage_case([{'path': ['lineage_map', 'additional_groups', 0, 'group_status'],
+                        'value': 'adjudicated-independent'}])),
         ('lineage-map-task-entry-dropped', 'lineage-map-tasks',
          lineage_case([{'path': ['lineage_map', 'entries', 0], 'delete': True}])),
         ('matrix-task-row-missing', 'matrix-task-rows',
