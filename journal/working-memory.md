@@ -1,32 +1,26 @@
 # Execution working memory
 
-Older entries: `git log -- journal/working-memory.md`, one version for each iteration (0339 is #1603, 0338 is #1595).
+Older entries: `git log -- journal/working-memory.md`, one version for each iteration (0340 is #1611, 0339 is #1603).
 
 ## Considered
-- 0340 / #1611: record 0339 closed accepted, 14.5M cache_read (5-hour 8%, 7-day 52%, resets 15:20 and 12-29 19:00). Done: slice 40 measured #1606 (3.05M), draft #1607 (1.93M),
-  review #1608 opus (2.30M, CLEAR-WITH-TEXTS, own three outputs equal to the key). Finished but lost: slice 39 #1604 (2.31M) and the apply #1609 (2.67M). Both were paused by the
-  quota; the epilogue then kept no commit (engine defect #1561), but all files are in artifacts. Review #1605 did not start.
-- 0339 / #1603: record 0338 closed accepted, all five tasks done (18.48M cache_read; 5-hour 59%, 7-day 48%, resets 10:20 and 12-29 19:00).
-  Slice 38: impl #1596 (3.92M, f113a6bc); review #1597 opus (3.99M): slice37-fix CLEAR, slice38 NOT-CLEAR with 12 exact edits, search right. Whole slice 14.0M,
-  over the 12M check: the measure task used 6.11M. Project trial 2 #1598, review #1599: 709 closure rows, 0 wrong, 3 missed; 94 calls, 2.7 MB; its gap order
-  replaced. Slice 39 measured #1600 (3.70M). Policymaker #1602: from now on two threads, A reading and B writing of project structure.
-- 0338 / #1595: record 0337 closed accepted, all five tasks done (17.30M). Slice 37 CLEAR after 7 exact edits; slice 38 measured (6.11M, over the 4M check).
+- 0341 / #1625: record 0340 closed accepted, all six tasks done (14.1M cache_read; 7-day 55%, resets 12-29 19:00; 70 hours were the wait for the owner merge). Slice 39 restored #1612, review #1613.
+  Slice 40: impl #1614 (4.94M), review #1615 opus (1.57M): row search right, NOT-CLEAR with 12 exact edits (F1: `already_broken` lists paths that work). Slice 41 measured #1616 (2.55M): it closes
+  none of the 3 missed rows (they are in `VITS` and `HLPP`). WP3-WP5 accepted: #1617, #1618. Policymaker #1621: the owner answered all open questions, writing goes first.
+- 0340 / #1611: record 0339 closed accepted, 14.5M. Two finished sessions lost their commit (#1604, #1609; engine defect #1561) and were restored from artifacts.
+- 0339 / #1603: record 0338 closed accepted (18.48M). Project trial 2 (#1598, #1599): 709 closure rows, 0 wrong, 3 missed; 94 calls, 2.7 MB.
 
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). From slice 27: measure (its file is the contract)
   -> ONE impl -> opus review, one question per slice (skill `## Product slices`). A NOT-CLEAR review with exact texts and right
   decoding rules counts as CLEAR: carry the texts into the impl task. benchmark_ready false; product quality unmeasured.
-- CLOSED: reader slices 1-37 (38: last edits are in the slice 39 files, restored in 0340), difference trial (#1539, #1541),
-  typedef impact trials (#1546, #1556; #1583, #1584), project trials (#1585, #1586; #1598, #1599), held-out check
-  with its fix (#1531-#1534), inner type of auto-indexed tunnels (#1507).
-- OPEN thread 1, POC logic edit (Add -> Subtract): asset iter-0321/1451-poc-logic-subtract.vi, sha256 bf4443e0...7c6e, review
-  CLEAR. Owner `question` #1463 (x=7, y=3 gives 4) pending at 0340; waits for the answer, blocks nothing. The constant edit passed the
-  owner check on 2026-12-22 (#1436 may still show open). #1452 lows are in the question text; no task.
+- CLOSED: reader slices 1-39 (40: last edits are in impl-project-edits, 0341), difference trial (#1539, #1541), typedef impact trials (#1546, #1556; #1583, #1584), project trials
+  (#1585, #1586; #1598, #1599), held-out check with its fix (#1531-#1534), inner type of auto-indexed tunnels (#1507). Thread 1, the POC: both offline-edited VIs passed the owner's checks
+  (#1436, #1463, 2026-12-27). That is two VIs in one LabVIEW, not a quality result or an acceptance of code.
 - OPEN thread 2, reading. The rules hold on save versions 13-16, 20, 21, 23, 26 (docs/research/0330-heldout-check.md). Not tested there:
   loops, tunnels, string selectors, property nodes (the files hold none); 17-19 and below 13 have no file. Gap order (skill `## Current priority`):
-  slice 39 one diagram node (restored and reviewed in 0340); slice 40 stored paths that a move breaks (impl in 0340); slice 41 VIs embedded in `VINS` (measured in 0340; 3 missed rows,
-  4 host VIs; a section can be a complete RSRC file); then the owner name in a link record (16 rows). Not ordered: paths in class private data (base folder not settled, #1606), undecided paths that
-  stored facts narrow (7 rows), installation files not opened (outside source), copies used only by subVI terminals (counted in `unplaced`).
+  slice 41, embedded VIs in `VINS` (docs/research/0340-reading-slice41-measurements.md), together with `VITS` and `HLPP` paths in `find-needed-files` (to measure first; they close the 3 missed
+  rows; same command). It waits for the writing trial. Then only gaps that block a trial row: owner name in a link record, friend `URL`s, paths in class private data
+  (#1615: 108 of 108 lead from `X.lvclass/X.ctl`), 7 rows of undecided paths, installation files not opened, copies used only by subVI terminals.
   Ring items (`OF__buf`): no reader.
   `HIST`, `LIbd` flags, `CPC2`, `BDPW`, resolved types and owner uid in compare output,
   `oMId`, `clumpNum`, `firstNodeIdx`: only when a trial names a row that the field blocks. Also open: output tunnels unwired in a frame (`objFlags` 0x300000, 155 of 155, none of 488
@@ -34,24 +28,17 @@ Older entries: `git log -- journal/working-memory.md`, one version for each iter
   B30 (`OF__partID` 84). Array 0x40 and Variant 0x53 blocked no row: not ordered. `named` rows, case ranges: deferred.
 - OPEN thread 4, trials: two "describe a VI" trials (0326, 0329) and the difference trial (0331: 65 calls, 5,568,955 bytes; the compare
   commands alone need 122,528) and the typedef impact trial (0332: 1,783 calls, 54.44 MB, 51 of 62 files) done; again in 0336 (35 of 35); two project trials (0336, 0338) done.
-  Next: one typedef trial after slice 39.
-  `.ctl` files left for a trial: `Dequeue Priority.ctl` (2 users), `What To Make.ctl` (3).
-- OPEN thread 3, primitive names (G3): 1041 prim nodes, 94 pairs, 10 labels. Owner `question` #1464 pending at 0340 (no primitives/ folder yet): show labels in 17
-  Actor Framework VIs (83.2%), commit to docs/research/poc/primitives/. If the folder exists, order a researcher task: run
-  docs/research/0321-primitive-table.py, make the table. Functions of other classes (SL__aBuild, SL__nMux...) are not counted.
-- OPEN thread 6, writing of project structure (#1602): WP3 add, WP4 remove, WP5 re-point an `Item` of `Tooling/CI CD.lvproj` (sha256 8fdfee30...). Draft and blind
-  review done (0339); the finished apply is put back in 0340. The apply merge asks the owner once; no product code before the acceptance. `.lvlib`/`.lvclass` membership is left out: a member VI
-  also stores its
-  owner. The apply shifts line anchors of `method.json` cited in `src/lvagent/` and `docs/product/cli.md`: the shift (#1609: 1066-1071 +661, 1074-1100 +664) goes into the first impl task after the
-  acceptance.
-- OPEN thread 5, binary-VI writing benchmark (WM3, WM4): the whole acceptance change is ready in
-  benchmark/writing/vi-edit-acceptance-draft-0324.md (F1-F12 applied, #1494; fitted to thread 6 by #1609, that part not reviewed). No product code for VI writing before the owner
-  accepts it. The apply task (role `benchmark`) runs only after #1463 completed AND the licence text exists. Text: question #1497
-  completed, or docs/research/poc/pair/fixtures-licence.txt on main; exact rules in the skill `## Fixture licence`. Both open at 0340.
-  Follow-ups after the apply, other roles: docs/research/0233 (N9, 158 -> 161), method.json anchors in src/ and docs/product/.
+  Next: a writing trial (one WP and one WM request in plain words, product commands only, both checkers judge). Reading trials wait for the second corpus (#1529 approved; the Policymaker adds
+  it): order nothing from it before the loop state or the skill says that it is there. `.ctl` files left: `Dequeue Priority.ctl` (2 users), `What To Make.ctl` (3).
+- OPEN thread 3, primitive names (G3): six labelled VIs are in docs/research/poc/primitives/ (note.md: 26 pairs, 754 of 1025 nodes). Table, code and review ordered in 0341. A pair without a label
+  stays a number. Functions of other classes (SL__aBuild, SL__nMux...) are not counted.
+- OPEN thread 6, writing of project structure: WP3 add, WP4 remove, WP5 new URL accepted (#1618). Code and review ordered in 0341; the line anchors of `method.json` in src/lvagent/ and
+  docs/product/cli.md become task ID plus key name there. `.lvlib`/`.lvclass` membership is left out: a member VI also stores its owner.
+- OPEN thread 5, writing of binary VIs (WM3, WM4): licence sentence confirmed (#1497), exact text in the skill `## Current priority`. The apply is ordered in 0341; its merge asks the owner once;
+  code and review wait for that merge in the same graph.
+  Follow-up after the apply, role researcher: docs/research/0233-writing-product-spec.md (N9, 158 -> 161; exact edits in vi-edit-acceptance-draft-0324.md).
   After the apply, a change of rsrcread/heapread/heapwires/heapnames makes a `current` pin stale (F7): rerun the controls, repin.
-- Carried for that acceptance change: every item has a row in the draft's `## Carried findings`. Only thread 6 edits protocol.md
-  or its pinned files before. BLOCKED G1-G3 (R26).
+- Carried for that acceptance change: every item has a row in the draft's `## Carried findings`. BLOCKED G1-G3 (R26).
 - Carried test/code edits, fold into an impl that edits the file: #1336 f1 (tests/test_read_type_list_cases.py:164-169 delete
   dead corpus_file); #1327 f1 (src/lvagent/linkinfo.py:100 one blank line), f2 (tests/test_read_link_entries_cases.py:638 name
   4500 vs 4600); #1146 f1 (tests/test_read_outline_under_cases.py:204,227,251); #1172 f1/f2
@@ -66,29 +53,24 @@ Older entries: `git log -- journal/working-memory.md`, one version for each iter
 - Owner: #618 declined human C1; #532 approved; #430 declined.
 
 ## This iteration
-0340: six tasks, no owner request from me; three start at once: restore-slice39, measure-slice41, restore-project-edits.
-- restore-slice39 (implementation): unpacks 1604-slice39-files.tar.gz, checks, no rewrite -> review-slice39 (opus): `VERDICT slice38-fix`, `VERDICT slice39`, `slice39-carry.md`
-  -> impl-slice40: that carry file, then `find-paths-broken-by-move` from docs/research/0339-reading-slice40-measurements.md
-  -> review-slice40 (opus): `VERDICT slice39-fix`, `VERDICT slice40`, `slice40-carry.md`.
-- measure-slice41 (researcher) -> docs/research/0340-reading-slice41-measurements.md (`VINS`).
-- restore-project-edits (benchmark): copies the 13 files of #1609 by sha256; its merge asks the owner once.
-- Gain to check: `read-diagram-node` and `find-paths-broken-by-move` on main; each restore <= 1M; slice 40 total <= 12M (3.05M used).
+0341: eight tasks, one owner request (the merge of apply-vi-edit). apply-vi-edit, impl-project-edits and primitive-names start at once.
+- impl-project-edits (`slice40-carry.md`, then WP3-WP5 commands, anchors) -> review-project-edits (opus; `VERDICT slice40-fix`, `VERDICT project-edits`; project-edits-carry.md)
+- primitive-names (researcher) -> docs/research/0341-primitive-names.md. Both -> impl-names -> review-names (opus; `VERDICT project-edits-fix`, `VERDICT names`; names-carry.md)
+- apply-vi-edit (benchmark; WM3, WM4 in method.json) and review-names -> impl-vi-edits -> review-vi-edits (opus; `VERDICT names-fix`, `VERDICT vi-edits`; vi-edits-carry.md)
+- Gain to check: commands for WP3-WP5 and WM3/WM4 on main, names in the diagram commands, no `method.json:<line>` left in src/lvagent/ and docs/product/cli.md.
 Next shaper:
-- Order the typedef trial with the two `.ctl` left (it waited for a reviewed slice 39); beside it implement slice 41 with `slice40-carry.md`. Then the owner name in a link record.
-- Thread 6: owner accepted the apply merge -> product code for WP3-WP5 (chain it with the slice: both edit `cli.py`), and the anchor shift if impl-slice40 left it.
-  Refused -> read why, change the draft. No answer yet -> go on with reading.
-- A wrong rule in slice 39 or 40: its correction goes first.
-- `crashed` with "nothing was kept": the work is in the artifacts of the task. Order a restore task as in 0340 (sha256 list, base unchanged, copy, checks), not the work again.
-- Owner answers: see `owner_requests`. Do not send the questions again. #1463 completed and licence known -> the apply task. #1463 not
-  planned -> researcher task on the failure (asset 1451-poc-logic-subtract-alt.vi). #1464 answered -> name table first. #1529 (second
-  corpus), #1561 and #1579 (engine fixes) are for the Policymaker: no task from them.
+- `vi-edits-carry.md` goes into the next impl task. A wrong edit or a changed file after a refusal is corrected first.
+- Then the writing trial with its review; beside it measure the `VITS` and `HLPP` paths, then one impl together with slice 41.
+- Owner refused the apply merge -> read why, change the draft; the two VI edit tasks then do not run.
+- `crashed` with "nothing was kept": the work is in the artifacts of the task (each impl task packs a tar.gz). Order a restore task as in 0340, not the work again.
+- Open request #1623 (engine fixes) is for the Policymaker: no task from it.
 - Cost checks: measure <= 4M, impl <= 8M, impl review <= 4.5M, whole slice <= 12M.
 
 ## Tried, do not repeat
 - Typedef trial 0336 and project trials 0336, 0338 with their reviews done: do not repeat.
 - Never order `status: partial` as a working status: a quota stop then ends the task and blocks its chain (#1476). Use `wip`.
-- Slice 39 code and the apply of WP3-WP5 (#1604, #1609) are finished: do not write them again.
-- Slices 1-38 (code) and the held-out check done: do not re-implement, re-measure or re-review any part.
+- The apply of WP3-WP5 is merged (#1617) and slice 41 is measured (#1616): do not repeat.
+- Slices 1-40 (code) and the held-out check done: do not re-implement, re-measure or re-review any part.
 - Slice 26 spec chain (#1491-#1493), slice 25 spec chain (#1482-#1484), slice 24 spec chain (#1465-#1467) and the WM3/WM4 key derivation (#1469, blind, no error) done: do not repeat.
 - Primitive census #1458 and POC logic edit #1451 done: do not recount or rebuild.
 - VIs of trials 1, 2 and the three pairs of 0331 are seen,
