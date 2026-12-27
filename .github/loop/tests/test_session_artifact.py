@@ -77,6 +77,21 @@ class ReceiveTreeTest(unittest.TestCase):
         finally:
             artifact.MAX_FILE = saved
 
+    def test_an_oversized_scratch_file_does_not_cost_the_report(self):
+        source, out = os.path.join(self.tmp, "source"), os.path.join(self.tmp, "out")
+        os.makedirs(os.path.join(source, ".session", "m"))
+        for name, data in ((".session/report.md", b"done"), (".session/m/scratch.pkl", b"x" * 11)):
+            with open(os.path.join(source, name), "wb") as fh:
+                fh.write(data)
+        saved, artifact.MAX_FILE = artifact.MAX_FILE, 10
+        try:
+            artifact.pack(source, self.tmp, out)
+            artifact.receive_tree(out, self.work)
+        finally:
+            artifact.MAX_FILE = saved
+        self.assertTrue(os.path.isfile(os.path.join(self.work, ".session", "report.md")))
+        self.assertFalse(os.path.exists(os.path.join(self.work, ".session", "m", "scratch.pkl")))
+
     def test_a_link_is_unpacked_as_a_link_and_left_to_admission(self):
         tar_of(self.tmp, [("l", "sym", "/etc/passwd")])
         artifact.receive_tree(self.tmp, self.work)
