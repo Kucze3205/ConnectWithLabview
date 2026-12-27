@@ -25,7 +25,7 @@ from lvagent import brokenpaths, neededfiles, typedefusers
 COMMAND = "find-paths-broken-by-move"
 KEYS = ["moved", "complete", "files_read", "bytes_read", "counts", "total_rows", "offset", "limit",
         "returned", "next_offset", "rows", "not_decoded", "not_read", "already_broken",
-        "case_only", "unresolved", "not_followed", "skipped"]
+        "undecided_inside", "case_only", "unresolved", "not_followed", "skipped"]
 ROW_KEYS = ["direction", "file", "sha256", "stored", "locators", "locators_total", "before",
             "after", "url_after"]
 
@@ -227,6 +227,20 @@ class Rules(Built):
         row, = self.broken("a/s.vi", "b/s.vi")["rows"]
         self.assertEqual(row["after"], {
             "state": "undecided", "reason": "several names differ only in case", "path": None})
+
+    def test_an_undecided_path_of_old_is_not_called_broken(self):
+        self.write("root/a/s.vi", vi("/gone.vi", "///o.vi", "//ln/t.vi", "//fold", "//c/q.vi"))
+        self.write("o.vi", vi())
+        for path in ("a/t.vi", "fold/k.vi", "c/Q.vi", "c/q.VI"):
+            self.write(f"root/{path}", vi())
+        os.symlink("a", self.root / "root/ln")
+        broken = self.run_it("a/s.vi", "n/m/s.vi", root=self.root / "root")["broken_paths"]
+        self.assertEqual((broken["rows"], broken["already_broken"]["rows"]), ([], ["/gone.vi"]))
+        self.assertEqual(broken["undecided_inside"], {"total": 4, "returned": 4, "rows": [
+            {"stored": "///o.vi", "reason": "outside the root"},
+            {"stored": "//c/q.vi", "reason": "several names differ only in case"},
+            {"stored": "//fold", "reason": "a folder, not a file"},
+            {"stored": "//ln/t.vi", "reason": "symbolic link"}]})
 
     def test_unresolved_not_followed_and_skipped(self):
         self.write("a.vi", vi())

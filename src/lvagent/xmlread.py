@@ -326,7 +326,8 @@ def parse_xml_bytes(result, data):
         return None, _finish(result, "not-well-formed", f"XML does not parse: {exc}")
     result["root"] = {"tag": root.tag, "attributes": {"LVVersion": root.attrib.get("LVVersion")}}
     if "LVVersion" not in root.attrib:
-        result["gap"] = "limitation-unknown-save-version (benchmark/writing/method.json:1100)"
+        result["gap"] = ("limitation-unknown-save-version (benchmark/writing/method.json "
+                         "matrix row limitation-unknown-save-version reason)")
         return None, _finish(result, "unknown-save-version", "root has no LVVersion attribute")
     result["version_declaration"]["value"] = root.attrib["LVVersion"]
     return root, None

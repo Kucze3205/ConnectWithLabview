@@ -93,7 +93,7 @@ def _sweep(root, before, old, new, offset, limit):
     files, unread, skipped = typedefusers._walk(root)
     after = _After(root, old, new)
     rows, not_decoded, not_read, unresolved = {}, {}, dict(unread), {}
-    already, case_only, old_sha = set(), set(), None
+    already, undecided, case_only, old_sha = set(), set(), set(), None
     files_read = bytes_read = friends = builds = no_path = 0
     for source, path in files:
         moved = source == old_path
@@ -132,8 +132,10 @@ def _sweep(root, before, old, new, offset, limit):
             if state != "in tree":
                 if state == "undecided":
                     unresolved[reason] = unresolved.get(reason, 0) + 1
-                if moved:
+                if moved and state == "missing":
                     already.add(stored)
+                elif moved:  # it may lead to a file now, so the move may break it
+                    undecided.add((stored, reason))
                 continue
             if not moved and target != old_path:
                 continue
@@ -179,6 +181,9 @@ def _sweep(root, before, old, new, offset, limit):
         "not_read": neededfiles._capped([{"path": path, "reason": not_read[path]}
                                          for path in sorted(not_read, key=os.fsencode)]),
         "already_broken": neededfiles._capped(sorted(already, key=os.fsencode)),
+        "undecided_inside": neededfiles._capped([
+            {"stored": stored, "reason": reason}
+            for stored, reason in sorted(undecided, key=lambda pair: os.fsencode(pair[0]))]),
         "case_only": len(case_only),
         "unresolved": {reason: unresolved[reason] for reason in sorted(unresolved)},
         "not_followed": {"friends": friends, "build_specifications": builds,

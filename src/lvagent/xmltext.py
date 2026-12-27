@@ -50,6 +50,10 @@ class Document:
             raise Refusal("not-well-formed", f"XML is not well-formed: {exc}") from None
         self.root = builder.close()
 
+    def element_start(self, elem):
+        """Byte offset of the `<` that opens `elem`."""
+        return self._spans[id(elem)][0]
+
     def text_span(self, elem):
         """Byte span [start, end) between the start tag and the end tag, or None
         for an empty-element tag."""
@@ -112,7 +116,7 @@ def check_root(doc, spec=None):
     if lvversion is None:
         raise Refusal("unknown-save-version",
                       "root has no LVVersion declaration: limitation-unknown-save-version "
-                      "(benchmark/writing/method.json:1100)")
+                      "(benchmark/writing/method.json matrix row limitation-unknown-save-version reason)")
     return lvversion
 
 

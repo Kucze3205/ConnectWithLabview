@@ -15,19 +15,22 @@ COMPILED_EXTENSIONS = {".lvlibp", ".exe", ".dll", ".so", ".rtexe"}
 RSRC_GAP = (
     "Binary RSRC resource file (.vi/.ctl/.vim/...): no executable semantic edit route "
     "exists offline (docs/research/poc/edit-readiness.md:3,7-15); native object maps and "
-    "keys for WC1/WM1/WM2 are absent (benchmark/writing/method.json:1066-1068).")
+    "keys for WC1/WM1/WM2 are absent (benchmark/writing/method.json "
+    "matrix rows task-WC1-create-vi, task-WM1-diagram-not, task-WM2-typedef-cluster reason).")
 COMPILED_GAP = (
     "Compiled output: change it through its source and a rebuild, never by binary "
-    "patching (W6, benchmark/writing/method.json:118); WB1 source and builder are "
-    "missing (benchmark/writing/method.json:1069).")
+    "patching (benchmark/writing/method.json requirement W6 requirement); WB1 source and "
+    "builder are "
+    "missing (benchmark/writing/method.json matrix row task-WB1-source-rebuild reason).")
 CLASS_GAP = (
     ".lvclass has no accepted writing task: uncovered family-03 "
-    "(benchmark/writing/method.json:1074).")
+    "(benchmark/writing/method.json matrix row family-03 reason).")
 LIBRARY_SCOPE_GAP = (
     ".lvlib: only the NI.Lib.Version Str text (WP2-library-version-text, "
-    "benchmark/writing/method.json:757) is an accepted writing task; other .lvlib properties, "
+    "benchmark/writing/method.json WP2-library-version-text id) is an accepted writing task; "
+    "other .lvlib properties, "
     "item changes and direct creation are uncovered family-04 "
-    "(benchmark/writing/method.json:1075)")
+    "(benchmark/writing/method.json matrix row family-04 reason)")
 UNKNOWN_GAP = (
     "No writing task covers this family: limitation-unsupported-family-or-version "
     "(benchmark/writing/method.json); an unknown family is never inferred from an extension.")
@@ -45,7 +48,7 @@ WRITE_SPECS = {
               "text_desc": "[0-9]+(\\.[0-9]+){3}", "check_old_text": True,
               "tree_locator": ".//Property[@Name='NI.Lib.Version']"},
 }
-# WP2-library-version-text contract (benchmark/writing/method.json:864-890).
+# WP2-library-version-text text_contract (benchmark/writing/method.json).
 LVLIB_LOCATOR = "./Property[@Name='NI.Lib.Version']"
 
 

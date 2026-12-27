@@ -15,7 +15,7 @@ import sys
 import tempfile
 
 from lvagent import (brokenpaths, classdata, classpanes, family, heapcompare, heapgraph, heapnode, heappane, heaprefs, heapread, heapvalues,
-                     heapwires, linkinfo, neededfiles, refindex, rsrccompare, rsrcread, typedefcopies, typedefusers, typelist,
+                     heapwires, linkinfo, neededfiles, projectitems, refindex,rsrccompare, rsrcread, typedefcopies, typedefusers, typelist,
                      visettings,
                      xmlmember, xmloutline, xmlread, xmltext)
 
@@ -50,8 +50,9 @@ READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") +
                  + CLASS_DATA_COMMANDS + SETTINGS_COMMANDS
                  + MEMBER_PANE_COMMANDS + NEEDED_FILE_COMMANDS + TYPEDEF_COPY_COMMANDS
                  + BROKEN_PATH_COMMANDS)
+ITEM_COMMANDS = projectitems.COMMANDS
 
-# WP1-project-build-text text_contract (benchmark/writing/method.json:627-653).
+# WP1-project-build-text text_contract (benchmark/writing/method.json).
 # Used only to label coverage; offsets always come from the parsed input.
 WP1 = {
     "original_sha256": "1d5e140df788ce1f91c89241bbdb1227c5e4cc6fdf6efbbd820974bbe6082dcf",
@@ -61,9 +62,10 @@ WP1 = {
     "after": "3",
 }
 WP1_COVERAGE = (
-    "WP1-project-build-text: accepted offline text contract (benchmark/writing/method.json:"
-    "627-653); design only, text key proposed-awaiting-separate-check, native outcomes are a gap.")
-# WP2-library-version-text text_contract (benchmark/writing/method.json:864-890).
+    "WP1-project-build-text: accepted offline text contract (benchmark/writing/method.json "
+    "WP1-project-build-text text_contract); "
+    "design only, text key proposed-awaiting-separate-check, native outcomes are a gap.")
+# WP2-library-version-text text_contract (benchmark/writing/method.json).
 WP2 = {
     "original_sha256": "83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0",
     "locator": family.LVLIB_LOCATOR,
@@ -71,21 +73,33 @@ WP2 = {
     "after": "1.1.0.0",
 }
 WP2_COVERAGE = (
-    "WP2-library-version-text: accepted offline text contract (benchmark/writing/method.json:"
-    "864-890); design only, text key proposed-awaiting-separate-check, native outcomes are a gap.")
+    "WP2-library-version-text: accepted offline text contract (benchmark/writing/method.json "
+    "WP2-library-version-text text_contract); "
+    "design only, text key proposed-awaiting-separate-check, native outcomes are a gap.")
 NO_COVERAGE = (
     "no accepted check: .lvproj modification beyond WP1's one property is an uncovered gap "
-    "(family-04, benchmark/writing/method.json:1075); this result is the tool's self-check only.")
+    "(benchmark/writing/method.json matrix row family-04 reason); this result is the tool's self-check only.")
 NO_COVERAGE_LVLIB = (
     "no accepted check: .lvlib NI.Lib.Version text other than WP2's 1.0.0.0\u21921.1.0.0 on the "
-    "pinned original is not covered; self-check only (benchmark/writing/method.json:757, :1075)")
+    "pinned original is not covered; self-check only (benchmark/writing/method.json "
+    "WP2-library-version-text id, matrix row family-04 reason)")
 LIMITS = (
     "No LabVIEW was run. Native validity, dependency resolution, build effect, behaviour and "
     "native save version are unexecuted/unverified (limitation-missing-runtime, "
-    "benchmark/writing/method.json:1096). LVVersion is a declaration, not save-version authority.")
+    "benchmark/writing/method.json matrix row limitation-missing-runtime reason). "
+    "LVVersion is a declaration, not save-version authority.")
 LIMITS_LVLIB = (
     " For .lvlib the effect of NI.Lib.Version on LabVIEW (load, dependency resolution of member "
     "classes, build) is not known.")
+NO_COVERAGE_ITEM = (
+    "no accepted check for this project and request: only WP3-project-item-add, "
+    "WP4-project-item-remove and WP5-project-item-url have one; this result is the tool's "
+    "self-check only.")
+LIMITS_ITEM = (
+    "No LabVIEW was run: it is not shown that LabVIEW loads the edited project, and native "
+    "validity, dependency resolution, build effect, behaviour and native save version are "
+    "unexecuted/unverified. Callers, links, library membership and build specifications are "
+    "not edited or checked.")
 SELF_CHECK_BASIS = (
     "tool post-write re-read against the original bytes; not an independent check")
 
@@ -166,6 +180,118 @@ def _read(path):
         return f.read()
 
 
+def _open_regular(result, path):
+    """`(stat, bytes, None)` of a regular file, or `(None, None, refusal)`."""
+    try:
+        st = os.lstat(path)
+    except OSError as exc:
+        return None, None, _finish(result, "path-not-regular-file", f"cannot stat path: {exc}")
+    if not stat.S_ISREG(st.st_mode):
+        return None, None, _finish(
+            result, "path-not-regular-file",
+            "path is not a regular file (symlinks and directories are refused)")
+    original = _read(path)
+    result["before_sha256"] = _sha256(original)
+    result["size_before"] = len(original)
+    return st, original, None
+
+
+def _write_checked(result, path, original, st, output, verify, dry_run):
+    """The one write path: temporary file, replace, read back, `verify`, restore on failure.
+
+    Returns `(bytes checked, checks, None)` or `(None, None, refusal)`.
+    """
+    if not dry_run:
+        try:
+            _write_atomic(path, output, stat.S_IMODE(st.st_mode))
+        except OSError as exc:
+            return None, None, _finish(result, "write-failed",
+                                       f"write failed, file not replaced: {exc}")
+        try:
+            output = _read(path)
+        except OSError as exc:
+            return None, None, _restore(result, path, original, st, [f"re-read: {exc}"])
+
+    checks = verify(output)
+    result["self_check"]["performed"] = True
+    result["self_check"]["checks"] = checks
+    if not all(checks.values()):
+        failed = sorted(name for name, ok in checks.items() if not ok)
+        if dry_run:
+            return None, None, _finish(result, "post-write-verification",
+                                       f"computed output failed checks {failed}; nothing written")
+        return None, None, _restore(result, path, original, st, failed)
+    return output, checks, None
+
+
+def new_item_result(command, path=None, folder=None, item=None, item_path=None, after=None):
+    """`new_result` for a project item command, with its request in place of the text keys."""
+    result = {}
+    for key, value in new_result(path).items():
+        if key == "locator":
+            result.update(folder=folder, item=item, item_path=item_path, after=after,
+                          url_before=None, url_after=None)
+        elif key not in ("before_text", "after_text"):
+            result[key] = value
+    result.update(command=command, coverage=NO_COVERAGE_ITEM, limits=LIMITS_ITEM)
+    return result
+
+
+def edit_project_item(command, path, expect_sha256, folder, item=None, item_path=None,
+                      after=None, dry_run=False, splice=xmltext.splice):
+    """Add, remove or re-point one VI Item of a folder in a `.lvproj`. `(result, exit_code)`."""
+    request = {"folder": folder, "item": item, "item_path": item_path, "after": after}
+    result = new_item_result(command, path, **request)
+    st, original, refused = _open_regular(result, path)
+    if refused:
+        return refused
+    fam = family.detect(path, original[:16])
+    result["family"] = fam["family"]
+    if fam["family"] != "lvproj":
+        result["gap"] = fam["gap"] or family.LIBRARY_SCOPE_GAP  # .lvlib has no gap of its own
+        return _finish(result, "unsupported-family",
+                       f"family {fam['family']!r} has no project items to edit")
+    if result["before_sha256"] != expect_sha256.lower():
+        return _finish(result, "original-hash",
+                       f"file sha256 {result['before_sha256']} != expected {expect_sha256}")
+    try:
+        planned = projectitems.plan(command, path, original, **request)
+    except xmltext.Refusal as refusal:
+        return _finish(result, refusal.reason, refusal.message)
+    result["version_declaration"]["value"] = planned.lvversion
+    result["url_before"], result["url_after"] = planned.url_before, planned.url_after
+
+    output = splice(original, planned.start, planned.end, planned.new)
+    output, checks, refused = _write_checked(
+        result, path, original, st, output,
+        lambda written: projectitems.verify(original, written, planned), dry_run)
+    if refused:
+        return refused
+
+    result["status"] = "dry-run" if dry_run else "edited"
+    result["after_sha256"] = _sha256(output)
+    result["size_after"] = len(output)
+    result["changes"] = [{
+        "offset": planned.start,
+        "line": original.count(b"\n", 0, planned.start) + 1,
+        "removed_hex": original[planned.start:planned.end].hex(),
+        "inserted_hex": planned.new.hex(),
+    }]
+    task = projectitems.accepted_task(command, path, request, result["before_sha256"],
+                                      result["after_sha256"])
+    if task:
+        result["accepted_task"] = task
+        result["coverage"] = (f"{task}: accepted offline text contract (benchmark/writing/"
+                              "project-structure-draft-0339.md); native outcomes are a gap.")
+    result["version_declaration"]["preserved"] = checks["lvversion_unchanged"]
+    if not dry_run:
+        result["text_correctness"] = "unverified"
+        result["root_version_declaration"] = "unverified"
+    result["message"] = ("would edit the project item; nothing written" if dry_run
+                         else "project item edited; see limits")
+    return result, EXIT_OK
+
+
 def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_run=False,
                       splice=xmltext.splice):
     """Replace the text of exactly one Property in a `.lvproj` file (`Type="Int"`) or the
@@ -175,17 +301,9 @@ def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_r
     faulty write; the post-write check does not depend on it.
     """
     result = new_result(path, locator, expect_text, new_text)
-    try:
-        st = os.lstat(path)
-    except OSError as exc:
-        return _finish(result, "path-not-regular-file", f"cannot stat path: {exc}")
-    if not stat.S_ISREG(st.st_mode):
-        return _finish(result, "path-not-regular-file",
-                       "path is not a regular file (symlinks and directories are refused)")
-    original = _read(path)
-    result["before_sha256"] = _sha256(original)
-    result["size_before"] = len(original)
-
+    st, original, refused = _open_regular(result, path)
+    if refused:
+        return refused
     fam = family.detect(path, original[:16])
     result["family"] = fam["family"]
     if not fam["supported"]:
@@ -214,30 +332,17 @@ def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_r
             raise xmltext.Refusal("no-op", "new text equals old text (W3 rejects no-op)")
     except xmltext.Refusal as refusal:
         if refusal.reason == "unknown-save-version":
-            result["gap"] = "limitation-unknown-save-version (benchmark/writing/method.json:1100)"
+            result["gap"] = ("limitation-unknown-save-version (benchmark/writing/method.json "
+                             "matrix row limitation-unknown-save-version reason)")
         return _finish(result, refusal.reason, refusal.message)
 
     new = new_text.encode("utf-8")
     output = splice(original, target.start, target.end, new)
-    if not dry_run:
-        try:
-            _write_atomic(path, output, stat.S_IMODE(st.st_mode))
-        except OSError as exc:
-            return _finish(result, "write-failed", f"write failed, file not replaced: {exc}")
-        try:
-            output = _read(path)
-        except OSError as exc:
-            return _restore(result, path, original, st, [f"re-read: {exc}"])
-
-    checks = xmltext.verify(original, output, target, new, locator, new_text)
-    result["self_check"]["performed"] = True
-    result["self_check"]["checks"] = checks
-    if not all(checks.values()):
-        failed = sorted(name for name, ok in checks.items() if not ok)
-        if dry_run:
-            return _finish(result, "post-write-verification",
-                           f"computed output failed checks {failed}; nothing written")
-        return _restore(result, path, original, st, failed)
+    output, checks, refused = _write_checked(
+        result, path, original, st, output,
+        lambda written: xmltext.verify(original, written, target, new, locator, new_text), dry_run)
+    if refused:
+        return refused
 
     if (result["before_sha256"] == WP1["original_sha256"] and locator == WP1["locator"]
             and expect_text == WP1["before"] and new_text == WP1["after"]):
@@ -724,6 +829,26 @@ def build_parser():
                    default=typedefcopies.DEFAULT_LIMIT,
                    help=f"rows per page, 1 to {typedefcopies.MAX_LIMIT} (default "
                         f"{typedefcopies.DEFAULT_LIMIT})")
+    for command, text in (
+            (projectitems.ADD, "add one VI Item to a folder of a .lvproj, after an anchor Item"),
+            (projectitems.REMOVE, "remove one VI Item line from a folder of a .lvproj"),
+            (projectitems.URL, "point one VI Item of a .lvproj folder at its moved file")):
+        p = sub.add_parser(command, help=text)
+        p.add_argument("file", help="working-copy .lvproj path (edited in place)")
+        p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                       help="sha256 the file must have before the edit")
+        p.add_argument("--folder", required=True,
+                       help="Item names from the root to the parent folder, joined by '/'")
+        if command != projectitems.ADD:
+            p.add_argument("--item", required=True, help="Name of the Item in the folder")
+        if command != projectitems.REMOVE:
+            p.add_argument("--item-path", required=True,
+                           help="the VI file, '/'-separated, relative to the project's folder")
+        if command == projectitems.ADD:
+            p.add_argument("--after", required=True,
+                           help="Name of the anchor Item; the new line goes directly after it")
+        p.add_argument("--dry-run", action="store_true",
+                       help="check everything and report the change without writing")
     return parser
 
 
@@ -786,6 +911,8 @@ def main(argv=None):
                                  outline=argv[0] in OUTLINE_COMMANDS,
                                  rsrc=argv[0] in RSRC_COMMANDS,
                                  heap=argv[0] in HEAP_COMMANDS), "usage", str(exc))
+        elif argv and argv[0] in ITEM_COMMANDS:
+            result, code = _finish(new_item_result(argv[0]), "usage", str(exc))
         else:
             result, code = _finish(new_result(), "usage", str(exc))
         _emit(result)
@@ -897,6 +1024,17 @@ def main(argv=None):
                                  rsrc=args.command in RSRC_COMMANDS,
                                  heap=args.command in HEAP_COMMANDS),
                 "internal", f"{type(exc).__name__}: {exc}")
+        _emit(result)
+        return code
+    if args.command in ITEM_COMMANDS:
+        request = {name: getattr(args, name, None)
+                   for name in ("folder", "item", "item_path", "after")}
+        try:
+            result, code = edit_project_item(args.command, args.file, args.expect_sha256,
+                                             dry_run=args.dry_run, **request)
+        except Exception as exc:  # report, never a traceback in place of JSON
+            result, code = _finish(new_item_result(args.command, args.file, **request),
+                                   "internal", f"{type(exc).__name__}: {exc}")
         _emit(result)
         return code
     try:

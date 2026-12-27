@@ -39,11 +39,11 @@ PYTHONPATH=src python3 -B -m lvagent find-paths-broken-by-move ROOT OLD NEW
 - `broken_paths.rows[]`: `direction` `to_moved` (`file` names OLD) or `inside` (stored in OLD); `stored`, `locators` (command and place), `before`, `after` (`state` `missing`, `in tree`: another file, or `undecided`).
 - `url_after`: the new URL or library path value (not tried in LabVIEW); null: a link record, or unsettled characters.
 - Members of a moved library or class do not move with it.
-- Before "breaks nothing", read `complete`, `not_decoded`, `not_read`, `unresolved`, `already_broken`, `case_only`, `skipped`.
+- Before "breaks nothing", read `complete` and every key after `rows`.
 
 ## 4. Not read
 
 - Paths in a class's private data (if any: `not_decoded`, `private-data-paths`); a move can break them.
 - Path constants (`const` in `read-diagram-graph`): run-time files or folders, no link.
-- Build specification paths: not compared.
+- Build specification paths, friends: not compared, only counted (`not_followed`); a move can break them.
 - Packages, menus, scripts, `.lvlibp`, `.llb`. How LabVIEW searches for a moved file.

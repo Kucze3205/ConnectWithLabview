@@ -13,7 +13,7 @@ No session that built or tested this tool could run LabVIEW. Each item below is 
 - **Dependency resolution and behaviour.** Neither has been executed.
 - **Save-version authority.** `LVVersion` is only a declaration in the root element. The tool checks that its bytes are unchanged and reports it with `authority: "declaration-only"`. The native save version stays `unverified`.
 
-These gaps are recorded as `limitation-missing-runtime` (`benchmark/writing/method.json:1096`) and native capability #169. Passing the tests proves offline artifact fidelity only. It is not a benchmark trial, and it is not a quality measurement.
+These gaps are recorded as `limitation-missing-runtime` (`benchmark/writing/method.json` matrix row `limitation-missing-runtime`, `reason`) and native capability #169. Passing the tests proves offline artifact fidelity only. It is not a benchmark trial, and it is not a quality measurement.
 
 **Save versions checked on files no slice used** (`docs/research/0330-heldout-check.md`, by `LVSR`; second parser pylabview): 224 files, of which 85 are new (13.0: 4, 14.0: 37, 15.0: 16, 16.0: 1, 21.0: 17, 23.0: 5, 26.0: 5) and 139 are 20.0 near copies of corpus files, not new evidence. `read-rsrc-inventory`, `read-diagram-graph`, `read-connector-pane`, `read-link-entries`, `read-type-list` and `read-heap-values` ran on each. The one defect found, link entries of the 13.0 files, is corrected. Not every field was compared, and the new 13.0-16.0 and 21.0-26.0 files hold no loops, loop tunnels or case string selectors. Equal values show that two byte parsers agree, not what LabVIEW means; other save versions are unchecked.
 
@@ -32,7 +32,7 @@ Run it from the repository root, or set `PYTHONPATH` to the absolute path of `sr
 | `--locator` | An ElementTree path relative to the root, for example `./Item[@Name='My Computer']/Item[@Name='Build Specifications']/Item[@Name='AF PPL']/Property[@Name='Bld_version.build']`. |
 | `--expect-sha256` | The sha256 the file must have before the edit (64 hex characters). |
 | `--expect-text` | The current text of the property. |
-| `--new-text` | The new text. It must match `-?[0-9]+` for `.lvproj`, and `[0-9]+(\.[0-9]+){3}` for `.lvlib` (`src/lvagent/family.py:41,44-45`). |
+| `--new-text` | The new text. It must match `-?[0-9]+` for `.lvproj`, and `[0-9]+(\.[0-9]+){3}` for `.lvlib` (`WRITE_SPECS` in `src/lvagent/family.py`). |
 | `--dry-run` | Run every check and compute the result, but write nothing. |
 
 Example (WP1): `--expect-sha256 1d5e140df788ce1f91c89241bbdb1227c5e4cc6fdf6efbbd820974bbe6082dcf --expect-text 2 --new-text 3` on a copy of `benchmark/real-project-0107/original.lvproj`. This gives sha256 `8d984c2efd827a7b16f0f44fbaaf89adba0e031e2af743444f09f674c96e0e42`, 5806 bytes and one change `{offset 3347, line 42, 32→33}`.
@@ -43,11 +43,11 @@ Example (WP1): `--expect-sha256 1d5e140df788ce1f91c89241bbdb1227c5e4cc6fdf6efbbd
 2. Family: RSRC magic or extension decides it. Only `.lvproj` and `.lvlib` without RSRC magic are writable.
 3. The file sha256 equals `--expect-sha256`.
 4. The XML is well-formed. If it has a declared encoding, that encoding is UTF-8.
-5. The root is `<Project>`, has `Type="Project"` and has an `LVVersion` attribute (#1010 N2). The value is read from the file, not fixed. For `.lvlib` (WP2) the root is `<Library>` with an `LVVersion` attribute and no required root `Type` (`src/lvagent/family.py:40-43`, `WRITE_SPECS`; `src/lvagent/xmltext.py:109-110`).
+5. The root is `<Project>`, has `Type="Project"` and has an `LVVersion` attribute (#1010 N2). The value is read from the file, not fixed. For `.lvlib` (WP2) the root is `<Library>` with an `LVVersion` attribute and no required root `Type` (`WRITE_SPECS` in `src/lvagent/family.py`; `check_root` in `src/lvagent/xmltext.py`).
 6. The locator matches exactly one element.
-7. That element is a `Property` with `Type="Int"`, has no child elements and its text equals `OLD`. For `.lvlib` (WP2) the `Property` has `Type="Str"` (`src/lvagent/family.py:43`, `src/lvagent/xmltext.py:137-138`); the locator must be `family.LVLIB_LOCATOR` (`src/lvagent/family.py:49`; check at `src/lvagent/cli.py:172-176`, else `lvlib-scope`).
+7. That element is a `Property` with `Type="Int"`, has no child elements and its text equals `OLD`. For `.lvlib` (WP2) the `Property` has `Type="Str"` (`WRITE_SPECS` in `src/lvagent/family.py`; `find_property` in `src/lvagent/xmltext.py`); the locator must be `family.LVLIB_LOCATOR` (in `src/lvagent/family.py`; checked in `set_property_text` in `src/lvagent/cli.py`, else `lvlib-scope`).
 8. The raw bytes between its start tag and end tag equal `OLD`: no entity, no CDATA and no comment. Offsets come from `xml.parsers.expat` byte indices.
-9. `NEW` matches `-?[0-9]+` for `.lvproj`, and `NEW` differs from `OLD`. For `.lvlib` both `OLD` and `NEW` must match `[0-9]+(\.[0-9]+){3}` (`src/lvagent/family.py:44-45`, `src/lvagent/xmltext.py:154-162`).
+9. `NEW` matches `-?[0-9]+` for `.lvproj`, and `NEW` differs from `OLD`. For `.lvlib` both `OLD` and `NEW` must match `[0-9]+(\.[0-9]+){3}` (`WRITE_SPECS` in `src/lvagent/family.py`; `check_texts` in `src/lvagent/xmltext.py`).
 
 The tool writes only after every check passes. It writes a temp file (`.lvagent-*.tmp`) in the same directory, keeps the file mode and swaps the file in with `os.replace`. It then re-reads the file and checks each of these:
 
@@ -71,17 +71,17 @@ Stdout carries one JSON object, and every field is always present.
 | `message` | Human-readable detail |
 | `command` | `set-property-text` |
 | `path`, `family` | Input path. `family` is one of `lvproj`, `rsrc-binary`, `compiled`, `lvlib`, `lvclass` or `unknown` |
-| `accepted_task` | `WP1-project-build-text` (or, for `.lvlib`, `WP2-library-version-text`) only when the original hash, the locator, `OLD` and `NEW` all equal the WP1 contract (`method.json:627-653`; WP2: `method.json:864-890`) **and** the result is `edited` or `dry-run`. A refused or `error` result is always `none` (#1010 N8; #1014 F1) |
-| `coverage` | What accepted check exists for this target. For any other target it says "no accepted check" and cites family-04 (`method.json:1075`) |
+| `accepted_task` | `WP1-project-build-text` (or, for `.lvlib`, `WP2-library-version-text`) only when the original hash, the locator, `OLD` and `NEW` all equal the WP1 contract (`method.json` `WP1-project-build-text` `text_contract`; WP2: `WP2-library-version-text` `text_contract`) **and** the result is `edited` or `dry-run`. A refused or `error` result is always `none` (#1010 N8; #1014 F1) |
+| `coverage` | What accepted check exists for this target. For any other target it says "no accepted check" and cites family-04 (`method.json` matrix row `family-04`, `reason`) |
 | `before_sha256`, `size_before` | Input file |
 | `after_sha256`, `size_after` | The written file (`edited`), the computed output (`dry-run`), the restored file (`error` after a restore), or `null` |
 | `changes` | `[{offset, line, removed_hex, inserted_hex}]`: one entry for the replaced text span. Empty when nothing changed |
 | `locator`, `before_text`, `after_text` | Echo of the request |
 | `version_declaration` | `{attribute: "LVVersion", value, preserved, authority: "declaration-only"}` |
-| `text_correctness`, `root_version_declaration` | Fields from `method.json:656-657` (#1010 N7). `unverified` after an edit, `unexecuted` otherwise. The tool never sets `correct` |
+| `text_correctness`, `root_version_declaration` | Fields from `method.json` `WP1-project-build-text` `planned_results.text_correctness` and `planned_results.root_version_declaration` (#1010 N7). `unverified` after an edit, `unexecuted` otherwise. The tool never sets `correct` |
 | `self_check` | `{performed, basis, checks}`: the named post-write checks. The basis says it is not an independent check |
 | `native` | `native_validity`, `dependency_resolution`, `build` and `behavior` are always `unexecuted`; `save_version` is always `unverified` |
-| `overall_writing` | Always `unverified`. A correct text delta never yields an overall pass (`method.json:683`) |
+| `overall_writing` | Always `unverified`. A correct text delta never yields an overall pass (`method.json` `WP1-project-build-text` `result_rule`) |
 | `gap` | Gap text for `unsupported-family` and `unknown-save-version` |
 | `restored` | `true` when a failed post-write check led to restoring the original bytes |
 | `limits` | Fixed statement of what was not run |
@@ -99,13 +99,13 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
 
 ## Limits
 
-- Only `.lvproj` XML (one `Type="Int"` property text per call) and the `.lvlib` `NI.Lib.Version` `Type="Str"` text are writable. The other families are refused with a named gap:
+- `set-property-text` writes only `.lvproj` XML (one `Type="Int"` property text per call) and the `.lvlib` `NI.Lib.Version` `Type="Str"` text. The only other writers are the three project item commands (last section). The other families are refused with a named gap:
   - RSRC binaries (`.vi`, `.ctl`, `.vim`, …; `docs/research/poc/edit-readiness.md`);
-  - compiled outputs such as `.lvlibp` (W6, `method.json:118`);
-  - `.lvlib` other than the WP2 `NI.Lib.Version` text (family-04, exit 2 `lvlib-scope`) and `.lvclass` (family-03, exit 3) (`method.json:1074-1075`);
+  - compiled outputs such as `.lvlibp` (`method.json` requirement `W6`, `requirement`);
+  - `.lvlib` other than the WP2 `NI.Lib.Version` text (family-04, exit 2 `lvlib-scope`) and `.lvclass` (family-03, exit 3) (`method.json` matrix rows `family-03` and `family-04`, `reason`);
   - anything unknown (`limitation-unsupported-family-or-version`).
-- Only two exact changes map to an accepted method task: WP1 (`Bld_version.build` 2→3 on the pinned `.lvproj` original; label `WP1-project-build-text`, `src/lvagent/cli.py:210-214`) and WP2 (`.lvlib` `NI.Lib.Version` `1.0.0.0`→`1.1.0.0` on the pinned original; label `WP2-library-version-text`, `src/lvagent/cli.py:215-219`). Any other `.lvproj` property or value, and any other `.lvlib` edit, has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
-- WP1's text key is still `proposed-awaiting-separate-check` (`method.json:618`).
+- Of the changes `set-property-text` can make, only two map to an accepted method task: WP1 (`Bld_version.build` 2→3 on the pinned `.lvproj` original; label `WP1-project-build-text`, `set_property_text` in `src/lvagent/cli.py`) and WP2 (`.lvlib` `NI.Lib.Version` `1.0.0.0`→`1.1.0.0` on the pinned original; label `WP2-library-version-text`, `set_property_text` in `src/lvagent/cli.py`). Any other `.lvproj` property or value, and any other `.lvlib` edit, has **no accepted check**: the output says so in `accepted_task: "none"` and `coverage`.
+- WP1's text key is still `proposed-awaiting-separate-check` (`method.json` `WP1-project-build-text` `oracle.text_key_status`).
 - The XML reading commands are `read-xml-values` and `read-xml-inventory` (reading slice 1), `read-xml-member-values` and `read-xml-member-inventory` (reading slice 2), and `read-xml-outline` and `read-xml-member-outline` (reading slice 3; both take `--under` since reading slice 4), documented in the reading sections below, with the binary and class readers of later slices. The XML commands resolve nothing and decode no payloads; the owner accepted the reading method design in #1086 but no reader.
 - Non-UTF-8 declared encodings, entities, CDATA and comments inside the target text are refused rather than rewritten.
 
@@ -120,7 +120,7 @@ The spec file is unchanged. These items handle the non-blocking findings of revi
 | N4 | T5 states "hash passed" only for the duplicate case (spec:162) | Every mutated-file case in `tests/test_refusals.py` passes the mutated file's own sha256 (`Refusals.mutate`). `Type="Str"` therefore gives `property-precondition`, not `original-hash` |
 | N5 | No test for `text-encoding-unsupported` or `--dry-run` | Added tests: `&#50;`, CDATA, a comment inside the text and a non-UTF-8 declaration all give `text-encoding-unsupported`. Dry-run tests in-process and via the CLI check exit 0, an unchanged file and the predicted hash |
 | N6 | `python3 -I -m lvagent` cannot find `src/` (spec:31,87,154) | The documented invocation is `PYTHONPATH=src python3 -B -m lvagent`, without `-I`. `tests/test_cli.py` spawns this form from the repository root |
-| N7 | `text_correctness` and `root_version_declaration` omitted (spec:110) | Both fields are reported. Their value is `unverified` after an edit and `unexecuted` otherwise; the tool never reports `correct`. In the accepted vocabulary, `correct` is the independent checker's outcome, and "candidate output must never establish its own expectation" (`method.json:608`). The tool's own post-write checks appear separately in `self_check` |
+| N7 | `text_correctness` and `root_version_declaration` omitted (spec:110) | Both fields are reported. Their value is `unverified` after an edit and `unexecuted` otherwise; the tool never reports `correct`. In the accepted vocabulary, `correct` is the independent checker's outcome, and "candidate output must never establish its own expectation" (`method.json` `WP1-project-build-text` `oracle.method`). The tool's own post-write checks appear separately in `self_check` |
 | N8 | Any `.lvproj` and any `Int` locator are accepted with no coverage label | The output has `accepted_task` (`WP1-project-build-text` or `none`) and a `coverage` text. Every non-WP1 target is labelled as having no accepted check (family-04) |
 | F2 (#1014) | "Whitespace variance" is grouped with `text-encoding-unsupported` (spec:101,130) | Whitespace around the target text (for example `> 2<`) gives `property-precondition`, not `text-encoding-unsupported`. The check that the parsed text equals `OLD` (spec:100) runs before the raw-byte check, and the parsed text then differs from `OLD`. Both readings of the spec are defensible; this one keeps `text-encoding-unsupported` for entities, CDATA, comments and non-UTF-8 declarations. Test: `tests/test_refusals.py` |
 | F3 (#1014) | Stdout carries one JSON object (spec:103) | `--help` prints the argparse help text and exits 0. It is the only invocation whose stdout is not JSON. Reason: the help text is for a human and is not a result of an edit; every other path, including usage errors, prints the JSON object. Test: `tests/test_cli.py` `test_help_names_the_command` |
@@ -168,7 +168,7 @@ Check order: regular file, family, file hash, case (hash, archive chain), declar
 
 | Finding | Decision |
 |---|---|
-| F1 (spec:59 vs the CLI contract) | `locator-invalid` is an `error` with exit 1, like the writer (`src/lvagent/cli.py:41`, the exit-code table above). The spec's refusal table put it at exit 2; the existing contract wins. `tests/test_read_refusals.py` asserts the exit code and that one invalid locator returns no values at all. A locator is invalid when it lacks one of the three leaf forms, has an index below 1 or on the root, names a root tag other than the file's, or (in a case) has a scheme other than `xml-positional-path`. |
+| F1 (spec:59 vs the CLI contract) | `locator-invalid` is an `error` with exit 1, like the writer (`ERROR_REASONS` in `src/lvagent/cli.py`, the exit-code table above). The spec's refusal table put it at exit 2; the existing contract wins. `tests/test_read_refusals.py` asserts the exit code and that one invalid locator returns no values at all. A locator is invalid when it lacks one of the three leaf forms, has an index below 1 or on the root, names a root tag other than the file's, or (in a case) has a scheme other than `xml-positional-path`. |
 | F2 (fields read from the case) | Inventory mode reads exactly: `artifact.sha256`, `artifact.path` (echoed in `case`, not compared with `FILE`, whose name may differ in a copy), `artifact.archive_member_chain` and each citation's `archive_member_chain` (a non-empty chain gives `case-mismatch`), `reference_inventory[].claim_id`, and `reference_inventory[].citations[].locator.scheme` and `.expression`. It emits one `values` entry per citation. It never reads `atomic_fact` (R7 replaces every `atomic_fact.value` with `"X"` and compares the output). |
 | F3 (R4 locator) | R4 uses a locator under the real root: `/Project/Item[999999]/@Name` on the repository project, `/Library/Item[999999]/@Name` on a synthetic library, and on the real `library-specialty.json` artifact when the cache is available. All give `found: false`, not `locator-invalid`. |
 
@@ -196,14 +196,14 @@ Check order: regular file, family, file hash, case (hash, archive chain), declar
 
 Specification: `docs/research/0247-writing-slice2-spec.md` (sha256 `fca763ac613987d1950df0c03f17f7a6c33cd72f0052eb91f5d2f363a9bfd9de`, corrected by #1098, reviewed CLEAR by #1099). Authorization: the owner accepted the writing method in #998, with WP2 added by #1086 (`benchmark/protocol.md:132-161`).
 
-**No LabVIEW behaviour was checked.** No session ran LabVIEW. Whether LabVIEW opens the edited `.lvlib`, what it does with `NI.Lib.Version` `1.1.0.0`, and member-class dependency resolution (`Batch Msg.lvclass`, `Reply Msg.lvclass`) are unverified gaps. The WP2 text key is `proposed-awaiting-separate-check` (`method.json:855`); the tests prove offline text fidelity only. Native fields stay `unexecuted`, `save_version` stays `unverified`, `overall_writing` stays `unverified`, and the tool never emits `correct`.
+**No LabVIEW behaviour was checked.** No session ran LabVIEW. Whether LabVIEW opens the edited `.lvlib`, what it does with `NI.Lib.Version` `1.1.0.0`, and member-class dependency resolution (`Batch Msg.lvclass`, `Reply Msg.lvclass`) are unverified gaps. The WP2 text key is `proposed-awaiting-separate-check` (`method.json` `WP2-library-version-text` `oracle.text_key_status`); the tests prove offline text fidelity only. Native fields stay `unexecuted`, `save_version` stays `unverified`, `overall_writing` stays `unverified`, and the tool never emits `correct`.
 
 ## Slice 2 contract
 
-- **Scope.** After the hash check, a `.lvlib` locator must equal exactly `./Property[@Name='NI.Lib.Version']`; any other locator is refused with `lvlib-scope` (exit 2) and the `family-04` gap text (`method.json:757`, `:1075`). Item changes and creation are not expressible.
+- **Scope.** After the hash check, a `.lvlib` locator must equal exactly `./Property[@Name='NI.Lib.Version']`; any other locator is refused with `lvlib-scope` (exit 2) and the `family-04` gap text (`method.json` `WP2-library-version-text` `id`, matrix row `family-04` `reason`). Item changes and creation are not expressible.
 - **Structure.** Root tag `Library` (no root `Type` is required) with an `LVVersion` attribute (reported, never validated). The locator matches exactly one root-level element and `NI.Lib.Version` occurs exactly once anywhere in the tree (`locator-count` otherwise). The element is a `Property` with `Type="Str"`, no children, and text equal to `OLD`.
 - **Text shape (design choice D3, no LabVIEW basis).** `OLD` and `NEW` each match `[0-9]+(\.[0-9]+){3}`; `NEW` differs from `OLD`.
-- **Refusal order.** Path, family (exit 3), `--expect-sha256` (`original-hash`, `src/lvagent/cli.py:146` before this slice (689a6219), `:164-166` after it, now `:168-170` (hash comparison and `original-hash` return); spec:34 says `:141-144`, #1099 N1), `lvlib-scope`, then structure. A content-dependent refusal is reachable only with the file's own sha256; a changed file with the pinned hash gives `original-hash`.
+- **Refusal order.** Path, family (exit 3), `--expect-sha256` (`original-hash`, `src/lvagent/cli.py` line 146 before this slice (689a6219); the hash comparison and `original-hash` return are now in `set_property_text`; spec:34 says `:141-144`, #1099 N1), `lvlib-scope`, then structure. A content-dependent refusal is reachable only with the file's own sha256; a changed file with the pinned hash gives `original-hash`.
 - **Label.** `accepted_task: "WP2-library-version-text"` only for the pinned original hash `83bd104933f209b839fa8438fbff3e380f6a5ad2e7289e76cb6c38dd1a6287d0`, the WP2 locator, `1.0.0.0` → `1.1.0.0`, and a passed edit and self-check. Any other `.lvlib` edit is `none` with a "no accepted check" coverage text.
 - **`changes`.** Unchanged text-span report (D4): `[{offset: 1094, line: 5, removed_hex: "312e302e302e30", inserted_hex: "312e312e302e30"}]`. For a version text the entry spans the whole text, e.g. `1.0.0.0`→`1.1.0.0`; the one differing byte (offset 1096, `30`→`31`) is not reported separately. The test checks it by comparing input and output bytes.
 - **Expected output on the pinned original:** sha256 `5c2e4f843a861a18cb8c1257ef9f0b59a269f9ee9e0d484dceb6e510f96b6a92`, 1401 bytes.
@@ -214,7 +214,7 @@ Specification: `docs/research/0247-writing-slice2-spec.md` (sha256 `fca763ac6139
 
 ## Slice 2 anchor updates
 
-The spec's `## Anchor updates` are applied by row id (re-grepped in `benchmark/writing/method.json`): `NO_COVERAGE` and the family-04 gap `:838`→`:1075`; `limitation-missing-runtime` `:859`→`:1096`; `limitation-unknown-save-version` `:863`→`:1100`; WC1/WM1/WM2 `:830-832`→`:1066-1068`; WB1 `:833`→`:1069`; family-03 `:837`→`:1074`; `benchmark/protocol.md:132-158`→`:132-161` and the acceptance reference #998→#1086 for WP2. New WP2 anchors: task `:757`, contract `:864-890`, key status `:855`, matrix row `:1071`. The slice 1 anchors the spec lists as still correct are unchanged.
+The spec's `## Anchor updates` are applied by row id in `benchmark/writing/method.json`: `NO_COVERAGE` and the family-04 gap name matrix row `family-04`; the limitations name rows `limitation-missing-runtime` and `limitation-unknown-save-version`; WC1/WM1/WM2, WB1 and family-03 name rows `task-WC1-create-vi`, `task-WM1-diagram-not`, `task-WM2-typedef-cluster`, `task-WB1-source-rebuild` and `family-03`, each by `reason`. WP2 is named by task `WP2-library-version-text` (`id`, `text_contract`, `oracle.text_key_status`) and matrix row `task-WP2-library-version-text`. The acceptance reference for WP2 is #1086 (was #998); the protocol anchor became `benchmark/protocol.md:132-161`. The slice 1 anchors the spec lists as still correct are unchanged.
 
 ## Slice 2 tests
 
@@ -1347,9 +1347,9 @@ Tests: `tests/test_read_diagram_node_cli.py` (built diagrams, refusals, a separa
 
 Contract: `docs/research/0339-reading-slice40-measurements.md` (sha256 `aff35e2f4b0d727c7e2e73aad0e95a297ee1d455308d37b06a4a788b7e331305`). Design authorization: #1086 accepted the reading method design and no reader, so this slice is product code awaiting its own independent review. No LabVIEW was run.
 
-**Rule.** The paths are those that `find-needed-files` reads: item `URL`s, `NI.Lib.ContainingLibPath` and link records, decoded and resolved the same way. For each relative path stored in a file that leads to a file now: if the storing file is `OLD`, or the path leads to `OLD`, it is resolved again in a tree held in memory, without `OLD` and with `NEW` (from `NEW` when the storing file is `OLD`). It is a row unless it then leads to the same file, `OLD` counting as `NEW`. A path that reaches it only by letter case is no row and is counted in `case_only`. A path that led nowhere is never a row. Installation paths (`<vilib>`, ...) are never rows.
+**Rule.** The paths are those that `find-needed-files` reads: item `URL`s, `NI.Lib.ContainingLibPath` and link records, decoded and resolved the same way. For each relative path stored in a file that leads to a file now: if the storing file is `OLD`, or the path leads to `OLD`, it is resolved again in a tree held in memory, without `OLD` and with `NEW` (from `NEW` when the storing file is `OLD`). It is a row unless it then leads to the same file, `OLD` counting as `NEW`. A path that reaches it only by letter case is no row and is counted in `case_only`. A path that led nowhere, or that could not be followed (`undecided` in `find-needed-files`), is never a row. Installation paths (`<vilib>`, ...) are never rows.
 
-**Output.** The `find-needed-files` envelope with `broken_paths` in place of `needed_files` (null on refusal): `moved` (`from`, `to`, `sha256`; null when `OLD` has no LabVIEW suffix, and then there are no `inside` rows), `complete` (no `not_decoded` and no `not_read`), `files_read`, `bytes_read`, `counts` (`to_moved`, `inside`; all rows, not the page), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `not_decoded` (`path`, `kinds`), `not_read` (`path`, `reason`), `already_broken` (distinct stored paths of `OLD` that led nowhere), `case_only`, `unresolved` (count per reason over all files read), `not_followed` (`friends`, `build_specifications`, `links_without_path`), `skipped` (`symlinks`, `hidden_folders`). `not_decoded`, `not_read` and `already_broken` each have `total`, `returned` and at most 200 `rows`.
+**Output.** The `find-needed-files` envelope with `broken_paths` in place of `needed_files` (null on refusal): `moved` (`from`, `to`, `sha256`; null when `OLD` has no LabVIEW suffix, and then there are no `inside` rows), `complete` (no `not_decoded` and no `not_read`), `files_read`, `bytes_read`, `counts` (`to_moved`, `inside`; all rows, not the page), `total_rows`, `offset`, `limit`, `returned`, `next_offset`, `rows`, `not_decoded` (`path`, `kinds`), `not_read` (`path`, `reason`), `already_broken` (distinct stored paths of `OLD` that lead to no file now), `undecided_inside` (`stored`, `reason`: relative paths of `OLD` that could not be followed, for example out of `ROOT` or through a symlink; the move can break them; this key is not in the contract), `case_only`, `unresolved` (count per reason over all files read), `not_followed` (`friends`, `build_specifications`, `links_without_path`), `skipped` (`symlinks`, `hidden_folders`). `not_decoded`, `not_read`, `already_broken` and `undecided_inside` each have `total`, `returned` and at most 200 `rows`.
 
 Row, one per storing file and stored path: `direction` (`to_moved`: another file's path to `OLD`; `inside`: a path of `OLD`), `file` (as it is now), `sha256` (of `file`), `stored`, `locators` (`read-link-entries` with `offset`, or `read-xml-values` with `locator`; the first 32) and `locators_total`, `before` (the file it led to), `after` (`state`, `reason`, `path`), `url_after`. Order: `to_moved` before `inside`, then `file`, then `stored`, by path bytes.
 
@@ -1361,7 +1361,7 @@ Row, one per storing file and stored path: `direction` (`to_moved`: another file
 
 **`url_after`.** For `read-xml-values` rows, the attribute or property value that would lead from the new place to the file: one `..` for each part of the storing path below the common folders, then the rest of the target, then what went on into a container file. Unescaped, like `stored`. Null for link rows, and when the value would hold a character other than ASCII letters, digits, space, `. - _ ( ) & /`. The command edits nothing; that LabVIEW accepts a hand-edited value is not verified.
 
-**Not searched.** Paths in class private data, embedded VIs, `VITS` tags, names without a path, absolute paths, build specifications, friends, path constants and files of other kinds (`.xctl .xnode .lvlibp .llb` contents, `.mnu`, `.ini`, scripts).
+**Not searched.** Paths in class private data, embedded VIs, `VITS` tags, names without a path, absolute paths, build specifications, friends (their `URL`s break like the others and are only counted, over all files, in `not_followed`), path constants and files of other kinds (`.xctl .xnode .lvlibp .llb` contents, `.mnu`, `.ini`, scripts).
 
 **Caps.** `--limit` 1 to 200, default 100; each page reads every file again, with no snapshot across files. Every `.lvproj .lvlib .lvclass .vi .vim .vit .ctl .ctt` file under `ROOT` is read; symlinks and folders that start with `.` are not entered and are counted. Refused over 2,000 such files (`too-many-files`), 128 MiB (`total-too-large`), 100,000 directory entries (`too-many-entries`), 32 folder levels (`folder-too-deep`) or 10,000 rows (`too-many-rows`). A file over 16 MiB is in `not_read`.
 
@@ -1369,6 +1369,61 @@ Row, one per storing file and stored path: `direction` (`to_moved`: another file
 
 **Cost** on `actor-framework/` (480 files, 7,873,984 bytes), one run each of four moves: 6, 14, 1 and 24 rows, 10,321, 18,576, 6,582 and 25,020 bytes of stdout, 0.23 s a process.
 
-**Not verified.** No LabVIEW was run: what LabVIEW does with a path that no longer leads to its file, how it searches for a moved file, how the saving system treats letter case, whether it accepts `url_after`, and the base folder of the paths in class private data.
+**Not verified.** No LabVIEW was run: what LabVIEW does with a path that no longer leads to its file, how it searches for a moved file, how the saving system treats letter case, whether it accepts `url_after`, and the base folder of the paths in class private data. Nor is it settled how a `URL` stores a character outside the `url_after` set: if it is escaped, the path counts as leading nowhere and is no row.
 
 Tests: `tests/test_find_broken_paths_cli.py` (built trees, refusals, a separate test-side parse against a really moved copy; never skip) and `tests/test_find_broken_paths_cases.py` (the contract's corpus values; skips as a class without `LABVIEW_ENVIRONMENT`).
+
+# Project item commands (add, remove, new URL of an Item)
+
+`add-project-item`, `remove-project-item` and `set-project-item-url` change which VI files a folder of a `.lvproj` lists. They handle only the forms of `benchmark/writing/project-structure-draft-0339.md` (accepted by the owner for `WP3-project-item-add`, `WP4-project-item-remove` and `WP5-project-item-url`, #1618) and refuse the rest. No LabVIEW was run: **it is not shown that LabVIEW loads an edited project.** It may add `Dependencies` entries, reorder items or rewrite a `URL` on load or save.
+
+## Arguments
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent add-project-item FILE --expect-sha256 HEX \
+  --folder 'My Computer/G-CLI' --item-path deployment/BuildVIPackage.vi --after ApplyVIPC.vi [--dry-run]
+PYTHONPATH=src python3 -B -m lvagent remove-project-item FILE --expect-sha256 HEX \
+  --folder 'My Computer/G-CLI' --item Destroy_LV_INI_Token.vi [--dry-run]
+PYTHONPATH=src python3 -B -m lvagent set-project-item-url FILE --expect-sha256 HEX \
+  --folder 'My Computer/G-CLI' --item PrepareIESource.vi --item-path support/PrepareIESource.vi [--dry-run]
+```
+
+| Argument | Meaning |
+|---|---|
+| `FILE`, `--expect-sha256` | The `.lvproj`, edited in place, and the sha256 it must have |
+| `--folder` | `Item` names from the root to the parent folder, joined by `/`. A name that holds `/` cannot be addressed |
+| `--item` | `Name` of the `Item` to remove or re-point |
+| `--item-path` | The VI file, relative to the folder of `FILE`, with `/`. The new `URL` is `../` and this path; for an add the new `Name` is its last part |
+| `--after` | Add only: `Name` of the `Item` after whose line the new line goes. No name order is applied |
+| `--dry-run` | Run every check and compute the result, but write nothing |
+
+The commands never create, move or delete a file. For `set-project-item-url` the VI must already be moved.
+
+## Checks, in order
+
+1. `FILE` is a regular file (`path-not-regular-file`), its family is `.lvproj` (exit 3 `unsupported-family`) and its sha256 is `--expect-sha256` (`original-hash`).
+2. `--item` and `--after` hold only ASCII letters, digits, space and `_.()&-` (`name-form`). `--item-path` is made of such parts, without `.` or `..`, and ends in `.vi` (`path-form`).
+3. The XML is well-formed with a `<Project Type="Project" LVVersion=...>` root in UTF-8 (the reasons of `set-property-text`), with BOM, the single-quoted declaration, LF only and `</Project>` plus a final newline (`file-form`).
+4. Each name of `--folder` matches exactly one `Item` (`folder-count`), and the last one has `Type="Folder"` (`folder-form`).
+5. Add: exactly one anchor (`anchor-count`); no `Item` of the folder has the new `Name` or `URL`, case ignored (`item-exists`); the anchor has no children (`item-has-children`) and has the shown line form (`item-form`); the VI is a regular file reached through no symlink (`target-missing`); it is a readable VI (`owner-unreadable`) without a `LIBN` resource (`library-owner`).
+6. Remove: exactly one item (`item-count`), without children, in the shown line form; no `Type="Ref"` property names `/<folder>/<item>` (`item-referenced`); it is not the only `Item` of the folder (`folder-would-be-empty`).
+7. New URL: exactly one item (`item-count`), without children, in the shown line form; the old and new paths end in its `Name` (`name-mismatch`); the URL changes (`no-op`); no other `Item` of the folder has the new URL (`item-exists`); the new file is a regular file (`target-missing`); nothing is left at the old path (`old-file-present`).
+
+The shown line form is one line of its own, one tab per level, `<Item Name="..." Type="VI" URL="../..."/>`, attributes in this order, `&`, `<`, `>` escaped, and a `URL` at or below the folder of `FILE`.
+
+## Output
+
+One JSON object with the fields of `set-property-text`, except that `folder`, `item`, `item_path`, `after`, `url_before` and `url_after` stand in place of `locator`, `before_text` and `after_text`. `changes` holds one entry: an add inserts a line, a remove takes out a line, a new URL replaces the `URL` value. `self_check.checks` are `size`, `bytes_before_span`, `spliced_span`, `bytes_after_span`, `folder_items_as_planned` and `lvversion_unchanged`. Writing uses the same path as `set-property-text`: temporary file, `os.replace`, read back, restore on a failed check.
+
+`accepted_task` is `WP3-project-item-add`, `WP4-project-item-remove` or `WP5-project-item-url` only when the file is named `CI CD.lvproj`, its original hash, the whole request and the output hash equal the contract and the result is `edited` or `dry-run`. For any other project or request it is `none` and `coverage` says that there is no accepted check.
+
+## Refusals
+
+Exit 2 with status `refused`: `original-hash`, `name-form`, `path-form`, `not-well-formed`, `root-precondition`, `unknown-save-version`, `text-encoding-unsupported`, `file-form`, `folder-count`, `folder-form`, `anchor-count`, `item-count`, `item-exists`, `item-has-children`, `item-form`, `target-missing`, `owner-unreadable`, `library-owner`, `item-referenced`, `folder-would-be-empty`, `name-mismatch`, `no-op`, `old-file-present`. Exit 3: `unsupported-family`. Exit 1 with status `error`: `usage`, `path-not-regular-file`, `write-failed`, `post-write-verification`, `restore-failed`, `internal`. A refusal changes no file.
+
+## Limits
+
+- Refused because the forms do not show them, not because LabVIEW forbids them: quotes, apostrophes, non-ASCII and other characters in a name or path; a `URL` above the folder of `FILE`, symbolic (`/<vilib>/`) or bare; an empty folder, as a result or as a place to add to; an added file whose name does not end in `.vi`; an `Item` to remove, re-point or add after whose `Type` is not `VI`.
+- `.lvlib` and `.lvclass` membership is not covered. Only the added VI is checked for a library owner; a removed or re-pointed VI is not.
+- Build specifications, `Dependencies`, other listings of the same `URL`, and callers and links of a moved VI are not checked or changed.
+- The saved version of an added VI is not compared with the project's `LVVersion`: an older LabVIEW is not expected to load a newer VI.
