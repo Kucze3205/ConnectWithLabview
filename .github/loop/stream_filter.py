@@ -132,7 +132,8 @@ def context_fill(ev):
 
 def end_session():
     # SIGTERM to `timeout`, which passes it to claude; ending the filter alone would kill claude only at its next write
-    subprocess.run(["pkill", "-TERM", "-f", "claude -p"], check=False)
+    # (only the one of this pipeline: the engine's tests run this filter inside a session, whose own CLI must live)
+    subprocess.run(["pkill", "-TERM", "-P", str(os.getppid()), "-f", "claude -p"], check=False)
 
 
 def limit_rejected(ev):

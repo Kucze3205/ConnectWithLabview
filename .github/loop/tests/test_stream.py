@@ -79,6 +79,22 @@ class StreamFilterTest(unittest.TestCase):
         self.assertTrue(limited)
         self.assertEqual(int(reset.timestamp()), 1790000000)
 
+    def test_a_rejected_limit_ends_the_cli_of_its_own_pipeline_only(self):
+        ev = json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected"}})
+        cli = "import sys, time; print(sys.argv[1], flush=True); time.sleep(20)"
+        other = subprocess.Popen([sys.executable, "-c", cli, "x", "claude -p"], stdout=subprocess.PIPE)
+        try:
+            other.stdout.readline()                                          # it runs, under its own name
+            r = subprocess.run(["bash", "-c", '"$1" -c "$2" "$3" "claude -p" | "$1" "$4" "$5"; exit "${PIPESTATUS[0]}"', "bash",
+                                sys.executable, cli, ev, os.path.join(LOOP_DIR, "stream_filter.py"), tempfile.mkdtemp()],
+                               capture_output=True, text=True, timeout=15)
+            self.assertEqual(r.returncode, 143, r.stderr)
+            self.assertIsNone(other.poll())
+        finally:
+            other.kill()
+            other.wait()
+            other.stdout.close()
+
     def test_an_allowed_or_overage_limit_event_is_not_a_stop(self):
         ok = {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed"}}
         over = {"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "isUsingOverage": True}}
