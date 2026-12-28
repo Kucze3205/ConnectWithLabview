@@ -18,6 +18,15 @@ MAX_FILE = 256 * 1024 * 1024
 MAX_TOTAL = 2 * 1024 * 1024 * 1024
 
 
+def without_oversized_scratch(info):
+    """A tar filter: a file under `.session/` over the size cap stays behind, so that `receive_tree` does not refuse the
+    whole tree, the report included. An oversized file of the repository is still packed, and refused."""
+    if info.isreg() and info.size > MAX_FILE and info.name.startswith(".session/"):
+        print("Left out of the session results, over the size cap: " + info.name)
+        return None
+    return info
+
+
 def pack(work, tmp, out):
     """On the session's machine: `tmp` holds the status files, `work` is the agent's checkout."""
     os.makedirs(os.path.join(out, "status"), exist_ok=True)
@@ -30,7 +39,7 @@ def pack(work, tmp, out):
     with tarfile.open(os.path.join(out, "work.tar"), "w") as tar:
         for entry in sorted(os.listdir(work)):
             if entry != ".git":
-                tar.add(os.path.join(work, entry), arcname=entry)
+                tar.add(os.path.join(work, entry), arcname=entry, filter=without_oversized_scratch)
     # only what origin does not have; an empty range makes no bundle
     subprocess.run(["git", "-C", work, "bundle", "create", os.path.join(out, "commits.bundle"), "--branches", "--not", "--remotes"],
                    capture_output=True, check=False)
