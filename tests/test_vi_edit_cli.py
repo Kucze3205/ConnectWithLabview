@@ -220,6 +220,16 @@ class Edited(Base):
         self.assertEqual(heap_of(path.read_bytes()),
                          patched(heap_of(CONSTANT.read_bytes()), [(542, "00000001", "00000007")]))
 
+    def test_edit_that_changes_the_block_size_moves_the_offsets(self):
+        original = CONSTANT.read_bytes()
+        for new, delta in ((123456789, 4), (2 ** 31 - 1, -4)):
+            path = self.copy(CONSTANT)
+            result, code = self.constant(path, new=str(new))
+            written = path.read_bytes()
+            self.assertEqual((code, result["status"], len(written) - len(original)),
+                             (0, "edited", delta))
+            self.check_output(original, written, [(542, "00000001", f"{new:08x}")])
+
     def test_other_file_name_or_bytes_has_no_accepted_check(self):
         for source, command in ((CONSTANT, self.constant), (ADD, self.primitive)):
             renamed = self.tmp / "copy.vi"

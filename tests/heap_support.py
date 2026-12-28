@@ -1132,7 +1132,8 @@ GRAPH_LIMITS = (
     "No LabVIEW was run. Nodes, terminals, diagrams, frames and peers are the parser's reading of "
     "heap entries under the listed rules, checked on one family of files. A node is not given a "
     "callee name, function.name is looked up from two stored numbers in a table made from labels "
-    "of one LabVIEW version (not read from this file, not checked in LabVIEW), a slot is not a "
+    "of one LabVIEW version and an authoring record (not read from this file, not checked in "
+    "LabVIEW), a slot is not a "
     "verified connector index, and source and sink come "
     "from the listed order of a signal, not from LabVIEW's meaning of wire direction. A label is "
     "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
@@ -1214,10 +1215,11 @@ def _graph_tree(h):
 
 @functools.lru_cache(maxsize=None)
 def _contract_names():
-    """`## Name table` of the contract 0341, read from its text."""
+    """`## Name table` of the contract 0341, read from its text, and Add (authoring.md)."""
     path = pathlib.Path(__file__).resolve().parents[1] / "docs/research/0341-primitive-names.md"
     rows = re.findall(r'^\| (\d+) \| (\d+|null) \| `"(.*)"` \|', path.read_text("utf-8"), re.M)
-    return {(int(r), None if i == "null" else int(i)): name for r, i, name in rows}
+    table = {(int(r), None if i == "null" else int(i)): name for r, i, name in rows}
+    return {**table, (1050, 103): "Add"}
 
 
 def second_graph(bd, fp):

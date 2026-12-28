@@ -1,8 +1,8 @@
 # Describe one VI
 
-Run from the repo root; only stored bytes are read, no LabVIEW. Redirect output to a file; print filtered parts. Sizes: one 23 KB VI.
+Run from the repo root; no LabVIEW. Redirect output to a file; print filtered parts. Sizes: one 23 KB VI.
 
-Typedef use, copies: `docs/product/impact-guide.md`. Projects, moves: `docs/product/project-guide.md`.
+Typedef use, copies: `docs/product/impact-guide.md`. Projects, moves: `docs/product/project-guide.md`. Edits: `docs/product/editing-guide.md`.
 
 ## 0. Hash
 
@@ -17,9 +17,9 @@ Every command is `PYTHONPATH=src python3 -B -m lvagent CMD FILE --expect-sha256 
 | # | Question | CMD and flags | Bytes |
 |---|---|---|---|
 | 1 | Save version | `read-rsrc-inventory` | 16,311 |
-| 1a | VI description, diagram comments | `read-diagram-graph --heap BDHb --texts` | 2,590 |
+| 1a | VI description, diagram comments | `read-diagram-graph --heap BDHb --texts` | 2,614 |
 | 2 | Inputs and outputs | `read-connector-pane` | 5,787 |
-| 3 | Nodes, wires, constants, structures | `read-diagram-graph --heap BDHb` | 190,199 |
+| 3 | Nodes, wires, constants, structures | `read-diagram-graph --heap BDHb` | 190,277 |
 | 4 | Linked files | `read-link-entries` | 7,356 |
 | if `const.value` is null | Constant bytes | `read-heap-values --heap BDHb --tag OF__ConstValue --types` | 32,643 |
 | if a type matters | One type descriptor | `read-type-list --offset FLAT_INDEX --limit 1` | 7,248 |
@@ -52,7 +52,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 - `peers`: wired `[node uid, slot]`; `[]`: unwired. `source`/`sink`: stored order.
 - `chain` is `structure uid.frame position`; `frames` lists a structure's diagrams. `selector_text`: shown frame only.
 - `iUse`: SubVI call (label: file name); `prim`: function; `fPTerm`: panel terminal; `sRN`: inside a structure, or holds constants.
-- `function.name`: from 26 labels, not checked in LabVIEW; null: no name is known, only the numbers.
+- `function.name`: from 26 labels (`Add`: authoring record), not checked in LabVIEW; null: only the numbers.
 - A wire crosses a structure border where a `dco` is on the structure node (outside) and an `sRN` (inside).
 - `pair`: the partner's `dco` (e.g. shift register).
 - One node, wires traced across borders: `read-diagram-node --uid U` (`--limit` up to 64).
@@ -92,7 +92,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 
 ## Cannot be read today
 
-- Function names beyond the 26 labels; what a `<vilib>` callee or an XNode does.
+- Other function names; what a `<vilib>` callee or an XNode does.
 - Refnum strictness; a null `class_name`; the value of an output tunnel unwired in a frame.
 - Range types (open or inclusive bounds); event and disable structure frames.
 - If a while loop stops or continues on true.

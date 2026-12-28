@@ -14,9 +14,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / "docs/research/0341-primitive-names.md"
 POC = ROOT / "docs/research/poc"
 SIX = POC / "primitives"
+AUTHORING = POC / "pair/fixtures/authoring.md"
+ADD = {(1050, 103): "Add"}  # no label: named by AUTHORING
 FIVE = SIX / "05-Controls to Connector Pane.vi"
 KEYS = ["primResID", "primIndex", "name"]
-PROVENANCE = {"entries": 26, "made_from": "labels shown on functions in six actor-framework VIs",
+PROVENANCE = {"entries": 27,
+              "made_from": ("labels shown on functions in six actor-framework VIs; "
+                            "Add: the owner's authoring record of two fixture VIs"),
               "declared_versions": ["26008000", "26118001"], "checked_in_labview": False}
 
 # (file, sha256, uid, function, label); the label is checked only where C states it
@@ -38,7 +42,10 @@ FILES = (
      355, (1051, 104, "Subtract")),
     ("pair/fixtures/add-normal.vi",
      "b928beb485b0cd8a7a54453a610e515d6e591ffee31a8ed17c89f23c4a8c7698",
-     285, (1050, 103, None)),
+     285, (1050, 103, "Add")),
+    ("pair/fixtures/add-separate.vi",
+     "ae30143dae74c4665d5286cc2183d9cbbbf2ec9c01365f36aab724d4fe5ed15e",
+     285, (1050, 103, "Add")),
 )
 
 # (OF__primResID body, OF__primIndex body, function); None is an absent entry
@@ -86,7 +93,7 @@ class Table(unittest.TestCase):
         rows = re.findall(r'^\| (\d+) \| (\d+|null) \| `"(.*)"` \|', CONTRACT.read_text(), re.M)
         want = {(int(r), None if i == "null" else int(i)): name for r, i, name in rows}
         self.assertEqual((len(rows), len(want)), (26, 26))
-        self.assertEqual(self.names(), want)
+        self.assertEqual(self.names(), {**want, **ADD})
 
     def test_equals_the_labels_of_the_six_files(self):
         script = runpy.run_path(str(ROOT / "docs/research/0321-primitive-table.py"))
@@ -98,7 +105,14 @@ class Table(unittest.TestCase):
                     labels.setdefault((node["primResID"], node["primIndex"]), set()).add(
                         node["label"])
         self.assertEqual((len(files), len(labels)), (6, 26))
-        self.assertEqual(labels, {pair: {name} for pair, name in self.names().items()})
+        self.assertEqual(labels, {pair: {name} for pair, name in self.names().items()
+                                  if pair not in ADD})
+
+    def test_add_is_in_the_authoring_record(self):
+        record = AUTHORING.read_text()
+        self.assertRegex(record, r"\| `add-normal\.vi` \|.*, Add, ")
+        self.assertRegex(record, r"\| `add-separate\.vi` \|.*diagram unchanged")
+        self.assertEqual({k: self.names().get(k) for k in ADD}, ADD)
 
 
 class Commands(hs.HeapWorkspace, unittest.TestCase):
@@ -197,13 +211,13 @@ class Commands(hs.HeapWorkspace, unittest.TestCase):
         end, = result["diagram_node"]["rows"][0]["to"]
         self.assertEqual((end["uid"], end["function"]), (40, function((1058, 35, "Decrement"))))
         clause = ("a function is named only by function.name, from a table made from labels of one "
-                  "LabVIEW version and not checked in LabVIEW,")
+                  "LabVIEW version and an authoring record, not checked in LabVIEW,")
         self.assertIn(clause, heapnode.LIMITS)
         self.assertEqual(result["limits"], heapnode.LIMITS)
         limits = self.graph_of(path)["limits"]
         self.assertIn("A node is not given a callee name, function.name is looked up from two stored "
-                      "numbers in a table made from labels of one LabVIEW version (not read from "
-                      "this file, not checked in LabVIEW),", limits)
+                      "numbers in a table made from labels of one LabVIEW version and an authoring "
+                      "record (not read from this file, not checked in LabVIEW),", limits)
 
 
 if __name__ == "__main__":

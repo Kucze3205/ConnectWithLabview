@@ -1,12 +1,15 @@
-"""Function names by stored (primResID, primIndex), made from labels of six VIs.
+"""Function names by stored (primResID, primIndex), from two kinds of evidence.
 
-Source: `## Name table` of docs/research/0341-primitive-names.md, output of
+Labels of six VIs: `## Name table` of docs/research/0341-primitive-names.md, output of
 `python3 -B docs/research/0321-primitive-table.py docs/research/poc/primitives`.
-The table holds 1051/104 Subtract, the target of benchmark task WM4. Not checked in LabVIEW.
+Add (1050, 103) has no label there: the owner recorded in
+docs/research/poc/pair/fixtures/authoring.md that add-normal.vi and add-separate.vi hold one Add.
+Both functions of benchmark task WM4 (Add, Subtract) are in the table. Not checked in LabVIEW.
 """
 
 # primIndex None: the node stores no OF__primIndex entry
 NAMES = {
+    (1050, 103): "Add",
     (1051, 104): "Subtract",
     (1058, 35): "Decrement",
     (1077, 31): "Path To String",
@@ -37,7 +40,8 @@ NAMES = {
 
 FUNCTION_NAMES = {
     "entries": len(NAMES),
-    "made_from": "labels shown on functions in six actor-framework VIs",
+    "made_from": ("labels shown on functions in six actor-framework VIs; "
+                  "Add: the owner's authoring record of two fixture VIs"),
     "declared_versions": ["26008000", "26118001"],
     "checked_in_labview": False,
 }

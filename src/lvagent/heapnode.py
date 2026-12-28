@@ -14,7 +14,8 @@ LIMITS = (
     "No LabVIEW was run. The ends are a trace of stored wires and structure borders, not LabVIEW's "
     "data flow: locals, globals, property nodes and references are not followed, a function or "
     "subVI is not crossed, a function is named only by function.name, from a table made from "
-    "labels of one LabVIEW version and not checked in LabVIEW, and event frames are not decoded. Through a "
+    "labels of one LabVIEW version and an authoring record, not checked in LabVIEW, and event "
+    "frames are not decoded. Through a "
     "shift register or a tunnel of a structure an end may, not must, give the value. A frame that "
     "leaves a tunnel unwired is not named. No execution order or behaviour is claimed.")
 
