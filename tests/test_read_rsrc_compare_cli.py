@@ -243,8 +243,8 @@ class Usage(unittest.TestCase):
 class SliceOneToFiveUnchanged(unittest.TestCase):
     """C14: the XML readers and the inventory give the same results as before."""
 
-    VALUES = "918365501cec36f39f8076ef0152f18bed9fde62dcddfb976d8ddaf0732400ce"
-    OUTLINE = "c6e32d0b539b2b6d060e539df91221e0aa560d6c3c91e2d13193d05cde351893"
+    VALUES = "44b5cc22b55f88895e72a4e2ba6cbdc0ed5dfeb7cdae2b9006fde4d185b5dd46"
+    OUTLINE = "0a0efc594aa8ba86d6dbf2d013254678d5059e2bddab5335c463e617a7c1d31a"
     FIXTURE_REL = "docs/research/poc/pair/fixtures/add-separate.vi"
 
     def stdout_of(self, *args):
@@ -256,10 +256,10 @@ class SliceOneToFiveUnchanged(unittest.TestCase):
     def test_c14_read_xml_commands_on_a_vi_are_unchanged(self):
         for locator in ("/Project/Item[1]/@Name", "/Root", "/x/@a"):
             out = self.stdout_of("read-xml-values", "--locator", locator)
-            self.assertEqual((hashlib.sha256(out).hexdigest(), len(out)), (self.VALUES, 1380))
+            self.assertEqual((hashlib.sha256(out).hexdigest(), len(out)), (self.VALUES, 1447))
         for extra in ((), ("--under", "/Project")):
             out = self.stdout_of("read-xml-outline", *extra)
-            self.assertEqual((hashlib.sha256(out).hexdigest(), len(out)), (self.OUTLINE, 1536))
+            self.assertEqual((hashlib.sha256(out).hexdigest(), len(out)), (self.OUTLINE, 1603))
 
     def test_c14_inventory_of_the_owner_files_has_the_v1_digests(self):
         pinned = su.pins()

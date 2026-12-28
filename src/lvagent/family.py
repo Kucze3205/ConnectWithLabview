@@ -1,8 +1,8 @@
 """Artifact family detection by magic bytes and extension, with refusal gap text.
 
-`.lvproj` XML text and the `.lvlib` `NI.Lib.Version` text are writable. Every
-other family is refused with a named gap; a family is never assumed writable
-from its extension alone.
+`.lvproj` XML text and the `.lvlib` `NI.Lib.Version` text are writable here; the two `.vi` edits
+of `viedit.py` check their own file. Every other family is refused with a named gap; a family is
+never assumed writable from its extension alone.
 """
 import os
 import re
@@ -13,10 +13,12 @@ RSRC_EXTENSIONS = {".vi", ".vim", ".vit", ".ctl", ".ctt", ".llb", ".gbl", ".glb"
 COMPILED_EXTENSIONS = {".lvlibp", ".exe", ".dll", ".so", ".rtexe"}
 
 RSRC_GAP = (
-    "Binary RSRC resource file (.vi/.ctl/.vim/...): no executable semantic edit route "
-    "exists offline (docs/research/poc/edit-readiness.md:3,7-15); native object maps and "
-    "keys for WC1/WM1/WM2 are absent (benchmark/writing/method.json "
-    "matrix rows task-WC1-create-vi, task-WM1-diagram-not, task-WM2-typedef-cluster reason).")
+    "Binary RSRC resource file (.vi/.ctl/.vim/...): this command does not edit it. The only "
+    "offline edits are set-vi-constant (one I32 block-diagram constant of a .vi) and "
+    "replace-vi-primitive (Add to Subtract in a .vi); docs/research/poc/edit-readiness.md:3,7-15 "
+    "records the state before them. Native object maps and keys for WC1/WM1/WM2 are absent "
+    "(benchmark/writing/method.json matrix rows task-WC1-create-vi, task-WM1-diagram-not, "
+    "task-WM2-typedef-cluster reason).")
 COMPILED_GAP = (
     "Compiled output: change it through its source and a rebuild, never by binary "
     "patching (benchmark/writing/method.json requirement W6 requirement); WB1 source and "
@@ -73,9 +75,10 @@ def detect(path, head):
 
 
 RSRC_READ_GAP = (
-    "Binary RSRC resource file (.vi/.ctl/.vim/...): the reader slice reads XML text only. "
-    "No executable semantic route, independent key or native reference exists for VI "
-    "semantics (docs/research/poc/delivery.md:3,11-12,30-33).")
+    "Binary RSRC resource file (.vi/.ctl/.vim/...): the read-xml-* commands read XML text "
+    "only. Use the read-rsrc-*, read-heap-* and read-diagram-* commands; none of them shows "
+    "what LabVIEW does with the VI (docs/research/poc/delivery.md:3,11-12,30-33 records the "
+    "state before those commands).")
 READ_EXTENSIONS = {".lvproj": "lvproj", ".lvlib": "lvlib", ".lvclass": "lvclass"}
 
 

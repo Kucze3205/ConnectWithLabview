@@ -1466,7 +1466,7 @@ def second_graph(bd, fp):
         rows.append({
             "node": ordinal, "index": n["index"], "offset": n["offset"], "uid": n["uid"],
             "class_name": heapnames.class_name(n["tag"], n["cls"]), "function": function(n),
-            "diagram": diagram(n), **chain(n),**frames(n), "shown_frame": number(child(n, 46)),
+            "diagram": diagram(n), **chain(n), **frames(n), "shown_frame": number(child(n, 46)),
             "default_frame": default, "case_values": case_values(n), **label, **selector, **names(n),
             "terminal_count": len(n["terms"]), "terminals_truncated": len(n["terms"]) > 64,
             "terminals": [terminal(t, slot) for t, slot in n["terms"][:64]]})

@@ -130,7 +130,7 @@ class ReadOnly(hs.HeapWorkspace, unittest.TestCase):
                     imports.setdefault(n.split(".")[0], set()).add(path.name)
         for foreign in ("pylavi", "pylabview", "inspect_vi"):
             self.assertNotIn(foreign, imports)
-        self.assertEqual(imports["zlib"], {"heapread.py", "xmlmember.py"})
+        self.assertEqual(imports["zlib"], {"heapread.py", "xmlmember.py", "viedit.py"})
         for name in ("heapread.py", "heapnames.py"):
             tree = ast.parse((SRC / name).read_text(encoding="utf-8"))
             calls = {n.func.attr if isinstance(n.func, ast.Attribute) else getattr(n.func, "id", "")

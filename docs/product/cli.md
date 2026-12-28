@@ -99,8 +99,8 @@ A refusal or an error never leaves the file changed, except `restore-failed`. In
 
 ## Limits
 
-- `set-property-text` writes only `.lvproj` XML (one `Type="Int"` property text per call) and the `.lvlib` `NI.Lib.Version` `Type="Str"` text. The only other writers are the three project item commands (last section). The other families are refused with a named gap:
-  - RSRC binaries (`.vi`, `.ctl`, `.vim`, …; `docs/research/poc/edit-readiness.md`);
+- `set-property-text` writes only `.lvproj` XML (one `Type="Int"` property text per call) and the `.lvlib` `NI.Lib.Version` `Type="Str"` text. The other writers are the three project item commands and the two VI edit commands (last two sections). `set-property-text` refuses the other families with a named gap:
+  - RSRC binaries (`.vi`, `.ctl`, `.vim`, …; only `set-vi-constant` and `replace-vi-primitive` edit a `.vi`);
   - compiled outputs such as `.lvlibp` (`method.json` requirement `W6`, `requirement`);
   - `.lvlib` other than the WP2 `NI.Lib.Version` text (family-04, exit 2 `lvlib-scope`) and `.lvclass` (family-03, exit 3) (`method.json` matrix rows `family-03` and `family-04`, `reason`);
   - anything unknown (`limitation-unsupported-family-or-version`).
@@ -337,7 +337,7 @@ The slice 1 object with a 17th field `rsrc`, `null` unless `status` is `read`; `
 
 New reasons, all exit 2 (`status` `refused`, `rsrc` `null`), in check order: `file-too-large`, `rsrc-truncated` (under 32 bytes), `rsrc-bad-magic` (not `RSRC 0D 0A`), `rsrc-unknown-version` (format version not 3), `rsrc-bounds` (header and metadata offsets, sizes or the header copy), `rsrc-table` (metadata header, type list or resource tables), `rsrc-block-range` (a block outside the data section), `rsrc-block-limit` (over 1024 blocks in all type tables, checked before any block entry is read), `rsrc-block-overlap` (the byte ranges `[loc, loc + 4 + length)` of two table entries share or overlap bytes; checked after every entry passed `rsrc-block-range` and before any payload is hashed; correction of slice 6, spec `0262-reading-slice6-spec.md`). `usage`, `path-not-regular-file`, `unsupported-family` and `original-hash` keep their slice 1 meaning. An unusual save version, an unknown `file_type`, duplicate `(type, id)`, trailing bytes and a short `LVSR`/`vers` are not refusals. The XML reasons do not occur.
 
-`family.detect_rsrc_read` is an addition: `detect`, `detect_read`, `RSRC_READ_GAP` and every `read-xml-*` refusal are unchanged.
+`family.detect_rsrc_read` is an addition: `detect`, `detect_read`, `RSRC_READ_GAP` and every `read-xml-*` refusal were not changed by this slice (the `RSRC_READ_GAP` text was reworded when the VI edit commands were added).
 
 ### Reading slice 5 limits and tests
 
@@ -1448,3 +1448,59 @@ Exit 2 with status `refused`: `original-hash`, `name-form`, `path-form`, `not-we
 - `.lvlib` and `.lvclass` membership is not covered. Only the added VI is checked for a library owner; a removed or re-pointed VI is not.
 - Build specifications, `Dependencies`, other listings of the same `URL`, and callers and links of a moved VI are not checked or changed.
 - The saved version of an added VI is not compared with the project's `LVVersion`. Whether the LabVIEW version of the project loads a VI saved by a newer one is unverified.
+
+# VI edit commands (one I32 constant, Add to Subtract)
+
+`set-vi-constant` changes the value of one I32 block-diagram constant of a binary `.vi`. `replace-vi-primitive` turns one Add function into Subtract. They handle only the forms of the two accepted tasks of `benchmark/writing/vi-edit-draft-0321.md` (`WM3-vi-i32-constant`, `WM4-vi-primitive-replace`) and refuse the rest. **The Add to Subtract rule (the function and index numbers) was learned from the public fixtures of that task** (its `## Common terms`), so a result on those fixtures shows no unfamiliarity. No LabVIEW was run: **it is not shown that LabVIEW loads or runs an edited VI.**
+
+## Arguments
+
+```sh
+PYTHONPATH=src python3 -B -m lvagent set-vi-constant FILE --expect-sha256 HEX \
+  --uid 118 --expect-value 1 --new-value -123456 [--dry-run]
+PYTHONPATH=src python3 -B -m lvagent replace-vi-primitive FILE --expect-sha256 HEX \
+  --uid 285 --expect-function add --new-function subtract [--dry-run]
+```
+
+| Argument | Meaning |
+|---|---|
+| `FILE`, `--expect-sha256` | The `.vi`, edited in place, and the sha256 it must have |
+| `--uid` | The object id in `BDHb`: for a constant, the id of its data object (`SL__bDConstDCO`); for a function, the id of its node (`SL__prim`). `read-heap-values FILE --expect-sha256 HEX --heap BDHb --tag OF__ConstValue` (or `OF__primResID`) shows it as the `uid` of the last `enclosing` entry of a row |
+| `--expect-value`, `--new-value` | The value now and the new one, `-?[0-9]+` |
+| `--expect-function`, `--new-function` | Only `add` and `subtract` |
+| `--dry-run` | Run every check and compute the result, but write nothing |
+
+## Checks, in order
+
+1. `FILE` is a regular file (`path-not-regular-file`), is named `.vi` and starts with `RSRC` (exit 3 `unsupported-family`), and has the sha256 `--expect-sha256` (`original-hash`).
+2. The request: the new value fits I32 (`value-range`) and differs from the expected one (`no-op`); the function pair is `add` to `subtract` (`function-pair`).
+3. The file is read whole: the container parses (`rsrc-*`), its blocks follow each other with only zero padding and nothing follows the metadata (`container-layout`), and there is exactly one `LVSR`, `BDPW`, `BDHb`, `FPHb`, `VCTP` and `DTHP` (`block-count`).
+4. No `LIBN` block (`libn-block`); `BDPW` is 48 bytes (`integrity-block`); its first 16 bytes are those of an empty password (`password`).
+5. Compiled code is separated: bit `0x400` of the `LVSR` word at byte 8 is set and there is no `VICD` block (`compiled-code-not-separated`).
+6. `BDHb` and `FPHb` decompress and their entries walk to the end (`heap-*`).
+7. The `BDPW` rule (`docs/research/0300-binary-edit-recheck.md`, zero salt) reproduces both stored hashes of the original (`integrity-mismatch`; a non-zero salt ends here).
+8. Exactly one object has `--uid` (`target-not-found`, `target-ambiguous`) and it has the class above (`target-kind`).
+9. Constant: it has one `OF__ConstValue` (`target-kind`) of type code I32 in four bytes (`data-type`; a typedef, enum or other number type is refused) holding `--expect-value` (`expected-value`). Function: its `primResID` is that of Add (`expected-function`), the node and its three terminals have the four `primIndex` of Add (`target-kind`), and all three terminals are I32 (`data-type`).
+10. The planned file passes the self-check below; otherwise nothing is written, or the original bytes are restored (`post-write-verification`).
+
+## Output
+
+One JSON object with the common fields of `set-property-text`. `uid`, `expected` and `requested` stand in place of `locator`, `before_text` and `after_text`; `edit_correctness` stands in place of `text_correctness`; there is no `root_version_declaration`; `version_declaration` is the `LVSR` version word.
+
+The edit: the four value bytes (constant), or `primResID` and the four `primIndex` (function), in `BDHb`; `BDHb` compressed again with its offsets moved; the two hashes of `BDPW`. Every other block, object id and the save version stay. `changes` lists the heap entries with `offset` (start of the entry in the decompressed `BDHb`), `uid`, `removed_hex` and `inserted_hex`. `change_list` is the change list of the contract (`## Change-list format`) for this edit, with `native` as `not-verified`; save that object to give it to a checker. It is `null` after a refusal or an error.
+
+`self_check.checks` are `reads_whole`, `metadata_unchanged_but_offsets`, `block_order_unchanged`, `other_blocks_unchanged`, `save_version_unchanged`, `heap_as_planned` and `integrity_hashes_reproduce`. It is the tool's own re-read, not the checker of the task. Writing uses the same path as `set-property-text`: temporary file, `os.replace`, read back, restore on a failed check.
+
+`accepted_task` is `WM3-vi-i32-constant` or `WM4-vi-primitive-replace` only when the file keeps the name of the task (`constant-1-separate.vi`, `add-separate.vi`), its original hash and the whole request equal the contract and the result is `edited` or `dry-run`. For any other VI or request it is `none` and `coverage` says that there is no accepted check.
+
+## Refusals
+
+Exit 2 with status `refused`: `original-hash`, `value-range`, `no-op`, `function-pair`, `rsrc-*`, `container-layout`, `block-count`, `libn-block`, `integrity-block`, `password`, `compiled-code-not-separated`, `heap-*`, `integrity-mismatch`, `target-not-found`, `target-ambiguous`, `target-kind`, `data-type`, `expected-value`, `expected-function`, and the reader's reasons for a type list it cannot read. Exit 3: `unsupported-family`. Exit 1 with status `error`: `usage`, `path-not-regular-file`, `write-failed`, `post-write-verification`, `restore-failed`, `internal`. A refusal changes no file.
+
+## Limits
+
+- Unverified, all of it: that LabVIEW loads the VI without a broken Run arrow, conversion or a save prompt; what Run shows; the save version LabVIEW reports; save and re-open; whether LabVIEW checks the `LVSR` hash fields, `RTSG` and `HIST`, which are kept; whether the stored bounds of a constant clip a longer number; whether kept object ids, `clumpNum` and `firstNodeIdx` are accepted after a function change.
+- The owner opened one output of each research script in LabVIEW (#1436, #1463). That says nothing about other files or about this code.
+- The byte rules come from the owner's public fixtures, save version word `26008000`. Other save versions are not refused by number and are untried.
+- Only I32. A VI in a library, with a password, with a salted hash or with compiled code inside is refused, not handled.
+- No function other than Add is replaced, and only by Subtract. No constant, node or wire is added or removed. Front panel defaults and connector panes are not touched.

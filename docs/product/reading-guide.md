@@ -92,7 +92,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 
 ## Cannot be read today
 
-- Names of functions outside that table; what a `<vilib>` callee or an XNode does.
+- Function names beyond the 26 labels; what a `<vilib>` callee or an XNode does.
 - Refnum strictness; a null `class_name`; the value of an output tunnel unwired in a frame.
 - Range types (open or inclusive bounds); event and disable structure frames.
 - If a while loop stops or continues on true.

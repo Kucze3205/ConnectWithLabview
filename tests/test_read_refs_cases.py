@@ -352,7 +352,8 @@ class RepositoryFixtures(rf.RefsWorkspace, unittest.TestCase):
             "read-diagram-node, read-connector-pane, "
             "read-class-private-data, read-vi-settings, read-class-member-panes, "
             "find-typedef-users, find-needed-files, find-paths-broken-by-move, find-typedef-copies, "
-            "add-project-item, remove-project-item, set-project-item-url)"))
+            "add-project-item, remove-project-item, set-project-item-url, set-vi-constant, "
+            "replace-vi-primitive)"))
 
 
 if __name__ == "__main__":

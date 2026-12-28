@@ -21,19 +21,20 @@ COMMAND = "read-diagram-node"
 SEL, SRN, IUSE, TUN, SELECTOR = 44, 29, 49, 45, 46
 LPTUN, LSR, RSR, LMAX, TIMEOUT, FLOOP = 34, 39, 40, 38, 216, 32
 RSR_DCO = next(tag for tag, name in heapnames.FIELD_TAGS.items() if name == "OF__rsrDCO")
-NODE_KEYS = ["block", "save_versions", "function_names", "node","terminals_total", "offset", "limit", "returned",
+NODE_KEYS = ["block", "save_versions", "function_names", "node", "terminals_total", "offset", "limit",
+             "returned",
              "next_offset", "end_limit", "depth_limit", "rows"]
 NAME_KEYS = [name + suffix for name in ("node_name", "method_name", "xnode_name")
              for suffix in ("", "_hex", "_truncated")]
 LABEL_KEYS = ["label", "label_hex", "label_bytes", "label_truncated"]
 ITEM_KEYS = ["item_name_count", "item_names", "item_names_truncated"]
-HEAD_KEYS = (["uid", "at", "class_name", "function"]+ LABEL_KEYS + NAME_KEYS
+HEAD_KEYS = (["uid", "at", "class_name", "function"] + LABEL_KEYS + NAME_KEYS
              + ["frame_of", "chain", "chain_truncated", "case_values", "default_frame",
                 "terminal_count", "unwired"])
 ROW_KEYS = (["slot", "uid", "dco", "dco_class", "role", "type"] + LABEL_KEYS + ["const"]
             + ITEM_KEYS + ["from_total", "from_truncated", "from_depth_cut", "from",
                            "to_total", "to_truncated", "to_depth_cut", "to"])
-END_KEYS = (["uid", "at", "slot", "class_name", "function"]+ LABEL_KEYS + NAME_KEYS
+END_KEYS = (["uid", "at", "slot", "class_name", "function"] + LABEL_KEYS + NAME_KEYS
             + ["chain", "dco", "dco_class", "type", "terminal_label", "terminal_label_hex",
                "terminal_label_bytes", "terminal_label_truncated", "const", "stop", "via"])
 

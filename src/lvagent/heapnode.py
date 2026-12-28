@@ -277,7 +277,8 @@ def _head(index, typing, node, listable):
     elif node.cls == "SL__commentNode":
         default = heapgraph._int(node.kid("OF__defaultDiag"))
     return {"uid": node.uid, "at": index.at[node.index], "class_name": node.cls or None,
-            "function": heapgraph._function(node), **_label(index, node),**_names(node), "frame_of": heapgraph._chain(node)[2],
+            "function": heapgraph._function(node), **_label(index, node), **_names(node),
+            "frame_of": heapgraph._chain(node)[2],
             "chain": items[::-1], "chain_truncated": truncated,
             "case_values": heapgraph._case_values(node), "default_frame": default,
             "terminal_count": len(node.terms), "unwired": len(node.terms) - listable}

@@ -30,7 +30,8 @@ PAGE_KEYS = ["total_nodes", "offset", "limit", "returned", "next_offset", "termi
              "labels_unread", "frame_limit", "chain_limit", "page_terminal_limit",
              "page_constant_limit", "item_name_limit", "page_item_name_limit",
              "case_range_limit", "case_string_limit", "page_case_value_limit", "nodes"]
-ROW_KEYS = ["node", "index", "offset", "uid", "class_name", "function", "diagram","chain", "chain_truncated",
+ROW_KEYS = ["node", "index", "offset", "uid", "class_name", "function", "diagram", "chain",
+            "chain_truncated",
             "frame_of", "frame_count", "frames", "shown_frame", "default_frame", "case_values",
             "label",
             "label_hex", "label_truncated", "selector_text", "selector_text_hex",

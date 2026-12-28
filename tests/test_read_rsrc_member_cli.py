@@ -231,13 +231,13 @@ class Unchanged(unittest.TestCase):
 
     def test_m13b_slice_2_and_3_member_commands_keep_their_stdout(self):
         values = ["--locator", "/Project/@LVVersion"]
-        vals_vi = (3, 1366, "eb9c702fe62190489490d80aa094bebff0e21606e10a1a53f3a8b4938e43437b")
+        vals_vi = (3, 1433, "5eb4fb5d2f472c996839817adc8cc77b7f5af30c310270882cdb50915218c785")
         self.assertEqual(self.stdout("read-xml-member-values", 0, "d/x.vi", VI, *values), vals_vi)
         self.assertEqual(self.stdout("read-xml-member-values", 2, "d/y.vit", self.vit, *values),
                          vals_vi)
         self.assertEqual(
             self.stdout("read-xml-member-outline", 0, "d/x.vi", VI),
-            (3, 1522, "a593d739e938d00c18ddf5f320d612f89511652f08f5ddf1e9d5b3b3542abc63"))
+            (3, 1589, "1655195384d007666b651eb2c64341b6be1ae3aa65595731fc5fed78754cb73d"))
         self.assertEqual(
             self.stdout("read-xml-member-values", 1, "d/p.lvproj", self.PROJECT, *values),
             (0, 1551, "806bbced7bbb8dfb072bfb7d9bd31119d4bb2a60b3528f86fdd2f87a61b593d5"))

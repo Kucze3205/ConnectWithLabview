@@ -1,4 +1,4 @@
-"""`python3 -m lvagent set-property-text` and the read-xml-* readers: argparse, the JSON result
+"""`python3 -m lvagent`: the edit commands and the readers, argparse, the JSON result
 and exit codes.
 
 Contract: docs/product/cli.md. `set_property_text` is the in-process core; it
@@ -16,7 +16,7 @@ import tempfile
 
 from lvagent import (brokenpaths, classdata, classpanes, family, heapcompare, heapgraph, heapnode, heappane, heaprefs, heapread, heapvalues,
                      heapwires, linkinfo, neededfiles, projectitems, refindex, rsrccompare, rsrcread, typedefcopies, typedefusers, typelist,
-                     visettings,
+                     viedit, visettings,
                      xmlmember, xmloutline, xmlread, xmltext)
 
 EXIT_OK, EXIT_ERROR, EXIT_REFUSED, EXIT_UNSUPPORTED = 0, 1, 2, 3
@@ -51,6 +51,7 @@ READ_COMMANDS = (("read-xml-values", "read-xml-inventory", "read-xml-outline") +
                  + MEMBER_PANE_COMMANDS + NEEDED_FILE_COMMANDS + TYPEDEF_COPY_COMMANDS
                  + BROKEN_PATH_COMMANDS)
 ITEM_COMMANDS = projectitems.COMMANDS
+VI_COMMANDS = viedit.COMMANDS
 
 # WP1-project-build-text text_contract (benchmark/writing/method.json).
 # Used only to label coverage; offsets always come from the parsed input.
@@ -100,6 +101,15 @@ LIMITS_ITEM = (
     "validity, dependency resolution, build effect, behaviour and native save version are "
     "unexecuted/unverified. Callers, links, library membership and build specifications are "
     "not edited or checked.")
+NO_COVERAGE_VI = (
+    "no accepted check for this VI and request: only WM3-vi-i32-constant and "
+    "WM4-vi-primitive-replace have one, each for its own pinned original and request; this "
+    "result is the tool's self-check only.")
+LIMITS_VI = (
+    "No LabVIEW was run: it is not shown that LabVIEW loads or runs the edited VI, or what save "
+    "version it reports. The byte rules, the Add to Subtract identifiers included, were learned "
+    "from the public fixtures of WM3 and WM4; other VIs, values and save versions are untried. "
+    "The LVSR version word is a declaration, not save-version authority.")
 SELF_CHECK_BASIS = (
     "tool post-write re-read against the original bytes; not an independent check")
 
@@ -292,6 +302,72 @@ def edit_project_item(command, path, expect_sha256, folder, item=None, item_path
     return result, EXIT_OK
 
 
+def new_vi_result(command, path=None, uid=None, expected=None, requested=None):
+    """`new_result` for a VI edit command, with its request in place of the text keys."""
+    renamed = {"locator": ("uid", uid), "before_text": ("expected", expected),
+               "after_text": ("requested", requested),
+               "text_correctness": ("edit_correctness", "unexecuted")}
+    result = {}
+    for key, value in new_result(path).items():
+        if key != "root_version_declaration":
+            key, value = renamed.get(key, (key, value))
+            result[key] = value
+    result["version_declaration"] = {"attribute": "LVSR", "value": None, "preserved": None,
+                                     "authority": "declaration-only"}
+    result.update(command=command, coverage=NO_COVERAGE_VI, limits=LIMITS_VI, change_list=None)
+    return result
+
+
+def edit_vi(command, path, expect_sha256, uid, expected, requested, dry_run=False,
+            build=viedit.build):
+    """Change one I32 constant, or Add to Subtract, in a `.vi`. `(result, exit_code)`."""
+    result = new_vi_result(command, path, uid, expected, requested)
+    st, original, refused = _open_regular(result, path)
+    if refused:
+        return refused
+    fam = family.detect(path, original[:16])
+    result["family"] = fam["family"]
+    if not (path.lower().endswith(".vi") and original.startswith(family.RSRC_MAGIC)):
+        result["gap"] = fam["gap"]
+        return _finish(result, "unsupported-family",
+                       "only a binary file named .vi is edited by this command")
+    if result["before_sha256"] != expect_sha256.lower():
+        return _finish(result, "original-hash",
+                       f"file sha256 {result['before_sha256']} != expected {expect_sha256}")
+    try:
+        planned = viedit.plan(command, original, uid, expected, requested)
+        output = build(original, planned)
+    except viedit.Refusal as refusal:
+        return _finish(result, refusal.reason, refusal.message)
+    result["version_declaration"]["value"] = planned.lvsr_version
+
+    output, checks, refused = _write_checked(
+        result, path, original, st, output,
+        lambda written: viedit.verify(original, written, planned), dry_run)
+    if refused:
+        return refused
+
+    result["status"] = "dry-run" if dry_run else "edited"
+    result["after_sha256"] = _sha256(output)
+    result["size_after"] = len(output)
+    result["changes"] = [{"heap": "BDHb", "tag": c.tag, "uid": c.uid, "offset": c.offset,
+                          "removed_hex": c.before.hex(), "inserted_hex": c.after.hex()}
+                         for c in planned.changes]
+    result["change_list"] = viedit.change_list(command, planned)
+    task = viedit.accepted_task(command, path, uid, expected, requested, result["before_sha256"])
+    if task:
+        result["accepted_task"] = task
+        result["coverage"] = (f"{task}: accepted offline contract (benchmark/writing/"
+                              "vi-edit-draft-0321.md); native outcomes are a gap. The result is "
+                              "the tool's self-check, not the task's checker.")
+    result["version_declaration"]["preserved"] = checks["save_version_unchanged"]
+    if not dry_run:
+        result["edit_correctness"] = "unverified"
+    result["message"] = ("would edit the VI; nothing written" if dry_run
+                         else "VI edited; see limits")
+    return result, EXIT_OK
+
+
 def set_property_text(path, locator, expect_sha256, expect_text, new_text, dry_run=False,
                       splice=xmltext.splice):
     """Replace the text of exactly one Property in a `.lvproj` file (`Type="Int"`) or the
@@ -405,6 +481,13 @@ def _sha256_arg(value):
     return value
 
 
+def _i32_text(value):
+    """An integer as -?[0-9]+; the I32 range is checked with the request."""
+    if not re.fullmatch(r"-?[0-9]+", value):
+        raise argparse.ArgumentTypeError(f"invalid integer {value!r}")
+    return int(value)
+
+
 def _name_arg(value):
     if not 1 <= len(value) <= refindex.NAME_MAX:
         raise argparse.ArgumentTypeError(f"expected 1 to {refindex.NAME_MAX} characters")
@@ -448,7 +531,8 @@ def _add_paging(p):
 
 def build_parser():
     parser = _Parser(prog="python3 -m lvagent",
-                     description="Offline byte-exact edits of LabVIEW XML text artifacts. "
+                     description="Offline byte-exact edits of LabVIEW XML text artifacts and two "
+                                 "edits of a binary .vi. "
                                  "Prints one JSON object. No LabVIEW is run.")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("set-property-text",
@@ -849,6 +933,28 @@ def build_parser():
                            help="Name of the anchor Item; the new line goes directly after it")
         p.add_argument("--dry-run", action="store_true",
                        help="check everything and report the change without writing")
+    for command, text in zip(VI_COMMANDS, (
+            "change the value of one I32 block-diagram constant of a .vi",
+            "replace one Add function of a .vi by Subtract")):
+        p = sub.add_parser(command, help=text)
+        p.add_argument("file", help="working-copy .vi path (edited in place)")
+        p.add_argument("--expect-sha256", required=True, type=_sha256_arg,
+                       help="sha256 the file must have before the edit")
+        p.add_argument("--uid", required=True, type=_paging_arg(0),
+                       help="uid of the constant's dco" if command == viedit.SET_CONSTANT
+                       else "uid of the function node")
+        if command == viedit.SET_CONSTANT:
+            p.add_argument("--expect-value", required=True, type=_i32_text, dest="expected",
+                           help="value the constant holds now")
+            p.add_argument("--new-value", required=True, type=_i32_text, dest="requested",
+                           help="new value (-?[0-9]+, I32)")
+        else:
+            p.add_argument("--expect-function", required=True, dest="expected",
+                           help="function the node is now (add)")
+            p.add_argument("--new-function", required=True, dest="requested",
+                           help="function it becomes (subtract)")
+        p.add_argument("--dry-run", action="store_true",
+                       help="check everything and report the change without writing")
     return parser
 
 
@@ -913,6 +1019,8 @@ def main(argv=None):
                                  heap=argv[0] in HEAP_COMMANDS), "usage", str(exc))
         elif argv and argv[0] in ITEM_COMMANDS:
             result, code = _finish(new_item_result(argv[0]), "usage", str(exc))
+        elif argv and argv[0] in VI_COMMANDS:
+            result, code = _finish(new_vi_result(argv[0]), "usage", str(exc))
         else:
             result, code = _finish(new_result(), "usage", str(exc))
         _emit(result)
@@ -1034,6 +1142,16 @@ def main(argv=None):
                                              dry_run=args.dry_run, **request)
         except Exception as exc:  # report, never a traceback in place of JSON
             result, code = _finish(new_item_result(args.command, args.file, **request),
+                                   "internal", f"{type(exc).__name__}: {exc}")
+        _emit(result)
+        return code
+    if args.command in VI_COMMANDS:
+        request = (args.uid, args.expected, args.requested)
+        try:
+            result, code = edit_vi(args.command, args.file, args.expect_sha256, *request,
+                                   dry_run=args.dry_run)
+        except Exception as exc:  # report, never a traceback in place of JSON
+            result, code = _finish(new_vi_result(args.command, args.file, *request),
                                    "internal", f"{type(exc).__name__}: {exc}")
         _emit(result)
         return code
