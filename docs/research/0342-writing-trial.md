@@ -26,7 +26,7 @@ A development trial, **not a benchmark result and not evidence of product qualit
 
 - Target: `read-diagram-graph` showed one `Add` (uid 285): slot 0 to `result`, slot 1 from `y`, slot 2 from `x`.
 - Calls: hash; graph; `replace-vi-primitive --uid 285 --expect-function add --new-function subtract --dry-run`; the same without it; graph again; then the operand search below.
-- Product's change: 5 spans (`request2-changes.json`): the object id `g` to `h` in 4 places and bytes `041a` to `041b`; `change_list` names the `OF__primIndex` entries at uid 292, 295, 298 among its rows. The second graph shows `Subtract` with unchanged wiring. `accepted_task` is `WM4-vi-primitive-replace`: again an accepted task of the product.
+- Product's change: 5 spans (`request2-changes.json`): `OF__primIndex` 103 to 104 (`67` to `68`) in 4 entries and `OF__primResID` 1050 to 1051 (`041a` to `041b`); `change_list` names the `OF__primIndex` entries at uid 292, 295, 298 among its rows. The second graph shows `Subtract` with unchanged wiring. `accepted_task` is `WM4-vi-primitive-replace`: again an accepted task of the product.
 - **Gap:** neither guide nor any output says which slot `Subtract` subtracts from. A scan of the 405 corpus VIs through the graph command found 4 `Subtract` nodes, none with a constant operand. In `actor-framework/.../Ping msg/Send Ping.vi` (node 860) slot 1 traces to the top-level `High Resolution Relative Seconds.vi` call (uid 248, also feeding the send) and slot 2 to the reply taken from a queue inside the following case (uid 514). Elapsed time is later minus earlier, so slot 2 is the first operand, and the edit gives `x - y`. This rests on one VI and on its author having meant elapsed time.
 - Compare commands: 22 of 24 blocks equal; `BDHb` (5 entries: `OF__primIndex` and `OF__primResID`) and `BDPW` differ; `FPHb` 0 differences.
 - Not verified: operand order in LabVIEW; loading, running, the result value; the save version LabVIEW reports.
@@ -71,7 +71,7 @@ Context bytes are what the selections printed, counted before `cut`/`head`, so a
 
 1. **Operand roles of a function's terminals** (missing decoding and output). Graph rows give slot numbers, not which input is the first operand. Cost 405 calls and still ends in an inference; a session that trusts control names can report a reversed subtraction as right.
 2. **From a wanted constant to what it feeds** (missing guide text). The editing guide picks constants by type and `peers`/`label`; across a structure border that needs `read-diagram-node`, which only the reading guide names. Request 3 depended on it.
-3. **Compact selection of graph output** (missing output). 157 KB for an 18-node diagram; every request needed self-written selection scripts, and the constant search is by hand.
+3. **Compact selection of graph output** (missing output). 157 KB for an 18-node diagram; request 1 needed a self-written selection script; `show.py` of the reading guide covers the graph, and the constant search is by hand.
 4. **Checking "nothing else changed"** (missing guide text). `changes[]` is offsets and hex; the editing guide does not point to `read-rsrc-compare` or `compare-heap-tree`, nor explain the `BDPW` change they show.
 5. **`read-diagram-node` flags** (missing guide text). One failed call.
 
