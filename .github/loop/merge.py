@@ -68,6 +68,10 @@ def fetch_candidate(work, n):
             return None, []
         with open(baseline, encoding="utf-8") as fh:
             meta = json.load(fh)
+        # A resume starts from the session's earlier admission. "Prepare the checks" replaced it on `task/N`, so on the
+        # runner of "Take in results" no branch leads to it: it is fetched by its id.
+        if c.git(".", "cat-file", "-e", meta["baseline"] + "^{commit}", check=False).returncode:
+            c.git(".", "fetch", "-q", "origin", meta["baseline"], check=False, remote=True)
         role = c.roles_of(c.label_names(c.issue(n)))[0]
         # A new path outside a role's write paths is environment debris (runner home files, IDE
         # settings, a tool's virtualenv links): neither inspected nor admitted. Everything else reaches the checks.

@@ -1,6 +1,7 @@
 """Session finalization, retries, parked sessions and published outputs."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import types
@@ -285,6 +286,26 @@ class EpilogueTest(SessionCase):
         self.assertEqual(len(admitted), 1)
         self.assertEqual(self.origin("log", "-1", "--format=%at", "--grep", "^worker #%s:" % n, "main"), "1764599999")
         self.assertEqual([self.w.origin_file("src/%s.txt" % x) for x in "abc"], ["A", "B", "C"])
+
+    def test_a_resume_that_changes_files_is_taken_in_on_a_machine_without_the_earlier_admission(self):
+        """"Prepare the checks" replaces the admission the resume started from, so no branch leads to it when "Take in
+        results" checks the repository out on its own runner."""
+        n = self.issue()
+        session_start.resolve(n)
+        self.w.session(n, files={"src/a.txt": "A"}, report=False, exit_code="1", result=self.limit_result())
+        parked = self.origin("rev-parse", "task/%s" % n)
+
+        def fresh_runner():
+            clone = os.path.join(self.w.tmp, "fresh")
+            fakes.sh(self.w.tmp, "git", "clone", "-q", "--no-local", "-c", "core.autocrlf=false", self.w.origin, clone)
+            shutil.rmtree(os.path.join(self.w.loop, ".git"))
+            shutil.move(os.path.join(clone, ".git"), self.w.loop)
+            self.assertNotEqual(c.git(".", "cat-file", "-e", parked, check=False).returncode, 0)
+
+        self.w.after_checks = fresh_runner
+        f = self.resume(n, 1764590000, files={"src/b.txt": "B"})
+        self.assertEqual((f["status"], f.get("merged")), ("done", "true"))
+        self.assertEqual([self.w.origin_file("src/%s.txt" % x) for x in "ab"], ["A", "B"])
 
     def test_an_output_without_changes_leaves_no_commit_on_main(self):
         n = self.issue()
