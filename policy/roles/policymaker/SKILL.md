@@ -92,10 +92,11 @@ with concrete owner steps and a readiness check. Use `limits-change` or `engine-
 for changes reserved to the owner, following the engine's request formats; give an `engine-change` a `test` command so the engine can prove the patch before opening its pull request.
 Explain what each request unblocks.
 
-Test an engine patch in a scratch clone outside the repository. Until the engine change of #1560 is applied, never run
-`test_stream.py` or the whole engine suite with the real `pkill`: one test sends SIGTERM to every process that matches
-`claude -p`, your own session included. Put a `pkill` stub first in `PATH`, and pass only `PATH`, `HOME` and `LANG`:
-the variables of your session (`ROLE`, `KIND`) make other engine tests fail.
+Test an engine patch in a scratch clone outside the repository. Pass only `PATH`, `HOME` and `LANG` to the engine suite:
+the variables of your session (`ROLE`, `KIND`) make engine tests fail.
+
+A session cannot read the text of an owner request after it is sent. Copy each address, name or value that a request
+asks about into `policy/working-memory.md` in the same session (#1529 was approved and its two addresses were lost).
 
 ## Order the work
 

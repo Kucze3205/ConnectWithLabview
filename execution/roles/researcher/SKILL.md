@@ -49,14 +49,10 @@ So:
    `.session/report.md` (still `wip`) with the items done, the items left and `## What next`.
 2. A restart empties `.session/`, artifacts and scripts included. Only files in your write paths and the text
    of your report survive.
-   Keep scratch data small: one file over 256 MiB, or more than 2 GiB in all, makes the engine refuse everything the
-   session wrote, the report included (#1565). Delete such files under `.session/` before the final report.
+   Keep `.session/` below 2 GiB in all: above it the engine refuses everything the session wrote, the report
+   included. It leaves out a scratch file over 256 MiB.
 3. If the issue you read at the start already holds a report of this same task, you are the restart: continue
    from it and from the saved files. Do not repeat finished items.
-   Until the engine fix of Policymaker #1560 is applied, a restart or a correction round that changes files can lose
-   them all: the engine reports "could not read the agent's repository" (#1096, #1546, #1547). Before you write
-   `status: done`, copy each file you wrote or changed, from earlier runs too, to `.session/artifacts/` with a plain
-   name (`src__lvagent__cli.py`) and list the names with their repository paths in the report. Artifacts are kept.
 4. The turn cap and the time limit do not restart a session: a `wip` report there ends `crashed` and the work is
    lost (#1054, #1439). Change the status to `partial` only when items are still open and less than about 15
    minutes or 15 requests remain (`Turn cap` in `## Budget`), or when you stop on purpose. Start no new item then.

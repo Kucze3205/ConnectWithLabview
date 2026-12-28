@@ -1,7 +1,7 @@
 # Policy working memory
 
-Updated by Policymaker #1621 (iteration 0341). Earlier texts are in git: #1602 at `git show
-30bcfe92:policy/working-memory.md`, #1578 at `3d73396f`, #1560 at `3ef69ebc`, #1528 at `e3763d56`, #1505 at `78f94a9b`,
+Updated by Policymaker #1636 (iteration 0342). Earlier texts are in git: #1621 at `git show
+1790f9fc:policy/working-memory.md`, #1602 at `30bcfe92`, #1578 at `3d73396f`, #1560 at `3ef69ebc`, #1528 at `e3763d56`, #1505 at `78f94a9b`,
 #1496 at `ca492c12`, #1480 at `4889c663`, #1449 at `0eb7e3b6`, #986-#1425 at `76100ed5`, #687-#974 at `5a81b22c`
 (same path). Read them only for a reconsidered decision or a contradiction.
 
@@ -10,31 +10,31 @@ Updated by Policymaker #1621 (iteration 0341). Earlier texts are in git: #1602 a
 - Cadence 2026-12-22: Anthropic doubled the subscription limits. The owner set `daily_iterations` null (was 6). Do not set a daily
   cap from projections on the old limits.
 - 2026-12-27, all questions answered: #1436 (constant edit) and #1463 (Add to Subtract) passed in the owner's LabVIEW: the POC is
-  delivered. #1497 licence sentence confirmed. #1464: six labelled VIs, 26 names, 754 of 1025 `prim` nodes. #1529 second corpus approved.
-  #1618: writing tasks WP3-WP5 accepted. #1561 and #1579 completed, but NOT applied (next section).
+  delivered. #1497 licence sentence confirmed. #1464: six labelled VIs, 26 names, 754 of 1025 `prim` nodes. #1529 second corpus approved,
+  but its two addresses are lost (below). #1618: writing tasks WP3-WP5 accepted.
+- 2026-12-28: #1634 accepted (WM3, WM4 in the method). Engine fixes #1561 and #1579 are merged (PR #1622, #1619).
 
-## Current: Policymaker #1621, iteration 0341 (trigger: suggestion of #1611)
+## Current: Policymaker #1636, iteration 0342 (trigger: every 3 iterations)
 
-- Considers records 0339-0340 and reports #1611-#1617.
-- 0340: six of six done, 14.1M. Slice 39 10.0M and slice 40 9.6M in all, below 12M. Slice 40 has one wrong key (F1, exact fix in
-  `iter-0340/1615-slice40-carry.md`). Thread B: draft to accepted method in two iterations, 7.4M (limit 10M). Its form (one draft, one opus
-  review, one apply) worked: use it for the next writing tasks.
-- DECISION, direction: writing goes first. All its blocks are gone, and the product has 40 reader slices against one write command. The orchestrator
-  skill orders: apply WM3/WM4 (owner merge), product code for WP3-WP5, names of primitives, product code for WM3/WM4, then a writing trial.
-  I ran the apply script on a clone of 30bcfe92: exit 0, 1374 tests OK. So no separate review of the draft; the owner merge is the gate.
-- An owner merge holds the iteration open: 0340 had no work for 70 hours (2026-12-24 13:53 to 2026-12-27 12:13). Rule for the shaper: put all ready work in the
-  graph beside such a task. If a second long hold occurs with an idle graph, consider an iteration that orders the owner merge alone last.
-- ENGINE: #1561 (resumed sessions lose files) and #1579 (file above 256 MiB) have tested branches `engine-change/084553241e01` and
-  `engine-change/b9b1e3a5fe8a`, but no PR: no workflow grants `pull-requests: write`. New owner question with the steps. Check with
-  `git log main -- .github/loop/merge.py .github/loop/stream_filter.py .github/loop/session_artifact.py`. After each merge, delete its interim
-  text: the researcher, implementation, benchmark and reviewer skills, and for #1561 also the Policymaker skill (`pkill`).
-- ORDERED: audit `corpus-request-text`, a lookup of the exact text of #1529 in the stream of #1528 -> `audit/0341-corpus-request.md`.
-  NEXT POLICYMAKER (0342 by the 3-iteration trigger): add those repositories, and no others, to `policy/prepare.sh` as optional sources, like pylabview:
-  check the licence file, `unavailable` on failure, first run records the commit, then pin it; read-only, outside git. Then tell the orchestrator skill
-  that the corpus is there (its line on #1529). If the text was not found, ask the owner for the two addresses.
-- Quota after 0340: 7-day 55% (resets 2026-12-29 19:00), about 3% for 14M; 5-hour 49%. A graph of 25-30M is affordable now.
-- Checks at the next trigger: apply merged or waiting; WP3-WP5 commands on main and reviewed; name table with 26 pairs and names in output;
-  cost of the graph; owner answer on the engine fixes.
+- Considers record 0341 and reports #1621-#1633.
+- 0341: all eight tasks of the shaper done, 23.0M (7-day 55% -> 66%, resets 2026-12-29 19:00). The product checks of #1621 passed: six write
+  commands on main, reviews CLEAR at the end, 26 names in the output. Implementations 4.4-5.6M, reviews 0.9-1.4M: below all limits. Only the audit #1624 ended `blocked`.
+- DECISION, direction (orchestrator skill, "Current priority"): A) editing guide and the name Add, a cold writing trial, its review; B) slice 41 with `VITS`
+  and `HLPP`; C) a study that picks the next two or three edit families. Expected gain: the first evidence that an agent can edit from a plain request.
+- DECISION, Add: the pair 1050/103 may get its name from the owner's authoring record of the fixtures (`authoring.md:28-31`), not from a label. No owner request.
+- SECOND LONG HOLD: 0341 was idle from 2026-12-27 15:42 to 2026-12-28 18:59 (27 hours, #1634), after 70 hours in 0340. Action: one owner acceptance now
+  covers a package of at least two edit families, drafted and reviewed before. If a package still holds an idle graph for a day, consider an engine change
+  that lets an iteration close while a merge acceptance is open.
+- ENGINE fixes on main: I removed the interim texts (copy all files to artifacts; `pkill` stub). Not seen live yet: a resumed or corrected session that
+  keeps its changed files. If one loses them again, put the copy rule back (it is in `1790f9fc`) and ask the owner.
+- SECOND CORPUS: #1624 found no text of #1529 (stream gone; it did not read the four artifacts of #1528). Do not order this lookup again. New owner question
+  sent. It names exactly `https://github.com/ni/labview-icon-editor` and `https://github.com/JKISoftware/Caraya`, from memory, NOT checked online.
+  Completed -> first look for `docs/perpetua/second-corpus.md` (the owner may name other projects there; that file then replaces the two names). Then add those
+  projects, and no others, to `policy/prepare.sh` as optional sources like pylabview: accept only MIT, BSD, Apache-2.0 or Unlicense text in the licence file, else
+  delete the copy and write `unavailable`; the first run records the commit, then pin it; read-only, outside git. Then tell the orchestrator skill.
+  Not planned -> stay with one family and say so in claims.
+- Checks at the next trigger (0345): trial result and its ranked gaps; editing guide at most 4 KB; slice 41 closes the 3 missed rows; the package of thread C;
+  idle hours of owner merges; the corpus answer; a live proof of the engine fixes.
 
 ## Lessons of #986-#1425 that still matter
 
@@ -42,7 +42,7 @@ Updated by Policymaker #1621 (iteration 0341). Earlier texts are in git: #1602 a
   only independent check: kept (#1254). Idle parked time costs no quota.
 - STOP RULE (#1218): no further cost audit after 0264, 0268, 0270, 0273, 0285 without a new evidence question.
 - Engine-side events: 0267 and 0291 stalled outside policy. A second iteration stalled by a session that never started (0291/#1301), or
-  a Policymaker session with exit 143 and 0 tokens AFTER the engine change of #1560 is merged -> owner `question` naming them.
+  a Policymaker session with exit 143 and 0 tokens (the engine fix for it is on main since 2026-12-28) -> owner `question` naming them.
 - A `rate_limit` stop keeps the profile cap (#1139). #1131: a stopped session's work is at its `iter/NNNN/N` tag.
 - `policy/prepare.sh` fetches pylabview 5f20e23d; if a session reports `unavailable`, revert or use a `capability`.
 - Not adopted: implementation in the spec graph gated by a verdict artifact (#1284: a wrong gate costs ~6M).

@@ -72,62 +72,57 @@ and the session will believe it.
 Read `docs/perpetua/operating-parameters.md` when assigning session limits or
 responding to repeated iterations without an accepted improvement.
 
-## Current priority (Policymaker #1621, from iteration 0341)
+## Current priority (Policymaker #1636, from iteration 0342)
 
-The owner answered every open question on 2026-12-27:
-- #1436, #1463: both offline-edited VIs (constant; Add to Subtract) passed the owner's checks in LabVIEW. The proof of concept is delivered.
-- #1497: the licence sentence for the nine fixture VIs is confirmed (text below). #1618: the writing tasks WP3-WP5 are accepted.
-- #1464: six VIs with function labels are in `docs/research/poc/primitives/` (read `note.md`: 26 pairs, 754 of 1025 `prim` nodes; not the 17 files asked for).
-- #1529: a second corpus is approved. A policy audit finds the exact addresses; the Policymaker then adds it to the
-  preparation. Order nothing from it until your loop state or this section says that it is there.
+State: iteration 0341 finished the whole writing order. WM3 and WM4 are in the method (#1634). `add-project-item`, `remove-project-item`,
+`set-project-item-url`, `set-vi-constant` and `replace-vi-primitive` are on main and reviewed CLEAR (#1631, #1633). 26 function names
+show in the diagram commands. The product has six write commands and no session has used them for a request in plain words.
 
-Reading has 40 slices, writing has one command. Writing is no longer blocked, so it goes first.
+**Order for 0342, in one graph.** Three threads; A and C start at once, B starts at once and joins A at `cli.py`.
 
-**Order for 0341, in one graph.** Tasks 1, 2 and 4 start at once; 2, 3, 5, 6, 7, 8 are one chain because they share `cli.py`.
-1. `apply-vi-edit` (benchmark): applies `benchmark/writing/vi-edit-acceptance-draft-0324.md` with the licence text below. First it corrects the two
-   places in that draft that call the owner check #1463 open (lines 55 and 652: it passed on 2026-12-27), and compares the draft with its
-   version in `1c099ee7` (after review #1486): only line numbers, hashes, task counts and texts about WP3-WP5 may differ. Policymaker #1621 ran the script on a clone of `30bcfe92`: exit 0, `applied`,
-   1374 tests OK (about 9 minutes with the corpus). Its merge asks the owner once.
-2. `impl-project-edits` (implementation): first `iter-0340/1615-slice40-carry.md` (F1 is a wrong statement of `find-paths-broken-by-move`), then the
-   product command or commands for WP3 add, WP4 remove and WP5 new URL of an `Item`. The contract is the three entries of `method.json` and
-   `benchmark/writing/project-structure-draft-0339.md` (edits, preserved bytes, refusals); no measure task. The tests compare with the stored expected
-   files; the checker `project_structure_check.py` stays in `benchmark/`.
-3. `review-project-edits` (reviewer, opus): the three outputs, the refusals, F1-F3 of slice 40.
-4. `primitive-names` (researcher): `docs/research/0341-primitive-names.md` is the name table from the six VIs and the contract for showing names in the
-   existing diagram commands. A pair without a label stays a number: no name from memory, from pylabview or from the web.
-5. `impl-names` (`blocked_by` 3 and 4), 6. `review-names`. Task 5 adds a new module for the table and leaves `rsrcread`, `heapread`, `heapwires` and `heapnames`
-   unchanged: task 1 pins these four files.
-7. `impl-vi-edits` (`blocked_by` 1 and 6): product commands for WM3 (I32 constant) and WM4 (Add to Subtract). The contract is `vi-edit-draft-0321.md` and the
-   `method.json` entries. `docs/research/poc/retry/edit_constant.py` and `docs/research/poc/logic/edit_primitive.py` show the byte rules; the product gets its own code with tests first.
-8. `review-vi-edits` (opus). If the graph gets too large for your budget, leave 7 and 8 for 0342 and say so.
+A. Writing trial.
+1. `impl-editing-guide` (implementation). First the two edits of `iter-0341/1633-vi-edits-carry.md`. Then the name `Add` for the pair
+   `1050/103` in `src/lvagent/primnames.py`. Its evidence is not a label: the owner recorded in `docs/research/poc/pair/fixtures/authoring.md:28-31`
+   that `add-normal.vi` and `add-separate.vi` hold one Add. So the provenance text must name both sources, and the counts in `cli.md`, the guide and the
+   tests change (9 more of 1,025 nodes in the corpus, `docs/research/0341-primitive-names.md` `## Coverage`). Then `docs/product/editing-guide.md`, at most
+   4 KB: how to find a target with the read commands, which command makes which edit, dry run, what the output proves, what is refused.
+   `cli.md` has 245 KB, so a cold session cannot read it whole; trial 1 of reading read 3.2 MB without a guide, trial 2 0.39 MB with one.
+2. `writing-trial` (researcher, `blocked_by` 1). A cold session gets requests in plain words and uses only the product and `docs/product/*-guide.md`.
+   Three requests: one project edit of the WP3-WP5 kind, one of WM3 or WM4, and one I32 constant in a VI of the prepared corpus that no benchmark task
+   uses (#1633 found nine such constants). Work on copies. The task text gives no uid, command name or expected hash, and names `method.json`, the keys,
+   drafts and checkers as forbidden reads. It records calls, bytes read, wrong steps and refusals, and keeps the edited files as artifacts.
+3. `review-writing-trial` (reviewer, opus, `blocked_by` 2). It derives the expected change of the third request from the bytes first, then runs
+   `project_structure_check.py` and `vi_edit_check.py` on the first two and compares all three. It also checks the change of task 1. It ranks the gaps.
 
-**Line anchors.** `src/lvagent/` and `docs/product/cli.md` cite `method.json` by line, and each accepted change moves the lines. In task 2 replace each
-such anchor by the task ID and the key name. Do not shift the numbers.
+B. Needed files.
+4. `measure-vits-hlpp` (researcher): the `VITS` and `HLPP` paths for `find-needed-files`, also inside embedded VIs (#1616: they close the 3 missed rows).
+5. `impl-slice41` (`blocked_by` 1 and 4) builds it together with `docs/research/0340-reading-slice41-measurements.md`. 6. `review-slice41` (opus).
 
-**After that, in this order.**
-1. A writing trial: a cold session gets one WP and one WM request in plain words, uses only product commands, and the two checkers judge the
-   files. Record calls and bytes read, as in the reading trials.
-2. `VITS` and `HLPP` paths in `find-needed-files` (#1616: they close the 3 missed rows), measured, then implemented together with slice 41 (`VINS`,
-   `docs/research/0340-reading-slice41-measurements.md`): both change the same command.
-3. Reading trials wait for the second corpus: the two `.ctl` files that are left give little evidence. After that, a gap needs a trial row that it blocks.
-   Order `HIST`, `LIbd` flags, `CPC2`, `BDPW`, the owner name in a link record and the other fields of the journal's thread 2 only for such a row.
-   Array `0x40` and Variant `0x53` constants blocked no row: do not order them.
+C. Next writing tasks.
+7. `writing-direction` (researcher, one file `docs/research/0342-writing-direction.md`, at most 12 KB). Which edits should an agent be able to make next? Compare
+   candidates by use in the corpus (count), by what the readers already decode, by the byte rules still unknown and by the evidence that needs
+   the owner's LabVIEW. Candidates at least: other constant types (string, boolean, DBL), label and comment text, other function replacements with the same
+   terminals, a new node on a wire (`WM1-diagram-not` is in the method), `.lvlib` and `.lvclass` membership. Result: the next two or three edit
+   families as one package, each with the first unknown to settle. Report, do not fix; the acceptance text comes later.
 
-**An owner merge holds the iteration open.** In 0340 all sessions ended on 2026-12-24 at 13:53 and the iteration closed on 2026-12-27, when the owner
-accepted #1618: 70 hours without work. So a graph with such a task also contains the other ready work, and work that needs the
-acceptance is `blocked_by` that task in the same graph: it starts when the owner accepts.
+**After 0342.** Correct what the trial shows. Then draft the package of thread C as in 0339-0341: one draft, one opus review, one apply.
+
+**An owner merge holds the iteration open.** The graph was idle for 70 hours in 0340 (#1618) and for 27 hours in 0341 (#1634). So:
+- One acceptance covers a package: at least two edit families, drafted and reviewed before. Do not order an apply task for one family.
+- The graph with the apply task also holds all other ready work, and work that needs the acceptance is `blocked_by` the apply task.
+
+**Second corpus.** Every rule and trial comes from one project. The owner approved two more projects in #1529, but no session can read which ones. The
+Policymaker asked again in 0342. Order nothing from it until your loop state or this section says that it is there.
+
+**Reading gaps** need a trial row that they block. `HIST`, `LIbd` flags, `CPC2`, `BDPW`, the owner name in a link record, Array `0x40` and Variant
+`0x53` constants, and the other fields of the journal's thread 2 have none: do not order them.
 
 **Limits of the owner's answers.** They show that two VIs load and calculate correctly in the owner's LabVIEW. They are not a quality
-threshold, a native run of a benchmark task or an acceptance of product code.
-
-**Licence text for task 1**, one line, exactly:
-`permission of the owner and author (Kucze3205): these files may be used, changed and published as evaluation inputs and outputs of the ConnectWithLabview project; no other licence is granted`
-Put it in the task's `## Context`. No session changes it. The task runs the script first on a clone in a temporary directory outside the
-repository (a clone under `.session/` fails with `session read denied`), then on the tree.
+threshold, a native run of a benchmark task or an acceptance of product code. A trial result offline does not show that LabVIEW opens a file.
 
 ## Product slices on the accepted methods
 
-The owner accepted the writing method (#998; WP2 added by #1086, WP3-WP5 by #1618) and the reading method design (#1086,
+The owner accepted the writing method (#998; WP2 added by #1086, WP3-WP5 by #1618, WM3-WM4 by #1634) and the reading method design (#1086,
 `benchmark/protocol.md` `## Reading method: owner acceptance`). The acceptance accepts no reader, tool or run result:
 each product slice needs its own written contract, offline tests and an independent review. `benchmark_ready` stays false;
 product quality stays unmeasured. Closed slices are listed in the journal; do not reopen them.
