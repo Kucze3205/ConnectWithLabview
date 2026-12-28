@@ -122,6 +122,17 @@ class Corpus(unittest.TestCase):
                 else:
                     self.assertEqual(broken["total_rows"], 1)
 
+    def test_what_embedded_vis_and_tags_change(self):
+        # docs/research/0342-vits-hlpp-measurements.md `## Design facts`: no new broken row
+        broken = self.run_move(("Tooling/deployment/Modify_VIPB_Display_Information.vi",
+                                "Tooling/x/Modify_VIPB_Display_Information.vi"))
+        self.assertEqual(
+            (broken["unresolved"]["absolute path of the saving computer"],
+             broken["unresolved"]["no leading parent step"], broken["not_decoded"]["total"],
+             broken["complete"]), (64, 3, 15, False))
+        self.assertNotIn("embedded-vi", [k for r in broken["not_decoded"]["rows"]
+                                         for k in r["kinds"]])
+
 
 if __name__ == "__main__":
     unittest.main()

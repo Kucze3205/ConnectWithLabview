@@ -1,14 +1,17 @@
 """`find-needed-files`: the files that a project, library, class or VI needs, directly and through
 other files, from the paths they store.
 
-Contract: docs/research/0337-reading-slice37-measurements.md. The decoders are those of the other
-readers; this module walks and resolves. Files are opened for reading only.
+Contracts: docs/research/0337-reading-slice37-measurements.md; embedded VIs
+0340-reading-slice41-measurements.md; VITS and HLPP paths 0342-vits-hlpp-measurements.md (it
+applies where it differs from 0340). The decoders are those of the other readers; this module walks
+and resolves. Files are opened for reading only.
 """
 import functools
 import hashlib
 import os
 import re
 import stat
+import struct
 
 from lvagent import classdata, linkinfo, refindex, rsrcread, typedefusers, xmlread
 
@@ -24,14 +27,21 @@ MAX_ROWS = 10000
 DEFAULT_LIMIT, MAX_LIMIT = typedefusers.DEFAULT_LIMIT, typedefusers.MAX_LIMIT
 MAX_SHOWN = typedefusers.MAX_UNDECIDED
 _DRIVE = re.compile(r"[A-Za-z]:\Z")
+# VINS section 0: u32 1, then the instance name in a 256-byte Pascal string
+_VINS_HEAD, _VINS_ONE = 260, b"\x00\x00\x00\x01"
+_PATH_CODE, _TYPEDEF_CODE = 0x32, 0xF1
+MAX_TAG_NAME = 200
 LIMITS = (
     "No LabVIEW was run. Only stored references are followed: item URLs, the parent class and "
     "containing library of .lvproj, .lvlib and .lvclass files and the link records of .vi, .vim, "
-    ".vit, .ctl and .ctt files. The LabVIEW installation behind `LabVIEW` rows is not checked. Not "
-    "read: the contents of VINS blocks (embedded VIs), paths in class private data, VITS tags, "
-    "links with a name and no path, output paths of build specifications, friends. Each file is "
-    "read once with no snapshot across files: a later change shows as a hash mismatch in the next "
-    "command. For what names a file, use find-declared-references.")
+    ".vit, .ctl and .ctt files. Of these five kinds, and of a VI embedded in one (block VINS), the "
+    "paths that are the whole value of a VITS tag and the help path (HLPP) are listed too, never "
+    "followed; that LabVIEW needs such a file is not verified. The LabVIEW installation behind "
+    "`LabVIEW` rows is not checked. Not read: a VINS block inside an embedded VI, paths in class "
+    "private data, paths inside other VITS values (such as icon editor data), links with a name "
+    "and no path, output paths of build specifications, friends. Each file is read once with no "
+    "snapshot across files: a later change shows as a hash mismatch in the next command. For what "
+    "names a file, use find-declared-references.")
 
 _Refused = typedefusers._Refused
 
@@ -98,19 +108,178 @@ def _entries(raw, blocks, facts):
         yield from entries
 
 
-def _binary(data, facts):
-    _, blocks = rsrcread.parse(data)
-    if any(block["type"] == "VINS" for block in blocks):
-        facts.kinds.add("embedded-vi")
+def _payload(data, block):
+    return data[block["offset"]:block["offset"] + block["length"]]
+
+
+def _links(data, blocks, facts, where=None, instance=None):
+    """The link records; `where` describes the embedded VI that `data` is, None for a file."""
     for at, (_start, _length, ident, _n, paths) in enumerate(_entries(data, blocks, facts)):
+        if where and ident == "IVOV" and [(p, parts) for _, p, parts in paths] == [(1, [""])]:
+            continue  # the link of an instance to its host
         used = [(ptype, parts) for _, ptype, parts in paths if ptype == 2 or any(parts)]
         if not used:
             if ident in CONDITIONAL_IDENTS:
                 facts.no_path += 1
             else:
                 facts.kinds.add("link-without-path")
-        how = functools.partial(dict, command="read-link-entries", offset=at)
-        facts.refs.extend(_link(ptype, parts, how) for ptype, parts in used)
+        if where:
+            how = functools.partial(dict, embedded_vi=where, entry=at)
+        else:
+            how = functools.partial(dict, command="read-link-entries", offset=at)
+        for ptype, parts in used:
+            if ptype == 1 and parts == [instance]:  # the embedded VI that was read
+                continue
+            if where and ptype == 1 and not _is_token(parts[0]):
+                facts.refs.append(("undecided", "relative path in an embedded VI",
+                                   "/".join(parts), how))
+            else:
+                facts.refs.append(_link(ptype, parts, how))
+
+
+def _has_path(value):
+    """Whether the type list of the flattened variant `value` names a path or a typedef; None when
+    the list cannot be walked."""
+    if len(value) < 8:
+        return None
+    pos, found = 8, False
+    for _ in range(struct.unpack_from(">I", value, 4)[0]):
+        if pos + 4 > len(value):
+            return None
+        length = struct.unpack_from(">H", value, pos)[0]
+        if length < 4 or pos + length > len(value):
+            return None
+        found = found or value[pos + 3] in (_PATH_CODE, _TYPEDEF_CODE)
+        pos += length
+    return found
+
+
+def _whole_path(span):
+    """`(type, components)` when `span` is exactly one flattened path, else None."""
+    got = linkinfo._path_at(span, 0) if span[:4] == b"PTH0" else None
+    return got[:2] if got and got[2] == len(span) else None
+
+
+def _tag_path(value):
+    """`((type, components), offset of PTH0)` of a path tag, None for any other form."""
+    if struct.unpack_from(">I", value, 4)[0] != 1 or value[11] != _PATH_CODE:
+        return None
+    at = 8 + struct.unpack_from(">H", value, 8)[0] + 4  # after value count 1 and type index 0
+    if value[at - 4:at] != b"\x00\x01\x00\x00" or value[-4:] != bytes(4) or len(value) < at + 4:
+        return None
+    path = _whole_path(value[at:-4])
+    return None if path is None else (path, at)
+
+
+def _tags(payload):
+    """`[(name, offset, value)]` of a VITS payload, None when it does not fit the framing."""
+    def block():
+        nonlocal pos
+        if pos + 4 > len(payload):
+            return None
+        start, pos = pos + 4, pos + 4 + struct.unpack_from(">I", payload, pos)[0]
+        return None if pos > len(payload) else (start, payload[start:pos])
+
+    if len(payload) < 4:
+        return None
+    pos, found = 4, []
+    for _ in range(struct.unpack_from(">I", payload)[0]):
+        name, value = block(), None
+        if name is not None:
+            value = block()
+        if value is None:
+            return None
+        found.append((name[1], *value))
+    return found if pos == len(payload) else None
+
+
+def _stored_path(path, how, facts):
+    """List the path of a tag or of the help block; it is never resolved."""
+    ptype, parts = path
+    if not any(parts):
+        return
+    stored = "/".join(parts)
+    if _is_token(parts[0]):
+        facts.refs.append(("LabVIEW", stored, stored, how))
+    else:
+        reason = ("relative path in a tag or help path" if ptype == 1
+                  else "absolute path of the saving computer")
+        facts.refs.append(("undecided", reason, stored, how))
+
+
+def _tag_and_help_paths(data, blocks, facts, where=None):
+    inside = {"embedded_vi": where} if where else {}
+    for block in blocks:
+        if block["type"] != "VITS":
+            continue
+        found = _tags(_payload(data, block))
+        if found is None:
+            facts.kinds.add("vits-unread")
+            continue
+        for name, start, value in found:
+            has_path = _has_path(value)
+            if has_path is False:
+                continue
+            tag = _tag_path(value) if has_path else None
+            if tag is None:
+                facts.kinds.add("vits-unread")
+                continue
+            path, at = tag
+            how = functools.partial(
+                dict, **inside, block="VITS",
+                tag=name.decode("utf-8", "replace")[:MAX_TAG_NAME],
+                byte_offset=block["offset"] + start + at)
+            _stored_path(path, how, facts)
+    for block in blocks:
+        if block["type"] != "HLPP":
+            continue
+        path = _whole_path(_payload(data, block))
+        if path is None:
+            facts.kinds.add("help-path-unread")
+            continue
+        how = functools.partial(dict, **inside, block="HLPP", byte_offset=block["offset"])
+        _stored_path(path, how, facts)
+
+
+def _embedded(data, blocks):
+    """`(instance name, facts)` of the VI in the VINS blocks, None when they are not read."""
+    vins = sorted((b for b in blocks if b["type"] == "VINS"), key=lambda b: b["id"])
+    if [b["id"] for b in vins] != [0, 1]:
+        return None
+    head, inner = (_payload(data, b) for b in vins)
+    size = head[4] if len(head) == _VINS_HEAD else 0
+    if not size or head[:4] != _VINS_ONE or any(head[5 + size:]):
+        return None
+    name = head[5:5 + size].decode("utf-8", "replace")
+    where = {"name": name, "offset": vins[1]["offset"], "length": len(inner),
+             "sha256": hashlib.sha256(inner).hexdigest()}
+    facts = _Facts()  # apart, so that a failure leaves the host's references as they are
+    try:
+        _, inner_blocks = rsrcread.parse(inner)
+        _links(inner, inner_blocks, facts, where=where)
+        _tag_and_help_paths(inner, inner_blocks, facts, where=where)
+    except Exception:
+        return None
+    if any(b["type"] == "VINS" for b in inner_blocks):  # depth 1
+        facts.kinds.add("embedded-vi")
+    return name, facts
+
+
+def _binary(data, facts):
+    _, blocks = rsrcread.parse(data)
+    instance, inside = None, None
+    if any(block["type"] == "VINS" for block in blocks):
+        got = _embedded(data, blocks)
+        if got is None:
+            facts.kinds.add("embedded-vi")
+        else:
+            instance, inside = got
+    _links(data, blocks, facts, instance=instance)
+    _tag_and_help_paths(data, blocks, facts)
+    if inside:
+        facts.refs += inside.refs
+        facts.kinds |= inside.kinds
+        facts.no_path += inside.no_path
 
 
 def _private_data(root, facts):

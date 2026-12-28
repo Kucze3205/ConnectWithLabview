@@ -63,34 +63,49 @@ class Corpus(unittest.TestCase):
         return digest(f"{r['state']}\t{r['path']}" for r in
                       sorted(rows, key=lambda r: (r["state"], os.fsencode(r["path"]))))
 
+    def take_the_tag_row(self, rows, holder, at):
+        """The one row that M `## Coverage` adds here; the other rows stay as slice 37 pinned."""
+        path = ("C/justACS/Actor Framework/Core/ActorFramework/tracing/AF Trace Format/"
+                "Generate Trace.vi")
+        new = next(r for r in rows if r["path"] == path)
+        self.assertEqual(
+            (new["state"], new["needed_by"]["path"], new["needed_by"]["tag"],
+             new["needed_by"]["byte_offset"]),
+            ("undecided", holder, "_OriginalInstancePath", at))
+        return [r for r in rows if r is not new]
+
     def kinds(self, needed):
         return collections.Counter(k for row in needed["not_decoded"]["rows"] for k in row["kinds"])
 
     def test_the_project_of_the_trial(self):
+        # M `## Test values` 3 (docs/research/0342-vits-hlpp-measurements.md)
         needed, rows = self.run_all(
             "Tooling/CI CD.lvproj",
             "8fdfee3088bd1b4b6566f9cef667fe6f1d724b4835ef070eebd3404a386c233a")
-        self.check(needed, rows, [0, 1, 13, 52], [0, 0, 13, 0])
+        self.check(needed, rows, [0, 0, 13, 56], [0, 0, 13, 0])
         self.assertEqual((needed["total_rows"], needed["files_read"], needed["complete"]),
-                         (66, 14, False))
-        self.assertEqual(needed["not_decoded"]["rows"], [
-            {"path": "Tooling/deployment/Modify_VIPB_Display_Information.vi",
-             "kinds": ["embedded-vi"]}])
+                         (69, 14, True))
+        self.assertEqual(needed["not_decoded"]["rows"], [])
         self.assertEqual(needed["not_followed"],
                          {"friends": 0, "build_specifications": 1, "links_without_path": 22})
         self.assertEqual(self.tree_hash(rows),
                          "bbaa00fb21f7952edb5e46ee49feb974dcf859ce4c93ce2caf22a141f9858f9f")
         self.assertEqual(self.all_hash(rows),
-                         "ea4affaec88b54cffad72eb323c8907c57870a648240f4720ab2486b94c1014d")
-        self.assertEqual((rows[0]["path"].rsplit("/", 1)[-1], rows[0]["distance"]),
-                         ("4199a0e4-84aa-42fd-b3f5-f9ce2ee7846d.vi", 2))
+                         "a7c28d9b18e5869f10bcad3ec2059ff18a08fdd4792b5be077afa7efc2ee1b2b")
+        help_row = next(r for r in rows if r["path"].endswith("From JSON Text_VIM.html"))
+        need = help_row["needed_by"]
+        self.assertEqual(
+            (help_row["distance"], need["path"], need["block"], need["byte_offset"],
+             need["embedded_vi"]["offset"]),
+            (2, "Tooling/deployment/Modify_VIPB_Display_Information.vi", "HLPP", 1976, 300))
 
     def test_the_library_of_the_trial(self):
         needed, rows = self.run_all(
             "Core/AFDebug/AF Debug.lvlib",
             "012d7216facfa8f4a8f25644961c70e25c23fc608fb9a1015a26a8c4e4b6486f")
-        self.check(needed, rows, [0, 4, 130, 8], [0, 0, 6, 0])
-        self.assertEqual((needed["total_rows"], needed["files_read"]), (142, 131))
+        self.check(needed, rows, [0, 5, 130, 8])
+        self.assertEqual((needed["total_rows"], needed["files_read"]), (143, 131))
+        rows = self.take_the_tag_row(rows, "Core/AFDebug/DETT Format/Generate Trace.vi", 5181)
         self.assertEqual(self.kinds(needed), {"private-data-paths": 11})
         # C says 6 friends: that is the number of `Friends List` containers. Its rule counts the
         # `Friended …` items, counted here by a separate parse.
@@ -110,7 +125,9 @@ class Corpus(unittest.TestCase):
         needed, rows = self.run_all(
             "Core/ActorFramework/Actor/Actor.lvclass",
             "65e9c455596c6d028bf0f9320fd2416b4e0fadad27af17f3520e584e4ab5ec0e")
-        self.check(needed, rows, [0, 3, 113, 6])
+        self.check(needed, rows, [0, 4, 113, 6])
+        self.take_the_tag_row(
+            rows, "Core/ActorFramework/Inspection API/AF Trace Format/Generate Trace.vi", 10194)
         self.assertEqual(needed["not_decoded"]["total"], 9)
         self.assertEqual(self.tree_hash(rows),
                          "c9a74399981ba455b76aa06db58046026204d2c40d1cab778e73e51d38091c2e")

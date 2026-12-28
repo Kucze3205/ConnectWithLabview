@@ -9,7 +9,7 @@ PYTHONPATH=src python3 -B -m lvagent find-needed-files ROOT SUBJECT > needed.jso
 ```
 
 - SUBJECT: path under ROOT to a `.lvproj`, `.lvlib`, `.lvclass`, VI or typedef. `--limit` up to 200.
-- `needed_files.rows[]`: `state` `missing`, `undecided` (see `reason`), `in tree` or `LabVIEW` (the installation, not checked); `distance` 1 is direct; `needed_by`: first namer; `needed_by_total`: count (if 1 at `distance` 1, only SUBJECT).
+- `needed_files.rows[]`: `state` `missing`, `undecided` (see `reason`), `in tree` or `LabVIEW` (the installation, not checked); `distance` 1 is direct; `needed_by`: first namer (`block`: a tag or help path, maybe not needed to load); `needed_by_total`: count (if 1 at `distance` 1, only SUBJECT).
 - Before "all" or "none missing", read `complete`, `not_decoded`, `not_read`, `undecided`.
 
 ## 2. Paths a file stores, and where they lead
@@ -26,7 +26,7 @@ A path starts at the storing FILE, not its folder: the first `..` (link: first `
 
 - First part `<vilib>`, `<resource>`...: the LabVIEW installation.
 - `X.lvclass/X.ctl`, or a `Class Private Data` item without `..`: in the class file, not missing.
-- Link with no leading `""`: inside the VI itself (an embedded instance VI, block `VINS`), not a missing file. What that instance names is not read.
+- Link with no leading `""`: inside the VI itself (block `VINS`), not a missing file. `find-needed-files` reads what that embedded VI names.
 - First part a drive letter (`C`): the disk of whoever saved it. Undecided; look for the same tail in the tree.
 
 ## 3. What a move breaks
@@ -44,6 +44,6 @@ PYTHONPATH=src python3 -B -m lvagent find-paths-broken-by-move ROOT OLD NEW
 ## 4. Not read
 
 - Paths in a class's private data (if any: `not_decoded`, `private-data-paths`); a move can break them.
-- Path constants (`const` in `read-diagram-graph`): run-time files or folders, no link.
-- Build specification paths, friends: not compared, only counted (`not_followed`); a move can break them.
-- Packages, menus, scripts, `.lvlibp`, `.llb`. How LabVIEW searches for a moved file.
+- Path constants (`const` in `read-diagram-graph`): run-time files, no link.
+- Build specification paths, friends: only counted (`not_followed`); a move can break them.
+- Packages, menus, scripts, `.lvlibp`, `.llb`. LabVIEW's search for a moved file.

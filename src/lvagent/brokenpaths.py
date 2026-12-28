@@ -21,9 +21,11 @@ LIMITS = (
     "No file was moved and no LabVIEW was run. A row is a stored relative path that leads to a "
     "file now and would not lead to it after the move; what LabVIEW then does, including how it "
     "searches, is not checked. Only item URLs, the containing library path and link records are "
-    "resolved. Not searched: paths in class private data, embedded VIs, VITS tags, names without "
-    "a path, absolute paths, build specifications, friends, path constants and files of other "
-    "kinds.")
+    "resolved. Paths of VITS tags and help paths, and relative paths of embedded VIs, are never "
+    "resolved (those without a `<...>` token count in `unresolved`). Not searched: paths in class "
+    "private data, a VINS block inside an embedded VI, paths inside other VITS values, names "
+    "without a path, absolute paths, build specifications, friends, path constants and files of "
+    "other kinds.")
 
 _Refused = typedefusers._Refused
 
