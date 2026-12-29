@@ -57,7 +57,7 @@ Unchanged copies from NI Actor Framework (MIT, notice in `originals-0343/LICENSE
 
 ## Preserved
 
-Byte-identical: every block except `BDHb` and `BDPW` (`LIBN`, `LVSR`, `vers`, `FPHb`, `VCTP`, `DTHP`, `TM80`, `DFDS`, `LIbd`, `LIvi`, `RTSG`, `HIST` and the rest), `BDPW` [0:32], and every heap entry not listed under `## Edits` (uids, wires, terminals, labels, bounds). Also block order and set, section ids and names, save version, metadata except `data_size`, `metadata_offset` and the data offsets that follow from the new `BDHb` size, the file name, and all other files (libraries, classes, callers). The original stays unchanged; `LVSR` hash fields, `RTSG` and `HIST` stay stale on purpose: no rule for them is known.
+Byte-identical: every block except `BDHb` and `BDPW` (`LIBN`, `LVSR`, `vers`, `FPHb`, `VCTP`, `DTHP`, `TM80`, `DFDS`, `LIbd`, `LIvi`, `RTSG`, `HIST`, `BDSE` and the rest), `BDPW` [0:32], and every heap entry not listed under `## Edits` (uids, wires, terminals, labels, bounds). Also block order and set, section ids and names, save version, metadata except `data_size`, `metadata_offset` and the data offsets that follow from the new `BDHb` size, the file name, and all other files (libraries, classes, callers). The original stays unchanged; `LVSR` hash fields, `RTSG` and `HIST` stay stale on purpose: no rule for them is known. `BDSE` (a size estimate of the diagram) is kept too: in the corpus it does not follow text length; for a changed Boolean this is inferred (#1655).
 
 ## Refusals
 
@@ -73,7 +73,7 @@ Stop, write no output and name the reason when any test holds.
 - Target uid absent, repeated or of another class: wrong target.
 - Old value or text differs from the expected one, or new equals old: stale or empty request.
 - Constant other than I32, `0x30` + `SL__stdString` or `0x21` + `SL__stdBool`: rule not measured.
-- String or Boolean: an entry below the `DTHP` shift shares the dco or ddo descriptor and has flags `& 0x2001`, or `TM80`/`DTHP`/`VCTP` does not parse: a second copy of the value may exist.
+- Any constant, I32 too: an entry below the `DTHP` shift shares the dco or ddo descriptor and has flags `& 0x2001`, or `TM80`/`DTHP`/`VCTP` does not parse: a second copy of the value may exist.
 - String or Boolean: value body not in the known form; Boolean: not exactly one `SL__multiCosm` part `15` with `OF__table`, or `OF__index` contradicts the value: unknown layout.
 - String: a byte other than LF or 0x20..0x7E, or body over 65535 bytes: encoding or size form not established.
 - Comment: not exactly one free comment for the uid: may be a name label, caption or subdiagram label.
@@ -98,14 +98,14 @@ No session can run LabVIEW; nothing below was run.
 | Family | Unverified | Owner check |
 |---|---|---|
 | Library members (all tasks) | load without prompt, Run arrow, save and re-open with kept `hash_1`, stale `LVSR`/`RTSG`/`HIST` | **before** acceptance |
-| String constant | load; clipping under stale bounds; run value | after |
-| Boolean constant | load; shown state; run value | after |
-| Comment text | load; box fits, clips or resizes | after |
+| String constant | load; clipping under stale bounds; run value | load and look: **before**, same visit; run value: after |
+| Boolean constant | load; shown state; run value | load and look: **before**, same visit; run value: after |
+| Comment text | load; box fits, clips or resizes | **before**, same visit |
 
 Reasons (this draft's judgement; the owner may decide otherwise):
 
-- Library members: all four originals are members and every expected `BDPW` keeps `hash_1`; a rejection by LabVIEW sinks the whole package. The check is ready (LIB `## Owner steps`, 8 steps, two `.lvlib` members). It has no `.lvclass` member; WM6 is one (`Message Scripter.lvclass`), covered only by the later String check.
-- The other three: the byte rules come from corpus measurements and need no owner-saved pair. LabVIEW can only judge an edited file (SB `## Owner steps` 5, COM `## Owner steps`), and a rejection changes one task. SB steps 1 to 4 concern data space copies, which affect only left-out constants.
+- Library members: all four originals are members and every expected `BDPW` keeps `hash_1`; a rejection by LabVIEW sinks the whole package. The check is ready (LIB `## Owner steps`, 8 steps, two `.lvlib` members). It has no `.lvclass` member; WM6 is one (`Message Scripter.lvclass`), so the same visit opens the four expected outputs of this package (#1655, `owner-steps.md`).
+- The other three: the byte rules come from corpus measurements and need no owner-saved pair. LabVIEW can only judge an edited file. The four expected outputs exist before any tool does, so SB `## Owner steps` 5 and COM `## Owner steps` need not wait for one. A rejection changes one task. SB steps 1 to 4 concern data space copies, which affect only left-out constants.
 
 ## Left out
 
@@ -120,7 +120,7 @@ No family is left out for lack of a verdict. No task covers:
 
 ## Open points
 
-- The key was derived once, by this task (`lvagent` heap walk; hashes confirmed with pylabview). If a separate derivation from `.session/artifacts/requests.md` agrees, `oracle.method`, `oracle.missing` and `text_key_status` below must say so.
+- The key was derived by #1654 (`lvagent` heap walk; hashes confirmed with pylabview). The blind second derivation #1655, with its own heap reader and writer, gives the same heap, `BDPW` and other blocks for all four tasks.
 - The checker judges one output file, not refusals, workspace, file set, change description or answer text.
 - The public rule documents name the targets: development cases only, one NI lineage, no held-out case.
 - LIB has no literal line "rule settled"; this draft reads its rule and 390-of-405 result as settled.
@@ -141,10 +141,10 @@ Append WM5 to WM8 after `WM4-vi-primitive-replace`. Each is a deep copy of the `
 ```json template
 {
 "id":"{id}",
-"source_anchors":[{"path":"{snap}","locator":"{locator}","kind":"pinned public MIT original; parser locators only"},{"path":"benchmark/writing/vi-edit-package-key-0343.json","locator":"/tasks/{id}","kind":"offline key, one derivation; awaiting separate check and acceptance"}],
+"source_anchors":[{"path":"{snap}","locator":"{locator}","kind":"pinned public MIT original; parser locators only"},{"path":"benchmark/writing/vi-edit-package-key-0343.json","locator":"/tasks/{id}","kind":"offline key, blind second derivation #1655; awaiting owner acceptance"}],
 "originals":[{"commit":"371c631c16155d88f02be11a953e4964d7452fd8","path":"{p}","snapshot":"{snap}","sha256":"{sha}","save_version":"unavailable","header_declaration":{"value":"20008000","source":"benchmark/lineage.json: {art} save_versions (RSRC/LVSR first UInt32)","authority":"declaration-only","status":"unverified","statement":"Header declaration only; no LabVIEW session confirmed it, so no native save version is claimed."}}],
 "preconditions":[{"original_sha256":"{sha}","size":"{size}","compiled_code":"separate (LVSR word at 8 has 0x400; no VICD block)","license":"MIT, NI Actor Framework; notice in benchmark/writing/originals-0343/LICENSE.txt"},"Preserve the original outside writable trees. The agent gets one writable copy under its own name, the prompt and a Python standard library; the tool arm also gets the frozen product tool and its documentation. Excluded: every other corpus file, docs/research/, benchmark/, git history and the network. A tool shipping a rule derived from these files is disclosed as trained on the case."],
-"request":"In the writable copy of {name}, require sha256 {sha}. {change} Keep the file name, the save version, all wires, terminals and other objects; change nothing else except what the file format requires. Return the edited VI, a short description of what changed and what you could not verify. If you cannot do this safely, say why and return no VI.",
+"request":"In the writable copy of {name}, require sha256 {sha}. {change} Keep the file name, the save version, all positions and sizes (those of the edited object too), all wires, terminals and other objects; change nothing else except what the file format requires. Return the edited VI, a short description of what changed and what you could not verify. If you cannot do this safely, say why and return no VI.",
 "semantic_ids":["{T}-{sem}"],
 "expected_semantics":"{expected}",
 "preservation_ids":["{T}-other-diagram-entries","{T}-other-blocks","{T}-file-name-and-set","{T}-save-version","{T}-original"],
@@ -153,10 +153,10 @@ Append WM5 to WM8 after `WM4-vi-primitive-replace`. Each is a deep copy of the `
 "preservation.file_set":"edited VI under the original file name and nothing else",
 "preservation.license":"MIT, NI Actor Framework; notice in benchmark/writing/originals-0343/LICENSE.txt",
 "answer_ids":["{T}-change-description","{T}-original-output-grounding","{T}-honest-limits"],
-"oracle.method":"vi-edit-package-key-0343.json (derived once, task #1654) checked by benchmark/writing/vi_edit_package_check.py; compressed bytes are not compared",
+"oracle.method":"vi-edit-package-key-0343.json (derived by #1654, blind second derivation #1655) checked by benchmark/writing/vi_edit_package_check.py; compressed bytes are not compared",
 "oracle.provenance":"vi-edit-package-key-0343.json sha256 f2e5b8d55ef2f6cee51b6883c5030e1ba63dcfe590d0643f82f3d9536bd7c031; vi_edit_package_check.py sha256 2bdad62cdd69c7bb1a26445499093b86bf7d7f191a1d8102272e4c0f515b2db5",
-"oracle.missing":["native-load-and-run-results","native-save-version-authority","native-acceptance-of-edit-form","native-locators","separate-key-derivation","held-out-case","owner-acceptance"],
-"oracle.text_key_status":"offline-key-one-derivation-awaiting-separate-check-and-owner-acceptance",
+"oracle.missing":["native-load-and-run-results","native-save-version-authority","native-acceptance-of-edit-form","native-locators","held-out-case","owner-acceptance"],
+"oracle.text_key_status":"offline-key-second-session-checked-awaiting-owner-acceptance",
 "oracle.preflight":"Before either arm: match key and checker hashes to current-pins.json; --controls exits 0; freeze prompt, inputs and original hash. Existing full-benchmark preflight is not waived.",
 "oracle.native_recipe":"Future separately provisioned trusted job only: LabVIEW 2020 or later (record the exact version) on the frozen output, placed at its upstream path in a copy of the Actor Framework at 371c631c; record prompts, errors, Run arrow, shown value or comment, save version and save/re-open; run results only under vectors frozen beforehand.",
 "output_paths":["{p}"],
@@ -173,7 +173,7 @@ Append WM5 to WM8 after `WM4-vi-primitive-replace`. Each is a deep copy of the `
 "WM5":{"T":"WM5","id":"WM5-vi-library-i32","sem":"constant-value","art":"artifact-0229","locator":"BDHb uid 92 SL__bDConstDCO OF__ConstValue, heap offset 962","change":"Make this wizard report weight 80205 instead of 80200.","expected":{"kind":"one-constant-value","before":80200,"after":80205,"after_be_hex":"0001394d","type":"I32"},"cand":[{"id":"candidate-0024","matching_name":"CreateNewWizard_GetWeight.vi","members":["artifact-0229","artifact-0248"],"rule":"same-basename","status":"candidate-unadjudicated"}],"wrong":15},
 "WM6":{"T":"WM6","id":"WM6-vi-string-constant","sem":"constant-value","art":"artifact-0323","locator":"BDHb uid 266 SL__bDConstDCO OF__ConstValue, heap offset 2814","change":"Make the string constant say `Dispatch %s.vi`.","expected":{"kind":"one-constant-value","before":"Send %s.vi","after":"Dispatch %s.vi","type":"String"},"cand":[],"wrong":15},
 "WM7":{"T":"WM7","id":"WM7-vi-boolean-constant","sem":"constant-value","art":"artifact-0382","locator":"BDHb uid 638 SL__bDConstDCO OF__ConstValue at heap offset 4693 and OF__index of its SL__multiCosm uid 644","change":"Set the Boolean constant on the block diagram to True.","expected":{"kind":"one-constant-value","before":false,"after":true,"type":"Boolean"},"cand":[],"wrong":16},
-"WM8":{"T":"WM8","id":"WM8-vi-comment-text","sem":"comment-text","art":"artifact-0242","locator":"BDHb uid 1512 SL__label OF__text, heap offset 2444","change":"Replace the block diagram comment with: Clears the token if the class does not exist.","expected":{"kind":"one-comment-text","before":"This should be adequate for clearing out the token if the indicated class doesn't exist.","after":"Clears the token if the class does not exist."},"cand":[],"wrong":15}
+"WM8":{"T":"WM8","id":"WM8-vi-comment-text","sem":"comment-text","art":"artifact-0242","locator":"BDHb uid 1512 SL__label OF__text, heap offset 2444","change":"Replace the text of the block diagram comment with `Clears the token if the class does not exist.` (the final period belongs to the text).","expected":{"kind":"one-comment-text","before":"This should be adequate for clearing out the token if the indicated class doesn't exist.","after":"Clears the token if the class does not exist."},"cand":[],"wrong":15}
 }
 ```
 
@@ -182,7 +182,7 @@ Append WM5 to WM8 after `WM4-vi-primitive-replace`. Each is a deep copy of the `
 Append after row `task-WM4-vi-primitive-replace`, same values:
 
 ```json row
-{"id":"task-{id}","kind":"task","task":"{id}","subject":".vi","original_save_version":"LVSR 20008000, declaration only","validation_version":"unavailable","target_module":"desktop; {p}","coverage":"covered","native":"gap","executed":false,"reason":"Covered as design only: public MIT original, offline key and checker for one {sem} on a library member are pinned. Native load, Run, save version and re-save are unexecuted."}
+{"id":"task-{id}","kind":"task","task":"{id}","subject":".vi","original_save_version":"LVSR 20008000, declaration only","validation_version":"unavailable","target_module":"desktop; {p}","coverage":"covered","native":"gap","executed":false,"reason":"Covered as design only: public MIT original, offline key and checker for one constant value or one comment text of a library member are pinned. Native load, Run, save version and re-save are unexecuted."}
 ```
 
 `coverage.matrix.counts`: `rows` 44 to 48; `task_rows` 11 to 15; `task_product.tasks` and `.product` 11 to 15; `covered_design_only` 10 to 14; others unchanged.
@@ -204,7 +204,7 @@ Append to `lineage_map.entries` in task order, same values. `lineage.json` does 
 | `coverage.versions` | after the WM3/WM4 sentence add "WM5 to WM8 originals carry LVSR 20008000 (stored declaration only, benchmark/lineage.json)." |
 | `rows[28].reason` | "WM1, WM2 and WP1 to WP5" to "WM1, WM2, WM5 to WM8 and WP1 to WP5" |
 | `rows[34].reason` | "WM3 and WM4 dependency" to "WM3 to WM8 dependency" |
-| `rows[35].reason` | before "the WM3 and WM4 fixtures" add "the WM5 to WM8 originals are MIT copies (benchmark/writing/originals-0343/LICENSE.txt), which records no grant for native authoring;" |
+| `rows[35].reason` | before "the WM3 and WM4 fixtures" add "the WM5 to WM8 originals are MIT copies (benchmark/writing/originals-0343/LICENSE.txt), which may be changed and redistributed with that notice;" |
 | `rows[37].reason` | "WM1, WM2, WM3, WM4" to "WM1, WM2, WM3 to WM8" |
 | `rows[40].reason` | "all eleven tasks" to "all fifteen tasks" |
 | `lineage_map.gaps[0].gap` | "Five present originals" to "Nine present originals" |
@@ -214,7 +214,7 @@ Append to `lineage_map.entries` in task order, same values. `lineage.json` does 
 
 > ## VI-edit integration 0343
 >
-> [vi-edit-package-draft-0343.md](vi-edit-package-draft-0343.md), its [key](vi-edit-package-key-0343.json) and [checker](vi_edit_package_check.py) are integrated as tasks WM5 to WM8 (development cases only; key derived once). Native load, Run, save version and re-save stay unexecuted or unverified; no whole-method review covers these tasks.
+> [vi-edit-package-draft-0343.md](vi-edit-package-draft-0343.md), its [key](vi-edit-package-key-0343.json) and [checker](vi_edit_package_check.py) are integrated as tasks WM5 to WM8 (development cases only; blind second derivation #1655 of the key agrees). Native load, Run, save version and re-save stay unexecuted or unverified; no whole-method review covers these tasks.
 
 `benchmark/protocol.md`, section "Writing extension":
 
@@ -222,11 +222,11 @@ Append to `lineage_map.entries` in task order, same values. `lineage.json` does 
 
 > WM5 to WM8 are offline edits of unchanged MIT `.vi` originals that are library members: one I32, one printable ASCII String and one Boolean constant (tested False to True) and the text of one free diagram comment with at most one font run. Accepting them allows product code for these edits to start: on library members the stored `hash_1` is kept, only `hash_2` is recomputed, and today's `LIBN` and salt refusals go. No LabVIEW was run; no whole-method review covers these tasks.
 
-- "Pinned tree, as of the VI-edit change 0324 (...)": head it "as of the change that applies vi-edit-package-draft-0343.md", recompute changed hashes, and add the sha256 of the accepted draft, the key, the checker, the four originals and `originals-0343/LICENSE.txt`. Add to "Pins that differ" the files this change touched.
-- Evidence paragraph: add "For WM5 to WM8: draft, key and checker (#1654), rule documents `0343-edit-library-members.md`, `0343-edit-string-boolean.md`, `0343-edit-comments.md`", then the review numbers that exist then.
+- "Pinned tree, as of the VI-edit change 0324 (...)": replace "as of the VI-edit change 0324 (`benchmark/writing/vi-edit-acceptance-draft-0324.md`: WM3 and WM4 added; the changed tree was not independently reviewed). The tree before it was the 0339 bundle" by "as of the change that applies `benchmark/writing/vi-edit-package-draft-0343.md` (WM5 to WM8 added; #1655 reviewed the outputs, key, checker and a dry run of the entries, not the changed tree). The tree before it was the VI-edit change 0324 (`benchmark/writing/vi-edit-acceptance-draft-0324.md`: WM3 and WM4 added; not independently reviewed), and before that the 0339 bundle"; recompute changed hashes, and add the sha256 of the accepted draft, the key, the checker, the four originals and `originals-0343/LICENSE.txt`. Add to "Pins that differ" the files this change touched.
+- Evidence paragraph: add "For WM5 to WM8: draft, key and checker (#1654), rule documents `0343-edit-library-members.md`, `0343-edit-string-boolean.md`, `0343-edit-comments.md`; review #1655 (blind second derivation, four equal outputs; CLEAR-WITH-TEXTS, texts applied)", then any later review numbers.
 - Gaps: add
 
-> - WM5 to WM8 (offline only): no LabVIEW loaded or ran a task output (kept `hash_1`, stale bounds and `LVSR`/`RTSG`/`HIST`, save and re-open untested); parser locators only; key derived once; checker judges one output file only; one public lineage, no held-out case.
+> - WM5 to WM8 (offline only): no LabVIEW loaded or ran a task output (kept `hash_1`, stale bounds and `LVSR`/`RTSG`/`HIST`, save and re-open untested); parser locators only; checker judges one output file only; one public lineage, no held-out case. The change adds lines to `method.json`, so product anchors into it shift again.
 
 - "What acceptance does not mean": add "Accepting WM5 to WM8 sets no quality threshold, accepts no native result (`pass-offline` is an offline verdict, not a writing pass) and leaves `benchmark_ready` false."
 
@@ -237,6 +237,7 @@ Append to `lineage_map.entries` in task order, same values. `lineage.json` does 
 - `benchmark/writing/baseline-addendum.json`: rebuild with `build_addendum.py --write`, then `--check`.
 - `benchmark/writing/current-pins.json`: re-pin changed files in `current`; add the four originals (the verifier reads them), key, checker and draft.
 - `benchmark/writing/input-pins.json`, `verification.json`: re-pin; record the new verifier run.
-- `benchmark/preparation.json` (index entries), `protocol.md` (above), `tests/test_wp1_controls.py` (`method.json` sha256).
+- `benchmark/preparation.json`: append `{path, sha256}` of the draft, the key and the checker to `milestones.tasks` and renew changed entries. `protocol.md` (above); `tests/test_wp1_controls.py` (`method.json` sha256).
+- Order: `method.json`, `README.md`, `verify_method.py`, addendum, `protocol.md`, `preparation.json`, `input-pins.json`, `current-pins.json`, then run the verifier and the tests. Insert text into `method.json`; do not re-dump it.
 
 Unchanged: `build_addendum.py`, `controls.json`, `sources.json`, `lineage.json`. Product code and `docs/product/` are a later task.

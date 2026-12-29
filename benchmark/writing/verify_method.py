@@ -120,7 +120,8 @@ def check_method(method):
          "WM2-typedef-cluster", "WB1-source-rebuild", "WP1-project-build-text",
          "WP2-library-version-text", "WP3-project-item-add",
          "WP4-project-item-remove", "WP5-project-item-url", "WM3-vi-i32-constant",
-         "WM4-vi-primitive-replace"], "task-inventory")
+         "WM4-vi-primitive-replace",
+         "WM5-vi-library-i32", "WM6-vi-string-constant", "WM7-vi-boolean-constant", "WM8-vi-comment-text"], "task-inventory")
     all_ids = []
     for task in tasks:
         need(task["preconditions"] and task["request"] and task["expected_semantics"],
