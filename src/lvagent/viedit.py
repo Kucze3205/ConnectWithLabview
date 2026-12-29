@@ -9,7 +9,7 @@ import struct
 import zlib
 from typing import NamedTuple
 
-from lvagent import heapnames, heapread, heapvalues, rsrcread
+from lvagent import heapnames, heapread, heapvalues, rsrcread, typelist
 
 SET_CONSTANT, REPLACE_PRIMITIVE = "set-vi-constant", "replace-vi-primitive"
 COMMANDS = (SET_CONSTANT, REPLACE_PRIMITIVE)
@@ -164,6 +164,58 @@ def _children(entries, parent, name):
     return [e for e in entries if e.parent == parent.index and e.name == name]
 
 
+def data_space_copies(raw, blocks, entries, dco):
+    """TM80 data space indices that may hold a second copy of the value of the constant `dco`;
+    refuses when that cannot be told. Rule: docs/research/0343-edit-string-boolean.md."""
+    chosen = [b for b in blocks if b["type"] == "TM80"]
+    if not chosen:
+        return []
+
+    def impossible(why):
+        return Refusal("data-space-copy", f"a second copy of the value cannot be ruled out: {why}")
+
+    if len(chosen) > 1:
+        raise impossible(f"{len(chosen)} TM80 blocks")
+    try:
+        table = heapread.decompress(_payload(raw, chosen[0]), "TM80")[0]
+        vctp = heapread.select_block(raw, blocks, "VCTP")[1]
+        top = typelist.parse_vctp(heapread.decompress(vctp, "VCTP")[0]).top
+        count, shift, trailing = typelist.parse_dthp(
+            heapread.select_block(raw, blocks, "DTHP")[1])
+        if trailing or not count:
+            raise impossible("DTHP gives no index shift or has bytes left over")
+
+        mine = set()
+        for owner in [dco] + _children(entries, dco, "OF__ddo"):
+            for entry in _children(entries, owner, "OF__typeDesc"):
+                joined = typelist.resolve_typeid(int.from_bytes(entry.body or b"", "big"),
+                                                 count, shift, top)
+                if not joined["resolved"]:
+                    raise impossible("a type index of the constant is out of range")
+                mine.add(joined["flat_index"])
+        if not mine:
+            raise impossible("the constant has no type index")
+
+        number, at = typelist._u2p2(table, 0, "TM80 count")
+        first = 0
+        if number:
+            first, size = typelist._u2p2(table, at, "TM80 first index")
+            at += size
+        found = []
+        for index in range(first, first + number):
+            flags, size = typelist._u2p2(table, at, "TM80 flags")
+            at += size
+            if not 1 <= index <= len(top):
+                raise impossible(f"TM80 index {index} is out of range")
+            if index < shift and top[index - 1] in mine and flags & 0x2001:
+                found.append(index)
+        if at != len(table):
+            raise impossible("TM80 has bytes left over")
+    except (heapread.Stop, typelist.Malformed, rsrcread.Refusal) as error:
+        raise impossible(str(error))
+    return found
+
+
 def _constant(raw, entries, uid, expect, new):
     """`[(entry, new body)]` for the value of the I32 constant whose dco has `uid`."""
     dco = _target(entries, uid, CONSTANT_CLASS)
@@ -177,6 +229,10 @@ def _constant(raw, entries, uid, expect, new):
     old = int.from_bytes(value.body, "big", signed=True)
     if old != expect:
         raise Refusal("expected-value", f"the constant holds {old}, not {expect}")
+    copies = data_space_copies(raw, rsrcread.parse(raw)[1], entries, dco)
+    if copies:
+        raise Refusal("data-space-copy", "the value may have a second copy in the data space "
+                                         f"(TM80 index {', '.join(map(str, copies))})")
     return [(value, new.to_bytes(4, "big", signed=True))]
 
 
@@ -224,6 +280,8 @@ def plan(command, raw, uid, expect, new):
             raise Refusal("value-range", f"{new} does not fit I32")
         if new == expect:
             raise Refusal("no-op", "the new value equals the expected value")
+        if new == 0:  # the corpus stores 0 with one more 00; the heap length is not changed here
+            raise Refusal("zero-value", "a new value of 0 is not handled")
     elif (expect, new) != ("add", "subtract"):
         raise Refusal("function-pair", f"only add to subtract is handled, not {expect} to {new}")
 

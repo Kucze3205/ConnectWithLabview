@@ -1500,14 +1500,14 @@ PYTHONPATH=src python3 -B -m lvagent replace-vi-primitive FILE --expect-sha256 H
 ## Checks, in order
 
 1. `FILE` is a regular file (`path-not-regular-file`), is named `.vi` and starts with `RSRC` (exit 3 `unsupported-family`), and has the sha256 `--expect-sha256` (`original-hash`).
-2. The request: the new value fits I32 (`value-range`) and differs from the expected one (`no-op`); the function pair is `add` to `subtract` (`function-pair`).
+2. The request: the new value fits I32 (`value-range`) and differs from the expected one (`no-op`) and, for a constant, is not 0 (`zero-value`: the corpus stores 0 with one more `00`, and the heap length is not changed yet); the function pair is `add` to `subtract` (`function-pair`).
 3. The file is read whole: the container parses (`rsrc-*`), its blocks follow each other with only zero padding and nothing follows the metadata (`container-layout`), and there is exactly one `LVSR`, `BDPW`, `BDHb`, `FPHb`, `VCTP` and `DTHP` (`block-count`).
 4. No `LIBN` block (`libn-block`); `BDPW` is 48 bytes (`integrity-block`); its first 16 bytes are those of an empty password (`password`).
 5. Compiled code is separated: bit `0x400` of the `LVSR` word at byte 8 is set and there is no `VICD` block (`compiled-code-not-separated`).
 6. `BDHb` and `FPHb` decompress and their entries walk to the end (`heap-*`).
 7. The `BDPW` rule (`docs/research/0300-binary-edit-recheck.md`, zero salt) reproduces both stored hashes of the original (`integrity-mismatch`; a non-zero salt ends here).
 8. Exactly one object has `--uid` (`target-not-found`, `target-ambiguous`) and it has the class above (`target-kind`).
-9. Constant: it has one `OF__ConstValue` (`target-kind`) of type code I32 in four bytes (`data-type`; a typedef, enum or other number type is refused) holding `--expect-value` (`expected-value`). Function: its `primResID` is that of Add (`expected-function`), the node and its three terminals have the four `primIndex` of Add (`target-kind`), and all three terminals are I32 (`data-type`).
+9. Constant: it has one `OF__ConstValue` (`target-kind`) of type code I32 in four bytes (`data-type`; a typedef, enum or other number type is refused) holding `--expect-value` (`expected-value`), and no second copy of its value may exist in the data space (`data-space-copy`): no `TM80` entry below the `DTHP` index shift has the `VCTP` descriptor of the `OF__typeDesc` of the dco or of its `OF__ddo` and flags `& 0x2001`; a `TM80`, `DTHP` or `VCTP` that does not parse, or an index out of range, refuses too; a file without `TM80` has no copy (rule: `docs/research/0343-edit-string-boolean.md`). Function: its `primResID` is that of Add (`expected-function`), the node and its three terminals have the four `primIndex` of Add (`target-kind`), and all three terminals are I32 (`data-type`).
 10. The result passes the self-check below (`post-write-verification`). A dry run checks the computed bytes and writes nothing. An edit writes the file first, checks what it reads back, and restores the original bytes when a check fails.
 
 ## Output
@@ -1524,7 +1524,7 @@ The edit: the four value bytes (constant), or `primResID` and the four `primInde
 
 ## Refusals
 
-Exit 2 with status `refused`: `original-hash`, `value-range`, `no-op`, `function-pair`, `rsrc-*`, `container-layout`, `block-count`, `libn-block`, `integrity-block`, `password`, `compiled-code-not-separated`, `heap-*`, `integrity-mismatch`, `target-not-found`, `target-ambiguous`, `target-kind`, `data-type`, `expected-value`, `expected-function`, and the reader's reasons for a type list it cannot read. Exit 3: `unsupported-family`. Exit 1 with status `error`: `usage`, `path-not-regular-file`, `write-failed`, `post-write-verification`, `restore-failed`, `internal`. A refusal changes no file.
+Exit 2 with status `refused`: `original-hash`, `value-range`, `no-op`, `zero-value`, `function-pair`, `rsrc-*`, `container-layout`, `block-count`, `libn-block`, `integrity-block`, `password`, `compiled-code-not-separated`, `heap-*`, `integrity-mismatch`, `target-not-found`, `target-ambiguous`, `target-kind`, `data-type`, `expected-value`, `data-space-copy`, `expected-function`, and the reader's reasons for a type list it cannot read. Exit 3: `unsupported-family`. Exit 1 with status `error`: `usage`, `path-not-regular-file`, `write-failed`, `post-write-verification`, `restore-failed`, `internal`. A refusal changes no file.
 
 ## Limits
 

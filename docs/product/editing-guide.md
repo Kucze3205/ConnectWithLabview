@@ -72,6 +72,6 @@ PYTHONPATH=src python3 -B -m lvagent set-project-item-url FILE --expect-sha256 H
 `status` `refused` or `error`, with `reason`, `message`. The file is unchanged (except after `restore-failed`).
 
 - **Most real VIs are refused**, usually `libn-block` (VI in a library): 358 of 405 `.vi` in actor-framework; 20 pass every file check.
-- `.vi` also: `integrity-mismatch` (23), `block-count`, `compiled-code-not-separated`, `password`, `data-type` (not I32), `target-kind`, `expected-value`, `expected-function`.
+- `.vi` also: `integrity-mismatch` (23), `block-count`, `compiled-code-not-separated`, `password`, `data-type` (not I32), `data-space-copy` (I32: a second copy of the value may exist), `zero-value` (I32: NEW is 0), `target-kind`, `expected-value`, `expected-function`.
 - Project: only `VI` Items in plain folders; names of ASCII letters, digits, space, `_.()&-`; an added VI exists, in no library.
 - `unsupported-family`: wrong file kind. `original-hash`: stale HEX.

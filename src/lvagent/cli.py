@@ -358,7 +358,7 @@ def edit_vi(command, path, expect_sha256, uid, expected, requested, dry_run=Fals
     result["change_list"] = viedit.change_list(command, planned)
     if command == viedit.REPLACE_PRIMITIVE:  # the replacement keeps the wires and their slots
         result["operands"] = heapnode.operand_sources(original, uid, viedit.PRIMITIVES[requested])
-    task =viedit.accepted_task(command, path, uid, expected, requested, result["before_sha256"])
+    task = viedit.accepted_task(command, path, uid, expected, requested, result["before_sha256"])
     if task:
         result["accepted_task"] = task
         result["coverage"] = (f"{task}: accepted offline contract (benchmark/writing/"

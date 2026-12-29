@@ -386,8 +386,10 @@ def operand_sources(raw, uid, pair):
         index = _Index(raw)
     except rsrcread.Refusal:
         return None
-    node = next(n for n in index.nodes if n.uid == uid)
-    terminals = {slot: term.uid for term, slot in node.terms}
+    node = next((n for n in index.nodes if n.uid == uid), None)
+    terminals = {} if node is None else {slot: term.uid for term, slot in node.terms}
+    if not terminals.keys() >= set(primnames.OPERAND_SLOTS[pair]):  # a repeated or missing uid
+        return None
     out = {"operand_order": primnames.OPERAND_ORDER}
     for key, slot in zip(("first", "second"), primnames.OPERAND_SLOTS[pair]):
         ends, cut = index.trace(terminals[slot], "from")

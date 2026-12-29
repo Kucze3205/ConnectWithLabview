@@ -19,7 +19,7 @@ import zlib
 REPO = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from lvagent import cli, family, rsrcread, typelist  # noqa: E402
+from lvagent import cli, family, rsrcread, typelist, viedit  # noqa: E402
 
 FIXTURES = REPO / "docs" / "research" / "poc" / "pair" / "fixtures"
 CONSTANT = FIXTURES / "constant-1-separate.vi"
@@ -125,6 +125,21 @@ def with_constant_type(raw, code):
     return with_block(raw, "VCTP", packed(bytes(data)))
 
 
+def with_data_space(raw, table):
+    """`raw` with a TM80 block of `table` (in place of ICON) and data space index 1 given the
+    descriptor of the constant's dco and ddo."""
+    data = bytearray(zlib.decompress(block(raw, "VCTP")[4:]))
+    top = typelist.parse_vctp(bytes(data)).top
+    assert list(top) == [1, 2, 3, 3, 4, 4] and data[-12:-10] == bytes.fromhex("0001")
+    data[-12:-10] = bytes.fromhex("0004")
+    raw = with_block(raw, "VCTP", packed(bytes(data)))
+    return with_block(renamed_block(raw, b"ICON", b"TM80"), "TM80", table)
+
+
+def space(*words):
+    return packed(bytes.fromhex("".join(words)))
+
+
 class Base(unittest.TestCase):
     def setUp(self):
         self.tmp = pathlib.Path(tempfile.mkdtemp(prefix="lvagent-test-"))
@@ -214,7 +229,7 @@ class Edited(Base):
 
     def test_operands_of_the_replacement(self):
         def source(slot, uid, label):  # uids and labels: the original heaps of the fixture
-            end = {"uid": uid, "slot": None,"class_name": "SL__fPTerm", "function": None,
+            end = {"uid": uid, "slot": None, "class_name": "SL__fPTerm", "function": None,
                    "label": label, "label_hex": None, "label_bytes": 1,
                    "label_truncated": False, "stop": "node"}
             return {"slot": slot, "from": [end], "from_total": 1, "from_truncated": False,
@@ -231,6 +246,30 @@ class Edited(Base):
         self.assertEqual((code, refused["status"], refused["operands"]), (2, "refused", None))
         constant, _ = self.constant(self.copy(CONSTANT), dry=True)
         self.assertNotIn("operands", constant)
+
+    def test_two_inputs_with_one_uid_have_no_operands(self):
+        # the uid of the terminal in slot 2 (297) becomes that of slot 1 (294)
+        path = self.copy(ADD, with_heap(ADD.read_bytes(), [(168, "0129", "0126")]))
+        for dry, status in ((True, "dry-run"), (False, "edited")):
+            result, code = self.primitive(path, dry=dry)
+            self.assertEqual((code, result["status"], result["operands"]), (0, status, None))
+        self.assertEqual(result["after_sha256"], sha(path.read_bytes()))
+
+    def test_task_1_output_bytes(self):
+        original = CONSTANT.read_bytes()
+        heap = patched(heap_of(original), CONSTANT_PATCHES)
+        payload = struct.pack(">I", len(heap)) + zlib.compress(heap, 6)
+        path = self.copy(CONSTANT)
+        self.assertEqual(self.constant(path)[0]["status"], "edited")
+        self.assertEqual(path.read_bytes(), signed(with_block(original, "BDHb", payload)))
+
+    def test_data_space_entries_that_are_no_copy(self):
+        # no data flag; another descriptor; index 3, which is not below the shift
+        for table in (space("0001", "0001", "0800"), space("0001", "0002", "2001"),
+                      space("0001", "0003", "2001")):
+            path = self.copy(CONSTANT, with_data_space(CONSTANT.read_bytes(), table))
+            result, code = self.constant(path, new="7")
+            self.assertEqual((code, result["status"]), (0, "edited"), result)
 
     def test_other_value_has_no_accepted_check(self):
         path = self.copy(CONSTANT)
@@ -332,6 +371,41 @@ class Refused(Base):
         self.refused(CONSTANT, self.constant, "no-op", new="1")
         self.refused(CONSTANT, self.constant, "value-range", new=str(2 ** 31))
 
+    def test_zero_value(self):
+        self.refused(CONSTANT, self.constant, "zero-value", new="0")
+        self.refused(CONSTANT, self.constant, "zero-value", new="0", dry=True)
+
+    def test_data_space_copy(self):
+        for flags in ("2000", "0001", "80026000"):
+            raw = with_data_space(CONSTANT.read_bytes(), space("0001", "0001", flags))
+            for dry in (True, False):
+                with self.subTest(flags=flags, dry=dry):
+                    self.refused(CONSTANT, self.constant, "data-space-copy", raw, dry=dry)
+
+    def test_data_space_test_cannot_be_made(self):
+        tables = {"short": space("0002", "0001", "0800"),
+                  "bytes left": space("0001", "0001", "0800", "00"),
+                  "index 0": space("0001", "0000", "0800"),
+                  "index past the top list": space("0001", "0007", "0800"),
+                  "not zlib": bytes.fromhex("00000006") + b"broken"}
+        for name, table in tables.items():
+            with self.subTest(name):
+                self.refused(CONSTANT, self.constant, "data-space-copy",
+                             with_data_space(CONSTANT.read_bytes(), table))
+
+    def test_data_space_type_blocks_that_do_not_parse(self):
+        good = with_data_space(CONSTANT.read_bytes(), space("0001", "0001", "0800"))
+        _, entries = viedit._heap(good, viedit._open(good)[2], "BDHb")
+        dco = next(e for e in entries if e.uid == 118 and e.scope == "open")
+        self.assertEqual(viedit.data_space_copies(good, rsrcread.parse(good)[1], entries, dco), [])
+        for kind, payload in (("DTHP", b"\x00"), ("DTHP", bytes.fromhex("00010003")),
+                              ("VCTP", packed(bytes(4)))):
+            with self.subTest(kind=kind, payload=payload):
+                raw = with_block(good, kind, payload)
+                with self.assertRaises(viedit.Refusal) as caught:
+                    viedit.data_space_copies(raw, rsrcread.parse(raw)[1], entries, dco)
+                self.assertEqual(caught.exception.reason, "data-space-copy")
+
     def test_another_data_type(self):
         for code in (0x07, 0x0A):  # U32, DBL
             for source, command in ((CONSTANT, self.constant), (ADD, self.primitive)):
@@ -405,6 +479,31 @@ class Refused(Base):
                       "--expect-value", "1", "--new-value", "1.5"]):
             result, code = self.run_cli(args)
             self.assertEqual((code, result["reason"], result["command"]), (1, "usage", args[0]))
+
+
+class Corpus(Base):
+    """`Tooling/PrepareIESource.vi` of actor-framework: I32 constant uid 875 holds 7."""
+
+    @classmethod
+    def setUpClass(cls):
+        root = os.environ.get("LABVIEW_ENVIRONMENT")
+        if not root:
+            raise unittest.SkipTest("LABVIEW_ENVIRONMENT is not set")
+        cls.source = pathlib.Path(root, "actor-framework", "Tooling", "PrepareIESource.vi")
+
+    def test_constant_with_a_data_space_copy_is_refused(self):
+        source = self.source
+        path = self.copy(source)
+        for dry in (True, False):
+            result, code = self.constant(path, uid=875, old="7", new="8", dry=dry)
+            self.assertEqual((code, result["status"], result["reason"]),
+                             (2, "refused", "data-space-copy"), result["message"])
+        self.assertEqual(path.read_bytes(), source.read_bytes())
+
+    def test_default_data_holds_the_value_a_second_time(self):
+        # bytes only, no TM80 or type table: 7 (uid 875), then 1000 (the next constant, uid 1343)
+        data = zlib.decompress(block(self.source.read_bytes(), "DFDS")[4:])
+        self.assertEqual(data.count(bytes.fromhex("00000007000003e8")), 1)
 
 
 class Texts(unittest.TestCase):
