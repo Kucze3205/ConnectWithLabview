@@ -1,0 +1,118 @@
+[
+ {
+  "id": "fix-i32-edit",
+  "role": "implementation",
+  "effort": "high",
+  "title": "Stop set-vi-constant where a second copy of the I32 value may exist, and at a new value of 0",
+  "inputs": [
+   {
+    "issue": 1650,
+    "name": "trial-fixes-carry.md"
+   },
+   {
+    "issue": 1652,
+    "name": "0343-edit.py"
+   },
+   {
+    "issue": 1652,
+    "name": "0343-zeropad.py"
+   },
+   {
+    "issue": 1655,
+    "name": "i32copies.py"
+   }
+  ],
+  "limits": {
+   "max_turns": 150
+  },
+  "body": "## Goal\nCorrect two defects of today's `set-vi-constant` (`src/lvagent/viedit.py`) and apply the carry file of review #1650. No new kind of edit.\n1. An I32 constant can have a second copy of its value outside the diagram heap. Review #1655 found that the command accepts 3 of the 20 such constants of the corpus (for example `Tooling/PrepareIESource.vi` uid 875) and leaves the copy unchanged. The command must refuse these.\n2. A value whose bytes are all zero carries one extra `00` in every corpus constant (#1652). The command writes 0 as 4 bytes, a form the corpus never shows. It must refuse the new value 0 until the next edit task can change the heap length.\nExpected gain: the merged command no longer writes a file with two different values of one constant.\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] New refusal, reason `data-space-copy`: an entry of `TM80` below the `DTHP` index shift shares the descriptor of the constant's dco or ddo `OF__typeDesc` and has flags `& 0x2001`. The rule is in `docs/research/0343-edit-string-boolean.md` `### Copies outside BDHb: keep, or stop` and the paragraph on `TM80` under `## Conditions`. If `TM80`, `DTHP` or `VCTP` does not parse, or a type index is out of range, refuse too. A file without `TM80` has no copy.\n- [ ] The rule is a function that takes the parsed file and the constant, so that String and Boolean constants can use it later.\n- [ ] New refusal, reason `zero-value`, for the new value 0, before anything is written.\n- [ ] Tests: `Tooling/PrepareIESource.vi` uid 875 is refused and the file stays as it was; one constructed file without the corpus shows the same refusal; the new value 0 is refused; the accepted task WM3 gives the same output bytes as before. A second test method, not the product function, confirms the copy in the corpus file.\n- [ ] Count in the corpus how many I32 constants the command accepts before and after the change. Expected: the 3 of #1655 fall away and no other. Name each difference.\n- [ ] Every edit of the staged `trial-fixes-carry.md` (F1 with its test, F2) is applied, or named in the report with the reason.\n- [ ] `docs/product/cli.md` and `docs/product/editing-guide.md` name both refusals. The editing guide may grow to 4,600 bytes; change a test that holds the old limit.\n- [ ] The files that `benchmark/writing/current-pins.json` pins stay unchanged (`heapread.py`, `heapnames.py`, `heapwires.py`, `rsrcread.py`), and all of `benchmark/`.\n- [ ] Run the Verification command once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it; report run/skip counts of both. A test that needs the variable skips as a whole (`self.skipTest`).\n- [ ] All changed files are packed in `.session/artifacts/fix-i32-files.tar.gz`.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -m unittest discover -s tests\n\n## Context\n- The task `apply-edit-package` runs beside you and changes `benchmark/` and `tests/test_wp1_controls.py`. Do not touch these.\n- The task `impl-edit-package` later changes the same module: keep this change small.\n- The library file conditions (`libn-block`, the salt) stay as they are here. They change only after the owner accepts the package.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 150\n- First: `trial-fixes-carry.md` and `i32copies.py` in `.session/inputs/` (names carry the issue number), `src/lvagent/viedit.py` whole, the two named sections of `0343-edit-string-boolean.md`, `data_copies` in the staged `0343-edit.py`.\n- `docs/product/cli.md` (252 KB) only by Grep and sections; tests by section.\n- Aim: at most 4M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.",
+  "issue": 1659
+ },
+ {
+  "id": "apply-edit-package",
+  "role": "benchmark",
+  "effort": "high",
+  "title": "Put the four VI edit tasks WM5 to WM8 into the writing method for the owner's acceptance",
+  "inputs": [
+   {
+    "issue": 1655,
+    "name": "edit-package-carry.md"
+   },
+   {
+    "issue": 1655,
+    "name": "apply.py"
+   },
+   {
+    "issue": 1655,
+    "name": "applied-entries.json"
+   },
+   {
+    "issue": 1655,
+    "name": "owner-steps.md"
+   }
+  ],
+  "limits": {
+   "max_turns": 120
+  },
+  "body": "## Goal\nCorrect the draft `benchmark/writing/vi-edit-package-draft-0343.md` (D) with the texts of review #1655 and apply its `## Entries to apply` to the tree. The method then has `WM5-vi-library-i32`, `WM6-vi-string-constant`, `WM7-vi-boolean-constant` and `WM8-vi-comment-text`.\nExpected gain: the merge asks the owner once for four edit families; the acceptance lets product code for them start (`impl-edit-package` of this graph waits for it). File conditions then hold for 390 of 405 corpus VIs, not 20.\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] All ten findings F1 to F10 of the staged `edit-package-carry.md` are applied first: in D, and the one row in `docs/research/0343-edit-library-members.md` if your role may write there. If not, leave that row out and name it under `## What next`. Changed hashes of D, key and checker follow in every entry that names them.\n- [ ] The key's expected heaps and `BDPW` values stay unchanged. If a correction would change one, stop with `blocked`.\n- [ ] Apply first in a clone in a new temporary directory outside the repository (a clone under `.session/` fails with `session read denied`), with the corrected files copied in. The review's `apply.py` did this for `method.json` and `README.md`; read it before you use it. Only when all checks pass there, apply on the tree.\n- [ ] `benchmark/protocol.md`: the scope text, pins, evidence, gaps and \"What acceptance does not mean\" as D and the carry file give them. The pinned tree is the present one: recompute each hash.\n- [ ] On the tree `verify_method.py`, `build_addendum.py --check`, the package controls and the suite pass. Report each command with its result and the test counts.\n- [ ] Every native field stays `unexecuted` or `unverified`. The text claims no owner check in LabVIEW, because no session knows its result.\n- [ ] Do not change `src/`, `docs/product/` or tests other than `tests/test_wp1_controls.py`.\n- [ ] The report starts with a paragraph for the owner, at most 9 short plain sentences. It says: first do the check in the open issue \"Do four edited library VIs open correctly in LabVIEW?\"; accept this change only if that check passed; what the acceptance allows (product code for four kinds of edit, in VIs that belong to a library too); how a result is checked; that no session ran LabVIEW; what a refusal means. It accepts no code and no quality threshold; `benchmark_ready` stays false.\n- [ ] Copies of all changed files are in `.session/artifacts/` (`__` for `/` in the name).\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -c \"import json,hashlib,subprocess,sys;s=lambda f:hashlib.sha256(open(f,'rb').read()).hexdigest();L=lambda f:json.load(open(f));m=[f for f,v in L('benchmark/writing/current-pins.json')['current'].items() if s(f)!=v['sha256']]+[e['path'] for v in L('benchmark/preparation.json')['milestones'].values() for e in v if s(e['path'])!=e['sha256']]+[f for f,v in L('benchmark/writing/input-pins.json')['protected_inputs_sha256'].items() if s(f)!=v];print('live pins: OK' if not m else 'stale: '+' '.join(m));t={x['id'] for x in L('benchmark/writing/method.json')['tasks']};n={'WM5-vi-library-i32','WM6-vi-string-constant','WM7-vi-boolean-constant','WM8-vi-comment-text'}-t;print('missing tasks:',sorted(n));sys.exit(1 if m or n else subprocess.call([sys.executable,'-B','benchmark/writing/vi_edit_package_check.py','--controls']) or subprocess.call([sys.executable,'-B','-m','unittest','discover','-s','tests']))\"\n\n## Context\n- Review #1655 derived all four outputs blind and they equal the key. It applied the entries in a copy, as written and corrected, and the checks passed after re-pinning. So a failure now has a recent cause or lies in `protocol.md`, which no program checked.\n- D names the owner check for library members as \"before acceptance\". The shaper sent that request beside this task, for all four outputs in one visit.\n- `fix-i32-edit` changes `src/`, `docs/product/` and other test files beside you. It leaves the parser files that the maps pin unchanged.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 120\n- First: `edit-package-carry.md` whole, then D from `## Evidence from LabVIEW` to its end; `apply.py`; `protocol.md` section \"Writing extension\" by Grep and offsets.\n- Model of the same work: commit `73f005ca` (`git show --stat 73f005ca`).\n- Never print `method.json`, `lineage.json`, `applied-entries.json` or a pin map whole.\n- Aim: at most 4M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.",
+  "issue": 1660
+ },
+ {
+  "id": "measure-insert-node",
+  "role": "researcher",
+  "effort": "high",
+  "title": "Measure what must be written to insert one Not function into a Boolean wire",
+  "inputs": [],
+  "limits": {
+   "max_turns": 120
+  },
+  "body": "## Goal\nAnswer one question: which bytes must an offline tool write to insert one Boolean `Not` function into an existing wire of a block diagram, and which of them follow from a rule? This is the edit of the accepted task `WM1-diagram-not`. Report, do not fix: no product code, no edited VI as a result.\nAll edits so far change a value inside an existing object. An agent that writes code must also add objects. `docs/research/0342-writing-direction.md` calls this the edit with the most unknown structures and does not list them.\nExpected gain: `docs/research/0344-insert-node-measurements.md` with a verdict line, so that the next shaper can order a draft, one owner pair, or neither.\n\n## Acceptance\n- [ ] First action: the file with the headings `## Question`, `## Evidence`, `## Parts of one inserted node`, `## Rules`, `## Unknown`, `## Owner pair`, `## Recommendation` (`pending` under each) and a report `status: wip`. Edit each result in at once; no line `pending` is left at the end.\n- [ ] `## Evidence`: how many `Not` functions with one wired input and one wired output the corpus holds, and how the function was identified. If no repository evidence names it, say so and use another function with one Boolean input and one Boolean output, or say that none exists.\n- [ ] `## Parts of one inserted node`: every heap object and field that such a node has with its terminals and its two wires, from at least 5 examples in different files. For each field: constant, derived by a stated rule (tested on all examples found), or free choice.\n- [ ] `## Rules`: how new uids are chosen, the place of the new entries in the heap, the wire that is split into two (signals, terminal lists, wire geometry), type indices (`OF__typeDesc`, `DTHP`, `VCTP`), and each block outside `BDHb` that refers to a node, terminal or wire. For each: the rule with its count of agreements and exceptions, or `unknown`.\n- [ ] `## Unknown`: each open fact, whether the corpus can still answer it, or only a pair saved by LabVIEW.\n- [ ] `## Owner pair`: the exact steps for one before/after pair with a control that would settle the unknowns, in at most 8 short sentences. Do not send it.\n- [ ] `## Recommendation`: one line `INSERT-NODE: rule settled`, `INSERT-NODE: needs owner pair` or `INSERT-NODE: too many unknowns`, then the reason, and the smallest useful first edit of this kind if it is another one than `Not`.\n- [ ] Mark each statement as measured, read (with source) or inferred. File size: aim 12 KB, limit 20 KB. Scripts and raw output go to `.session/artifacts/`.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -c \"import os,sys; f='docs/research/0344-insert-node-measurements.md'; L=[x.strip() for x in open(f,encoding='utf-8').read().splitlines()]; m=[x for x in ['## Question', '## Evidence', '## Parts of one inserted node', '## Rules', '## Unknown', '## Owner pair', '## Recommendation'] if x not in L]; p='pending' in L; n=os.path.getsize(f); print(n, m, p); sys.exit(1 if m or p or n not in range(1,20481) else 0)\"\n\n## Context\n- Known already: the heap reader, wires and graph (`src/lvagent/heapread.py`, `heapwires.py`, `heapgraph.py`), the function name table (`src/lvagent/primnames.py`), the `BDPW` rule and the zlib form (`docs/research/0343-edit-library-members.md` `## Rule`), and the data space entries (`0343-edit-string-boolean.md` `### Copies outside BDHb`). Do not measure these again.\n- WM1's original is `actor-framework/Core/ActorFramework/Message Dequeuer/Equals Not A Refnum.vi`. You may inspect its wire to the output terminal, but write no edited version of it.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 120\n- First: the heap modules by section, `docs/product/cli.md` by Grep for the wire and graph sections, pylabview (`@environment/pylabview/`, loader `.session/role/references/pylabview_load.py`) by Grep.\n- Measure only what a rule needs. No extra sweeps. Order of work: the list of parts, then uids and wires, then the other blocks.\n- Aim: at most 3M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.",
+  "issue": 1661
+ },
+ {
+  "id": "impl-edit-package",
+  "role": "implementation",
+  "effort": "high",
+  "title": "Edit constants and comments in VIs that belong to a library: I32, String, Boolean, comment text",
+  "blocked_by": [
+   "fix-i32-edit",
+   "apply-edit-package"
+  ],
+  "inputs": [
+   {
+    "issue": 1652,
+    "name": "0343-edit.py"
+   },
+   {
+    "issue": 1653,
+    "name": "0343-edit.py"
+   }
+  ],
+  "limits": {
+   "max_turns": 150
+  },
+  "body": "## Goal\nBuild the edits of the accepted tasks WM5 to WM8 in the product: the new file conditions for library members, String and Boolean constants in `set-vi-constant`, and one new command for the text of a free diagram comment.\nExpected gain: the edit commands work on 390 of 405 corpus VIs instead of 20, and an agent can change about 474 String and Boolean constants and 319 comments.\n\n## Acceptance\n- [ ] First action: a report `status: wip`. Then check that `benchmark/writing/method.json` holds WM5 to WM8; if not, stop with `blocked`. Cite the sha256 of the draft and of the three rule documents.\n- [ ] File conditions: `libn-block` and the salt test go. `hash_1` is kept and not recomputed; only `hash_2` is tested and written. The changes in `plan`, `build` and `verify` are listed in `docs/research/0343-edit-library-members.md` `## Conditions`. This holds for `replace-vi-primitive` too.\n- [ ] The writer can change the heap length: the 4-byte length word, the entry header with its size form, the container. WM3 and WM4 still give the same decompressed heap, `BDPW` and other blocks as before.\n- [ ] `set-vi-constant` handles I32 (0 too, with its extra zero byte, in both directions), String and Boolean. The command states the type of the constant it found, and the caller cannot write a value of another type.\n- [ ] A new command replaces the text of one free comment, chosen by uid, with the expected old text. Fit its name and its result keys to the present edit commands.\n- [ ] Every row of `## Refusals` of the draft has a reason code and a test. A refusal or an error leaves the file unchanged. The dry run writes nothing and gives the same plan.\n- [ ] Tests first: the four outputs match `vi-edit-package-key-0343.json`, judged by `benchmark/writing/vi_edit_package_check.py` and not by product code. One test edits a corpus copy and edits it back to the original heap.\n- [ ] Sweep over the corpus in memory: how many VIs, constants and comments the commands accept. Compare with 390 VIs, 269 String, 205 Boolean and 319 comments of the rule documents; explain each difference. Raw output to `.session/artifacts/`.\n- [ ] An agent finds the uid and the old value of each kind of target with the present read commands. The editing guide shows how, in at most 6 KB; change a test that holds an older limit. `docs/product/cli.md` documents the commands, the refusals, the kept box sizes and what stays unverified.\n- [ ] A rule that disagrees with the bytes is corrected in the code and named under `## Contract differences`.\n- [ ] The files that `benchmark/writing/current-pins.json` pins stay unchanged, and all of `benchmark/`.\n- [ ] Run the Verification command once with `LABVIEW_ENVIRONMENT` removed (`python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`) and once with it; report run/skip counts of both. A test that needs the variable skips as a whole (`self.skipTest`).\n- [ ] All changed files are packed in `.session/artifacts/edit-package-files.tar.gz`; update it before each long test run.\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n\n## Verification\npython3 -B -m unittest discover -s tests\n\n## Context\n- The owner's acceptance is the merge of `apply-edit-package`. It accepts the four tasks, no code and no quality.\n- Order of work: file conditions, heap length, I32 0, String, Boolean, comment, then the documents. If you must stop early, finish the current kind and leave a `wip` report with what is left.\n- The two staged scripts are research code: use them to understand the rule, not as product code.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 150\n- First: the draft `benchmark/writing/vi-edit-package-draft-0343.md` lines 1 to 110 (`## Originals` to `## Refusals`), `src/lvagent/viedit.py` whole, `## Rule` and `## Conditions` of `docs/research/0343-edit-library-members.md`, `0343-edit-string-boolean.md`, `0343-edit-comments.md`.\n- `docs/product/cli.md` only by Grep and sections; `method.json` by JSON key.\n- Aim: at most 8M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.",
+  "issue": 1662
+ },
+ {
+  "id": "review-edit-code",
+  "role": "reviewer",
+  "effort": "high",
+  "model": "opus",
+  "title": "Review the new VI edits and the I32 corrections",
+  "blocked_by": [
+   "impl-edit-package"
+  ],
+  "inputs": [
+   {
+    "issue": 1650,
+    "name": "trial-fixes-carry.md"
+   }
+  ],
+  "limits": {
+   "max_turns": 120
+  },
+  "body": "## Goal\nIndependently review the merged commits of `impl-edit-package` and `fix-i32-edit` of this graph. Report, do not fix.\nExpected gain: one VERDICT line for each, so that a second writing trial can use the commands.\n\n## Acceptance\n- [ ] First action: a report `status: wip`.\n- [ ] Before you open the merged code, choose 6 corpus targets that no task or test names: 2 String, 2 Boolean (one in each direction), 1 comment, 1 I32 with the new value 0. From the bytes and the rule documents write the expected heap and `BDPW` with your own code; save them in `.session/artifacts/`.\n- [ ] Compare the output of the commands with yours: heap, `BDPW`, every other block, block offsets, header copy, save version. Read the outputs once with pylabview.\n- [ ] The four outputs of WM5 to WM8, made by the commands, pass `benchmark/writing/vi_edit_package_check.py`; WM3 and WM4 pass `vi_edit_check.py`.\n- [ ] Find with your own code the constants of the corpus that may have a second copy of the value (I32, String, Boolean). None is accepted; name each that is refused without need.\n- [ ] Own probes on copies: each refusal of the draft; String of 0, 1, 253, 254 and 65535 body bytes and one over the cap; bytes outside the allowed set; a comment with 2 font runs or `://`; a wrong uid, old value and type; a dry run; an edit and its way back. None gives a traceback, a changed file after a refusal, or a file with other changes than reported.\n- [ ] A cold reader can do one edit of each kind with only `docs/product/editing-guide.md` and the commands. No statement of the output or the documents claims LabVIEW behaviour or hides that box sizes are kept.\n- [ ] Each edit of the staged carry file is in the tree or dropped for a good reason.\n- [ ] Pin main HEAD, both commits and the sha256 of each changed file. The files that `current-pins.json` pins are unchanged.\n- [ ] Run the suite once with `LABVIEW_ENVIRONMENT` removed and once with it (command as in the implementation tasks: `python3 -c \"import os,subprocess,sys; os.environ.pop('LABVIEW_ENVIRONMENT',None); sys.exit(subprocess.call(sys.argv[1:]))\" python3 -B -m unittest discover -s tests`). Report run, skip and failure counts of both.\n- [ ] ALWAYS write the artifact `edit-code-carry.md`: for each finding the file, the exact old text and the exact new text or code, or the one line `none`.\n- [ ] Write no repository file: findings in `.session/report.md` (severity, file:line, exact replacement text), evidence in `.session/artifacts/` (plain file names).\n- [ ] No session can run LabVIEW: claim no LabVIEW behaviour, list it as unverified. Use `python3 -B`; leave no `__pycache__`. Do not run `git commit`.\n- [ ] The report ends with two lines: `VERDICT fix-i32: CLEAR` or `NOT-CLEAR`, and `VERDICT edit-package-code: CLEAR` or `NOT-CLEAR`.\n\n## Verification\npython3 -B -m unittest discover -s tests\n\n## Context\n- The authors are Sonnet; you are the other model. A damaged VI, or a file written where a refusal was due, is the most serious kind of finding here.\n- Run every command in the foreground and wait for it; do not end your turn while the report still says `wip`.\n\n## Budget\nTurn cap: 120\n- First: `## Rule` and `## Conditions` of `docs/research/0343-edit-library-members.md`, `0343-edit-string-boolean.md`, `0343-edit-comments.md`. After your expected results are saved: `git show --stat` of the commits, changed files by section, the draft `## Refusals`.\n- pylabview: loader `.session/role/references/pylabview_load.py`, modules by Grep.\n- Aim: at most 4.5M cache_read.\n- No Glob `*`; do not cat the issue or SKILL; short command output; save the report early and refine it.",
+  "issue": 1663
+ }
+]
