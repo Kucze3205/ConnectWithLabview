@@ -1,12 +1,13 @@
 # Execution working memory
 
-Older entries: `git log -- journal/working-memory.md`, one version for each iteration (0342 is #1638, 0341 is #1625).
+Older entries: `git log -- journal/working-memory.md`, one version for each iteration (0343 is #1648, 0342 is #1638).
 
 ## Considered
+- 0344 / #1657: record 0343 closed accepted, all seven tasks done (29.6M cache_read; 7-day 75%, resets 12-29 19:00). trial-fixes CLEAR (2 Low), edit-package CLEAR-WITH-TEXTS (F1-F10).
+  Above the cost checks: string-boolean measure 5.35M, library measure 4.17M, draft 7.25M; likely many small scripts and long documents read whole.
 - 0343 / #1648: record 0342 closed accepted, all eight tasks done, reviews CLEAR (18.8M cache_read; 7-day 70%, resets 12-29 19:00). Slice 41: measure 2.76M, impl 2.55M, review 1.63M.
   Trial gaps (#1642): few VIs editable, operand order not shown, constant to consumer, meaning of `changes`, graph size.
 - 0342 / #1638: record 0341 closed accepted, nine tasks (22.99M). WP3-WP5, WM3/WM4 on main as code; Policymaker #1636 gave the order for 0342.
-- 0341 / #1625: record 0340 closed accepted, 14.1M; 70 hours were the wait for the owner merge #1618.
 
 ## State
 - Approach: product slices on the accepted methods (writing #998, reading #1086). From slice 27: measure (its file is the contract)
@@ -29,9 +30,11 @@ Older entries: `git log -- journal/working-memory.md`, one version for each iter
 - OPEN thread 4, trials: reading trials done (0326, 0329, 0331, 0332, 0336 twice, 0338). Writing trial 0342: 3 of 3 edits right offline (docs/research/0342-writing-trial.md); only request 3 was
   outside the accepted tasks. A second writing trial waits for new edit code; a reading trial waits for the second corpus: owner request #1637 is open. Order nothing from it before the
   loop state or the skill says that it is there. `.ctl` files left: `Dequeue Priority.ctl` (2 users), `What To Make.ctl` (3).
-- OPEN thread 3, primitive names: table on main. Operand order of `Subtract` ordered in 0343; other functions and pairs: no evidence, not ordered.
-- OPEN thread 5, next edits: six write commands on main, but only 20 of 405 corpus VIs pass the file conditions (358 have `LIBN`). Package of docs/research/0342-writing-direction.md: library
-  members (20 -> 390 VIs), string and Boolean constants (590 targets), comments (426). Measured and drafted in 0343; then one owner check, one apply (one owner merge), then code.
+- Thread 3, primitive names: table and operand order of `Subtract` on main (#1649, #1650). Other functions: no evidence, not ordered.
+- OPEN thread 5, next edits: only 20 of 405 corpus VIs pass today's file conditions; with the package 390. WM5-WM8 (library I32, String, Boolean, comment) are measured (docs/research/0343-edit-*.md),
+  drafted (benchmark/writing/vi-edit-package-draft-0343.md) and reviewed: blind outputs equal the key (#1655). Apply and code ordered in 0344. After them: a new node on a wire (WM1), first
+  measured in 0344.
+  Left out by rule: constants with a possible `DFDS` copy (81 String, 27 Boolean, 20 I32), comments with 2+ font runs (81), non-ASCII text.
   Follow-up, role researcher, not ordered yet: docs/research/0233-writing-product-spec.md (N9, 158 -> 161; exact edits in vi-edit-acceptance-draft-0324.md). A change of
   rsrcread/heapread/heapwires/heapnames makes a `current` pin stale (F7): rerun the controls, repin.
 - Carried for that acceptance change: every item has a row in the draft's `## Carried findings`. BLOCKED G1-G3 (R26).
@@ -49,16 +52,18 @@ Older entries: `git log -- journal/working-memory.md`, one version for each iter
 - Owner: #618 declined human C1; #532 approved; #430 declined.
 
 ## This iteration
-0343: seven tasks, no owner request. impl-trial-fixes and the three measurements start at once.
-- A: impl-trial-fixes (carries of #1642 and #1645; operand order of `Subtract` in reads and in `replace-vi-primitive`) -> review-trial-fixes (opus; `VERDICT trial-fixes`; trial-fixes-carry.md).
-- B: measure-library-members, measure-string-boolean, measure-comments -> docs/research/0343-edit-{library-members,string-boolean,comments}.md (verdict lines, `## Owner steps`)
-  -> draft-edit-package (benchmark/writing/vi-edit-package-draft-0343.md, key, vi_edit_package_check.py; WM5-WM8) -> review-edit-package (opus, blind part; `VERDICT edit-package`).
-- Gain to check: operand order in one call; the settled families; a draft that an apply task can use.
+0344: five tasks and one owner question. The first three start at once.
+- fix-i32-edit (impl): `set-vi-constant` accepted 3 I32 constants with a second copy (#1655) and wrote 0 in an unseen form (#1652): refuse both. Carries trial-fixes-carry.md of #1650.
+- apply-edit-package (benchmark): F1-F10, then WM5-WM8 into the method. Its merge asks the owner. -> impl-edit-package (also waits for fix-i32-edit) -> review-edit-code (opus; `VERDICT fix-i32`,
+  `VERDICT edit-package-code`; edit-code-carry.md).
+- measure-insert-node (researcher): docs/research/0344-insert-node-measurements.md, line `INSERT-NODE: ...`.
+- Owner question "Do four edited library VIs open correctly in LabVIEW?" (assets 1655-own-WM5..WM8.vi of iter-0343). Why together with the apply: the owner can do the check, then decide on the merge
+  in one visit. Both texts say: accept the merge only if the check passed.
+- Gain to check: the outputs of the commands match the key; accepted counts near 390 VIs, 269 String, 205 Boolean, 319 comments.
 Next shaper:
-- Owner: send ONE request with the artifact owner-steps.md of review-edit-package: the edited library members (artifacts of measure-library-members) and, if a verdict needs it,
-  the before/after files of 0342-writing-direction.md. Not sent in 0343, because the measurements decide which files are needed and one LabVIEW visit is cheaper than two.
-- Then the apply task (edit-package-carry.md), if at least two families are settled, with other ready work in the same graph; code tasks are `blocked_by` it.
-  If LabVIEW rejects an edited library member, family 1 falls and with it most targets of the others.
+- Check closed as not planned, or merge refused: family 1 falls and with it most targets. Do not order the code again; find the cause in the owner's message (the Policymaker writes it into the skill).
+- Code CLEAR: writing trial 2 with cold requests on library members (String, Boolean, comment) and VIs not named in docs/research; key first, as in 0342.
+- INSERT-NODE verdict: `needs owner pair` -> one question with its `## Owner pair` steps; `rule settled` -> a draft; do not order a second measurement of it.
 - `crashed` with "nothing was kept": the work is in the artifacts (each impl task packs a tar.gz). Order a restore task as in 0340, not the work again.
 - Cost checks: measure <= 4M, impl <= 8M, impl review <= 4.5M, whole slice <= 12M.
 
@@ -66,6 +71,7 @@ Next shaper:
 - Typedef trial 0336 and project trials 0336, 0338 with their reviews done: do not repeat.
 - Never order `status: partial` as a working status: a quota stop then ends the task and blocks its chain (#1476). Use `wip`.
 - The applies of WP3-WP5 (#1617) and WM3/WM4 (#1626) are merged, slice 41 is done (#1616, #1643-#1645): do not repeat.
+- The three edit measurements (#1651-#1653), the WM5-WM8 key and its blind derivation (#1654, #1655) are done: do not repeat.
 - Slices 1-41 (code) and the held-out check done: do not re-implement, re-measure or re-review any part.
 - Slice 26 spec chain (#1491-#1493), slice 25 spec chain (#1482-#1484), slice 24 spec chain (#1465-#1467) and the WM3/WM4 key derivation (#1469, blind, no error) done: do not repeat.
 - Primitive census #1458 and POC logic edit #1451 done: do not recount or rebuild.
