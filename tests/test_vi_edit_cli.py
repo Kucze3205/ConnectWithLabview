@@ -212,6 +212,26 @@ class Edited(Base):
         self.check_edit(ADD, self.primitive, ADD_PATCHES, ADD_CHANGES,
                         "WM4-vi-primitive-replace")
 
+    def test_operands_of_the_replacement(self):
+        def source(slot, uid, label):  # uids and labels: the original heaps of the fixture
+            end = {"uid": uid, "slot": None,"class_name": "SL__fPTerm", "function": None,
+                   "label": label, "label_hex": None, "label_bytes": 1,
+                   "label_truncated": False, "stop": "node"}
+            return {"slot": slot, "from": [end], "from_total": 1, "from_truncated": False,
+                    "from_depth_cut": False}
+        path = self.copy(ADD)
+        for dry in (True, False):
+            result, code = self.primitive(path, dry=dry)
+            operands = result["operands"]
+            self.assertEqual(code, 0)
+            self.assertIn("first minus second", operands.pop("operand_order"))
+            self.assertEqual(operands, {"first": source(2, 75, "x"),
+                                        "second": source(1, 115, "y")})
+        refused, code = self.primitive(path)
+        self.assertEqual((code, refused["status"], refused["operands"]), (2, "refused", None))
+        constant, _ = self.constant(self.copy(CONSTANT), dry=True)
+        self.assertNotIn("operands", constant)
+
     def test_other_value_has_no_accepted_check(self):
         path = self.copy(CONSTANT)
         result, code = self.constant(path, new="7")

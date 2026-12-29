@@ -38,10 +38,19 @@ NAMES = {
     (9113, 485): "Dequeue Element",
 }
 
+# terminal slots of (first operand, second operand). Subtract: x, the upper input in authoring.md,
+# is on slot 2 of the pair fixtures, and the owner's run #1463 of the edited one gave x - y
+OPERAND_SLOTS = {(1051, 104): (2, 1)}
+OPERAND_ORDER = (
+    "function.operand_slots is [slot of the first operand, slot of the second], null when not "
+    "known. Only Subtract is entered: first minus second, from one file the owner ran in LabVIEW "
+    "2026 26.1.1f1 (#1463: x = 7, y = 3 gave 4; x is on slot 2)")
+
 FUNCTION_NAMES = {
     "entries": len(NAMES),
     "made_from": ("labels shown on functions in six actor-framework VIs; "
                   "Add: the owner's authoring record of two fixture VIs"),
     "declared_versions": ["26008000", "26118001"],
     "checked_in_labview": False,
+    "operand_order": OPERAND_ORDER,
 }

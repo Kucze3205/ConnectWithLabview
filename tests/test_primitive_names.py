@@ -17,11 +17,15 @@ SIX = POC / "primitives"
 AUTHORING = POC / "pair/fixtures/authoring.md"
 ADD = {(1050, 103): "Add"}  # no label: named by AUTHORING
 FIVE = SIX / "05-Controls to Connector Pane.vi"
-KEYS = ["primResID", "primIndex", "name"]
+KEYS = ["primResID", "primIndex", "name", "operand_slots"]
+ORDER = ("function.operand_slots is [slot of the first operand, slot of the second], null when "
+         "not known. Only Subtract is entered: first minus second, from one file the owner ran in "
+         "LabVIEW 2026 26.1.1f1 (#1463: x = 7, y = 3 gave 4; x is on slot 2)")
 PROVENANCE = {"entries": 27,
               "made_from": ("labels shown on functions in six actor-framework VIs; "
                             "Add: the owner's authoring record of two fixture VIs"),
-              "declared_versions": ["26008000", "26118001"], "checked_in_labview": False}
+              "declared_versions": ["26008000", "26118001"], "checked_in_labview": False,
+              "operand_order": ORDER}
 
 # (file, sha256, uid, function, label); the label is checked only where C states it
 FILES = (
@@ -71,7 +75,48 @@ def prim(uid, res, index, *kids, cls=47):
 
 
 def function(values):
-    return dict(zip(KEYS, values))
+    slots = [2, 1] if values[:2] == (1051, 104) else None
+    return dict(zip(KEYS, (*values, slots)))
+
+
+def slots_by_second_parser(raw):
+    """`{panel label: slot}` of the one function node, by the test support's own heap walk."""
+    def tree(kind):
+        root = {"attrs": {}, "tag": None, "body": b"", "kids": []}
+        stack = [root]
+        for e in hs.second_parse(hs.heap_of(raw, kind)):
+            if e["scope"] == 2:
+                stack.pop()
+                continue
+            node = {"attrs": dict(e["attrs"]), "tag": e["tag"], "body": e["body"], "kids": []}
+            stack[-1]["kids"].append(node)
+            if e["scope"] == 0:
+                stack.append(node)
+        return root
+
+    def every(node):
+        yield node
+        for kid in node["kids"]:
+            yield from every(kid)
+
+    def terms(node):  # the uids in the termList (tag 268)
+        return [t["attrs"][-3] for k in node["kids"] if k["tag"] == 268 for t in k["kids"]]
+
+    diagram, panel = list(every(tree("BDHb"))), list(every(tree("FPHb")))
+    prim, = [n for n in diagram if n["attrs"].get(-2) == 47]
+    signals = [terms(n) for n in diagram if n["attrs"].get(-2) == 23]
+    found = {}
+    for slot, uid in enumerate(terms(prim)):
+        ends, = [s for s in signals if uid in s]
+        other, = [u for u in ends if u != uid]
+        front, = [n for n in diagram if n["attrs"].get(-3) == other and n["kids"]]
+        dco, = [k["attrs"][-3] for k in front["kids"] if k["tag"] == 48]
+        owner, = [n for n in panel
+                  if n["attrs"].get(-3) == dco and n["attrs"].get(-2) == 18]
+        name = next(n for n in every(owner) if n["attrs"].get(-2) == 10)  # its first label
+        label, = [n["body"] for n in every(name) if n["tag"] == 3]
+        found[label.decode("ascii")] = slot
+    return found
 
 
 def after(keys, name):
@@ -147,6 +192,17 @@ class Commands(hs.HeapWorkspace, unittest.TestCase):
                     self.assertEqual(list(found["function"]), KEYS)
                 if values[2] == "Subtract":
                     self.assertIsNone(row["label"])
+
+    def test_operand_slots_against_a_second_parser(self):
+        for name, uid in (("add-separate", 285), ("subtract-separate", 139),
+                          ("subtract-normal", 355)):
+            with self.subTest(file=name):
+                path = POC / "pair/fixtures" / (name + ".vi")
+                slots = slots_by_second_parser(path.read_bytes())
+                self.assertEqual(slots, {"result": 0, "y": 1, "x": 2})  # x: the upper input
+                head = self.node_of(path, uid)["diagram_node"]["node"]
+                want = [slots["x"], slots["y"]] if name.startswith("subtract") else None
+                self.assertEqual(head["function"]["operand_slots"], want)
 
     def test_the_synthetic_pairs(self):
         path = self.synthetic(*[prim(100 + k, res, index, lst(268))

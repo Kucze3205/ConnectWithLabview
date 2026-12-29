@@ -1,8 +1,8 @@
 # Describe one VI
 
-Run from the repo root; no LabVIEW. Redirect output to a file; print filtered parts. Sizes: one 23 KB VI.
+Run from the repo root; no LabVIEW. Redirect output, print parts. Sizes: one 19 KB VI.
 
-Typedef use, copies: `docs/product/impact-guide.md`. Projects, moves: `docs/product/project-guide.md`. Edits: `docs/product/editing-guide.md`.
+In `docs/product/`: typedef use, copies: `impact-guide.md`; projects, moves: `project-guide.md`; edits: `editing-guide.md`.
 
 ## 0. Hash
 
@@ -16,17 +16,17 @@ Every command is `PYTHONPATH=src python3 -B -m lvagent CMD FILE --expect-sha256 
 
 | # | Question | CMD and flags | Bytes |
 |---|---|---|---|
-| 1 | Save version | `read-rsrc-inventory` | 16,311 |
-| 1a | VI description, diagram comments | `read-diagram-graph --heap BDHb --texts` | 2,614 |
-| 2 | Inputs and outputs | `read-connector-pane` | 5,787 |
-| 3 | Nodes, wires, constants, structures | `read-diagram-graph --heap BDHb` | 190,277 |
-| 4 | Linked files | `read-link-entries` | 7,356 |
-| if `const.value` is null | Constant bytes | `read-heap-values --heap BDHb --tag OF__ConstValue --types` | 32,643 |
-| if a type matters | One type descriptor | `read-type-list --offset FLAT_INDEX --limit 1` | 7,248 |
+| 1 | Save version | `read-rsrc-inventory` | 20,353 |
+| 1a | VI description, diagram comments | `read-diagram-graph --heap BDHb --texts` | 3,156 |
+| 2 | Inputs and outputs | `read-connector-pane` | 6,698 |
+| 3 | Nodes, wires, constants, structures | `read-diagram-graph --heap BDHb` | 297,031 |
+| 4 | Linked files | `read-link-entries` | 17,714 |
+| if `const.value` is null | Constant bytes | `read-heap-values --heap BDHb --tag OF__ConstValue --types` | 30,110 |
+| if a type matters | One type descriptor | `read-type-list --offset FLAT_INDEX --limit 1` | 6,077 |
 
 1a: `diagram_graph.vi_description` and `comments.entries[]` hold the `text`. If `text_truncated`, add `--text-offset 4096`, then 8192.
 2: `connector_pane.slots.rows`: `slot, label, type, direction`.
-4: `link_entries.entries.rows[].paths[].components`. Block `LIbd`, ident `IUVI`: the `iUse` calls (not `dynIUse`); `LIvi` rows need not be calls. Relative path: the first leading `""` is the VI's folder, each further one its parent. Callee in the repo: match `slot` of its `read-connector-pane` to the node's.
+4: `link_entries.entries.rows[].paths[].components`. Block `LIbd`, ident `IUVI`: the `iUse` calls (not `dynIUse`); `LIvi` rows need not be calls. Path: the first leading `""` is the VI's folder, each further one a parent. Callee in the repo: match `slot` of its `read-connector-pane` to the node's.
 
 ## 2. Read the graph (call 3)
 
@@ -36,7 +36,7 @@ import json, sys
 g = json.load(open(sys.argv[1]))['diagram_graph']
 for n in g['nodes']['nodes']:
     f = n['function']
-    print(n['uid'], (n['class_name'] or '?')[4:], f and (f['name'] or (f['primResID'], f['primIndex'])) or '', n['chain'] or 'top', n['label'] or '', n['selector_text'] or '', n['frames'] or '',
+    print(n['uid'], (n['class_name'] or '?')[4:], f and (f['name'] or (f['primResID'], f['primIndex'])) or '', f and f['operand_slots'] or '', n['chain'] or 'top', n['label'] or '', n['selector_text'] or '', n['frames'] or '',
           *[n[k] for k in ('node_name', 'method_name', 'xnode_name', 'xnode_text') if n[k]])
     if v := n['case_values']:
         print('  cases', v['ranges'], [x['text_hex'] or x['text'] for x in v['strings']], 'default', n['default_frame'])
@@ -52,10 +52,11 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 - `peers`: wired `[node uid, slot]`; `[]`: unwired. `source`/`sink`: stored order.
 - `chain` is `structure uid.frame position`; `frames` lists a structure's diagrams. `selector_text`: shown frame only.
 - `iUse`: SubVI call (label: file name); `prim`: function; `fPTerm`: panel terminal; `sRN`: inside a structure, or holds constants.
-- `function.name`: from 26 labels (`Add`: authoring record), not checked in LabVIEW; null: only the numbers.
-- A wire crosses a structure border where a `dco` is on the structure node (outside) and an `sRN` (inside).
-- `pair`: the partner's `dco` (e.g. shift register).
-- One node, wires traced across borders: `read-diagram-node --uid U` (`--limit` up to 64).
+- `function.name`: 26 labels (`Add`: authoring record), not checked in LabVIEW; null: numbers only.
+- `function.operand_slots`: `[first, second]` operand slots; null: not known.
+- Border crossing: one `dco` on the structure node (outside) and an `sRN` (inside).
+- `pair`: partner's `dco` (e.g. shift register).
+- One node, wires traced across borders: `read-diagram-node --uid U` (no `--heap`; `--limit` up to 64).
 - By `flat_index`: `named_types` has enum items, class names, `typedef` (last part: file name), `refnum_classes` a control refnum's class (names not from LabVIEW) or `class_code`.
 
 ## 3. Cases and tunnels
@@ -66,7 +67,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 
 ## 4. Terminal labels
 
-- Terminal `label` is the name in its type: an `nMux` (bundle, unbundle) element, SubVI terminal or constant. The class of a refnum constant: `--tag OF__text`, a row inside `SL__stdRefNum`.
+- Terminal `label` is the name in its type: an `nMux` (bundle, unbundle) element, SubVI terminal or constant. Refnum constant's class: `--tag OF__text`, row in `SL__stdRefNum`.
 - A class caption (`SubVI` on a class constant) is not a label.
 - `label` and `label_hex` both null: none stored or read (`nodes.labels_unread`). `label_truncated`: over 128 bytes.
 
@@ -86,9 +87,7 @@ print('next', g['nodes']['next_offset'], *[json.dumps(g['types'][k]['rows']) for
 
 ## Data of a class
 
-`read-class-private-data` on a `.lvclass`: own private data fields (`--limit` up to 200).
-
-`read-class-member-panes`: stored member connector panes, maybe stale (`--limit` up to 200).
+`read-class-private-data` (`.lvclass`): own private data fields. `read-class-member-panes`: stored member connector panes, maybe stale. `--limit` up to 200.
 
 ## Cannot be read today
 

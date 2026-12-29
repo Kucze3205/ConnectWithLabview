@@ -44,6 +44,6 @@ PYTHONPATH=src python3 -B -m lvagent find-paths-broken-by-move ROOT OLD NEW
 ## 4. Not read
 
 - Paths in a class's private data (if any: `not_decoded`, `private-data-paths`); a move can break them.
-- Path constants (`const` in `read-diagram-graph`): run-time files, no link.
+- Path constants (`const` in `read-diagram-graph`): run-time paths, no link.
 - Build specification paths, friends: only counted (`not_followed`); a move can break them.
 - Packages, menus, scripts, `.lvlibp`, `.llb`. LabVIEW's search for a moved file.

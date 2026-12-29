@@ -17,7 +17,8 @@ LIMITS = (
     "labels of one LabVIEW version and an authoring record, not checked in LabVIEW, and event "
     "frames are not decoded. Through a "
     "shift register or a tunnel of a structure an end may, not must, give the value. A frame that "
-    "leaves a tunnel unwired is not named. No execution order or behaviour is claimed.")
+    "leaves a tunnel unwired is not named. No execution order or behaviour is claimed, except "
+    "function_names.operand_order.")
 
 _BOUNDARY = frozenset("SL__" + name for name in (
     "selTun", "caseSel", "lpTun", "lpTunConditionDCO", "lMax", "lSR", "rSR", "seqTun",
@@ -376,6 +377,30 @@ def node_object(raw, uid, at, slot, offset, limit):
         "end_limit": END_LIMIT, "depth_limit": DEPTH_LIMIT,
         "rows": rows,
     }
+
+
+def operand_sources(raw, uid, pair):
+    """Which traced sources are the operands once node `uid` is the function `pair`; None when
+    the wires cannot be read."""
+    try:
+        index = _Index(raw)
+    except rsrcread.Refusal:
+        return None
+    node = next(n for n in index.nodes if n.uid == uid)
+    terminals = {slot: term.uid for term, slot in node.terms}
+    out = {"operand_order": primnames.OPERAND_ORDER}
+    for key, slot in zip(("first", "second"), primnames.OPERAND_SLOTS[pair]):
+        ends, cut = index.trace(terminals[slot], "from")
+        sources = []
+        for end, stop, _via in ends[:END_LIMIT]:
+            source, found = index.owners[end] if end in index.terms else (None, None)
+            sources.append({"uid": None if source is None else source.uid, "slot": found,
+                            "class_name": None if source is None else source.cls or None,
+                            "function": heapgraph._function(source), **_label(index, source),
+                            "stop": stop})
+        out[key] = {"slot": slot, "from": sources, "from_total": len(ends),
+                    "from_truncated": len(ends) > END_LIMIT, "from_depth_cut": cut}
+    return out
 
 
 def read_diagram_node(command, path, expect_sha256, uid=None, at=None, slot=None, offset=0,

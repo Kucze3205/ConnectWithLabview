@@ -47,7 +47,8 @@ LIMITS = (
     "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
     "the terminal's VCTP type descriptor, the stored name of a type, which for a subVI terminal "
     "normally but not always equals the callee's terminal name. Frame values, default frames, tunnel modes and paired "
-    "registers are unverified. No execution order or behaviour is claimed. Node, method, XNode and "
+    "registers are unverified. No execution order or behaviour is claimed, except "
+    "function_names.operand_order. Node, method, XNode and "
     "item names are stored bytes, not what LabVIEW displays; XNode text is read for Error Ring only.")
 RULE = {
     "node": "a classed array element of a diagram's zPlaneList or nodeList, or of a sequenceList, "
@@ -246,7 +247,9 @@ def _function(node):
     pair = _int(node.kid("OF__primResID")), _int(index)
     # an unreadable primIndex is not the absent one of the (1113, None) row
     name = None if index is not None and pair[1] is None else primnames.NAMES.get(pair)
-    return {"primResID": pair[0], "primIndex": pair[1], "name": name}
+    slots = primnames.OPERAND_SLOTS.get(pair)
+    return {"primResID": pair[0], "primIndex": pair[1], "name": name,
+            "operand_slots": None if slots is None else list(slots)}
 
 
 def _text(e, key):

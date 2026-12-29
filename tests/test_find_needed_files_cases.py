@@ -103,7 +103,7 @@ class Corpus(unittest.TestCase):
         needed, rows = self.run_all(
             "Core/AFDebug/AF Debug.lvlib",
             "012d7216facfa8f4a8f25644961c70e25c23fc608fb9a1015a26a8c4e4b6486f")
-        self.check(needed, rows, [0, 5, 130, 8])
+        self.check(needed, rows, [0, 5, 130, 8], [0, 0, 6, 0])
         self.assertEqual((needed["total_rows"], needed["files_read"]), (143, 131))
         rows = self.take_the_tag_row(rows, "Core/AFDebug/DETT Format/Generate Trace.vi", 5181)
         self.assertEqual(self.kinds(needed), {"private-data-paths": 11})

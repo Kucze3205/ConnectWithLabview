@@ -1139,7 +1139,7 @@ GRAPH_LIMITS = (
     "stored text, not a verified callee or terminal name; a terminal label is the one stored in "
     "the terminal's VCTP type descriptor, the stored name of a type, which for a subVI terminal "
     "normally but not always equals the callee's terminal name. Frame values, default frames, tunnel modes and paired "
-    "registers are unverified. No execution order or behaviour is claimed. Node, method, XNode and "
+    "registers are unverified. No execution order or behaviour is claimed, except function_names.operand_order. Node, method, XNode and "
     "item names are stored bytes, not what LabVIEW displays; XNode text is read for Error Ring only.")
 GRAPH_RULE = {
     "node": "a classed array element of a diagram's zPlaneList or nodeList, or of a sequenceList, "
@@ -1251,7 +1251,8 @@ def second_graph(bd, fp):
         res, index = child(n, 203), child(n, 202)
         pair = number(res), number(index)
         name = None if index is not None and pair[1] is None else _contract_names().get(pair)
-        return {"primResID": pair[0], "primIndex": pair[1], "name": name}
+        return {"primResID": pair[0], "primIndex": pair[1], "name": name,
+                "operand_slots": [2, 1] if pair == (1051, 104) else None}
 
     def text(n, key):
         leaf = child(child(n, 270), 3)

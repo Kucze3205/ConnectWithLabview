@@ -315,6 +315,8 @@ def new_vi_result(command, path=None, uid=None, expected=None, requested=None):
     result["version_declaration"] = {"attribute": "LVSR", "value": None, "preserved": None,
                                      "authority": "declaration-only"}
     result.update(command=command, coverage=NO_COVERAGE_VI, limits=LIMITS_VI, change_list=None)
+    if command == viedit.REPLACE_PRIMITIVE:
+        result["operands"] = None
     return result
 
 
@@ -354,7 +356,9 @@ def edit_vi(command, path, expect_sha256, uid, expected, requested, dry_run=Fals
                           "removed_hex": c.before.hex(), "inserted_hex": c.after.hex()}
                          for c in planned.changes]
     result["change_list"] = viedit.change_list(command, planned)
-    task = viedit.accepted_task(command, path, uid, expected, requested, result["before_sha256"])
+    if command == viedit.REPLACE_PRIMITIVE:  # the replacement keeps the wires and their slots
+        result["operands"] = heapnode.operand_sources(original, uid, viedit.PRIMITIVES[requested])
+    task =viedit.accepted_task(command, path, uid, expected, requested, result["before_sha256"])
     if task:
         result["accepted_task"] = task
         result["coverage"] = (f"{task}: accepted offline contract (benchmark/writing/"
